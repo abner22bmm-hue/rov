@@ -11,3 +11,4 @@ _ref/
 *.log
 Thumbs.db
 .DS_Store
+.worktrees/
