@@ -60,6 +60,14 @@ const organizacao = {
   ...(ogUrl ? { image: ogUrl } : {}),
 };
 const jsonLd = [organizacao, ...dadosEstruturados];
+// "<", U+2028 e U+2029 viram escapes JSON (barra + u + código hexa): um "</script>" vindo de
+// agents.json (editado pelo dono) não fecha o bloco de dados estruturados.
+const BARRA = String.fromCharCode(92);
+const especiais = ['<', String.fromCharCode(0x2028), String.fromCharCode(0x2029)];
+let jsonLdSeguro = JSON.stringify(jsonLd.length === 1 ? jsonLd[0] : jsonLd);
+for (const c of especiais) {
+  jsonLdSeguro = jsonLdSeguro.replaceAll(c, `${BARRA}u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
 ---
 
 <!doctype html>
@@ -103,7 +111,7 @@ const jsonLd = [organizacao, ...dadosEstruturados];
     <meta name="twitter:description" content={description} />
     {ogUrl && <meta name="twitter:image" content={ogUrl} />}
 
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd.length === 1 ? jsonLd[0] : jsonLd)} />
+    <script type="application/ld+json" set:html={jsonLdSeguro} />
   </head>
   <body>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>

@@ -482,10 +482,15 @@ main:focus {
   color: var(--nevoa);
 }
 
-.trilha a {
+.trilha a,
+.trilha [aria-current] {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+}
+
+.trilha [aria-current] {
+  color: var(--papel);
 }
 
 /* ---------- grade editorial ---------- */
@@ -588,7 +593,8 @@ main:focus {
 
 .etapa::before {
   content: counter(etapa);
-  grid-row: 1 / span 3;
+  grid-column: 1;
+  grid-row: 1 / span 4;
   display: grid;
   place-items: center;
   width: 3rem;
@@ -611,6 +617,10 @@ main:focus {
   background: var(--linha-clara);
 }
 
+.etapa > * {
+  grid-column: 2;
+}
+
 .etapa:last-child {
   padding-bottom: 0;
 }
@@ -627,6 +637,14 @@ main:focus {
 .etapa p {
   margin-top: 0.5rem;
   max-width: 36rem;
+}
+
+.etapa__nota {
+  padding-left: 0.875rem;
+  border-left: 2px solid var(--linha-clara);
+  color: var(--tinta-suave);
+  font-size: var(--t-pequeno);
+  line-height: 1.55;
 }
 
 .etapa__marco {
@@ -844,12 +862,17 @@ main:focus {
   margin-top: 0.4rem;
 }
 
+/* Tabelas largas rolam dentro de .tabela (role=region, tabindex=0, gerada em legal.ts);
+   a tabela mantém display: table. */
+.prosa .tabela {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .prosa table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--t-pequeno);
-  display: block;
-  overflow-x: auto;
 }
 
 .prosa th,

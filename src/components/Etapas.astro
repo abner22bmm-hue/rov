@@ -5,6 +5,9 @@ export interface Etapa {
   texto: string;
   /** Marco de contrato ou pagamento (só percentuais, nunca valores). */
   marco?: string;
+  /** Observação curta da etapa (ex.: cuidado com dados), com link opcional ao final. */
+  nota?: string;
+  notaLink?: { href: string; rotulo: string };
 }
 interface Props {
   etapas: Etapa[];
@@ -19,6 +22,17 @@ const { etapas, rotulo } = Astro.props;
       <li class:list={['etapa', { 'etapa--marco': e.marco }]}>
         <h3>{e.titulo}</h3>
         <p>{e.texto}</p>
+        {e.nota && (
+          <p class="etapa__nota">
+            {e.nota}
+            {e.notaLink && (
+              <>
+                {' '}
+                Veja a <a href={e.notaLink.href}>{e.notaLink.rotulo}</a>.
+              </>
+            )}
+          </p>
+        )}
         {e.marco && <p class="etapa__marco">{e.marco}</p>}
       </li>
     ))

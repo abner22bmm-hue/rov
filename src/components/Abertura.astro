@@ -15,11 +15,17 @@ const { titulo, lead, trilha = [] } = Astro.props;
         <nav aria-label="Você está em">
           <ol class="trilha">
             <li><a href="/">Início</a></li>
-            {trilha.map((t) => (
-              <li>
-                <a href={t.href}>{t.rotulo}</a>
-              </li>
-            ))}
+            {trilha.map((t, i) =>
+              i === trilha.length - 1 ? (
+                <li>
+                  <span aria-current="page">{t.rotulo}</span>
+                </li>
+              ) : (
+                <li>
+                  <a href={t.href}>{t.rotulo}</a>
+                </li>
+              ),
+            )}
           </ol>
         </nav>
       )

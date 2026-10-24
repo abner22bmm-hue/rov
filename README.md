@@ -29,7 +29,7 @@ No Git Bash do Windows, use `MSYS_NO_PATHCONV=1` antes de passar caminhos como `
 
 `src/lib/media.ts` confere no build se cada arquivo existe em `public/`. Se faltar:
 
-- foto de seção: entra uma ilustração chapada da marca (o arco aceso), sem `<img>` quebrada;
+- foto de seção: entra uma ilustração chapada da marca (o arco aceso), sem `<img>` quebrada. A composição provisória que a MÍDIA publica enquanto a foto está pendente (variante de 800 px abaixo de 8 KB) também cede lugar à ilustração; o limite está em `LIMITE_FOTO_BYTES`, em `src/lib/media.ts`;
 - poster/vídeo do hero: o hero fica grafite com o arco aceso, sem vídeo nem botão de pausa;
 - imagem Open Graph: usa `/media/og/default.jpg`; se também faltar, a tag é omitida;
 - favicon: usa `/media/brand/rov-symbol.svg`; o manifesto só lista ícones que existem;
@@ -102,8 +102,9 @@ O build para com uma mensagem clara se faltar campo obrigatório ou se o slug fo
 
 - Um arquivo por página em `content/legal/<slug>.md`, slugs fixos: `politica-de-privacidade`, `termos-de-uso`, `politica-de-cookies`, `exclusao-de-dados`, `uso-aceitavel`.
 - Frontmatter: `title`, `description`, `updated` (AAAA-MM-DD), `order`.
-- Tokens `{{chave}}` (qualquer chave de primeiro nível de `rov.config.json`, como `{{email}}`, `{{razaoSocial}}`, `{{siteUrl}}`) são trocados no corpo e no frontmatter. Token desconhecido para o build com erro, para não publicar `{{...}}` na página.
-- O template emite `<!-- RASCUNHO, revisar com advogado -->` em todas as páginas legais. Remova em `src/pages/legal/` depois da revisão jurídica.
+- Tokens `{{chave}}` (qualquer chave de primeiro nível de `rov.config.json`, como `{{email}}`, `{{razaoSocial}}`, `{{siteUrl}}`) são trocados no corpo e no frontmatter. Token desconhecido para o build com erro, para não publicar `{{...}}` na página. No corpo, o valor entra escapado (HTML e sintaxe de markdown viram texto); no frontmatter, o Astro escapa ao imprimir.
+- Comentários HTML (`<!-- ... -->`) do markdown nunca chegam à página publicada: notas internas ficam em `juridico/`. O template emite só `<!-- RASCUNHO, revisar com advogado -->` em todas as páginas legais. Remova em `src/pages/legal/` depois da revisão jurídica.
+- Tabelas ficam dentro de uma região rolável que recebe foco pelo teclado (`<div class="tabela" role="region" tabindex="0">`).
 - O título da página (h1) vem do frontmatter. Um `#` logo no início do markdown (o título repetido) é descartado; se houver outro `#` no meio do texto, todos os níveis descem um. Os `##` e `###` ganham âncoras (`## 1. Quem somos` vira `#1-quem-somos`) e os `##` formam o sumário "Nesta página" quando houver mais de dois.
 
 ## Contato sem backend

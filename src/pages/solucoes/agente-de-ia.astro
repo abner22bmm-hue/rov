@@ -7,6 +7,11 @@ const etapas = [
     titulo: 'Diagnóstico com prints de conversas reais',
     texto:
       'Você nos mostra prints de conversas com clientes. É assim que entendemos as perguntas que chegam, o tom da sua empresa e onde o atendimento trava.',
+    nota: 'Antes do envio, você aceita um termo curto de confidencialidade. Esconda nomes e números de telefone sempre que puder e evite dados sensíveis, como os de saúde. Os prints servem só ao diagnóstico.',
+    notaLink: {
+      href: '/legal/politica-de-privacidade/#prints-de-conversas-enviados-para-o-diagnostico',
+      rotulo: 'Política de Privacidade',
+    },
   },
   {
     titulo: 'Reunião de fechamento',
@@ -15,7 +20,7 @@ const etapas = [
   },
   {
     titulo: 'WhatsApp oficial no seu número',
-    texto: 'O agente funciona no WhatsApp oficial da Meta, no número que os seus clientes já conhecem.',
+    texto: 'O agente funciona no WhatsApp oficial da Meta, no número que os seus clientes já conhecem. As condições da Meta para usar o mesmo número são conferidas no diagnóstico.',
   },
   {
     titulo: 'Construção',
@@ -31,7 +36,7 @@ const etapas = [
   },
   {
     titulo: 'Reunião de resultado e aceite',
-    texto: 'Mostramos como foi o piloto. Com o seu aceite, o agente segue no ar e a mensalidade começa.',
+    texto: 'Mostramos como foi o piloto diante dos critérios de aceite combinados no contrato. Com o seu aceite, o agente segue no ar e a mensalidade começa.',
     marco: '60% só depois do aceite',
   },
 ];
@@ -39,12 +44,12 @@ const etapas = [
 
 <PaginaSolucao
   seoTitulo="Agente de IA no WhatsApp"
-  descricao="Agente de inteligência artificial no WhatsApp oficial da sua empresa: atende 24 horas, qualifica, agenda e passa para a equipe. Até 21 dias, 40% na assinatura e 60% após o aceite."
+  descricao="Agente de IA no WhatsApp oficial da sua empresa: atende 24 horas, qualifica, agenda e passa para a equipe. 40% na assinatura e 60% só após o aceite."
   og="solucao-agente"
   rotuloTrilha="Agente de IA"
   caminho="/solucoes/agente-de-ia/"
   titulo="Um agente de IA que atende no seu WhatsApp, a qualquer hora."
-  lead="Ele responde, qualifica, agenda e chama a sua equipe quando a conversa pede uma pessoa. Do diagnóstico ao aceite, em até 21 dias."
+  lead="Ele responde, qualifica, agenda e chama a sua equipe quando a conversa pede uma pessoa. Em até 21 dias a partir do recebimento dos materiais e acessos, com teste e piloto incluídos."
   figura="solucao-agente"
   entregaTitulo="O que o agente faz"
   entregaTexto="Um atendente que conhece a sua empresa, fala no tom da casa e não deixa mensagem sem resposta."
@@ -59,15 +64,21 @@ const etapas = [
   etapas={etapas}
   processoTexto="Do primeiro print ao aceite, o agente é testado pela sua equipe e por clientes reais antes de você aprovar."
   fatos={[
-    { rotulo: 'Prazo', valor: 'Até 21 dias' },
+    { rotulo: 'Prazo', valor: 'Até 21 dias, dos acessos ao aceite' },
     { rotulo: 'Pagamento da implantação', valor: '40% na assinatura e 60% só depois do aceite' },
     { rotulo: 'Mensalidade', valor: 'A partir do aceite' },
   ]}
-  fatosNota="A mensalidade inclui hospedagem, monitoramento, suporte e pequenos ajustes. Os valores dependem do escopo e são apresentados na reunião."
+  fatosNota="A mensalidade inclui hospedagem, monitoramento, suporte e pequenos ajustes. As mensagens cobradas pela Meta são pagas pela sua empresa direto na conta Meta. Os valores dependem do escopo e são apresentados na reunião."
   perguntas={[
     {
       pergunta: 'Preciso trocar de número?',
-      resposta: 'Não. O agente funciona no WhatsApp oficial da Meta, no número que a sua empresa já usa.',
+      resposta:
+        'Na maioria dos casos, não. O agente funciona no WhatsApp oficial da Meta, no número que a sua empresa já usa. Conferimos isso no diagnóstico.',
+    },
+    {
+      pergunta: 'Quando os 21 dias começam a contar?',
+      resposta:
+        'No dia em que recebemos os materiais e os acessos necessários, incluindo a conta Meta Business da sua empresa e o número do WhatsApp. O prazo vai até a reunião de resultado e aceite e já inclui a construção, o teste guiado com a sua equipe e o piloto com clientes reais. Se uma etapa ficar parada à espera da sua empresa, a contagem fica suspensa até ela andar de novo.',
     },
     {
       pergunta: 'O que acontece quando o cliente quer falar com uma pessoa?',

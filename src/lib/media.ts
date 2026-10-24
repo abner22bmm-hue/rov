@@ -1,6 +1,6 @@
 // Mídia entregue pela frente MÍDIA em public/media/. Tudo é verificado no build:
 // arquivo ausente nunca vira <img> quebrada nem requisição 404.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const PUBLICO = join(process.cwd(), 'public');
@@ -47,11 +47,27 @@ export interface ImagemSecao {
   srcset: string;
 }
 
-/** Imagem de seção 16:10 em 800 e 1600 px. Null quando nenhuma variante existe. */
+// Enquanto a foto de uma seção está pendente, a MÍDIA publica nos mesmos caminhos uma composição
+// provisória chapada (1 a 5 KB; ver ASSETS.md). Ela é menos específica que a ilustração SVG do
+// Figura, então o site só usa a imagem quando ela tem peso de foto: a variante de 800 px da
+// composição provisória tem até ~2 KB; uma foto real em 800x500 WebP passa de 8 KB com folga.
+// Para aceitar qualquer arquivo, ponha LIMITE_FOTO_BYTES = 0.
+const LIMITE_FOTO_BYTES = 8_000;
+
+function tamanho(caminho: string): number {
+  try {
+    return statSync(join(PUBLICO, caminho.replace(/^\//, ''))).size;
+  } catch {
+    return 0;
+  }
+}
+
+/** Imagem de seção 16:10 em 800 e 1600 px. Null quando nenhuma variante existe ou é provisória. */
 export function imagemSecao(nome: string): ImagemSecao | null {
   const p800 = seExistir(`/media/img/${nome}-800.webp`);
   const p1600 = seExistir(`/media/img/${nome}-1600.webp`);
   if (!p800 && !p1600) return null;
+  if (tamanho((p800 || p1600)!) < LIMITE_FOTO_BYTES) return null;
   const partes = [p800 && `${p800} 800w`, p1600 && `${p1600} 1600w`].filter(Boolean);
   return { src: (p800 || p1600)!, srcset: partes.join(', ') };
 }
