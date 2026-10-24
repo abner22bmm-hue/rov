@@ -28,7 +28,12 @@ Trabalho feito em 2026-10-24, das 02:35 às 08:00, por um orquestrador e agentes
 - `npm run check:links`: 643 links internos verificados, nenhum quebrado.
 - Lighthouse mobile: Home 98 / 100 / 100 / 100 e `/solucoes/agente-de-ia/` 99 / 100 / 100 / 100 (Performance / Acessibilidade / Boas práticas / SEO). Relatórios em `verificacao/lighthouse/`.
 - Contraste do texto sobre o vídeo medido em 35 tamanhos de tela: todos passam no nível AA (`verificacao/contraste-hero/`).
-- Revisão independente: `REVISAO.md` (0 críticos, 5 altos, 6 médios, 12 baixos), todos corrigidos na rodada 1; conferência em `REVISAO-2.md`.
+- `npm run check:overflow`: as 16 páginas em 320 e 375 px, com o menu aberto e fechado, sem rolagem lateral.
+- Revisões independentes (agentes que não construíram nada), todas aplicadas:
+  - `REVISAO.md`: 0 críticos, 5 altos, 6 médios, 12 baixos. Corrigidos na rodada 1.
+  - `REVISAO-2.md`: 21 de 23 resolvidos (os 2 restantes dependem de você, ver abaixo), mais 1 médio e 8 baixos novos. Corrigidos na rodada 2.
+  - `DESIGN-QA.md` (QA visual das 16 páginas em 375/768/1440 px): 23 itens, incluindo 1 grave (páginas jurídicas rolando para o lado no celular). Corrigidos na rodada 3.
+  - `REVISAO-3.md`: nenhum crítico, alto ou médio; 3 baixos e 1 detalhe. Corrigidos na rodada 4.
 
 ## Como rodar
 ```bash
@@ -44,7 +49,8 @@ Para o deploy: build `npm run build`, pasta de saída `dist/`.
 
 ## Pendências
 - [ATUALIZAR] Fotos das seções e posts com foto do Instagram dependem do Codex. Enquanto não houver foto, o site mostra ilustrações da marca feitas em código.
-- Avaliação dos vídeos pelo agy (pedida pela skill de vídeo): [ATUALIZAR].
+- Avaliação dos vídeos pelo agy (pedida pela skill de vídeo): não saiu. Em 4 tentativas, o agy em modo somente leitura teve a leitura dos MP4 cancelada (registro em `verificacao/agy-hero.md`). O que foi feito no lugar: checagem técnica da mídia (`VIDEOS.md`), checagem de contraste quadro a quadro e QA visual. Vale você assistir aos dois vídeos do hero e aos 4 Reels antes de publicar.
+- Não escrevi as observações no `aprendizados.md` da skill de vídeo, porque ela fica fora desta pasta (regra "não mexa em pastas fora desta").
 - Sem teste em celular real nem em leitor de tela (só emulação).
 
 ## O que VOCÊ precisa fazer
