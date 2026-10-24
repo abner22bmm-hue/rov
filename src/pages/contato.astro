@@ -43,22 +43,19 @@ const assuntos = [
           <li>
             <Icone nome="conversa" />
             <div>
-              <p class="canal__rotulo">WhatsApp</p>
-              <a href={links.whatsapp} rel="noopener">{config.telefone}</a>
-            </div>
-          </li>
-          <li>
-            <Icone nome="telefone" />
-            <div>
-              <p class="canal__rotulo">Telefone</p>
-              <a href={links.telefone}>{config.telefone}</a>
+              <p class="canal__rotulo">WhatsApp e telefone</p>
+              <p class="canal__valor">{config.telefone}</p>
+              <p class="canal__acoes">
+                <a href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+                <a href={links.telefone}>Ligar<span class="visualmente-oculto"> para {config.telefone}</span></a>
+              </p>
             </div>
           </li>
           <li>
             <Icone nome="email" />
             <div>
               <p class="canal__rotulo">E-mail</p>
-              <a href={links.email}>{config.email}</a>
+              <a class="canal__valor" href={links.email}>{config.email}</a>
             </div>
           </li>
           <li>
@@ -127,7 +124,7 @@ const assuntos = [
     color: var(--tinta-suave);
   }
 
-  .canais a {
+  .canal__valor {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
@@ -135,15 +132,25 @@ const assuntos = [
     overflow-wrap: anywhere;
   }
 
+  .canal__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+
+  .canal__acoes a,
+  .canais address + a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font: 600 1rem/1.2 var(--fonte-texto);
+  }
+
   .canais address {
     font-style: normal;
     font-size: var(--t-lead);
     line-height: 1.45;
     margin-top: 0.25rem;
-  }
-
-  .canais address + a {
-    font: 600 1rem/1.2 var(--fonte-texto);
   }
 
   #mensagem-titulo {

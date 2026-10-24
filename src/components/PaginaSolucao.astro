@@ -32,12 +32,15 @@ interface Props {
   processoTexto: string;
   fatos: Fato[];
   fatosNota?: string;
+  /** Título da seção de fatos; o combo não tem prazo nem pagamento próprios. */
+  condicoesTitulo?: string;
   perguntas?: Pergunta[];
   mensagem: string;
   chamadaTitulo: string;
 }
 
 const p = Astro.props;
+const condicoesTitulo = p.condicoesTitulo ?? 'Prazo e pagamento';
 const servico = {
   '@context': 'https://schema.org',
   '@type': 'Service',
@@ -80,7 +83,7 @@ const servico = {
 
   <section class="secao dia-2" aria-labelledby="processo-titulo">
     <div class="container duas-colunas">
-      <div class="pilha processo__cabeca">
+      <div class="pilha cabeca-fixa">
         <h2 id="processo-titulo" class="titulo-secao">Como é o processo</h2>
         <p class="lead">{p.processoTexto}</p>
       </div>
@@ -90,7 +93,7 @@ const servico = {
 
   <section class="secao" aria-labelledby="condicoes-titulo">
     <div class="container">
-      <h2 id="condicoes-titulo" class="titulo-secao">Prazo e pagamento</h2>
+      <h2 id="condicoes-titulo" class="titulo-secao">{condicoesTitulo}</h2>
       <dl class="fatos" style={`--colunas: ${p.fatos.length}; margin-top: 2rem`}>
         {
           p.fatos.map((f) => (
@@ -109,7 +112,7 @@ const servico = {
     p.perguntas && p.perguntas.length > 0 && (
       <section class="secao" aria-labelledby="perguntas-titulo">
         <div class="container duas-colunas">
-          <h2 id="perguntas-titulo" class="titulo-secao">Perguntas comuns</h2>
+          <h2 id="perguntas-titulo" class="titulo-secao cabeca-fixa">Perguntas comuns</h2>
           <div class="perguntas">
             {p.perguntas.map((q) => (
               <details class="pergunta">
@@ -127,13 +130,6 @@ const servico = {
 </Base>
 
 <style>
-  @media (min-width: 60rem) {
-    .processo__cabeca {
-      position: sticky;
-      top: 2rem;
-    }
-  }
-
   .perguntas {
     border-top: 1px solid var(--linha-clara);
   }

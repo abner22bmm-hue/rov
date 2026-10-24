@@ -82,7 +82,7 @@ const principios = [
 
   <section class="secao" aria-labelledby="jeito-titulo">
     <div class="container duas-colunas">
-      <div class="pilha">
+      <div class="pilha cabeca-fixa">
         <h2 id="jeito-titulo" class="titulo-secao">Como trabalhamos</h2>
         <p class="lead suave">Regras simples, que valem para todo cliente.</p>
       </div>
@@ -123,17 +123,12 @@ const principios = [
     border-top: 2px solid var(--ambar);
   }
 
+  /* Visão e missão lado a lado, no mesmo corpo: duas afirmações do mesmo peso. */
   .proposito__item p {
     margin-top: 1rem;
-    font: 400 var(--t-2) / 1.2 var(--fonte-titulo);
+    font: 400 clamp(1.5rem, 1.3rem + 1vw, 2.125rem) / 1.25 var(--fonte-titulo);
     letter-spacing: -0.01em;
-    max-width: 22ch;
-  }
-
-  .proposito__item:last-child p {
-    font-size: var(--t-3);
-    line-height: 1.35;
-    max-width: 30ch;
+    max-width: 28ch;
   }
 
   .principios {

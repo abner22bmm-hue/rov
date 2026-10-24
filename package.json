@@ -12,6 +12,7 @@
     "build": "astro build",
     "preview": "astro preview --port 4321",
     "check:links": "node scripts/check-links.mjs",
+    "check:overflow": "node scripts/check-overflow.mjs",
     "lighthouse": "node scripts/lighthouse.mjs"
   },
   "dependencies": {

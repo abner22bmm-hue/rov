@@ -1,6 +1,6 @@
 # STATUS — AGENTE SITE
 
-Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 2 concluída** sobre `main` 1535118, pronto para merge (detalhes na seção "Rodada 2", no fim).
+Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 3 (QA visual, DESIGN-QA.md) concluída** sobre `main` 1953f63, pronto para merge (detalhes na seção "Rodada 3", no fim).
 
 ## Entregue
 - Astro 7.4.2 estático (`output: 'static'`, `trailingSlash: 'always'`, CSS inline), `@astrojs/sitemap`, fontes auto-hospedadas só no subconjunto latin (Fraunces opsz + Instrument Sans wght, `font-display: swap`, preload da Fraunces) com fallbacks de métricas ajustadas (fontTools, Georgia/Arial) para CLS 0 na troca de fonte.
@@ -100,3 +100,49 @@ Base `main` 1535118. Commits: `cd2c995` (N6/D12), `cd68ccc` (D10, D11, N4; inclu
 
 ### Não verificado nesta rodada
 - Leitor de tela real e celular físico. A combinação com as fotos reais (chegam depois das 07:36) não foi testada.
+
+## Rodada 3 (DESIGN-QA.md, QA visual)
+
+Base `main` 1953f63. Commits: `155fb9b` (P1 + `check:overflow`), `f6ac9ce` (P2/P3), `0e498de` (contato, prosa, script robusto) e o commit desta atualização (relatórios Lighthouse, README, STATUS).
+
+| Item | Correção (arquivo) |
+|---|---|
+| 1 (P1) rolagem horizontal nas políticas | `.legal { grid-template-columns: minmax(0, 1fr) }` abaixo de 64rem (`legal/[slug].astro`). Antes: privacidade 580 px a 375, cookies e exclusão estouravam a 320 (o `check:overflow` reproduziu exatamente esses números no build antigo); depois: 0. |
+| 2 menu do celular | Margem em vez de `min-height` (logo e botão a 16 px do topo nos dois estados, medido); ícone vira X; rótulo troca "Menu"/"Fechar" (`Cabecalho.astro`); links alinhados à logo (17,6 px = 17,6 px); na Home o painel aberto cobre o hero (`min-height: 100svh`). |
+| 3 duas seções escuras seguidas | Bloco de implantação do agente agora é `dia-2` (só quando há demo antes; sem demo fica papel, para não repetir o `dia-2` das capacidades). Regra `.implantacao + .chamada` removida. |
+| 4 abertura vazia ≥60rem | Porta fechada em contorno (`.abertura::after`, `global.css`). |
+| 5 porta da chamada flutuando | Porta acesa apoiada na linha do rodapé (`global.css`). |
+| 6 cartões sem sinal de link | "Conhecer →" no pé de cada cartão (`index.astro`, `aria-hidden`; o link continua no h3); cartão em flex para alinhar os três sinais. |
+| 7 número separado da unidade | `src/middleware.ts` (roda em cada página no build): `N dias/horas/meses/anos/dias úteis` e `CEP 38.405-026` com espaço não separável, só em texto (tags, atributos, script, style, pre, code intactos). Cobre site, `agents.json` e políticas; H2 do agente com `21&nbsp;dias`. |
+| 8 botões empilhados desiguais | `.acoes > .botao { flex: 1 1 100% }` abaixo de 30rem. |
+| 9 tabelas legais espremidas | `.legal .prosa` sem limite a partir de 64rem; o texto mantém 44rem e as tabelas usam a coluna (conferido em captura 1440). |
+| 10 sumário legal longo no celular | `<details>` dentro do `nav`: fechado abaixo de 64rem por script inline logo após o elemento (sem salto de layout), aberto no desktop; sem JS fica aberto. Links sem sublinhado fixo (sublinha em hover/foco). |
+| 11 regência | "Responde aos seus clientes" (`agents.json`). |
+| 12 título do combo | Prop `condicoesTitulo` em `PaginaSolucao.astro` (padrão "Prazo e pagamento"); combo usa "Contrato e condições". |
+| 13 número repetido no contato | Um item "WhatsApp e telefone": número uma vez + "Conversar no WhatsApp" (wa.me) e "Ligar" (tel:, com "para (34) 99997-3777" oculto para leitor de tela). |
+| 14 cartão órfão | A partir de 72rem, último item sozinho na linha ocupa a linha inteira (1fr 2fr). |
+| 15 última linha com uma palavra | `text-wrap: balance` em `.fato dd`, `.pergunta summary`, `.principio dt`, `.capacidade dt`; `.fatos` em 3 colunas só a partir de 60rem. |
+| 16 rodapé | Logo `on-dark` (cai para o texto se o SVG faltar); links sem sublinhado fixo (sublinham em hover/foco); CEP inseparável (middleware); no celular as duas listas lado a lado. |
+| 17 medida no tablet | Abaixo de 60rem: `.duas-colunas > .pilha` até 40rem e `.figura` até 36rem. |
+| 18 colunas esquerdas vazias | Utilitário `.cabeca-fixa` (sticky ≥60rem) em Como funciona (Home), processo e perguntas (soluções) e Como trabalhamos (Sobre). |
+| 19 Visão e Missão | Mesmo corpo nos dois (`clamp(1.5rem, 1.3rem + 1vw, 2.125rem)`, 28ch), lado a lado. |
+| 20 links | `.link-seta::after` com "→" (texto alternativo vazio em `content`); 404 com ícone de conversa; "Outros documentos" sem sublinhado duplo (fica a borda). |
+| 21 dois CTAs âmbar na Home | Acima de 52rem, o CTA do cabeçalho sobre o hero vira contorno (hover preenche papel). No celular o painel do menu mantém o âmbar. |
+| 22 textos | (a) prazo do agente igual à Home em `/solucoes/` e no fato da Linha 3 ("do recebimento dos materiais e acessos até a reunião de resultado e aceite"); (b) "Passa para uma pessoa da equipe" (e a descrição SEO); (c) "Agente de atendimento no WhatsApp" em caixa de frase (nome, SEO, mensagem do WhatsApp, introdução, README); (d) demo: "**Na manhã seguinte.** Resumo para o dono: conversas da noite…"; (e) `Rov quer&nbsp;dizer abundância.` |
+| 23 tipografia legal | Em `legal.ts`, só no texto: aspas retas viram “ ” (6 ocorrências: “Exclusão de dados” x2, “aceito”, “sair” x2, “parar”) e "e-mail" não quebra no hífen (`.sem-quebra`). O markdown do JURÍDICO não foi tocado. |
+
+### Itens recusados (parcialmente)
+- 22(e), `<em>Rov</em>` no H2 da Home: recusado. O site carrega só a Fraunces normal (sem itálico); o `<em>` sairia em itálico sintético, e carregar o itálico custaria um arquivo de fonte a mais. O espaço não separável foi aplicado.
+- 7, "15 dias" e "2 dias úteis": não existem em `src/`; onde aparecem nas políticas, o middleware já trata.
+
+### Guarda contra rolagem horizontal
+`npm run check:overflow` (`scripts/check-overflow.mjs`): servidor estático próprio sobre `dist/`, Chrome headless com `--user-data-dir` temporário (criado em `os.tmpdir()`, apagado no fim; conferido: nenhuma pasta `rov-*` sobra), DevTools Protocol pelo `WebSocket` nativo do Node, sem dependência nova. Mede as 16 páginas a 320x640 e 375x812 (`mobile: true`, barras de rolagem ocultas), com e sem o menu aberto (64 medições), e falha com a lista de elementos que passam da borda. Rodado no build anterior à correção: 10 falhas, idênticas ao DESIGN-QA; depois: 0.
+
+### Verificação da rodada 3 (executada)
+- `npm run build`: 16 páginas, 0 erros. `npm run check:links`: 660 links internos, 0 quebrados (58 externos ignorados; +16 em relação a 644 = logo do rodapé em cada página). `npm run check:overflow`: 0 páginas com rolagem horizontal (64 medições).
+- Lighthouse mobile 13.5.0 (headless, perfil temporário), lido dos JSON commitados: `/` **98/100/100/100** (LCP 1,8 s, CLS 0, TBT 80 ms, 605 KiB; 08:59:39 UTC); `/solucoes/agente-de-ia/` **100/100/100/100** (LCP 1,6 s, CLS 0, TBT 0 ms, 108 KiB; 09:00:03 UTC). Extra, fora do repo: política de privacidade, contato, agente e sobre com A11y/BP/SEO 100/100/100.
+- Capturas headless conferidas: Home 375 com menu aberto (X, "Fechar", sem salto: logo e botão a 16 px nos dois estados), Home 1440 (CTA do cabeçalho em contorno), cartões com "Conhecer →" a 1440, agente 1440 (papel → dia-2 → noite, cartão final em linha inteira, porta da chamada no rodapé, porta em contorno na abertura), privacidade 375 (sumário fechado) e 1440 (tabelas na coluna inteira), Sobre 1440 (Visão e Missão iguais), contato 375 (botões de mesma largura, número único, rodapé em duas colunas), FAQ 375, 404, Home 768.
+- `dist/`: 0 "R$", 0 tokens `{{...}}`; "CEP 38.405-026" e "21 dias" com espaço não separável.
+
+### Não verificado nesta rodada
+- Leitor de tela real e celular físico. Vídeo bloqueado nas capturas (só o poster).

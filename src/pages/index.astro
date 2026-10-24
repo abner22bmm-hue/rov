@@ -151,6 +151,9 @@ const etapas = [
               </h3>
               <p>{s.texto}</p>
               <p class="solucao__detalhe suave">{s.detalhe}</p>
+              <span class="solucao__ir" aria-hidden="true">
+                Conhecer →
+              </span>
             </li>
           ))
         }
@@ -160,7 +163,7 @@ const etapas = [
 
   <section class="secao dia-2" aria-labelledby="como-titulo">
     <div class="container duas-colunas">
-      <div class="pilha como__cabeca">
+      <div class="pilha cabeca-fixa">
         <h2 id="como-titulo" class="titulo-secao">Como funciona</h2>
         <p class="lead">Antes de qualquer proposta, entendemos o seu atendimento. Depois, cada etapa tem dono, prazo e validação.</p>
         <a class="link-seta" href="/solucoes/">Ver o processo de cada solução</a>
@@ -173,7 +176,7 @@ const etapas = [
     <div class="container duas-colunas duas-colunas--inverso duas-colunas--meio">
       <Figura nome="sobre" />
       <div class="pilha">
-        <h2 id="nome-titulo" class="titulo-secao">Rov quer dizer abundância.</h2>
+        <h2 id="nome-titulo" class="titulo-secao">Rov quer&nbsp;dizer abundância.</h2>
         <p>
           Em hebraico, <bdi lang="he">רוב</bdi> é muito, é fartura. Escolhemos o nome pelo que queremos levar para
           as pequenas e médias empresas: atendimento que não falta, mesmo fora do horário.
@@ -276,8 +279,8 @@ const etapas = [
 
   .solucao {
     position: relative;
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
     gap: 0.85rem;
     padding-top: 1.5rem;
     border-top: 2px solid var(--grafite);
@@ -304,6 +307,20 @@ const etapas = [
 
   .solucao__detalhe {
     font-size: var(--t-pequeno);
+  }
+
+  /* Sinal visível de que o cartão é um link (no toque não existe hover). */
+  .solucao__ir {
+    margin-top: auto;
+    padding-top: 0.25rem;
+    font-weight: 600;
+    color: var(--ambar-escuro);
+  }
+
+  .solucao:hover .solucao__ir {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
   }
 
   .solucao__forma {
@@ -339,12 +356,4 @@ const etapas = [
   .solucao__forma--pagina span:last-child,
   .solucao__forma--acesa span:last-child {
     display: none;
-  }
-
-  @media (min-width: 60rem) {
-    .como__cabeca {
-      position: sticky;
-      top: 2rem;
-    }
-  }
-</style>
+  }</style>

@@ -11,6 +11,7 @@ Site estático em [Astro](https://astro.build) 7, em português do Brasil, pront
 | `npm run build` | Gera o site estático em `dist/`. |
 | `npm run preview` | Serve `dist/` em `http://localhost:4321`. |
 | `npm run check:links` | Varre `dist/` e falha se houver link interno quebrado (href, src, srcset, poster, `data-src`, âncoras `#id`, og:image, canonical, robots, sitemap, manifesto). Rode depois do build. |
+| `npm run check:overflow` | Abre cada página de `dist/` em Chrome headless (perfil temporário, apagado ao fim; nunca o perfil do usuário) a 320 e 375 px, com e sem o menu do celular aberto, e falha se `scrollWidth > clientWidth` (rolagem horizontal). Mostra os elementos que passam da borda. Sem dependências (servidor estático próprio + DevTools Protocol). Aceita `-- --larguras 320,375,768`. Rode depois do build. |
 | `npm run lighthouse` | Opcional. Lighthouse mobile em Chrome headless com perfil temporário, sobre `/` e `/solucoes/agente-de-ia/`. Precisa do `preview` rodando. Relatórios em `verificacao/lighthouse/`. Aceita `-- --base <url> --pasta <subpasta> /caminho/`. |
 
 No Git Bash do Windows, use `MSYS_NO_PATHCONV=1` antes de passar caminhos como `/` ao script do Lighthouse.
@@ -59,7 +60,7 @@ Caminhos esperados (contrato com a frente de mídia):
     {
       "slug": "atendimento-whatsapp",
       "ordem": 1,
-      "nome": "Agente de Atendimento no WhatsApp",
+      "nome": "Agente de atendimento no WhatsApp",
       "canal": "WhatsApp",
       "resumo": "Uma ou duas frases. Aparece na lista e como descrição da página.",
       "seo": { "title": "Título da aba", "description": "Descrição para buscadores" },

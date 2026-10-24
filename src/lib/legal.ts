@@ -89,6 +89,40 @@ export function conferirEsquemas(html: string, origem: string): string {
   return html;
 }
 
+// Título do sumário sai do HTML do marked e é impresso pelo Astro (que escapa de novo).
+const decodificarTexto = (t: string) =>
+  t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+// Tipografia do texto corrido (nunca dentro de <...>, ou seja, atributos e hrefs ficam intactos):
+// aspas retas viram curvas. Número e unidade ("30 dias") ficam juntos em src/middleware.ts.
+const ABRE_ASPAS = /^$|[\s([{—–/-]/;
+function tipografiaTexto(texto: string, anterior = ''): string {
+  return texto.replace(/&quot;|"/g, (_aspas: string, pos: number, todo: string) => {
+    const antes = pos > 0 ? todo[pos - 1] : anterior;
+    return ABRE_ASPAS.test(antes) ? '“' : '”';
+  });
+}
+
+// As aspas no HTML gerado, segmento de texto por segmento de texto (o caractere anterior atravessa
+// as tags inline, para a aspa depois de </strong> fechar). "e-mail" não quebra no hífen.
+export function tipografia(html: string): string {
+  let anterior = '';
+  let codigo = false;
+  return html.replace(/(<[^>]*>)|([^<]+)/g, (_: string, tag: string | undefined, texto: string | undefined) => {
+    if (tag) {
+      if (/^<(code|pre)[\s>]/i.test(tag)) codigo = true;
+      else if (/^<\/(code|pre)>/i.test(tag)) codigo = false;
+      else if (/^<\/?(p|li|h[1-6]|td|th|br|div|blockquote)[\s/>]/i.test(tag)) anterior = '';
+      return tag;
+    }
+    const t = texto ?? '';
+    if (codigo) return t;
+    const saida = tipografiaTexto(t, anterior).replace(/\be-mail\b/gi, (m) => `<span class="sem-quebra">${m}</span>`);
+    anterior = t.slice(-1);
+    return saida;
+  });
+}
+
 function dataIso(valor: unknown, origem: string): string {
   if (valor instanceof Date && !Number.isNaN(valor.getTime())) return valor.toISOString().slice(0, 10);
   const texto = String(valor ?? '').trim();
@@ -144,7 +178,7 @@ function renderizar(corpo: string, origem: string): { html: string; secoes: Seca
     let n = 2;
     while (usados.has(id)) id = `${base}-${n++}`;
     usados.add(id);
-    if (nivel === '2') secoes.push({ id, titulo: interno.replace(/<[^>]+>/g, '') });
+    if (nivel === '2') secoes.push({ id, titulo: tipografiaTexto(decodificarTexto(interno.replace(/<[^>]+>/g, ''))) });
     return `<h${nivel} id="${id}">${interno}</h${nivel}>`;
   });
 
@@ -167,7 +201,7 @@ function renderizar(corpo: string, origem: string): { html: string; secoes: Seca
       return `<div class="tabela" role="region" tabindex="0" aria-label="${rotuloTabela}"><table>${interno}</table></div>`;
     },
   );
-  return { html, secoes };
+  return { html: tipografia(html), secoes };
 }
 
 let memo: PaginaLegal[] | null = null;
