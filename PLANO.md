@@ -69,5 +69,5 @@ Reserva: se os limites do Claude acabarem, agentes GPT 6.1 Sol (high) via Codex.
 - [ ] MÍDIA
 - [ ] Integração
 - [ ] Verificação
-- [ ] Revisão e correções
+- [~] Revisão (REVISAO.md, dcccc13: 0 críticos, 5 altos, 6 médios, 12 baixos). Rodada de correções 1 despachada (site + jurídico) com decisões D1-D9 em .dispatch/rov-01/briefs/fix-round1.md
 - [ ] RELATORIO.md

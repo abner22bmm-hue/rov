@@ -1,6 +1,6 @@
 ---
 title: "Termos de Uso"
-description: "Regras de uso do site da {{marca}}."
+description: "Regras de uso do site da {{marca}}: o que o site oferece, exemplos ilustrativos, uso permitido, propriedade intelectual, responsabilidade e foro."
 updated: 2026-10-24
 order: 2
 ---
@@ -43,8 +43,6 @@ Você pode navegar, ler e compartilhar os links das páginas. Não é permitido:
 
 A marca {{marca}}, o logotipo, os textos, as imagens, os vídeos, o design e o código do site pertencem à {{razaoSocial}} ou são usados com autorização. Alguns elementos visuais foram criados com ferramentas de inteligência artificial sob nossa direção. Você pode citar trechos com indicação da fonte, mas não pode reproduzir, modificar ou usar comercialmente o conteúdo sem autorização por escrito.
 
-<!-- [revisar com advogado] Proteção autoral de imagens geradas por IA e uso de fontes tipográficas com licença OFL (créditos, se necessários). -->
-
 ## Links para outros sites
 
 O site tem links para serviços de terceiros, como o WhatsApp e redes sociais. Não controlamos esses serviços e não respondemos pelo conteúdo nem pelas práticas de privacidade deles. Recomendamos ler os termos de cada um.
@@ -66,8 +64,6 @@ Podemos atualizar estes termos. A data da última atualização fica no topo da 
 ## Lei aplicável e foro
 
 Estes termos seguem a lei brasileira. Fica eleito o foro da Comarca de Uberlândia-MG, sede da {{marca}}, ressalvado o direito de quem for consumidor de propor ação no foro do próprio domicílio.
-
-<!-- [revisar com advogado] Foro de eleição (CPC, art. 63, § 1º, redação da Lei 14.879/2024) e proteção do consumidor. -->
 
 ## Contato
 

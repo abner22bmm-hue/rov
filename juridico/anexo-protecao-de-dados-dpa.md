@@ -2,7 +2,7 @@
 
 # Anexo III — Acordo de Tratamento de Dados Pessoais (DPA)
 
-Anexo do Contrato de Prestação de Serviços nº [número], de [data] (`contrato-modelo-prestacao-servicos.md`). Vale para as Linhas 2 e 3 (agente de IA) e para a Linha 1 durante a hospedagem provisória do site do cliente.
+Anexo do Contrato de Prestação de Serviços nº [número], de [data] (`contrato-modelo-prestacao-servicos.md`). Vale para as Linhas 2 e 3 (agente de IA) e para a Linha 1 durante a hospedagem do site do cliente pela ROV (provisória ou contratada).
 
 Itens entre colchetes são campos a preencher ou sugestões a confirmar.
 
@@ -14,7 +14,7 @@ Regido pela Lei nº 13.709/2018 (LGPD) e pelas resoluções da Agência Nacional
 
 ## Cláusula 1 — Papéis
 
-1.1. O CLIENTE é o **controlador** dos dados pessoais tratados pelo agente e pelo site hospedado provisoriamente: é quem decide para que e como os dados são usados (LGPD, art. 5º, VI).
+1.1. O CLIENTE é o **controlador** dos dados pessoais tratados pelo agente e pelo site hospedado pela ROV (provisória ou contratada): é quem decide para que e como os dados são usados (LGPD, art. 5º, VI).
 
 1.2. A ROV é **operadora**: trata esses dados em nome do CLIENTE e segundo as instruções dele (LGPD, arts. 5º, VII, e 39).
 
@@ -30,7 +30,7 @@ Regido pela Lei nº 13.709/2018 (LGPD) e pelas resoluções da Agência Nacional
 
 | Item | Conteúdo |
 |---|---|
-| Atividades | [marcar] O01 atendimento automático e qualificação · O02 agendamento · O03 passagem para humano · O04 reconhecimento da equipe · O05 relatórios ao dono (texto e áudio) · O06 painel · O07 monitoramento e suporte · O08 hospedagem provisória do site |
+| Atividades | [marcar] O01 atendimento automático e qualificação · O02 agendamento · O03 passagem para humano · O04 reconhecimento da equipe · O05 relatórios ao dono (texto e áudio) · O06 painel · O07 monitoramento e suporte · O08 hospedagem do site do cliente pela ROV (provisória ou contratada) · O00 prints recebidos no diagnóstico, se houver |
 | Titulares | clientes finais e interessados que conversam com o WhatsApp do CLIENTE; funcionários do CLIENTE; [outros] |
 | Dados | nome do perfil, número de telefone, mensagens (texto, áudio, imagens, arquivos), transcrições, data e hora, respostas de qualificação, agendamentos, resumos de conversa; da equipe: nome, número, função; [outros] |
 | Dados sensíveis (art. 5º, II) | [não / sim: quais, base legal do art. 11 escolhida pelo CLIENTE e salvaguardas adicionais] |
@@ -40,6 +40,8 @@ Regido pela Lei nº 13.709/2018 (LGPD) e pelas resoluções da Agência Nacional
 | Bases legais | definidas pelo CLIENTE: [preencher] |
 
 2.2. A ROV não usará esses dados para finalidade própria, para criar perfis, para vender ou para treinar modelos de inteligência artificial, nem permitirá que seus suboperadores façam isso.
+
+2.3. Os prints de conversas recebidos no diagnóstico, antes do Contrato, sob o Termo de Diagnóstico e Confidencialidade (`termo-diagnostico-confidencialidade.md`), passam a ser regidos por este Anexo a partir da assinatura. A ROV os usa só para configurar e ajustar o agente e os elimina quando deixarem de ser necessários para isso, no máximo ao fim do Contrato, conforme a cláusula 12.
 
 ## Cláusula 3 — Instruções do CLIENTE
 
@@ -101,9 +103,9 @@ Regido pela Lei nº 13.709/2018 (LGPD) e pelas resoluções da Agência Nacional
 
 9.1. O CLIENTE está ciente e autoriza que dados sejam tratados nos países indicados no Anexo II, em especial nos Estados Unidos, pelos provedores de IA e de nuvem.
 
-9.2. A ROV usará como mecanismo, sempre que o suboperador oferecer, as cláusulas-padrão contratuais aprovadas pela ANPD, adotadas na íntegra e sem alteração (LGPD, art. 33, II, "b"; Res. 19/2024, arts. 15 e 16), ou outro mecanismo válido do art. 33 informado ao CLIENTE. [revisar com advogado: conferir contratos dos fornecedores]
+9.2. Antes de iniciar o tratamento com cada suboperador fora do Brasil, a ROV adotará as cláusulas-padrão contratuais aprovadas pela ANPD, na íntegra e sem alteração (LGPD, art. 33, II, "b"; Res. 19/2024, art. 16), ou, se o suboperador não as aceitar, outro mecanismo válido do art. 33, e informará ao CLIENTE, no Anexo II, o mecanismo usado com cada um. [revisar com advogado: confirmar o mecanismo com Anthropic, OpenAI e os provedores de hospedagem, nuvem e e-mail antes do primeiro cliente; para contratos que já usavam cláusulas contratuais, o prazo de incorporação das cláusulas-padrão terminou em 23/08/2025 (Res. 19/2024, art. 2º, parágrafo único)]
 
-9.3. A ROV fornecerá ao CLIENTE as informações de que dispuser para que ele publique o aviso sobre transferência internacional (Res. 19/2024, art. 17, § 2º) e entregue as cláusulas a titulares que pedirem (art. 17, § 1º).
+9.3. A ROV fornecerá ao CLIENTE as informações de que dispuser para que ele publique o aviso sobre transferência internacional (Res. 19/2024, art. 17, § 2º) e entregue a íntegra das cláusulas a titulares que pedirem, em 15 dias (art. 17, caput e § 1º).
 
 ## Cláusula 10 — Inteligência artificial
 
@@ -166,17 +168,17 @@ As medidas devem estar implementadas antes do primeiro cliente (PREMISSAS, U09).
 
 | Suboperador | Finalidade | País | Mecanismo de transferência |
 |---|---|---|---|
-| Anthropic | modelos de IA para entender e gerar mensagens | EUA | cláusulas-padrão Res. 19/2024 [conferir] |
-| OpenAI | modelos de IA para entender e gerar mensagens, transcrever áudios e gerar áudio | EUA | cláusulas-padrão Res. 19/2024 [conferir] |
+| Anthropic | modelos de IA para entender e gerar mensagens | EUA | a confirmar antes do primeiro cliente: cláusulas-padrão da Res. 19/2024 ou outro mecanismo do art. 33 [revisar com advogado] |
+| OpenAI | modelos de IA para entender e gerar mensagens, transcrever áudios e gerar áudio | EUA | a confirmar antes do primeiro cliente: cláusulas-padrão da Res. 19/2024 ou outro mecanismo do art. 33 [revisar com advogado] |
 | [Provedor de nuvem dos agentes] | servidores, banco de dados, backups | [país] | [mecanismo] |
-| [Provedor de hospedagem/CDN] | site do cliente durante a hospedagem provisória | [país] | [mecanismo] |
+| [Provedor de hospedagem/CDN] | site do cliente durante a hospedagem pela ROV (provisória ou contratada) | [país] | [mecanismo] |
 | [Provedor de e-mail] | comunicações de suporte | [país] | [mecanismo] |
 
 Fornecedor contratado diretamente pelo CLIENTE (não é suboperador da ROV): Meta, pela conta WhatsApp Business do CLIENTE.
 
 ## Anexo III — Cláusulas-padrão de transferência internacional
 
-Cópia das cláusulas-padrão (Anexo II da Res. CD/ANPD 19/2024) firmadas entre a ROV e cada suboperador fora do Brasil, ou indicação do outro mecanismo do art. 33 adotado. [anexar quando disponíveis]
+Cópia das cláusulas-padrão (Anexo II da Res. CD/ANPD 19/2024) firmadas entre a ROV e cada suboperador fora do Brasil, ou indicação do outro mecanismo do art. 33 adotado. [anexar antes do primeiro cliente; enquanto não houver, nada aqui deve ser apresentado como já assinado]
 
 ---
 
