@@ -30,7 +30,7 @@ export function iniciarHero() {
   let pausado = false;
 
   const desenhar = () => {
-    pausa.setAttribute('aria-pressed', String(pausado));
+    // Sem aria-pressed: o rótulo visível muda (Pausar/Reproduzir) e é o nome acessível.
     if (rotulo) rotulo.textContent = pausado ? 'Reproduzir vídeo' : 'Pausar vídeo';
     if (icone) icone.innerHTML = pausado ? svgPlay : svgPausa;
     // Quando o motor pede um gesto (economia de dados, bloqueio ou erro), o botão dele assume.

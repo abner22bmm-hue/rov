@@ -36,13 +36,34 @@ export interface PaginaLegal {
 
 const valores = config as unknown as Record<string, unknown>;
 
-function trocarTokens(texto: string, origem: string): string {
+// Valor de token inserido no markdown: tudo que é estrutura de HTML ou de markdown vira
+// referência numérica. O marked não interpreta referências como sintaxe (CommonMark), e o
+// navegador as decodifica no texto e nos atributos (href). Assim, um valor com "<img ...>",
+// "[x](javascript:...)" ou parênteses aparece como texto e nunca vira HTML ou link.
+const ESTRUTURA = /[&<>"'`\\[\]()*_~|!#{}]/g;
+export function escaparValor(valor: string): string {
+  return valor.replace(ESTRUTURA, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+/**
+ * Troca {{chave}} pelo valor de rov.config.json. `escapar` = true no corpo markdown;
+ * no frontmatter o valor entra cru, porque o Astro escapa ao imprimir {title}/{description}.
+ */
+function trocarTokens(texto: string, origem: string, escapar: boolean): string {
   return texto.replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (_, chave: string) => {
     if (!(chave in valores)) {
       throw new Error(`[legal] Token desconhecido {{${chave}}} em ${origem}. Use uma chave de rov.config.json.`);
     }
-    return String(valores[chave]);
+    const valor = String(valores[chave]);
+    return escapar ? escaparValor(valor) : valor;
   });
+}
+
+// Comentários HTML do markdown (notas internas, de revisão ou do advogado) nunca chegam ao HTML
+// público. A única marca emitida é a do layout: <!-- RASCUNHO, revisar com advogado -->.
+const COMENTARIO = /<!--[\s\S]*?(?:-->|$)/g;
+export function semComentarios(texto: string): string {
+  return texto.replace(COMENTARIO, '');
 }
 
 function dataIso(valor: unknown, origem: string): string {
@@ -77,11 +98,12 @@ function separarFrontmatter(bruto: string, origem: string) {
 
 function renderizar(corpo: string): { html: string; secoes: Secao[] } {
   const marked = new Marked({ gfm: true });
-  let html = marked.parse(corpo, { async: false }) as string;
+  // Comentários saem antes (para o marked não os tratar como bloco HTML) e depois (garantia).
+  let html = semComentarios(marked.parse(semComentarios(corpo), { async: false }) as string);
 
   // O <h1> da página vem do layout. Um h1 de abertura no markdown (o título repetido) sai;
   // se ainda sobrar algum h1 no meio do texto, todos os níveis descem um.
-  html = html.replace(/^(\s*(?:<!--[\s\S]*?-->\s*)*)<h1[^>]*>[\s\S]*?<\/h1>\s*/i, '$1');
+  html = html.replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>\s*/i, '');
   if (/<h1[\s>]/i.test(html)) {
     html = html.replace(/<(\/?)h([1-6])(\s|>)/gi, (_, barra: string, n: string, resto: string) => {
       return `<${barra}h${Math.min(6, Number(n) + 1)}${resto}`;
@@ -107,8 +129,20 @@ function renderizar(corpo: string): { html: string; secoes: Secao[] } {
     url.startsWith(config.siteUrl) ? tag : `<a href="${url}" rel="noopener noreferrer"`,
   );
 
-  // A marca de rascunho é emitida pelo layout; evita duplicar a do markdown.
-  html = html.replace(/<!--\s*RASCUNHO, revisar com advogado\s*-->\s*/g, '');
+  // Tabelas largas rolam dentro de uma região que recebe foco pelo teclado; a tabela mantém
+  // display: table (semântica preservada).
+  // O nome da região é o título da seção em que a tabela está.
+  let rotuloTabela = 'Tabela';
+  html = html.replace(
+    /<h([23]) id="[^"]+">([\s\S]*?)<\/h\1>|<table>([\s\S]*?)<\/table>/g,
+    (trecho: string, _nivel: string | undefined, titulo: string | undefined, interno: string | undefined) => {
+      if (titulo !== undefined) {
+        rotuloTabela = `Tabela: ${titulo.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}`;
+        return trecho;
+      }
+      return `<div class="tabela" role="region" tabindex="0" aria-label="${rotuloTabela}"><table>${interno}</table></div>`;
+    },
+  );
   return { html, secoes };
 }
 
@@ -122,11 +156,11 @@ export function paginasLegais(): PaginaLegal[] {
     const slug = arquivo.replace(/\.md$/, '');
     const { dados, corpo } = separarFrontmatter(readFileSync(join(PASTA, arquivo), 'utf8'), origem);
     const updated = dataIso(dados.updated, origem);
-    const { html, secoes } = renderizar(trocarTokens(corpo, origem));
+    const { html, secoes } = renderizar(trocarTokens(corpo, origem, true));
     return {
       slug,
-      title: trocarTokens(String(dados.title ?? slug), origem),
-      description: trocarTokens(String(dados.description ?? ''), origem),
+      title: trocarTokens(String(dados.title ?? slug), origem, false),
+      description: trocarTokens(String(dados.description ?? ''), origem, false),
       updated,
       updatedExtenso: dataExtenso(updated),
       order: Number(dados.order ?? 99),
