@@ -69,5 +69,5 @@ Reserva: se os limites do Claude acabarem, agentes GPT 6.1 Sol (high) via Codex.
 - [x] MÍDIA (2c6b18f, integrado em c90ad14 às 04:43; 32,5/60 créditos; 0/45 imagens — Codex bloqueado até 07:36; avaliação agy pendente)
 - [ ] Integração
 - [ ] Verificação
-- [~] Revisão (REVISAO.md, dcccc13: 0 críticos, 5 altos, 6 médios, 12 baixos). Rodada de correções 1 despachada (site + jurídico) com decisões D1-D9 em .dispatch/rov-01/briefs/fix-round1.md
+- [x] Revisão 1 + rodada de correções 1 integradas (b36ff28). Revisão 2 (REVISAO-2.md): 21/23 resolvidos, 2 parciais dependem do dono. Rodada 2 despachada 05:0x (D10-D12 em fix-round2.md). Antes: (REVISAO.md, dcccc13: 0 críticos, 5 altos, 6 médios, 12 baixos). Rodada de correções 1 despachada (site + jurídico) com decisões D1-D9 em .dispatch/rov-01/briefs/fix-round1.md
 - [ ] RELATORIO.md
