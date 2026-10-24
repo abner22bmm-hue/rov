@@ -160,7 +160,7 @@ Nenhum fornecedor recebe autorização para usar dados de clientes finais para t
 | Onde ficam | WhatsApp e e-mail da ROV; nuvem e provedores de IA, se usados na análise (P18) |
 | Compartilhamento | nenhum, além das ferramentas acima |
 | Transferência internacional | possível, se a análise usar provedores de IA ou nuvem nos EUA |
-| Retenção | sem contrato: até 30 dias da apresentação da proposta (ou do último contato); com contrato: passa ao DPA (R09) |
+| Retenção | sem contrato: até 30 dias depois da apresentação da proposta (ou do último contato, se não houver proposta); com contrato: passa ao DPA (R09) |
 | Uso próprio pela ROV | proibido (inclusive treinar modelos e usar em portfólio) |
 
 ### O01 a O08 — Serviços contratados (controladora: a empresa cliente)
@@ -195,4 +195,4 @@ Para todas as atividades O01 a O08:
 2. **Transferência internacional**: depende de os contratos com os fornecedores conterem as cláusulas-padrão, adotadas na íntegra, ou de outro mecanismo do art. 33. Para contratos que já usavam cláusulas contratuais, o prazo de incorporação terminou em 23/08/2025 (Res. 19/2024, art. 2º, parágrafo único). Confirmar antes de publicar (P13; README).
 3. **Fornecedores a definir**: nuvem, hospedagem do site, e-mail e assinatura eletrônica. Atualizar este mapa e as políticas quando forem escolhidos.
 4. **Dados sensíveis espontâneos**: prever no produto um jeito de o cliente apagar conversas e de o agente não pedir esse tipo de dado.
-5. **Prints do diagnóstico (O00)**: controlar a data de apresentação de cada proposta para cumprir a exclusão em 30 dias (R09).
+5. **Prints do diagnóstico (O00)**: controlar a data de apresentação de cada proposta (ou do último contato, se não houver proposta) para cumprir a exclusão em 30 dias (R09).

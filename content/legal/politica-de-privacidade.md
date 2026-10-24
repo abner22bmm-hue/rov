@@ -12,7 +12,7 @@ order: 1
 - No nosso site não usamos ferramentas de análise de audiência nem cookies de publicidade, e não há formulários. Você fala com a gente por WhatsApp, telefone ou e-mail.
 - Usamos os dados de quem nos procura para responder, entender o negócio e apresentar uma proposta. Não vendemos dados pessoais.
 - Quando operamos um agente de IA para uma empresa cliente, quem decide sobre os dados das conversas é essa empresa. Nós tratamos esses dados em nome dela, só para prestar o serviço.
-- Se você nos mandar prints de conversas para o diagnóstico, pedimos que esconda nomes e números de telefone. Se não houver contrato, apagamos esses prints em até 30 dias.
+- Se você nos mandar prints de conversas para o diagnóstico, pedimos que esconda nomes e números de telefone. Se não houver contrato, apagamos esses prints em até 30 dias depois da apresentação da proposta (ou do último contato, se não chegarmos a apresentar proposta).
 - Alguns fornecedores ficam fora do Brasil, principalmente nos Estados Unidos. Explicamos isso na seção sobre transferência internacional.
 - Você pode pedir acesso, correção, exclusão e outros direitos pelo e-mail [{{emailPrivacidade}}](mailto:{{emailPrivacidade}}) ou pelo [WhatsApp]({{whatsappUrl}}). Respondemos em até 15 dias.
 
@@ -127,7 +127,7 @@ Esta seção reúne, em destaque, as informações que a ANPD exige sobre transf
 | Registros técnicos de acesso ao site | ficam com o provedor de hospedagem, pelo prazo previsto na política dele |
 | Registros de acesso ao painel e aos agentes | 6 meses |
 | Contatos que não viraram clientes | 12 meses após o último contato |
-| Prints de conversas enviados para o diagnóstico | até 30 dias depois da apresentação da proposta (ou do último contato), se não houver contrato; com contrato, seguem o acordo de tratamento de dados |
+| Prints de conversas enviados para o diagnóstico | se não houver contrato, até 30 dias depois da apresentação da proposta (ou do último contato, se não chegarmos a apresentar proposta); com contrato, seguem o acordo de tratamento de dados |
 | Dados de clientes, contrato e comunicações do projeto | durante o contrato e 5 anos após o fim |
 | Documentos fiscais e contábeis | pelo menos 5 anos, conforme a legislação tributária |
 | Pedidos sobre seus direitos e as respostas | 5 anos após o atendimento |
