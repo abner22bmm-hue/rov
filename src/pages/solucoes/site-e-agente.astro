@@ -1,6 +1,6 @@
 ---
 import PaginaSolucao from '../../components/PaginaSolucao.astro';
-import { mensagens } from '../../lib/site';
+import { mensagens, notaPrints } from '../../lib/site';
 
 const etapas = [
   {
@@ -11,6 +11,7 @@ const etapas = [
     titulo: 'Diagnóstico único',
     texto:
       'Uma só rodada de diagnóstico para as duas frentes: o que o site precisa mostrar e, com prints de conversas reais, como o agente deve atender.',
+    ...notaPrints,
   },
   {
     titulo: 'Proposta em reunião',
@@ -60,7 +61,7 @@ const etapas = [
     { rotulo: 'Construção', valor: 'Em paralelo' },
     { rotulo: 'Condição', valor: 'Especial no combo' },
   ]}
-  fatosNota="Os valores e a forma de pagamento do combo são apresentados na reunião de proposta."
+  fatosNota="As mensagens cobradas pela Meta são pagas pela sua empresa direto na conta Meta. Os valores e a forma de pagamento do combo são apresentados na reunião de proposta."
   mensagem={mensagens.combo}
   chamadaTitulo="Vamos montar o combo certo para a sua empresa?"
 />

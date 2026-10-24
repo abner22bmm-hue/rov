@@ -1,17 +1,13 @@
 ---
 import PaginaSolucao from '../../components/PaginaSolucao.astro';
-import { mensagens } from '../../lib/site';
+import { mensagens, notaPrints } from '../../lib/site';
 
 const etapas = [
   {
     titulo: 'Diagnóstico com prints de conversas reais',
     texto:
       'Você nos mostra prints de conversas com clientes. É assim que entendemos as perguntas que chegam, o tom da sua empresa e onde o atendimento trava.',
-    nota: 'Antes do envio, você aceita um termo curto de confidencialidade. Esconda nomes e números de telefone sempre que puder e evite dados sensíveis, como os de saúde. Os prints servem só ao diagnóstico.',
-    notaLink: {
-      href: '/legal/politica-de-privacidade/#prints-de-conversas-enviados-para-o-diagnostico',
-      rotulo: 'Política de Privacidade',
-    },
+    ...notaPrints,
   },
   {
     titulo: 'Reunião de fechamento',
@@ -49,7 +45,7 @@ const etapas = [
   rotuloTrilha="Agente de IA"
   caminho="/solucoes/agente-de-ia/"
   titulo="Um agente de IA que atende no seu WhatsApp, a qualquer hora."
-  lead="Ele responde, qualifica, agenda e chama a sua equipe quando a conversa pede uma pessoa. Em até 21 dias a partir do recebimento dos materiais e acessos, com teste e piloto incluídos."
+  lead="Ele responde, qualifica, agenda e chama a sua equipe quando a conversa pede uma pessoa. Em até 21 dias, do recebimento dos materiais e acessos até a reunião de resultado e aceite, com teste e piloto incluídos."
   figura="solucao-agente"
   entregaTitulo="O que o agente faz"
   entregaTexto="Um atendente que conhece a sua empresa, fala no tom da casa e não deixa mensagem sem resposta."
@@ -62,13 +58,13 @@ const etapas = [
     'Tem painel de controle para acompanhar e ajustar.',
   ]}
   etapas={etapas}
-  processoTexto="Do primeiro print ao aceite, o agente é testado pela sua equipe e por clientes reais antes de você aprovar."
+  processoTexto="Do primeiro print à reunião de resultado e aceite, o agente é testado pela sua equipe e por clientes reais antes de você aprovar."
   fatos={[
-    { rotulo: 'Prazo', valor: 'Até 21 dias, dos acessos ao aceite' },
+    { rotulo: 'Prazo', valor: 'Até 21 dias, dos acessos até a reunião de resultado e aceite' },
     { rotulo: 'Pagamento da implantação', valor: '40% na assinatura e 60% só depois do aceite' },
     { rotulo: 'Mensalidade', valor: 'A partir do aceite' },
   ]}
-  fatosNota="A mensalidade inclui hospedagem, monitoramento, suporte e pequenos ajustes. As mensagens cobradas pela Meta são pagas pela sua empresa direto na conta Meta. Os valores dependem do escopo e são apresentados na reunião."
+  fatosNota="No prazo, atrasos causados pela sua empresa ou por análises da Meta pausam a contagem. A mensalidade inclui hospedagem, monitoramento, suporte e pequenos ajustes. As mensagens cobradas pela Meta são pagas pela sua empresa direto na conta Meta. Os valores dependem do escopo e são apresentados na reunião."
   perguntas={[
     {
       pergunta: 'Preciso trocar de número?',
@@ -78,7 +74,7 @@ const etapas = [
     {
       pergunta: 'Quando os 21 dias começam a contar?',
       resposta:
-        'No dia em que recebemos os materiais e os acessos necessários, incluindo a conta Meta Business da sua empresa e o número do WhatsApp. O prazo vai até a reunião de resultado e aceite e já inclui a construção, o teste guiado com a sua equipe e o piloto com clientes reais. Se uma etapa ficar parada à espera da sua empresa, a contagem fica suspensa até ela andar de novo.',
+        'No dia em que recebemos os materiais e os acessos necessários, incluindo a conta Meta Business da sua empresa e o número do WhatsApp. O prazo vai até a reunião de resultado e aceite e já inclui a construção, o teste guiado com a sua equipe e o piloto com clientes reais. Atrasos causados pela sua empresa ou por análises da Meta pausam a contagem: por exemplo, enquanto esperamos um retorno da sua equipe ou enquanto a Meta analisa a verificação da empresa, o registro ou a migração do número para a API oficial, os modelos de mensagem ou o aplicativo. A contagem volta quando a etapa anda de novo.',
     },
     {
       pergunta: 'O que acontece quando o cliente quer falar com uma pessoa?',
