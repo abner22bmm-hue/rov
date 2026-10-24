@@ -977,6 +977,10 @@ main:focus {
   margin-top: 1.1rem;
 }
 
+.prosa > :first-child {
+  margin-top: 0;
+}
+
 .prosa h2 {
   font-size: var(--t-3);
   margin-top: 3rem;

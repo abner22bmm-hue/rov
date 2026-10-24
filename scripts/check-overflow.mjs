@@ -90,9 +90,16 @@ const limpar = async () => {
 };
 
 try {
+  // O Chrome escreve a porta em DevToolsActivePort; o arquivo pode existir ainda travado ou vazio.
   const arqPorta = join(perfil, 'DevToolsActivePort');
-  for (let i = 0; i < 150 && !existsSync(arqPorta); i++) await new Promise((ok) => setTimeout(ok, 100));
-  const [porta, caminhoWs] = readFileSync(arqPorta, 'utf8').trim().split('\n');
+  let porta, caminhoWs;
+  for (let i = 0; i < 150 && !caminhoWs; i++) {
+    await new Promise((ok) => setTimeout(ok, 100));
+    try {
+      [porta, caminhoWs] = readFileSync(arqPorta, 'utf8').trim().split('\n');
+    } catch {}
+  }
+  if (!caminhoWs) throw new Error('Chrome não abriu a porta de depuração.');
   ws = new WebSocket(`ws://127.0.0.1:${porta}${caminhoWs}`);
   await new Promise((ok, erro) => { ws.onopen = ok; ws.onerror = erro; });
 
