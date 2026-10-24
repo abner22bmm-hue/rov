@@ -2,7 +2,7 @@
 // Auxiliar opcional: Lighthouse mobile em Chrome headless com perfil temporário
 // (chrome-launcher cria um user-data-dir descartável; nunca usa o perfil do usuário).
 // Pré-requisito: "npm run build" e "npm run preview" rodando (padrão http://localhost:4321).
-// Uso: npm run lighthouse [-- --base http://localhost:4321 /caminho/ /outro/]
+// Uso: npm run lighthouse [-- --base http://localhost:4321 --pasta subpasta /caminho/ /outro/]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,14 +11,16 @@ import { fileURLToPath } from 'node:url';
 const raiz = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 let base = 'http://localhost:4321';
+let pasta = '';
 const caminhos = [];
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--base') base = args[++i];
+  else if (args[i] === '--pasta') pasta = args[++i];
   else caminhos.push(args[i]);
 }
 if (!caminhos.length) caminhos.push('/', '/solucoes/agente-de-ia/');
 
-const saida = join(raiz, 'verificacao', 'lighthouse');
+const saida = join(raiz, 'verificacao', 'lighthouse', pasta);
 mkdirSync(saida, { recursive: true });
 
 const chromes = [
