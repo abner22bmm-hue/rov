@@ -192,7 +192,8 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
     margin-top: 2.25rem;
   }
 
-  /* Controles do vídeo (WCAG 2.2.2): canto inferior direito do hero, fora da coluna de texto.
+  /* Controles do vídeo (WCAG 2.2.2): canto inferior direito do hero, fora da coluna de texto
+     (no celular em tela baixa, canto superior direito; ver a regra max-height abaixo).
      Pausar e Reproduzir (gesto pedido pelo motor) nunca aparecem juntos e dividem o mesmo lugar.
      Abaixo de 1024 px viram um botão redondo de 44x44 só com ícone; o texto continua no DOM,
      visualmente oculto, e é o nome acessível ("Pausar vídeo" / "Reproduzir vídeo"). */
@@ -254,6 +255,22 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
       overflow: hidden;
       clip: rect(0 0 0 0);
       white-space: nowrap;
+    }
+
+    /* Telas baixas (até 700 px de altura): o texto não cabe em 100svh, o hero cresce e o canto
+       inferior sai da primeira tela. O controle sobe para logo abaixo do botão Menu (que termina
+       a 60 px), onde está sempre visível, e o texto começa abaixo dele (5,25 + 2,75 + 1 = 9rem),
+       sem sobreposição. A faixa livre embaixo deixa de ser necessária. */
+    @media (max-height: 43.75rem) {
+      .hero {
+        padding-top: 9rem;
+        padding-bottom: clamp(3rem, 2rem + 4vw, 6rem);
+      }
+
+      .hero__controle {
+        top: 5.25rem;
+        bottom: auto;
+      }
     }
   }
 
