@@ -79,23 +79,27 @@ function renderizar(corpo: string): { html: string; secoes: Secao[] } {
   const marked = new Marked({ gfm: true });
   let html = marked.parse(corpo, { async: false }) as string;
 
-  // O <h1> da página vem do layout; se o markdown trouxer h1, todos os níveis descem um.
+  // O <h1> da página vem do layout. Um h1 de abertura no markdown (o título repetido) sai;
+  // se ainda sobrar algum h1 no meio do texto, todos os níveis descem um.
+  html = html.replace(/^(\s*(?:<!--[\s\S]*?-->\s*)*)<h1[^>]*>[\s\S]*?<\/h1>\s*/i, '$1');
   if (/<h1[\s>]/i.test(html)) {
     html = html.replace(/<(\/?)h([1-6])(\s|>)/gi, (_, barra: string, n: string, resto: string) => {
       return `<${barra}h${Math.min(6, Number(n) + 1)}${resto}`;
     });
   }
 
-  // Âncoras estáveis nos h2 para o sumário.
+  // Âncoras estáveis em h2 e h3 (#1-quem-somos); os h2 formam o sumário.
   const secoes: Secao[] = [];
-  const usados = new Set<string>();
-  html = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_, interno: string) => {
-    let id = slugificar(interno) || 'secao';
+  // Ids já usados pelo layout não podem se repetir no corpo.
+  const usados = new Set<string>(['conteudo', 'titulo-pagina', 'sumario-titulo', 'outros-titulo', 'menu-principal']);
+  html = html.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_, nivel: string, interno: string) => {
+    const base = slugificar(interno) || 'secao';
+    let id = base;
     let n = 2;
-    while (usados.has(id)) id = `${slugificar(interno)}-${n++}`;
+    while (usados.has(id)) id = `${base}-${n++}`;
     usados.add(id);
-    secoes.push({ id, titulo: interno.replace(/<[^>]+>/g, '') });
-    return `<h2 id="${id}">${interno}</h2>`;
+    if (nivel === '2') secoes.push({ id, titulo: interno.replace(/<[^>]+>/g, '') });
+    return `<h${nivel} id="${id}">${interno}</h${nivel}>`;
   });
 
   // Links externos abrem em nova aba com rel seguro; internos ficam como estão.

@@ -104,7 +104,7 @@ O build para com uma mensagem clara se faltar campo obrigatório ou se o slug fo
 - Frontmatter: `title`, `description`, `updated` (AAAA-MM-DD), `order`.
 - Tokens `{{chave}}` (qualquer chave de primeiro nível de `rov.config.json`, como `{{email}}`, `{{razaoSocial}}`, `{{siteUrl}}`) são trocados no corpo e no frontmatter. Token desconhecido para o build com erro, para não publicar `{{...}}` na página.
 - O template emite `<!-- RASCUNHO, revisar com advogado -->` em todas as páginas legais. Remova em `src/pages/legal/` depois da revisão jurídica.
-- Se o markdown tiver `#` (h1), os níveis descem um, porque o título da página já é o h1. Os `##` viram o sumário "Nesta página".
+- O título da página (h1) vem do frontmatter. Um `#` logo no início do markdown (o título repetido) é descartado; se houver outro `#` no meio do texto, todos os níveis descem um. Os `##` e `###` ganham âncoras (`## 1. Quem somos` vira `#1-quem-somos`) e os `##` formam o sumário "Nesta página" quando houver mais de dois.
 
 ## Contato sem backend
 
