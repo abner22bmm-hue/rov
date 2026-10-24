@@ -88,6 +88,7 @@ Compartilhamos dados apenas com quem nos ajuda a prestar os serviços, sempre no
 | Provedor de nuvem dos agentes | guardar e processar os dados do agente e do painel | Brasil ou exterior, conforme o fornecedor |
 | Provedor de hospedagem e entrega do site | entregar as páginas e proteger o site | rede global, inclusive Estados Unidos |
 | Provedor de e-mail | nossa caixa de e-mail | Brasil ou exterior, conforme o fornecedor |
+| Ferramenta de assinatura eletrônica | assinar contratos com empresas clientes | Brasil ou exterior, conforme o fornecedor |
 | Meta (WhatsApp e Instagram) | troca de mensagens pelo WhatsApp e redes sociais | Estados Unidos e outros países |
 | Contabilidade, bancos e meios de cobrança | notas fiscais, pagamentos e obrigações legais | Brasil |
 | Autoridades públicas | quando a lei ou uma ordem judicial exigir | Brasil |

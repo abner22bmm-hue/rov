@@ -85,7 +85,7 @@ Regido pela Lei nº 13.709/2018 (LGPD) e pelas resoluções da Agência Nacional
 
 7.1. Se um titular pedir algo diretamente à ROV sobre dados do CLIENTE, a ROV repassará o pedido ao CLIENTE em até **2 dias úteis**, informará ao titular quem é o controlador (LGPD, art. 18, § 4º, I) e não responderá o mérito por conta própria.
 
-7.2. A ROV ajudará o CLIENTE a cumprir o prazo legal de resposta (até 15 dias, LGPD, art. 19, II): localizar, exportar, corrigir, bloquear ou eliminar os dados no sistema do agente, em até [5] dias úteis do pedido do CLIENTE.
+7.2. A ROV ajudará o CLIENTE a responder no prazo aplicável (para confirmação e acesso, até 15 dias, LGPD, art. 19, II; para os demais direitos, o prazo do regulamento da ANPD, art. 18, § 5º, ou, enquanto não houver, os mesmos 15 dias): localizar, exportar, corrigir, bloquear ou eliminar os dados no sistema do agente, em até [5] dias úteis do pedido do CLIENTE.
 
 ## Cláusula 8 — Incidentes de segurança
 

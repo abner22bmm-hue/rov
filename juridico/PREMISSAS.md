@@ -73,7 +73,7 @@ Data de referência: 24/10/2026.
 | ID | Situação | Prazo |
 |---|---|---|
 | T01 | Confirmação simplificada de que tratamos dados | imediata, quando possível (LGPD, art. 19, I) |
-| T02 | Resposta completa a pedido de titular (acesso, correção, exclusão etc.) quando a ROV é controladora | até 15 dias corridos (LGPD, art. 19, II) |
+| T02 | Resposta completa a pedido de titular (acesso, correção, exclusão etc.) quando a ROV é controladora | até 15 dias corridos: prazo legal para confirmação e acesso (LGPD, art. 19, II), adotado pela ROV também para os demais direitos, cujo prazo depende de regulamento da ANPD (art. 18, § 5º) que não consta da lista de regulamentações da ANPD consultada em 24/10/2026 [revisar com advogado] |
 | T03 | Pedido de titular que chega à ROV sobre dados de um cliente (ROV operadora) | repassar ao cliente controlador em até 2 dias úteis e avisar o titular quem é o controlador (LGPD, art. 18, § 4º, I) |
 | T04 | ROV avisa o cliente controlador sobre incidente com dados do cliente | sem demora indevida e em até 24 horas da confirmação de que o incidente afetou dados pessoais do cliente |
 | T05 | ROV como controladora comunica incidente relevante à ANPD e aos titulares | 3 dias úteis do conhecimento (Res. 15/2024, arts. 6º e 9º); complemento em até 20 dias úteis |

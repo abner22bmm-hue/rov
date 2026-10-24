@@ -43,7 +43,7 @@ Quando uma empresa usa um agente da {{marca}} no WhatsApp dela, essa empresa é 
 Por isso:
 
 - encaminhamos o seu pedido à empresa em até **2 dias úteis** e informamos a você qual é a empresa e como falar com ela;
-- a empresa decide e responde ao seu pedido. Pela LGPD, a resposta completa deve vir em até 15 dias;
+- a empresa decide e responde ao seu pedido. Pedimos que ela responda em até 15 dias, o mesmo prazo que a LGPD fixa para pedidos de acesso;
 - quando a empresa autorizar, apagamos os dados dos nossos sistemas e avisamos a empresa;
 - se você não souber o nome da empresa, informe o número de WhatsApp com quem conversou que nós identificamos.
 
