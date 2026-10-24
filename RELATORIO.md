@@ -22,6 +22,7 @@ Trabalho feito em 2026-10-24, das 02:35 às 08:00, por um orquestrador e agentes
 - Vídeos do hero gerados no Higgsfield (Kling 4.0, 720p, 5 s), transformados em loops de 10 s: 687 KB (16:9) e 481 KB (9:16). Um segundo loop, para a página Sobre (cortina leve diante de uma janela acesa), com 642 KB.
 - 11 imagens Open Graph tipográficas.
 - `instagram/`: 5 sugestões de @, bio, foto de perfil, 5 capas de destaque, grade de 12 posts (4 carrosséis, 4 posts únicos, 4 Reels de 16,5 s com legenda queimada), prévia da grade, legendas com hashtags e calendário de 30 dias.
+- Reels com motion design (versão recomendada para postar): `reel-motion.mp4` e `capa-motion.jpg` em cada pasta de Reel, de 16,8 a 19 s. Têm vinheta com o arco âmbar que acende e o "ROV" letra a letra, texto animado em chips grafite, transições em arco (porta que se abre) e cartão final com CTA de WhatsApp. São feitos em código, a partir dos clipes existentes, com o pipeline em `instagram/_studio/compose-reels-motion.mjs`. Revisados em 2 rodadas (`instagram/_studio/revisao-motion-*.md`). Os Reels originais (`reel.mp4`) continuam lá.
 
 ## Verificação (main integrado)
 - `npm run build`: 16 páginas, 0 erros.
