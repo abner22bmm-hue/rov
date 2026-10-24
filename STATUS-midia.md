@@ -8,7 +8,7 @@ Atualizado: 2026-10-24 (rodada 4) · branch `agente/midia`
 
 ## Feito (verificado com ffprobe/sharp)
 - Marca em código (`instagram/_studio/build-brand.mjs`): logos SVG/PNG claro e escuro (132x40, 1320x400), símbolo SVG + 512, favicon.svg, favicon-32, apple-touch 180, icon-192, icon-512.
-- Higgsfield Kling 4.0, texto-para-vídeo, 720p, 5 s: 13 gerações x 2,5 = 32,5 créditos de 60 (saldo 598,76 → 566,26). Brutos em `midia-originais/video/`.
+- Higgsfield Kling 4.0, texto-para-vídeo, 720p, 5 s: 13 gerações x 2,5 = 37,5 créditos de 60 (saldo 598,76 → 566,26). Brutos em `midia-originais/video/`.
 - 04:00 bloqueio do SITE (texto gerado no hero 9:16) RESOLVIDO: F2 tentativa 2 limpa; hero-9x16.mp4 (481.012 B) e poster (23.554 B) refeitos; Reels 1 e 4 refeitos; todos os clipes conferidos sem texto legível.
 - Hero: `public/media/video/hero-16x9.mp4` 1280x720 (686.845 B) e `hero-9x16.mp4` 720x1280 (481.012 B), H.264, sem áudio, faststart, loop ping-pong de 10 s; posters WebP do 1º frame nas mesmas dimensões.
 - 7 imagens de seção: nenhuma publicada por enquanto (D12, rodada 2). `derivar.mjs` gera os WebP 800x500 e 1600x1000 assim que existir a foto do Codex; até lá o site usa as ilustrações SVG dele.
@@ -47,3 +47,6 @@ Atualizado: 2026-10-24 (rodada 4) · branch `agente/midia`
 - `verificar.sh` agora também confere o vídeo e o poster de /sobre/ (dimensões, ≤ 2,5 MB, h264, sem áudio, poster ≤ 100 KB).
 - Avaliação agy: pendente (igual aos outros vídeos). A conferência de texto, morphing e piscar foi feita pelo agente em frames.
 - Nesta rodada não houve Codex.
+
+## Geração Codex (orquestrador, 07:37-07:51)
+- `gerar-imagens.sh` rodado pelo orquestrador: 11 de 11 imagens geradas (11/45). Derivados das 7 seções, perfil, destaques, posts com foto e grade refeitos. Créditos Higgsfield: 37,5/60.
