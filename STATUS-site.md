@@ -1,6 +1,6 @@
 # STATUS — AGENTE SITE
 
-Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 3 (QA visual, DESIGN-QA.md) concluída** sobre `main` 1953f63, pronto para merge (detalhes na seção "Rodada 3", no fim).
+Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 4 (REVISAO-3.md, R1 a R4) concluída** sobre `main` 10a93ad, pronto para merge (detalhes na seção "Rodada 4", no fim).
 
 ## Entregue
 - Astro 7.4.2 estático (`output: 'static'`, `trailingSlash: 'always'`, CSS inline), `@astrojs/sitemap`, fontes auto-hospedadas só no subconjunto latin (Fraunces opsz + Instrument Sans wght, `font-display: swap`, preload da Fraunces) com fallbacks de métricas ajustadas (fontTools, Georgia/Arial) para CLS 0 na troca de fonte.
@@ -140,9 +140,43 @@ Base `main` 1953f63. Commits: `155fb9b` (P1 + `check:overflow`), `f6ac9ce` (P2/P
 
 ### Verificação da rodada 3 (executada)
 - `npm run build`: 16 páginas, 0 erros. `npm run check:links`: 660 links internos, 0 quebrados (58 externos ignorados; +16 em relação a 644 = logo do rodapé em cada página). `npm run check:overflow`: 0 páginas com rolagem horizontal (64 medições).
-- Lighthouse mobile 13.5.0 (headless, perfil temporário), lido dos JSON commitados: `/` **98/100/100/100** (LCP 1,8 s, CLS 0, TBT 80 ms, 605 KiB; 08:59:39 UTC); `/solucoes/agente-de-ia/` **100/100/100/100** (LCP 1,6 s, CLS 0, TBT 0 ms, 108 KiB; 09:00:03 UTC). Extra, fora do repo: política de privacidade, contato, agente e sobre com A11y/BP/SEO 100/100/100.
+- Lighthouse mobile 13.5.0 (headless, perfil temporário), medido no worktree antes do merge: `/` **98/100/100/100** (LCP 1,8 s, CLS 0, TBT 80 ms, 605 KiB; 08:59:39 UTC); `/solucoes/agente-de-ia/` **100/100/100/100** (LCP 1,6 s, CLS 0, TBT 0 ms, 108 KiB; 09:00:03 UTC). Esses JSON foram sobrescritos depois por `9c69e1a` (verificação pós-rodada 3 no `main`): `/` 98/100/100/100, TBT 50 ms, 09:05:25 UTC; agente 100/100/100/100, TBT 20 ms, 09:05:58 UTC. Mesmas notas. (Correção R4 da REVISAO-3; os JSON atuais são os da rodada 4.) Extra, fora do repo: política de privacidade, contato, agente e sobre com A11y/BP/SEO 100/100/100.
 - Capturas headless conferidas: Home 375 com menu aberto (X, "Fechar", sem salto: logo e botão a 16 px nos dois estados), Home 1440 (CTA do cabeçalho em contorno), cartões com "Conhecer →" a 1440, agente 1440 (papel → dia-2 → noite, cartão final em linha inteira, porta da chamada no rodapé, porta em contorno na abertura), privacidade 375 (sumário fechado) e 1440 (tabelas na coluna inteira), Sobre 1440 (Visão e Missão iguais), contato 375 (botões de mesma largura, número único, rodapé em duas colunas), FAQ 375, 404, Home 768.
 - `dist/`: 0 "R$", 0 tokens `{{...}}`; "CEP 38.405-026" e "21 dias" com espaço não separável.
 
 ### Não verificado nesta rodada
 - Leitor de tela real e celular físico. Vídeo bloqueado nas capturas (só o poster).
+
+## Rodada 4 (REVISAO-3.md)
+
+Base `main` 10a93ad (o `main` atual, af80587, só muda `RELATORIO.md`). Um commit com código, relatórios Lighthouse e este STATUS.
+
+| Item | Correção (arquivo) |
+|---|---|
+| R1 (1.4.1, rodapé) | Como sugerido. `.rodape li a` mantém `text-decoration: none`; `.rodape address a` ganhou regra própria (inline-flex, 44 px de altura) e manteve o sublinhado âmbar de `.noite a` (`global.css`). Medido em Chrome headless, `/contato/` a 375: telefone e e-mail com `underline` em rgb(217,149,43), 44 px; links das listas sem sublinhado, 44 px. Captura do rodapé conferida. |
+| R2 (controle do vídeo em tela baixa) | Sugestão aplicada **com um ajuste**. Abaixo de 1024 px e até 700 px de altura (`max-height: 43.75rem`), o controle vai para `top: 5.25rem` e o hero volta ao `padding-bottom` original, como sugerido. Mas, nessas telas, o texto não cabe, o hero cresce e o h1 começa no `padding-top` (104 px). Com o controle entre 84 e 128 px, ele ficaria sobre a primeira linha do h1. Por isso, nessa mesma regra, `padding-top` foi para `9rem` (5,25 + 2,75 + 1). O controle fica 24 px abaixo do botão Menu e 16 px acima do h1 (`Hero.astro`). Custo: só a 320x568, o texto desce 40 px, e o primeiro botão do hero começa em 554 px (antes, 514). Está a uma rolagem curta. |
+| R3 (HTML cru nas políticas) | As duas sugestões, em camadas (`legal.ts`). (1) O renderizador `html` do `marked` escapa o HTML cru, de bloco e inline, que aparece como texto. (2) `conferirEsquemas` agora lê `href`, `src`, `action`, `formaction`, `xlink:href`, `poster` e `data`, com ou sem aspas, só dentro de tags (fora delas, texto como "data = javascript:" não gera alarme falso). O comentário foi reescrito para dizer exatamente isso. |
+| R4 (STATUS) | Linha da rodada 3 corrigida: "medido no worktree antes do merge", com os horários e TBT dos JSON de `9c69e1a`. |
+
+### Verificação da rodada 4 (executada)
+- `npm run build`: 16 páginas, 0 erros. `npm run check:links`: 660 links internos, 0 quebrados (58 externos ignorados). `npm run check:overflow`: 64 medições, 0 páginas com rolagem horizontal.
+- **Lighthouse mobile 13.5.0** (`npm run lighthouse`, Chrome headless com perfil temporário, contra `npm run preview`): `/` **98/100/100/100** (LCP 1,8 s, CLS 0, TBT 50 ms, 605 KiB; 09:37:29 UTC); `/solucoes/agente-de-ia/` **100/100/100/100** (LCP 1,6 s, CLS 0, TBT 20 ms, 108 KiB; 09:37:54 UTC). Relatórios em `verificacao/lighthouse/`.
+- **R2**: script CDP com Chrome headless, perfil temporário (apagado no fim), `dist/` servido com Range e vídeo tocando de fato (`currentTime` > 0,3 s, rótulo "Pausar vídeo"). Para cada tela, mediu se o botão cabe na primeira tela e se ele cruza o logo, o botão Menu, as linhas de texto do h1 e do parágrafo (`Range.getClientRects`) ou os dois botões do hero. Antes da correção, o resultado bateu com a REVISAO-3: 638 a 682 a 320x568 e 614 a 658 a 360x640, fora da primeira tela. Depois:
+
+| Tela | Botão (topo a base, px) | Na 1ª tela | Sobreposição |
+|---|---|---|---|
+| 320x568 | 84 a 128 (h1 em 144) | sim | nenhuma |
+| 360x640 | 84 a 128 | sim | nenhuma |
+| 375x667 | 84 a 128 | sim | nenhuma |
+| 375x812 | 756 a 800 (embaixo, como antes) | sim | nenhuma |
+| 390x844 | 788 a 832 | sim | nenhuma |
+| 812x375 (paisagem) | 84 a 128 | sim | nenhuma |
+| 1024x600 | 543 a 587 (pílula) | sim | nenhuma |
+| 1366x657 | 597 a 641 | sim | nenhuma |
+| 1440x900 | 836 a 880 (pílula) | sim | nenhuma |
+
+  Capturas conferidas a 320x568 (controle abaixo do Menu, acima do título) e a 375x812 (canto inferior).
+- **R3**, testado numa cópia fora do repositório (scratchpad, `node_modules` por junção, removida depois). Com `<a href=javascript:alert(1)>` sem aspas, `<button formaction="javascript:…">` e `<div onclick=…>` no markdown, o build passa e o `dist/` tem 0 tags cruas e as três escapadas como texto. Com o escape desligado na cópia, o build falha com `[legal] Link com esquema "javascript:" bloqueado`, tanto para o `href` sem aspas quanto para o `formaction` sozinho. Texto corrido com "data = javascript:" e "href=javascript:x" passa. Com o conteúdo original, o build passa. No `dist/` real, cada uma das 5 políticas e `/legal/` tem exatamente 1 comentário (RASCUNHO).
+
+### Não verificado nesta rodada
+- Celular físico (barra do navegador real) e leitor de tela real.

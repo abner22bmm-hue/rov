@@ -66,9 +66,13 @@ export function semComentarios(texto: string): string {
   return texto.replace(COMENTARIO, '');
 }
 
-// N5, defesa em profundidade (além da validação de rov.config.json em site.ts): todo href/src do
-// HTML gerado, depois de decodificado como o navegador faria, precisa ser relativo, âncora, http(s),
-// mailto ou tel. Qualquer outro esquema (javascript:, data:, vbscript:...) derruba o build.
+// N5, defesa em profundidade (além da validação de rov.config.json em site.ts):
+// 1. HTML cru do markdown não vira HTML: o renderizador `html` do marked o escapa e ele aparece
+//    como texto (nenhuma política usa HTML cru; os comentários já saíram antes). Ver `renderizar`.
+// 2. Em cada tag do HTML gerado, todo atributo que leva URL (href, src, action, formaction,
+//    xlink:href, poster, data), com ou sem aspas, depois de decodificado como o navegador faria,
+//    precisa ser relativo, âncora, http(s), mailto ou tel. Outro esquema (javascript:, data:,
+//    vbscript:...) derruba o build. Só se olha dentro de tags, para texto corrido não dar alarme falso.
 const ESQUEMAS_PERMITIDOS = new Set(['http', 'https', 'mailto', 'tel']);
 const NOMEADAS: Record<string, string> = { colon: ':', tab: '\t', newline: '\n', amp: '&', sol: '/', period: '.' };
 function decodificarAtributo(valor: string): string {
@@ -77,9 +81,10 @@ function decodificarAtributo(valor: string): string {
     .replace(/&#(\d+);?/g, (_, n: string) => String.fromCodePoint(Number(n)))
     .replace(/&([a-z]+);/gi, (ref: string, nome: string) => NOMEADAS[nome.toLowerCase()] ?? ref);
 }
+const ATRIBUTO_URL = /\s(?:href|src|action|formaction|xlink:href|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
 export function conferirEsquemas(html: string, origem: string): string {
-  for (const m of html.matchAll(/\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
-    const bruto = m[1] ?? m[2] ?? '';
+  for (const [tag] of html.matchAll(/<[a-z][^>]*>/gi)) for (const m of tag.matchAll(ATRIBUTO_URL)) {
+    const bruto = m[1] ?? m[2] ?? m[3] ?? '';
     const limpo = decodificarAtributo(bruto).replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();
     const esquema = limpo.match(/^([a-z][a-z0-9+.-]*):/)?.[1];
     if (esquema && !ESQUEMAS_PERMITIDOS.has(esquema)) {
@@ -88,6 +93,9 @@ export function conferirEsquemas(html: string, origem: string): string {
   }
   return html;
 }
+
+// HTML cru no markdown (bloco ou inline) sai como texto escapado, nunca como tag.
+const escaparHtmlCru = (texto: string) => texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Título do sumário sai do HTML do marked e é impresso pelo Astro (que escapa de novo).
 const decodificarTexto = (t: string) =>
@@ -154,7 +162,7 @@ function separarFrontmatter(bruto: string, origem: string) {
 }
 
 function renderizar(corpo: string, origem: string): { html: string; secoes: Secao[] } {
-  const marked = new Marked({ gfm: true });
+  const marked = new Marked({ gfm: true, renderer: { html: ({ text }) => escaparHtmlCru(text) } });
   // Comentários saem antes (para o marked não os tratar como bloco HTML) e depois (garantia).
   let html = semComentarios(marked.parse(semComentarios(corpo), { async: false }) as string);
   conferirEsquemas(html, origem);
