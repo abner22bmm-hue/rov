@@ -1,6 +1,6 @@
 ---
 title: "Política de Uso Aceitável dos Agentes"
-description: "Regras de uso dos agentes de IA da {{marca}}: o que pode, o que não pode e o que acontece em caso de abuso."
+description: "Regras de uso dos agentes de IA da {{marca}} no WhatsApp: opt-in, opt-out, regras da Meta, usos proibidos e o que acontece em caso de abuso."
 updated: 2026-10-24
 order: 5
 ---
@@ -35,8 +35,6 @@ O agente funciona na conta WhatsApp Business da empresa, que segue os termos e a
 
 A Meta pode limitar, suspender ou desativar contas que descumprem suas políticas, independentemente da {{marca}}.
 
-<!-- [revisar com advogado] Regras conferidas na Política de Mensagens do WhatsApp Business e nos Termos da Meta para a Plataforma WhatsApp Business, versões exibidas com data de 23/09/2026 (FONTES, seção 4). Reconferir antes de publicar, porque a Meta muda essas regras com frequência. O reconhecimento automático de "sair" e "parar" depende do produto (PREMISSAS U02). -->
-
 ## O que a empresa deve fazer
 
 - Informar, na sua política de privacidade, que usa assistente virtual com IA, quais dados trata, com quem compartilha e que há transferência internacional de dados.
@@ -67,8 +65,6 @@ Não é permitido usar o agente, o painel ou a integração da {{marca}} para:
 15. tentar burlar as regras do agente, extrair instruções internas, fazer engenharia reversa da plataforma ou acessar dados de outros clientes;
 16. revender ou ceder o acesso ao agente ou ao painel sem autorização escrita da {{marca}};
 17. enviar conteúdo que viole direitos autorais, marcas ou a privacidade de terceiros.
-
-<!-- [revisar com advogado] Itens 8, 9, 11 e 14 refletem regras da Meta (Política de Mensagens, seções de bens restritos, setores regulamentados e uso político; Termos da Plataforma WhatsApp Business, seção 4.7). Item 13: LGPD, art. 20. -->
 
 ## O que acontece em caso de violação
 

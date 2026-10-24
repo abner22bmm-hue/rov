@@ -1,6 +1,6 @@
 ---
 title: "Política de Cookies"
-description: "Cookies e tecnologias semelhantes no site da {{marca}}."
+description: "O site da {{marca}} não usa cookies de análise nem de publicidade. Veja quais cookies técnicos podem existir e como você controla os cookies."
 updated: 2026-10-24
 order: 3
 ---
@@ -37,8 +37,6 @@ Fontes, imagens e vídeos do site são carregados do próprio site, sem chamar s
 Se o site guardar alguma preferência no seu navegador para funcionar melhor, ela fica apenas no seu aparelho, não identifica você e não é enviada para nós.
 
 Cookies estritamente necessários não dependem de consentimento, porque são indispensáveis para entregar o site com segurança. A base legal é o legítimo interesse (LGPD, art. 7º, IX), conforme a [Política de Privacidade](/legal/politica-de-privacidade/).
-
-<!-- [revisar com advogado] Confirmar, depois de escolher o provedor de hospedagem/CDN, quais cookies técnicos ele grava (nome, finalidade, duração) e incluir na tabela. Confirmar com o agente SITE que não há fontes, vídeos ou scripts de terceiros (PREMISSAS P14, P15). Referência de boa prática: Guia orientativo da ANPD "Cookies e proteção de dados pessoais" (out/2022). -->
 
 ## Quando você clica em links de contato
 
