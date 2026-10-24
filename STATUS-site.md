@@ -241,3 +241,35 @@ Base `main` 9ee2b8e.
 
 ### Não verificado nesta rodada
 - Leitor de tela real (NVDA, TalkBack, VoiceOver) e celular físico: roteiro manual no README para o dono executar.
+
+## Rodada 8 (hero no celular: texto sobre a parede escura)
+
+Base `main` fbbd993. Achado da avaliação visual (`verificacao/avaliacao-gpt-videos.md`): no `hero-9x16`, "texto e corte mobile" 2/5, porque o h1 e o parágrafo ficavam no meio/baixo do quadro, sobre a porta acesa, puxadores, cortinas e planta; a área calma é a parede escura no alto (y 0 a 405 de 1280; luminância máxima do envelope 26 nessa faixa, contra 254 nas luzes do batente).
+
+| Item | Implementação (arquivo) |
+|---|---|
+| Composição "porta" | `src/components/Hero.astro`, só abaixo de 1024 px **em retrato** e com poster 9:16 (e vídeo 9:16, se houver vídeo): classe `hero--porta`. O hero vira grade (o padding vira a 1ª e a última linha), `.hero__conteudo` vira `display: contents`, e `[data-midia]` é uma subgrade do tamanho do hero. Poster e vídeo entram na linha dos botões, puxados para cima pela altura da parede (`margin-top: calc(2.25rem - 56.25%)`, margem percentual = largura) e com `margin-bottom: -177.78%` para não esticar as linhas. Resultado: h1 e parágrafo ficam sobre a parede escura (ou o grafite que a continua) em qualquer número de linhas; a porta começa na altura do botão âmbar, que esconde as luzes do batente; puxadores, cortinas e planta aparecem abaixo dos botões, sem texto por cima. `clip-path: inset(6.25% 0 0 0)` tira a faixa do beiral (y 0 a 80), mais escura que a parede. |
+| Controles e motor | `[data-midia]` continua do tamanho do hero, com o botão Reproduzir do motor dentro (contrato do `video-loop.js` intacto); Pausar e Reproduzir ficam onde estavam (canto inferior direito; abaixo do Menu em telas de até 700 px de altura). |
+| Sem mudança | Paisagem, >= 1024 px e navegador sem `subgrid` (fica a composição anterior). Véu 0,55 mantido. |
+
+### Verificação da rodada 8 (executada)
+- **Layout** (Chrome headless, perfil temporário, `.mp4` bloqueado, controle forçado visível; scripts no scratchpad, fora do repo). Topo e base em px:
+
+| Tela | h1 | Parágrafo | Botões | Controle | Porta começa |
+|---|---|---|---|---|---|
+| 320x568 | 139-302 | 325-514 | 554-662 (1º visível a partir de 554, como antes) | 84-128 | 554 |
+| 360x640 | 139-306 | 328-490 | 530-638 | 84-128 | 530 |
+| 375x667 | 139-309 | 331-494 | 533-641 | 84-128 | 533 |
+| 375x812 | 99-269 | 291-454 | 493-601 | 756-800 | 493 |
+| 390x844 | 99-270 | 293-457 | 496-604 | 788-832 | 496 |
+| 412x915 | 99-274 | 297-433 | 472-580 | 859-903 | 472 |
+
+  Nenhuma sobreposição do controle com texto ou botões; sem rolagem horizontal. Altura do hero igual à de antes em todas as telas. Retrato de tablet conferido também (540x960, 768x1024). Com o vídeo tocando (375x812 e 360x640, estado `pronto`, `currentTime` > 1,2 s), o vídeo ocupa exatamente a caixa do poster.
+- **Paisagem e desktop sem mudança**: capturas antes/depois a 812x375, 1024x768, 1440x900 e 1920x1080 idênticas pixel a pixel, exceto o controle (forçado visível só na segunda medição; a caixa da diferença é a caixa do controle).
+- **Contraste, método D9** (envelope = máximo por canal entre o poster e os 240 frames de `hero-9x16.mp4`; caixas de linha por `Range.getClientRects`; véu 0,55; grafite fora do poster e na faixa recortada). Pior caso antes → depois, nas 6 telas de celular em retrato: **h1 3,61 → 16,32:1**; **parágrafo 5,30 → 16,01:1** (pior fundo bruto passou de 236,187,142 para a parede, ~25,22,19); botão contorno 7,10 → 6,10:1 (agora fica sobre as cortinas; mínimo 4,5); botão âmbar 7,25:1 (opaco); ícone do controle ≥ 13,21:1; Menu 16,32:1. Tablets: h1 16,01, parágrafo 16,01, contorno ≥ 6,43. Paisagem 812x375 igual a antes (h1 3,61, parágrafo 5,59, contorno 5,60). Arquivo: `verificacao/contraste-hero/rodada8.json` (antes e depois, com posições).
+- `npm run build`: 16 páginas, 0 erros. `npm run check:links`: 699 internos, 0 quebrados (58 externos ignorados). `npm run check:overflow`: 64 medições, 0 páginas com rolagem horizontal. `npm run check:a11y`: 0 violações (48 execuções). `npm run check:teclado`: 0 falhas (5 páginas x 2 telas).
+- **Lighthouse mobile** (`npm run lighthouse -- --base http://127.0.0.1:4322`, Chrome headless com perfil temporário; servidor estático simples do `dist/`, porque já havia um `astro preview` de outra sessão na 4321): `/` **98/100/100/100** (LCP 2,2 s, CLS 0, TBT 20 ms); `/solucoes/agente-de-ia/` **99/100/100/100** (LCP 1,8 s, TBT 0 ms). Relatórios em `verificacao/lighthouse/`. O servidor usado não comprime, o que explica parte do LCP maior que na rodada 7.
+
+### Custo e não verificado
+- Em celulares baixos (16:9: 320x568, 360x640, 375x667) o texto ocupa quase toda a primeira tela; a porta aparece só atrás dos botões e logo abaixo deles, ao rolar. Antes ela aparecia atrás do texto. Troca aceita: o critério era o texto não disputar com a porta.
+- Celular físico, leitor de tela real e nova avaliação visual independente.

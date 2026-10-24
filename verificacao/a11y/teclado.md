@@ -1,6 +1,6 @@
 # Teste só de teclado (gerado por `npm run check:teclado`)
 
-Data: 2026-10-24T11:10:51.653Z. Chrome headless, perfil temporário, teclas reais via DevTools. Resultado: **aprovado**.
+Data: 2026-10-24T11:26:40.949Z. Chrome headless, perfil temporário, teclas reais via DevTools. Resultado: **aprovado**.
 
 ## / (1440x900)
 

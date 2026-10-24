@@ -8,7 +8,7 @@
     "wcag22aa",
     "best-practice"
   ],
-  "data": "2026-10-24T11:11:58.798Z",
+  "data": "2026-10-24T11:24:21.929Z",
   "execucoes": [
     {
       "pagina": "/",
@@ -20,10 +20,9 @@
           "id": "color-contrast",
           "help": "Elements must meet minimum color contrast ratio thresholds",
           "nodes": [
-            ".menu-botao__texto",
-            "#hero-titulo",
             ".hero__texto",
-            ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--contorno.botao[rel=\"noopener\"]"
+            ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--contorno.botao[rel=\"noopener\"]",
+            "#problema-titulo"
           ]
         }
       ]
@@ -169,7 +168,8 @@
             "#hero-titulo",
             ".hero__texto",
             ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--ambar.botao[rel=\"noopener\"]",
-            ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--contorno.botao[rel=\"noopener\"]"
+            ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--contorno.botao[rel=\"noopener\"]",
+            "#problema-titulo"
           ]
         }
       ]
