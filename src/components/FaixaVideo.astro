@@ -3,8 +3,8 @@
 // Poster sempre renderizado (lazy, dimensões explícitas). Vídeo com preload="none"; o motor
 // video-loop.js anexa a fonte só perto da viewport, toca com 25% visível, pausa fora da tela,
 // trata saveData (pede gesto), reduced-motion (SERENO toca) e erro (volta ao poster).
-// Abaixo de 1024 px: corte central 4:5 (4:3 a partir de 640 px) e o texto embaixo, em grafite
-// sólido. A partir de 1024 px: 16:9 e o texto sobre o lado escuro, num painel chapado.
+// Abaixo de 72rem (1152 px): corte central 4:5 (4:3 a partir de 640 px) e o texto embaixo, em grafite
+// sólido. A partir de 72rem: 16:9 e o texto sobre o lado escuro, num painel chapado.
 // Sem mídia no build: só o texto, em grafite; nenhuma requisição quebrada.
 import Icone from './Icone.astro';
 import { loopMidia } from '../lib/media';
@@ -189,10 +189,10 @@ const temMidia = Boolean(m.poster || m.video);
     display: inline-flex;
   }
 
-  /* A partir de 1024 px: quadro 16:9 e texto sobre a parede escura à esquerda, num painel chapado
-     (grafite a 0,8, sem degradê). Contraste medido contra o envelope dos frames: STATUS-site.md,
-     "Rodada 5". */
-  @media (min-width: 1024px) {
+  /* A partir de 72rem (1152 px): quadro 16:9 e texto sobre a parede escura à esquerda, num painel
+     chapado (grafite a 0,8, sem degradê). Abaixo disso o painel (mín. 20rem) cobriria a borda da
+     janela acesa. Contraste e posição medidos: STATUS-site.md, "Rodada 5" e "Rodada 6". */
+  @media (min-width: 72rem) {
     .faixa-video__palco {
       aspect-ratio: 16 / 9;
       min-height: 34rem;
