@@ -57,25 +57,25 @@ export const POSTS = [
 
 // Reels: 3 clipes de 5 s (Kling 4.0) com crossfade de 0,5 s + cartão final tipográfico de 3 s.
 export const REELS = {
-  r1: { titulo: 'A luz acesa', clipes: ['f2-hero-9x16-t1', 'f3-luz-acesa-t1', 'f4-atendimento-t1'], legendas: [
+  r1: { titulo: 'A luz acesa', clipes: ['f2-hero-9x16-t1', 'f3-luz-acesa-t1', 'f7-porta-acesa-t1'], legendas: [
     'São 22h. Sua loja já fechou.',
     'Um cliente manda mensagem perguntando um horário.',
     'Quem responde?',
     'Com a ROV, um agente de IA responde na hora, do jeito da sua empresa.',
   ] },
-  r2: { titulo: 'Atendimento no WhatsApp', clipes: ['f4-atendimento-t1', 'f3-luz-acesa-t1', 'f6-processo-t1'], legendas: [
+  r2: { titulo: 'Atendimento no WhatsApp', clipes: ['f4-atendimento-t1', 'f8-agenda-t1', 'f6-processo-t1'], legendas: [
     'O que um agente de IA faz no seu WhatsApp?',
     'Responde dúvidas com as informações que você aprovou.',
     'Oferece horários e agenda o atendimento.',
     'Quando precisa de uma pessoa, chama a sua equipe.',
   ] },
-  r3: { titulo: 'Site que trabalha junto', clipes: ['f5-site-t1', 'f4-atendimento-t1', 'f2-hero-9x16-t1'], legendas: [
+  r3: { titulo: 'Site que trabalha junto', clipes: ['f5-site-t1', 'f10-notebook-t1', 'f9-showroom-t1'], legendas: [
     'Seu site traz o contato.',
     'O agente de IA responde na hora.',
     'Sem formulário esquecido na caixa de entrada.',
     'Site e agente, feitos para trabalhar juntos.',
   ] },
-  r4: { titulo: 'Como a ROV trabalha', clipes: ['f6-processo-t1', 'f5-site-t1', 'f3-luz-acesa-t1'], legendas: [
+  r4: { titulo: 'Como a ROV trabalha', clipes: ['f11-cafe-reuniao-t1', 'f12-fachada-manha-t1', 'f2-hero-9x16-t1'], legendas: [
     'Como a ROV trabalha.',
     'Diagnóstico: entendemos o seu atendimento hoje.',
     'Implantação: configuramos agente e site com você.',

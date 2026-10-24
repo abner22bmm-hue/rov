@@ -34,5 +34,14 @@ Uso: base de vídeo dos Reels; tipografia e legendas são aplicadas em código. 
 - F6 "processo": mesa de reunião com caderno e caneta, duas mãos conversando com gestos calmos (rostos fora do quadro), luz âmbar de fim de tarde, câmera fixa.
 - Uma tentativa por ficha; segunda só se a primeira for inutilizável e houver saldo dentro do teto.
 
+### F7 a F12 — clipes exclusivos por Reel (prioridade 3, adicionados às 03:57 dentro do teto aprovado)
+Motivo: com F3–F6 cada clipe aparecia em dois Reels. Custo previsto 6 x 2,5 = 15 créditos (total 30 de 60). Uma tentativa por ficha. 9:16, 720p, 5 s, texto-para-vídeo.
+- F7 porta acesa (Reel 1): Loop sereno. Vertical. Porta de vidro de um pequeno negócio elegante ao anoitecer, entreaberta, a luz âmbar quente do interior se espalha pela calçada seca; folhas de uma árvore se mexem levemente com a brisa. Câmera fixa, plano único, sem cortes, luz constante. Sem pessoas, sem texto, sem letreiros, sem logotipos, sem neon, sem deformações.
+- F8 agenda (Reel 2): Close de uma agenda de papel aberta sobre um balcão de recepção claro pela manhã, uma caneta ao lado, luz do dia suave entrando pela janela, sombras de folhas se movendo devagar sobre a página em branco. Câmera fixa, plano único, sem cortes. Sem texto legível, sem logotipos, sem pessoas, sem deformações.
+- F9 showroom (Reel 3): Showroom de móveis elegante à noite, abajures com luz âmbar quente acesos, sofá e mesa de madeira; câmera avançando muito devagar em linha reta, plano único, sem cortes, luz constante. Sem pessoas, sem texto, sem logotipos, sem neon, sem deformações.
+- F10 notebook (Reel 3): Estúdio claro pela manhã, mãos de uma pessoa usando o touchpad de um notebook sobre mesa de madeira clara, tela desfocada e sem texto legível, luz do dia suave em tons off-white. Rosto fora do quadro. Câmera fixa, plano único, sem cortes. Sem logotipos, sem deformações nas mãos.
+- F11 café na reunião (Reel 4): Mesa de reunião de madeira ao fim da tarde, duas xícaras de café com vapor subindo devagar ao lado de um caderno fechado, luz âmbar quente entrando pela janela, sombras suaves. Câmera fixa, plano único, sem cortes. Sem pessoas, sem texto, sem logotipos, sem deformações.
+- F12 fachada de manhã (Reel 4): Fachada de uma pequena clínica elegante no início da manhã, luz do dia suave e quente, porta de vidro fechada e interior com luzes âmbar ainda acesas, folhas de uma planta se movendo levemente. Câmera fixa, plano único, sem cortes. Sem pessoas, sem texto, sem letreiros, sem logotipos, sem deformações.
+
 ### Reserva
-Qualquer crédito que sobrar dentro dos 60 fica sem uso, salvo nova necessidade registrada aqui.
+Qualquer crédito que sobrar dentro dos 60 fica para novas tentativas de F1/F2 se o agy reprovar o hero.
