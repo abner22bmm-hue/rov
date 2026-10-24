@@ -1,0 +1,162 @@
+---
+import Base from '../layouts/Base.astro';
+import Abertura from '../components/Abertura.astro';
+import Figura from '../components/Figura.astro';
+import Chamada from '../components/Chamada.astro';
+import { textos } from '../lib/site';
+
+const principios = [
+  {
+    titulo: 'Diagnóstico antes da proposta',
+    texto:
+      'Nenhuma proposta sai antes de entendermos como os seus clientes chegam e onde o atendimento trava. No agente de IA, isso começa com prints de conversas reais.',
+  },
+  {
+    titulo: 'Proposta apresentada em reunião',
+    texto:
+      'Não existe tabela pronta. Escopo, prazo e forma de pagamento são explicados em reunião, para que nada fique em letra miúda.',
+  },
+  {
+    titulo: 'Pagamento ligado à entrega',
+    texto:
+      'No site, metade na entrada e o restante antes da publicação. No agente, 40% na assinatura e 60% só depois do seu aceite.',
+  },
+  {
+    titulo: 'Teste antes de ir ao ar',
+    texto:
+      'O site passa por rodadas de alteração com você. O agente passa por teste guiado com a sua equipe e por um piloto com clientes reais.',
+  },
+  {
+    titulo: 'Acompanhamento depois da entrega',
+    texto:
+      'O agente segue com hospedagem, monitoramento, suporte e pequenos ajustes incluídos na mensalidade, a partir do aceite.',
+  },
+];
+---
+
+<Base
+  title="Sobre"
+  description="Conheça a ROV: o significado do nome, a visão, a missão e o jeito de trabalhar com pequenas e médias empresas brasileiras."
+  og="sobre"
+>
+  <Abertura
+    titulo="Inteligência artificial no tamanho da sua empresa."
+    lead="A ROV é uma empresa de inteligência artificial de Uberlândia, Minas Gerais, dedicada às pequenas e médias empresas brasileiras."
+    trilha={[{ href: '/sobre/', rotulo: 'Sobre' }]}
+  />
+
+  <section class="secao" aria-labelledby="nome-titulo">
+    <div class="container duas-colunas duas-colunas--meio">
+      <div class="pilha">
+        <h2 id="nome-titulo" class="titulo-secao">O nome</h2>
+        <p class="lead">
+          <span lang="he">רוב</span>, que se lê <em>rov</em>, é uma palavra hebraica para abundância.
+        </p>
+        <p>
+          Escolhemos esse nome pelo que queremos deixar em cada empresa que atendemos: atendimento que não falta,
+          clientes que não ficam sem resposta e uma operação com mais folga para o que importa.
+        </p>
+        <p class="suave">
+          A marca segue a mesma ideia: uma porta com a luz acesa, a empresa que responde quando as outras já fecharam.
+        </p>
+      </div>
+      <Figura nome="sobre" />
+    </div>
+  </section>
+
+  <section class="secao noite" aria-labelledby="proposito-titulo">
+    <div class="container">
+      <h2 id="proposito-titulo" class="visualmente-oculto">Visão e missão</h2>
+      <div class="proposito">
+        <div class="proposito__item">
+          <h3>Visão</h3>
+          <p>{textos.visao}</p>
+        </div>
+        <div class="proposito__item">
+          <h3>Missão</h3>
+          <p>{textos.missao}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="jeito-titulo">
+    <div class="container duas-colunas">
+      <div class="pilha">
+        <h2 id="jeito-titulo" class="titulo-secao">Como trabalhamos</h2>
+        <p class="lead suave">Regras simples, que valem para todo cliente.</p>
+      </div>
+      <dl class="principios">
+        {
+          principios.map((p) => (
+            <div class="principio">
+              <dt>{p.titulo}</dt>
+              <dd>{p.texto}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <Chamada titulo="Quer ver como isso funciona na sua empresa?" />
+</Base>
+
+<style>
+  .proposito {
+    display: grid;
+    gap: 3rem;
+  }
+
+  @media (min-width: 52rem) {
+    .proposito {
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(3rem, 6vw, 6rem);
+    }
+  }
+
+  .proposito__item h3 {
+    font: 600 var(--t-pequeno) / 1.3 var(--fonte-texto);
+    letter-spacing: 0;
+    color: var(--ambar);
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--ambar);
+  }
+
+  .proposito__item p {
+    margin-top: 1rem;
+    font: 400 var(--t-2) / 1.2 var(--fonte-titulo);
+    letter-spacing: -0.01em;
+    max-width: 22ch;
+  }
+
+  .proposito__item:last-child p {
+    font-size: var(--t-3);
+    line-height: 1.35;
+    max-width: 30ch;
+  }
+
+  .principios {
+    margin: 0;
+    display: grid;
+  }
+
+  .principio {
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--linha-clara);
+  }
+
+  .principio:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .principio dt {
+    font: 400 var(--t-3) / 1.25 var(--fonte-titulo);
+  }
+
+  .principio dd {
+    margin: 0.5rem 0 0;
+    max-width: 38rem;
+  }
+</style>

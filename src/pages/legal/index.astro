@@ -1,0 +1,103 @@
+---
+import Base from '../../layouts/Base.astro';
+import Abertura from '../../components/Abertura.astro';
+import { paginasLegais } from '../../lib/legal';
+import { config, links } from '../../lib/site';
+
+const paginas = paginasLegais();
+---
+
+<Base
+  title="Documentos legais"
+  description="Política de privacidade, termos de uso, política de cookies, exclusão de dados e uso aceitável da ROV."
+  og="legal"
+>
+  <Fragment set:html="<!-- RASCUNHO, revisar com advogado -->" />
+  <Abertura
+    titulo="Documentos legais"
+    lead="Como a ROV trata dados pessoais, as regras de uso do site e dos serviços e como pedir a exclusão dos seus dados."
+    trilha={[{ href: '/legal/', rotulo: 'Documentos legais' }]}
+  />
+
+  <section class="secao" aria-label="Lista de documentos">
+    <div class="container duas-colunas docs__grade">
+      <ul class="docs">
+        {
+          paginas.map((p) => (
+            <li class="doc">
+              <h2>
+                <a href={`/legal/${p.slug}/`}>{p.title}</a>
+              </h2>
+              {p.description && <p>{p.description}</p>}
+              <p class="suave doc__data">Última atualização: {p.updatedExtenso}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <aside class="pilha docs__contato" aria-labelledby="duvidas-titulo">
+        <h2 id="duvidas-titulo">Dúvidas sobre os seus dados?</h2>
+        <p>
+          Escreva para <a href={`mailto:${config.emailPrivacidade}`}>{config.emailPrivacidade}</a> ou fale pelo
+          <a href={links.whatsapp} rel="noopener">WhatsApp {config.telefone}</a>.
+        </p>
+        <p class="suave">{config.razaoSocial}, CNPJ {config.cnpj}.</p>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .docs {
+    list-style: none;
+    border-top: 1px solid var(--linha-clara);
+  }
+
+  .doc {
+    position: relative;
+    padding-block: 1.75rem;
+    border-bottom: 1px solid var(--linha-clara);
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .doc h2 {
+    font-size: var(--t-3);
+  }
+
+  .doc h2 a {
+    color: var(--tinta);
+    text-decoration: none;
+  }
+
+  .doc h2 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .doc:hover h2 a,
+  .doc h2 a:focus-visible {
+    text-decoration: underline;
+    text-decoration-color: var(--ambar-escuro);
+    text-decoration-thickness: 2px;
+  }
+
+  .doc__data {
+    font-size: var(--t-pequeno);
+  }
+
+  .docs__contato h2 {
+    font-size: var(--t-3);
+  }
+
+  @media (min-width: 60rem) {
+    .docs__grade {
+      grid-template-columns: 7fr 4fr;
+    }
+
+    .docs__contato {
+      position: sticky;
+      top: 2rem;
+    }
+  }
+</style>

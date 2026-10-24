@@ -1,0 +1,162 @@
+---
+import Base from '../../layouts/Base.astro';
+import Abertura from '../../components/Abertura.astro';
+import Figura from '../../components/Figura.astro';
+import Chamada from '../../components/Chamada.astro';
+import ConversaDemo from '../../components/ConversaDemo.astro';
+import Icone from '../../components/Icone.astro';
+import { agentes, type Agente } from '../../lib/agents';
+import { whatsapp, mensagens, config } from '../../lib/site';
+
+export function getStaticPaths() {
+  return agentes.map((agente) => ({ params: { slug: agente.slug }, props: { agente } }));
+}
+
+interface Props {
+  agente: Agente;
+}
+const { agente: a } = Astro.props;
+const mensagem = a.mensagemWhatsapp ?? mensagens.geral;
+const solucao = a.solucao ?? '/solucoes/agente-de-ia/';
+const og = a.ogImage ?? undefined;
+const servico = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: a.nome,
+  description: a.resumo,
+  provider: { '@id': `${config.siteUrl}/#organizacao` },
+  areaServed: { '@type': 'Country', name: 'Brasil' },
+};
+---
+
+<Base
+  title={a.seo?.title ?? a.nome}
+  description={a.seo?.description ?? a.resumo}
+  og={og}
+  dadosEstruturados={[servico]}
+>
+  <Abertura
+    titulo={a.nome}
+    lead={a.resumo}
+    trilha={[
+      { href: '/agentes/', rotulo: 'Agentes' },
+      { href: `/agentes/${a.slug}/`, rotulo: a.nome },
+    ]}
+  >
+    <div class="acoes" style="margin-top: 0.75rem">
+      <a class="botao botao--ambar" href={whatsapp(mensagem)} rel="noopener">
+        <Icone nome="conversa" />
+        Conversar no WhatsApp
+      </a>
+      <a class="botao botao--contorno" href={solucao}>Como é a implantação</a>
+    </div>
+  </Abertura>
+
+  {
+    a.introducao && a.introducao.length > 0 && (
+      <section class="secao" aria-labelledby="intro-titulo">
+        <div class="container duas-colunas duas-colunas--meio">
+          <div class="pilha">
+            <h2 id="intro-titulo" class="titulo-secao">
+              Como ele trabalha
+            </h2>
+            {a.introducao.map((p, i) => (
+              <p class:list={{ lead: i === 0 }}>{p}</p>
+            ))}
+          </div>
+          <Figura nome={a.imagem ?? a.slug} />
+        </div>
+      </section>
+    )
+  }
+
+  <section class="secao dia-2" aria-labelledby="capacidades-titulo">
+    <div class="container">
+      <h2 id="capacidades-titulo" class="titulo-secao">O que ele faz</h2>
+      <dl class="capacidades">
+        {
+          a.capacidades.map((c) => (
+            <div class="capacidade">
+              <dt>{c.titulo}</dt>
+              <dd>{c.texto}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  {
+    a.demo && (
+      <section class="secao" aria-labelledby="demo-titulo">
+        <div class="container duas-colunas duas-colunas--meio">
+          <div class="pilha">
+            <h2 id="demo-titulo" class="titulo-secao">
+              {a.demo.titulo ?? 'Veja uma conversa'}
+            </h2>
+            <p class="lead">
+              Um exemplo de como o agente conduz o atendimento depois que a equipe já foi para casa.
+            </p>
+            <p class="suave">
+              Esta conversa é um exemplo ilustrativo, escrito para mostrar o funcionamento. Não é um atendimento real nem
+              um cliente da ROV.
+            </p>
+          </div>
+          <ConversaDemo demo={a.demo} />
+        </div>
+      </section>
+    )
+  }
+
+  <section class="secao implantacao noite" aria-labelledby="implantacao-titulo">
+    <div class="container duas-colunas duas-colunas--meio">
+      <h2 id="implantacao-titulo" class="titulo-secao">Implantação em até 21 dias, com aceite antes do pagamento final.</h2>
+      <div class="pilha">
+        <p class="lead suave">
+          Diagnóstico com prints de conversas reais, WhatsApp oficial no seu número, teste guiado com a sua equipe e piloto
+          com clientes reais. 40% na assinatura e 60% só depois do aceite.
+        </p>
+        <a class="link-seta" href={solucao}>Ver todas as etapas da implantação</a>
+      </div>
+    </div>
+  </section>
+
+  <Chamada titulo="Quer esse agente atendendo os seus clientes?" mensagem={mensagem} />
+</Base>
+
+<style>
+  .capacidades {
+    margin: clamp(2rem, 1.5rem + 2vw, 3.5rem) 0 0;
+    display: grid;
+    gap: 0 clamp(2rem, 4vw, 4rem);
+  }
+
+  @media (min-width: 48rem) {
+    .capacidades {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 72rem) {
+    .capacidades {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .capacidade {
+    padding-block: 1.5rem 1.75rem;
+    border-top: 1px solid var(--linha-clara);
+  }
+
+  .capacidade dt {
+    font: 400 var(--t-3) / 1.25 var(--fonte-titulo);
+  }
+
+  .capacidade dd {
+    margin: 0.5rem 0 0;
+  }
+
+  .implantacao + :global(.chamada) {
+    border-top: 1px solid var(--linha-escura);
+  }
+</style>

@@ -1,0 +1,105 @@
+---
+import Base from '../../layouts/Base.astro';
+import Abertura from '../../components/Abertura.astro';
+import Figura from '../../components/Figura.astro';
+import Chamada from '../../components/Chamada.astro';
+
+const solucoes = [
+  {
+    href: '/solucoes/site/',
+    figura: 'solucao-site',
+    titulo: 'Site institucional',
+    texto:
+      'Para quem precisa ser encontrado e passar confiança. Um site rápido, feito para o celular, que leva o visitante direto para o WhatsApp da empresa.',
+    fatos: ['Construção em cerca de 8 dias', '3 rodadas de alteração', '50% na entrada e 50% antes da publicação'],
+  },
+  {
+    href: '/solucoes/agente-de-ia/',
+    figura: 'solucao-agente',
+    titulo: 'Agente de IA no WhatsApp',
+    texto:
+      'Para quem já recebe mensagens e perde clientes por demora ou falta de resposta. Um agente que atende 24 horas no número que você já usa.',
+    fatos: ['Até 21 dias do diagnóstico ao aceite', '40% na assinatura e 60% depois do aceite', 'Mensalidade só a partir do aceite'],
+  },
+  {
+    href: '/solucoes/site-e-agente/',
+    figura: 'solucao-site-e-agente',
+    titulo: 'Site e agente',
+    texto:
+      'Para quem quer resolver os dois de uma vez. O site traz o cliente e o agente responde, com um contrato só e condição especial no combo.',
+    fatos: ['Construção em paralelo', 'Um contrato só', 'Condição especial no combo'],
+  },
+];
+---
+
+<Base
+  title="Soluções"
+  description="Site institucional, agente de IA no WhatsApp ou os dois juntos. Conheça as soluções da ROV para pequenas e médias empresas e como é o processo de cada uma."
+  og="solucoes"
+>
+  <Abertura
+    titulo="Soluções para a sua empresa atender melhor."
+    lead="Três caminhos com processo claro, prazo definido e proposta apresentada em reunião."
+    trilha={[{ href: '/solucoes/', rotulo: 'Soluções' }]}
+  />
+
+  <section class="secao" aria-label="Lista de soluções">
+    <div class="container lista-solucoes">
+      {
+        solucoes.map((s, i) => (
+          <article class:list={['item-solucao', { 'item-solucao--inverso': i % 2 === 1 }]} aria-labelledby={`sol-${i}`}>
+            <Figura nome={s.figura} sizes="(min-width: 60rem) 36rem, 100vw" />
+            <div class="pilha">
+              <h2 id={`sol-${i}`}>{s.titulo}</h2>
+              <p class="lead">{s.texto}</p>
+              <ul class="lista-pontos">
+                {s.fatos.map((f) => <li>{f}</li>)}
+              </ul>
+              <a class="botao botao--grafite" href={s.href}>
+                Ver o processo completo
+                <span class="visualmente-oculto">: {s.titulo}</span>
+              </a>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <Chamada
+    titulo="Não sabe por onde começar?"
+    texto="Na reunião de diagnóstico, olhamos o seu atendimento e indicamos o caminho que faz mais sentido agora."
+  />
+</Base>
+
+<style>
+  .lista-solucoes {
+    display: grid;
+    gap: clamp(4rem, 3rem + 5vw, 7.5rem);
+  }
+
+  .item-solucao {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  @media (min-width: 60rem) {
+    .item-solucao {
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(3rem, 6vw, 6rem);
+    }
+
+    .item-solucao--inverso > :first-child {
+      order: 2;
+    }
+  }
+
+  .item-solucao .lista-pontos {
+    margin-top: 1.75rem;
+  }
+
+  .item-solucao .botao {
+    margin-top: 2rem;
+  }
+</style>

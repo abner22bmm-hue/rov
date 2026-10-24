@@ -1,0 +1,349 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Figura from '../components/Figura.astro';
+import Etapas from '../components/Etapas.astro';
+import Chamada from '../components/Chamada.astro';
+import { heroMidia } from '../lib/media';
+import { textos } from '../lib/site';
+
+const m = heroMidia();
+const horas = Array.from({ length: 24 }, (_, h) => h);
+const expediente = (h: number) => h >= 8 && h < 18;
+
+const solucoes = [
+  {
+    href: '/solucoes/site/',
+    titulo: 'Site institucional',
+    texto:
+      'Um site rápido e claro, que apresenta a sua empresa e leva o visitante direto para o WhatsApp.',
+    detalhe: 'Construção em cerca de 8 dias, com 3 rodadas de alteração.',
+    forma: 'pagina',
+  },
+  {
+    href: '/solucoes/agente-de-ia/',
+    titulo: 'Agente de IA no WhatsApp',
+    texto:
+      'Atende no número que a sua empresa já usa, a qualquer hora. Qualifica, agenda e chama a sua equipe quando precisa.',
+    detalhe: 'Até 21 dias do diagnóstico ao aceite.',
+    forma: 'acesa',
+  },
+  {
+    href: '/solucoes/site-e-agente/',
+    titulo: 'Site e agente',
+    texto: 'Os dois construídos em paralelo, com um contrato só e condição especial no combo.',
+    detalhe: 'Um diagnóstico, uma proposta, duas entregas.',
+    forma: 'dupla',
+  },
+];
+
+const etapas = [
+  {
+    titulo: 'Conversa',
+    texto: 'Você chama no WhatsApp ou liga. Entendemos o momento da sua empresa e marcamos o diagnóstico.',
+  },
+  {
+    titulo: 'Diagnóstico',
+    texto:
+      'Uma reunião para entender como os clientes chegam até você e onde o atendimento trava. Para o agente, olhamos prints de conversas reais.',
+  },
+  {
+    titulo: 'Proposta em reunião',
+    texto: 'A proposta é apresentada em reunião, com escopo, prazo e forma de pagamento explicados um a um.',
+  },
+  {
+    titulo: 'Construção e testes',
+    texto: 'Construímos, testamos com a sua equipe e ajustamos antes de qualquer cliente ver.',
+  },
+  {
+    titulo: 'No ar, com acompanhamento',
+    texto:
+      'O site é publicado no seu domínio. O agente passa por piloto com clientes reais e só depois do seu aceite entra de vez.',
+  },
+];
+---
+
+<Base
+  description="A ROV leva inteligência artificial para pequenas e médias empresas: agente de atendimento no WhatsApp 24 horas e sites institucionais. Fale pelo WhatsApp."
+  og="home"
+  sobreHero
+>
+  <Fragment slot="head">
+    {
+      m.poster16 && m.poster9 && (
+        <>
+          <link rel="preload" as="image" href={m.poster9} media="(max-width: 1023.98px)" fetchpriority="high" />
+          <link rel="preload" as="image" href={m.poster16} media="(min-width: 1024px)" fetchpriority="high" />
+        </>
+      )
+    }
+  </Fragment>
+
+  <Hero />
+
+  <section class="secao" aria-labelledby="problema-titulo">
+    <div class="container duas-colunas duas-colunas--meio">
+      <div class="pilha">
+        <h2 id="problema-titulo" class="titulo-secao">O cliente chamou. Ninguém respondeu.</h2>
+        <p class="lead">
+          A mensagem chega à noite, no fim de semana, no meio do almoço. Sem resposta, o cliente procura a próxima
+          empresa da lista, e o orçamento vai para outro lugar.
+        </p>
+        <ul class="lista-pontos" style="margin-top: 2rem">
+          <li>A pergunta simples fica para amanhã. Amanhã, o cliente já fechou com outro.</li>
+          <li>O contato que chega fora do horário esfria antes de alguém ver.</li>
+          <li>A equipe passa o dia respondendo as mesmas dúvidas, em vez de atender quem está pronto para comprar.</li>
+        </ul>
+      </div>
+      <Figura nome="problema" />
+    </div>
+  </section>
+
+  <section class="secao noite relogio" aria-labelledby="relogio-titulo">
+    <div class="container">
+      <div class="relogio__texto pilha">
+        <h2 id="relogio-titulo" class="titulo-secao">O expediente acaba. As mensagens, não.</h2>
+        <p class="lead suave">
+          Com a ROV, a sua empresa continua respondendo depois que a porta fecha. A luz fica acesa, e a sua equipe
+          retoma de manhã com tudo organizado.
+        </p>
+      </div>
+      <figure class="dia24">
+        <div class="dia24__linha">
+          <p class="dia24__rotulo">Sua equipe</p>
+          <div class="dia24__barra" aria-hidden="true">
+            {horas.map((h) => <span class:list={['dia24__hora', { 'dia24__hora--equipe': expediente(h) }]} />)}
+          </div>
+        </div>
+        <div class="dia24__linha">
+          <p class="dia24__rotulo">Com a ROV</p>
+          <div class="dia24__barra" aria-hidden="true">
+            {horas.map(() => <span class="dia24__hora dia24__hora--rov" />)}
+          </div>
+        </div>
+        <div class="dia24__eixo" aria-hidden="true">
+          <span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span>
+        </div>
+        <figcaption class="suave">
+          Ilustração: uma equipe que atende das 8h às 18h. Com o agente da ROV, o atendimento cobre as 24 horas do dia.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="solucoes-titulo">
+    <div class="container">
+      <div class="pilha">
+        <h2 id="solucoes-titulo" class="titulo-secao">Três caminhos, conforme o momento da sua empresa.</h2>
+        <p class="lead suave">Comece pelo que faz mais falta hoje. Os prazos e as etapas ficam claros desde a primeira reunião.</p>
+      </div>
+      <ul class="solucoes">
+        {
+          solucoes.map((s) => (
+            <li class="solucao">
+              <span class:list={['solucao__forma', `solucao__forma--${s.forma}`]} aria-hidden="true">
+                <span />
+                <span />
+              </span>
+              <h3>
+                <a href={s.href}>{s.titulo}</a>
+              </h3>
+              <p>{s.texto}</p>
+              <p class="solucao__detalhe suave">{s.detalhe}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="secao dia-2" aria-labelledby="como-titulo">
+    <div class="container duas-colunas">
+      <div class="pilha como__cabeca">
+        <h2 id="como-titulo" class="titulo-secao">Como funciona</h2>
+        <p class="lead">Antes de qualquer proposta, entendemos o seu atendimento. Depois, cada etapa tem dono, prazo e validação.</p>
+        <a class="link-seta" href="/solucoes/">Ver o processo de cada solução</a>
+      </div>
+      <Etapas etapas={etapas} rotulo="Etapas do trabalho com a ROV" />
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="nome-titulo">
+    <div class="container duas-colunas duas-colunas--inverso duas-colunas--meio">
+      <Figura nome="sobre" />
+      <div class="pilha">
+        <h2 id="nome-titulo" class="titulo-secao">Rov quer dizer abundância.</h2>
+        <p>
+          Em hebraico, <span lang="he">רוב</span> é muito, é fartura. Escolhemos o nome pelo que queremos levar para
+          as pequenas e médias empresas: atendimento que não falta, mesmo fora do horário.
+        </p>
+        <p class="suave">{textos.visao}</p>
+        <a class="link-seta" href="/sobre/">Conhecer a ROV</a>
+      </div>
+    </div>
+  </section>
+
+  <Chamada />
+</Base>
+
+<style>
+  /* ----- dia de 24 horas ----- */
+  .relogio__texto {
+    max-width: 44rem;
+  }
+
+  .dia24 {
+    margin: clamp(2.5rem, 2rem + 3vw, 4.5rem) 0 0;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .dia24__linha {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .dia24__rotulo {
+    font-weight: 600;
+    font-size: var(--t-pequeno);
+  }
+
+  .dia24__barra,
+  .dia24__eixo {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 3px;
+  }
+
+  .dia24__hora {
+    height: clamp(1.75rem, 1.4rem + 1.4vw, 2.75rem);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--linha-escura);
+  }
+
+  .dia24__hora--equipe {
+    background: var(--papel);
+    box-shadow: none;
+  }
+
+  .dia24__hora--rov {
+    background: var(--ambar);
+    box-shadow: none;
+  }
+
+  .dia24__eixo {
+    grid-template-columns: repeat(4, 1fr) auto;
+    font-size: var(--t-pequeno);
+    color: var(--nevoa);
+  }
+
+  .dia24__eixo span:last-child {
+    text-align: right;
+  }
+
+  .dia24 figcaption {
+    font-size: var(--t-pequeno);
+    max-width: 40rem;
+  }
+
+  @media (min-width: 48rem) {
+    .dia24__linha {
+      grid-template-columns: 8rem 1fr;
+      align-items: center;
+    }
+
+    .dia24__eixo,
+    .dia24 figcaption {
+      margin-left: calc(8rem + 0.5rem);
+    }
+  }
+
+  /* ----- soluções ----- */
+  .solucoes {
+    list-style: none;
+    display: grid;
+    gap: 3rem;
+    margin-top: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+  }
+
+  @media (min-width: 52rem) {
+    .solucoes {
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(2rem, 4vw, 3.5rem);
+    }
+  }
+
+  .solucao {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.85rem;
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--grafite);
+  }
+
+  .solucao h3 a {
+    color: var(--tinta);
+    text-decoration: none;
+  }
+
+  /* O cartão inteiro é clicável pelo link do título. */
+  .solucao h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .solucao:hover h3 a,
+  .solucao h3 a:focus-visible {
+    text-decoration: underline;
+    text-decoration-color: var(--ambar-escuro);
+    text-decoration-thickness: 2px;
+  }
+
+  .solucao__detalhe {
+    font-size: var(--t-pequeno);
+  }
+
+  .solucao__forma {
+    display: flex;
+    gap: 0.4rem;
+    height: 3.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .solucao__forma span {
+    width: 2.25rem;
+    border-radius: 999px 999px 0 0;
+  }
+
+  .solucao__forma--pagina span:first-child {
+    background: var(--grafite);
+  }
+
+  .solucao__forma--acesa span:first-child {
+    background: var(--ambar);
+    box-shadow: inset 0 0 0 1.5px var(--grafite);
+  }
+
+  .solucao__forma--dupla span:first-child {
+    background: var(--grafite);
+  }
+
+  .solucao__forma--dupla span:last-child {
+    background: var(--ambar);
+    box-shadow: inset 0 0 0 1.5px var(--grafite);
+  }
+
+  .solucao__forma--pagina span:last-child,
+  .solucao__forma--acesa span:last-child {
+    display: none;
+  }
+
+  @media (min-width: 60rem) {
+    .como__cabeca {
+      position: sticky;
+      top: 2rem;
+    }
+  }
+</style>

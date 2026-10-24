@@ -1,0 +1,232 @@
+---
+import Base from '../layouts/Base.astro';
+import Abertura from '../components/Abertura.astro';
+import Figura from '../components/Figura.astro';
+import Icone from '../components/Icone.astro';
+import { config, links, mensagens } from '../lib/site';
+
+const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(config.enderecoCompleto)}`;
+const assuntos = [
+  'Agente de IA no WhatsApp',
+  'Site institucional',
+  'Site e agente',
+  'Agendar reunião de diagnóstico',
+  'Outro assunto',
+];
+---
+
+<Base
+  title="Contato"
+  description={`Fale com a ROV pelo WhatsApp ${config.telefone}, por telefone ou por e-mail. Atendimento a pequenas e médias empresas. ${config.cidade}-${config.uf}.`}
+  og="contato"
+>
+  <Abertura
+    titulo="Fale com a ROV."
+    lead="O caminho mais rápido é o WhatsApp. Conte o que a sua empresa precisa e seguimos a conversa por lá."
+    trilha={[{ href: '/contato/', rotulo: 'Contato' }]}
+  >
+    <div class="acoes" style="margin-top: 0.75rem">
+      <a class="botao botao--ambar" href={links.whatsapp} rel="noopener">
+        <Icone nome="conversa" />
+        Conversar no WhatsApp
+      </a>
+      <a class="botao botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+    </div>
+  </Abertura>
+
+  <section class="secao" aria-labelledby="canais-titulo">
+    <div class="container duas-colunas">
+      <div class="pilha">
+        <h2 id="canais-titulo" class="titulo-secao">Canais</h2>
+        <ul class="canais">
+          <li>
+            <Icone nome="conversa" />
+            <div>
+              <p class="canal__rotulo">WhatsApp</p>
+              <a href={links.whatsapp} rel="noopener">{config.telefone}</a>
+            </div>
+          </li>
+          <li>
+            <Icone nome="telefone" />
+            <div>
+              <p class="canal__rotulo">Telefone</p>
+              <a href={links.telefone}>{config.telefone}</a>
+            </div>
+          </li>
+          <li>
+            <Icone nome="email" />
+            <div>
+              <p class="canal__rotulo">E-mail</p>
+              <a href={links.email}>{config.email}</a>
+            </div>
+          </li>
+          <li>
+            <Icone nome="local" />
+            <div>
+              <p class="canal__rotulo">Endereço</p>
+              <address>{config.enderecoCompleto}</address>
+              <a href={mapa} rel="noopener noreferrer">Abrir no mapa</a>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="pilha">
+        <h2 id="mensagem-titulo">Escreva a sua mensagem</h2>
+        <p class="suave">
+          O formulário só monta a mensagem e abre o WhatsApp. Nada é enviado ou guardado por este site: você revisa o
+          texto e decide se manda.
+        </p>
+        <form class="formulario" id="form-whatsapp" action={config.whatsappUrl} method="get" target="_blank" aria-labelledby="mensagem-titulo">
+          <div class="campo">
+            <label for="f-nome">Seu nome</label>
+            <input id="f-nome" name="nome" type="text" autocomplete="name" />
+          </div>
+          <div class="campo">
+            <label for="f-empresa">Empresa</label>
+            <input id="f-empresa" name="empresa" type="text" autocomplete="organization" />
+          </div>
+          <div class="campo">
+            <label for="f-assunto">Assunto</label>
+            <select id="f-assunto" name="assunto">
+              {assuntos.map((a) => <option>{a}</option>)}
+            </select>
+          </div>
+          <div class="campo">
+            <label for="f-texto">Mensagem</label>
+            <textarea id="f-texto" name="text" rows="5" required>{mensagens.geral}</textarea>
+          </div>
+          <button class="botao botao--grafite" type="submit">
+            <Icone nome="conversa" />
+            Abrir no WhatsApp
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div class="secao">
+    <div class="container">
+      <Figura nome="contato" sizes="(min-width: 80rem) 76rem, 100vw" class="contato__figura" />
+    </div>
+  </div>
+</Base>
+
+<script>
+  const form = document.getElementById('form-whatsapp') as HTMLFormElement | null;
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const dados = new FormData(form);
+      const valor = (k: string) => String(dados.get(k) ?? '').trim();
+      const partes = [
+        valor('nome') && `Nome: ${valor('nome')}`,
+        valor('empresa') && `Empresa: ${valor('empresa')}`,
+        valor('assunto') && `Assunto: ${valor('assunto')}`,
+        valor('text'),
+      ].filter(Boolean);
+      const url = `${form.action}?text=${encodeURIComponent(partes.join('\n'))}`;
+      window.open(url, '_blank', 'noopener');
+    });
+  }
+</script>
+
+<style>
+  .canais {
+    list-style: none;
+    display: grid;
+    gap: 1.75rem;
+    margin-top: 2rem;
+  }
+
+  .canais li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .canais li > :global(svg) {
+    margin-top: 0.2rem;
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+
+  .canal__rotulo {
+    font-size: var(--t-pequeno);
+    color: var(--tinta-suave);
+  }
+
+  .canais a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font: 400 var(--t-3) / 1.25 var(--fonte-titulo);
+    overflow-wrap: anywhere;
+  }
+
+  .canais address {
+    font-style: normal;
+    font-size: var(--t-lead);
+    line-height: 1.45;
+    margin-top: 0.25rem;
+  }
+
+  .canais address + a {
+    font: 600 1rem/1.2 var(--fonte-texto);
+  }
+
+  #mensagem-titulo {
+    font-size: var(--t-3);
+  }
+
+  .formulario {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.75rem;
+    padding: clamp(1.25rem, 1rem + 2vw, 2rem);
+    background: var(--papel-2);
+    border-radius: 1rem;
+  }
+
+  .campo {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .campo label {
+    font-weight: 600;
+    font-size: var(--t-pequeno);
+  }
+
+  .campo input,
+  .campo select,
+  .campo textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 0.85rem;
+    border: 1.5px solid rgb(23 20 15 / 0.6);
+    border-radius: 0.5rem;
+    background: var(--papel);
+    color: var(--tinta);
+    font: 400 1rem/1.4 var(--fonte-texto);
+  }
+
+  .campo textarea {
+    resize: vertical;
+  }
+
+  .campo :is(input, select, textarea):focus-visible {
+    outline: 3px solid var(--ambar-escuro);
+    outline-offset: 1px;
+    border-color: var(--grafite);
+  }
+
+  .formulario .botao {
+    justify-self: start;
+  }
+
+  :global(.contato__figura) {
+    aspect-ratio: 16 / 7;
+  }
+</style>

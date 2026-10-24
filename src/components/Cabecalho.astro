@@ -1,0 +1,56 @@
+---
+import Icone from './Icone.astro';
+import { navegacao, links } from '../lib/site';
+import { logo } from '../lib/media';
+
+interface Props {
+  sobreHero?: boolean;
+}
+const { sobreHero = false } = Astro.props;
+const marca = logo('on-dark', 34);
+const atual = Astro.url.pathname;
+const ativo = (href: string) => atual === href || atual.startsWith(href);
+---
+
+<header class:list={['topo', 'noite', { 'topo--sobre-hero': sobreHero }]}>
+  <div class="topo__barra container">
+    <a class="marca" href="/" aria-label="ROV, página inicial">
+      {marca ? <img src={marca.src} alt="ROV" width={marca.largura} height={marca.altura} /> : <span class="marca__texto">ROV</span>}
+    </a>
+    <button class="menu-botao" type="button" aria-expanded="false" aria-controls="menu-principal">
+      <span class="menu-botao__icone" aria-hidden="true"></span>
+      Menu
+    </button>
+    <nav class="menu" id="menu-principal" aria-label="Principal">
+      <ul>
+        {navegacao.map((item) => (
+          <li>
+            <a href={item.href} aria-current={ativo(item.href) ? 'page' : undefined}>{item.rotulo}</a>
+          </li>
+        ))}
+      </ul>
+      <a class="botao botao--ambar" href={links.whatsapp} rel="noopener">
+        <Icone nome="conversa" />
+        Falar no WhatsApp
+      </a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const botao = document.querySelector<HTMLButtonElement>('.menu-botao');
+  const menu = document.getElementById('menu-principal');
+  if (botao && menu) {
+    const definir = (aberto: boolean) => {
+      botao.setAttribute('aria-expanded', String(aberto));
+      menu.classList.toggle('aberto', aberto);
+    };
+    botao.addEventListener('click', () => definir(botao.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && botao.getAttribute('aria-expanded') === 'true') {
+        definir(false);
+        botao.focus();
+      }
+    });
+  }
+</script>
