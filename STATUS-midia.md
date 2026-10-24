@@ -1,6 +1,6 @@
 # STATUS — MÍDIA
 
-Atualizado: 2026-10-24 (rodada 3) · branch `agente/midia`
+Atualizado: 2026-10-24 (rodada 4) · branch `agente/midia`
 
 ## Bloqueios / pendências externas
 - Codex (imagens): limite de uso do ChatGPT até 07:36. Contagem: 0/45 (3 tentativas sem imagem, registradas em ASSETS.md). Para gerar depois de 07:36: `bash instagram/_studio/gerar-imagens.sh` (15 prompts em ordem de prioridade; 4 em paralelo; copia PNG, gera derivados, recompõe posts com foto e regenera ASSETS.md). Testado com um `codex` falso (fluxo ok, inclusive falha simulada).
@@ -39,3 +39,11 @@ Atualizado: 2026-10-24 (rodada 3) · branch `agente/midia`
 - Medição: a luminância (Y) dentro do chip, em todos os frames até 13,1 s, ficou no máximo em 34 (P02), 53 (P05), 73 (P08) e 57 (P11), contra cerca de 235 do logo off-white, o que dá contraste de aproximadamente 9:1 ou mais no pior caso. Conferi visualmente uma folha de recortes do canto superior esquerdo nos tempos 1, 3,5, 6, 8,5, 11 e 13 s, mais a capa, dos 4 Reels: a marca está legível em todos.
 - `bash instagram/_studio/verificar.sh` → Falhas: 0.
 - Nesta rodada não houve Claude in Chrome, Higgsfield nem Codex (o render das camadas usa o puppeteer headless já existente no _studio). Não mexi em `midia-originais/img/` nem em `gerar-imagens.sh`.
+
+## Rodada 4 (loop sereno da página /sobre/)
+- Ficha F13 adicionada a `plano-videos.md` antes de gerar: interior à noite, janela alta centralizada com cortina de voal, luz âmbar, sombras grafite quente, câmera fixa, sem texto, telas, pessoas ou logos. Kling 4.0, texto-para-vídeo, 16:9, 720p, 5 s.
+- Higgsfield (Claude in Chrome): 2 gerações a 2,5 (orçamento de 3). t1 reprovada por movimento demais para o ping-pong; t2 aprovada. Total do projeto: **37,5 de 60 créditos** (saldo 566,26 → 561,26). Nada clicado sobre cobrança.
+- Entregue: `public/media/video/sobre-16x9.mp4` (1280x720, H.264, sem áudio, faststart, ping-pong de 10 s, 642.420 B, SSIM da emenda 0,981) e `public/media/video/sobre-16x9-poster.webp` (1280x720, 1º frame, 13.832 B). Brutos: `midia-originais/video/f13-sobre-t1.mp4` e `f13-sobre-t2.mp4`; master em `midia-originais/video/master/`.
+- `verificar.sh` agora também confere o vídeo e o poster de /sobre/ (dimensões, ≤ 2,5 MB, h264, sem áudio, poster ≤ 100 KB).
+- Avaliação agy: pendente (igual aos outros vídeos). A conferência de texto, morphing e piscar foi feita pelo agente em frames.
+- Nesta rodada não houve Codex.
