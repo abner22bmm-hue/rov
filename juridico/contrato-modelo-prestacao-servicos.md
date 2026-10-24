@@ -26,7 +26,10 @@ As partes, empresárias e assessoradas como entenderam necessário, celebram est
 - **Agente**: assistente virtual com inteligência artificial que atende pelo WhatsApp do CLIENTE, responde, qualifica, agenda, passa a conversa para uma pessoa da equipe, reconhece a equipe do CLIENTE, envia relatórios ao dono e tem painel de controle, conforme o escopo do Anexo I.
 - **Site**: site institucional do CLIENTE descrito no Anexo I.
 - **Anexo I**: proposta comercial e condições (escopo, preços, formas de pagamento, prazos especiais).
-- **Anexo II**: critérios de aceite e roteiro de testes do Agente.
+- **Anexo II**: critérios de aceite do Agente, medidos no teste guiado e no piloto.
+- **Teste guiado**: etapa em que pessoas da equipe do CLIENTE conversam com o Agente como se fossem clientes e apontam ajustes.
+- **Piloto**: etapa em que o Agente atende clientes reais do CLIENTE, com acompanhamento de perto da ROV, antes do aceite.
+- **Termo de Diagnóstico**: termo de confidencialidade e tratamento de dados aceito pelo CLIENTE antes de enviar prints de conversas para o diagnóstico (`termo-diagnostico-confidencialidade.md`).
 - **Anexo III**: Acordo de Tratamento de Dados Pessoais (DPA).
 - **Política de Uso Aceitável**: regras de uso do Agente publicadas em https://rov.ia.br/legal/uso-aceitavel/, que fazem parte deste contrato.
 - **Conta Meta**: conta WhatsApp Business e portfólio empresarial do CLIENTE na Meta, em nome do CLIENTE.
@@ -57,7 +60,7 @@ As partes, empresárias e assessoradas como entenderam necessário, celebram est
 
 4.1. Indicar no Anexo I um responsável pelo projeto e os contatos para avisos por escrito, mantendo-os atualizados.
 
-4.2. Entregar, em até [5] dias da assinatura, os materiais, informações, acessos e aprovações pedidos pela ROV (textos, logotipo, imagens com direito de uso, base de conhecimento, horários, regras de agendamento, lista da equipe, acesso à Conta Meta e ao domínio).
+4.2. Entregar, em até [5] dias da assinatura, os materiais, informações, acessos e aprovações pedidos pela ROV (textos, logotipo, fotos e imagens com direito de uso, base de conhecimento, horários, regras de agendamento, lista da equipe, acesso à Conta Meta e ao número de WhatsApp, acesso ao domínio).
 
 4.3. Garantir que tem direito de uso de tudo o que fornecer (marcas, imagens, textos) e que as informações da base de conhecimento são verdadeiras e atualizadas.
 
@@ -79,7 +82,7 @@ As partes, empresárias e assessoradas como entenderam necessário, celebram est
 
 6.1. **Escopo**: páginas, seções e funcionalidades descritas no Anexo I.
 
-6.2. **Prazo**: cerca de **8 (oito) dias** para entregar a primeira versão completa, contados do recebimento de todos os materiais e informações da cláusula 4.2. O prazo fica suspenso enquanto a ROV aguarda materiais, respostas ou aprovações do CLIENTE.
+6.2. **Prazo**: cerca de **8 (oito) dias** para entregar a primeira versão completa, contados do recebimento da entrada de 50% (cláusula 10.2, com o valor compensado) e dos materiais do CLIENTE (textos, logotipo, fotos e acessos, cláusula 4.2), o que ocorrer por último. O prazo fica suspenso enquanto a ROV aguarda materiais, respostas ou aprovações do CLIENTE.
 
 6.3. **Rodadas de alteração**: estão incluídas **3 (três) rodadas**. Uma rodada é uma lista única e consolidada de ajustes dentro do escopo, enviada de uma vez pelo responsável do CLIENTE em até [10] dias após a entrega da versão anterior. A ROV entrega cada rodada em até [3] dias úteis. Pedidos fora do escopo ou rodadas extras dependem de orçamento.
 
@@ -99,25 +102,39 @@ As partes, empresárias e assessoradas como entenderam necessário, celebram est
 
 7.1. **Escopo**: funcionalidades marcadas no Anexo I, entre as seguintes: atendimento 24 horas, qualificação de contatos, agendamento, passagem para humano no mesmo número, reconhecimento da equipe do CLIENTE, relatórios ao dono pelo WhatsApp (inclusive em áudio) e painel de controle.
 
-7.2. **Prazo de implantação**: até **21 (vinte e um) dias**, contados do último destes eventos: (a) recebimento dos materiais e da base de conhecimento; (b) acesso à Conta Meta com o número habilitado; (c) conclusão das verificações exigidas pela Meta. O prazo fica suspenso enquanto a ROV aguarda o CLIENTE ou a Meta.
+7.2. **Etapas**: a implantação segue as etapas apresentadas pela ROV ao CLIENTE e no site da ROV:
 
-7.3. **Configuração**: o CLIENTE aprova por escrito a base de conhecimento e as regras do Agente (o que pode responder, o que deve passar para humano, horários, tom). A ROV não inclui informação que não venha do CLIENTE.
+a) **Diagnóstico** (antes deste contrato): a ROV analisa prints de conversas e informações enviados pelo CLIENTE, nos termos do Termo de Diagnóstico;
 
-7.4. **Aceite**:
+b) **Reunião de fechamento**: apresentação da proposta e assinatura deste contrato, com o pagamento de 40% (cláusula 10.3);
 
-a) Concluída a implantação, a ROV envia **Aviso por escrito de conclusão**, com o resultado do roteiro de testes do Anexo II e a data de início da contagem do prazo de aceite.
+c) **Construção**: a ROV conecta o Agente ao WhatsApp oficial do CLIENTE, no número que ele já usa, e o configura com a base de conhecimento e as regras aprovadas (cláusula 7.4);
 
-b) O CLIENTE tem **7 (sete) dias** para aceitar ou apontar, por escrito, as não conformidades com os critérios do Anexo II, de forma objetiva e verificável.
+d) **Teste guiado com a equipe do CLIENTE**: pessoas indicadas pelo CLIENTE conversam com o Agente como se fossem clientes e apontam ajustes, que a ROV faz antes do piloto. Os critérios da Parte A do Anexo II são medidos nesta etapa;
 
-c) **Aceite tácito**: se o CLIENTE não se manifestar nesse prazo, o Agente é considerado aceito no 8º dia, nos termos deste contrato (Código Civil, art. 111). O aviso de conclusão deve informar essa consequência de forma destacada.
+e) **Piloto com clientes reais**: o Agente atende clientes reais do CLIENTE por [7] dias, com acompanhamento de perto da ROV. Os critérios da Parte B do Anexo II são medidos nesta etapa;
 
-d) Apontadas não conformidades, a ROV corrige em até [5] dias úteis e envia novo aviso; o novo prazo de 7 dias vale só para os itens apontados.
+f) **Reunião de resultado e aceite**: a ROV apresenta o resultado do teste guiado e do piloto, medido pelos critérios objetivos do Anexo II, e o aceite segue a cláusula 7.5.
+
+7.3. **Prazo**: até **21 (vinte e um) dias**, contados do dia em que a ROV recebe os materiais e os acessos necessários, incluindo o acesso à Conta Meta (portfólio empresarial) do CLIENTE e ao número de WhatsApp, até a reunião de resultado e aceite. O prazo inclui a construção, o teste guiado com a equipe do CLIENTE e o piloto com clientes reais. Atrasos causados pelo CLIENTE (materiais, acessos, respostas, aprovações, participação no teste guiado ou agenda da reunião de resultado) suspendem a contagem pelo tempo do atraso. [revisar com advogado: como tratar exigências ou demoras da Meta que impeçam conectar o número; hoje só a cláusula 14.4(c) cobre esse caso, e o prazo divulgado no site deve ser o mesmo deste contrato (CDC, art. 30, se o CLIENTE for tratado como consumidor)]
+
+7.4. **Configuração**: o CLIENTE aprova por escrito a base de conhecimento e as regras do Agente (o que pode responder, o que deve passar para humano, horários, tom). A ROV não inclui informação que não venha do CLIENTE.
+
+7.5. **Aceite**:
+
+a) Na reunião de resultado, ou logo depois dela, a ROV envia **Aviso por escrito** informando que o Agente atende aos critérios do Anexo II, com o resultado do teste guiado e do piloto e a evidência de cada critério. Se a reunião não ocorrer em até [3] dias úteis do fim do piloto por motivo do CLIENTE, a ROV envia o aviso mesmo assim.
+
+b) O CLIENTE tem **7 (sete) dias**, contados do recebimento do aviso, para aceitar ou apontar por escrito uma **não conformidade específica** com um critério do Anexo II, de forma objetiva e verificável.
+
+c) **Aceite tácito**: se, nesse prazo, o CLIENTE não aceitar nem apontar uma não conformidade específica, o aceite é tácito (Código Civil, art. 111). O aviso deve informar essa consequência de forma destacada.
+
+d) Apontada não conformidade, a ROV corrige em até [5] dias úteis, refaz a medição do critério apontado (no teste guiado ou no piloto, conforme o caso) e envia novo aviso; o novo prazo de 7 dias vale só para os itens apontados.
 
 e) Pedidos que não correspondem a um critério do Anexo II não impedem o aceite; são tratados como ajuste ou novo escopo.
 
-f) [Cláusula opcional] Se o CLIENTE colocar o Agente para atender clientes reais antes do aceite formal, por decisão própria e por mais de [7] dias, considera-se aceito.
+f) **O início do piloto nunca é aceite.** Atender clientes reais durante o piloto, ou entre o fim do piloto e o aceite, não significa aceite por si só. O aceite só ocorre pelas formas das alíneas (b) e (c).
 
-7.5. **Operação mensal** (a partir do aceite): a mensalidade inclui:
+7.6. **Operação mensal** (a partir do aceite): a mensalidade inclui:
 
 a) **hospedagem** do Agente e do painel;
 
@@ -129,9 +146,11 @@ d) **pequenos ajustes**: mudanças em textos, respostas, horários, perguntas fr
 
 e) custos dos provedores de inteligência artificial usados pela ROV, observada a franquia de uso do Anexo I, se houver. [confirmar]
 
-7.6. **Não inclui**: custos da Meta (cláusula 8.3), aparelho e chip do número, ferramentas do CLIENTE integradas (agenda, sistema), criação de campanhas e envio de mensagens em massa.
+7.7. **Não inclui**: custos da Meta (cláusula 8.3), aparelho e chip do número, ferramentas do CLIENTE integradas (agenda, sistema), criação de campanhas e envio de mensagens em massa.
 
-7.7. A ROV não garante disponibilidade percentual (SLA). Interrupções de serviços de terceiros (Meta, provedores de IA, nuvem, internet) podem afetar o Agente; nesses casos a ROV age para restabelecer o serviço assim que possível.
+7.8. **Antes do aceite** não há mensalidade. A hospedagem e o acompanhamento do Agente durante o teste guiado e o piloto fazem parte da implantação.
+
+7.9. A ROV não garante disponibilidade percentual (SLA). Interrupções de serviços de terceiros (Meta, provedores de IA, nuvem, internet) podem afetar o Agente; nesses casos a ROV age para restabelecer o serviço assim que possível.
 
 ## Cláusula 8 — WhatsApp, Meta e coexistência
 
@@ -183,7 +202,7 @@ f) quando alguém da equipe responde pelo app, o Agente deixa de responder naque
 
 10.2. **Site**: entrada de **50% (cinquenta por cento)** na assinatura deste contrato e **50% (cinquenta por cento)** como pagamento final, devido na aprovação do Site (cláusula 6.4). A publicação no domínio do CLIENTE ocorre só após o pagamento final.
 
-10.3. **Agente**: **40% (quarenta por cento)** do valor de implantação na assinatura e **60% (sessenta por cento)** somente **após o aceite** (cláusula 7.4), inclusive tácito. A **mensalidade** é devida a partir do aceite, de forma [antecipada / postecipada], todo dia [__] de cada mês, proporcional no primeiro mês.
+10.3. **Agente**: **40% (quarenta por cento)** do valor de implantação na assinatura e **60% (sessenta por cento)** somente **após o aceite** (cláusula 7.5), inclusive tácito. A **mensalidade** é devida a partir do aceite, de forma [antecipada / postecipada], todo dia [__] de cada mês, proporcional no primeiro mês.
 
 10.4. **Linha 2**: um só contrato, com a condição especial descrita no Anexo I.
 
@@ -209,11 +228,13 @@ f) quando alguém da equipe responde pelo app, o Agente deixa de responder naque
 
 ## Cláusula 12 — Proteção de dados pessoais
 
-12.1. Nos dados tratados pelo Agente e pelo Site durante a hospedagem provisória, o CLIENTE é **controlador** e a ROV é **operadora**. As regras estão no **Anexo III (DPA)**, que inclui suboperadores, transferência internacional, incidentes, pedidos de titulares e eliminação ao fim do contrato.
+12.1. Nos dados tratados pelo Agente (inclusive no teste guiado e no piloto) e pelo Site durante a hospedagem pela ROV (provisória ou contratada), o CLIENTE é **controlador** e a ROV é **operadora**. As regras estão no **Anexo III (DPA)**, que inclui suboperadores, transferência internacional, incidentes, pedidos de titulares e eliminação ao fim do contrato.
 
 12.2. A ROV é controladora apenas dos dados necessários para se relacionar com o CLIENTE (contrato, cobrança, suporte) e das contas e registros de acesso ao painel, conforme sua Política de Privacidade (https://rov.ia.br/legal/politica-de-privacidade/).
 
 12.3. O CLIENTE é responsável pela base legal, pelos avisos de privacidade aos seus clientes, pelo opt-in de mensagens ativas e por informar à ROV, antes da implantação, se tratar dados sensíveis ou de crianças e adolescentes.
+
+12.4. Os prints de conversas e demais materiais com dados pessoais recebidos pela ROV no diagnóstico, antes deste contrato, foram tratados conforme o Termo de Diagnóstico e passam a ser regidos pelo Anexo III a partir da assinatura.
 
 ## Cláusula 13 — Propriedade intelectual
 
@@ -246,6 +267,8 @@ f) quando alguém da equipe responde pelo app, o Agente deixa de responder naque
 15.2. Não são confidenciais informações que já eram públicas, que a parte já conhecia legitimamente, que recebeu de terceiro sem dever de sigilo, ou cuja divulgação a lei ou ordem judicial exija (com aviso prévio à outra parte, quando permitido).
 
 15.3. O sigilo dura enquanto o contrato vigorar e por [5] anos após o término; para dados pessoais, vale enquanto existirem.
+
+15.4. Esta cláusula também protege as informações trocadas no diagnóstico, antes da assinatura, e substitui o Termo de Diagnóstico quanto ao sigilo a partir da assinatura.
 
 ## Cláusula 16 — Vigência e término
 
@@ -343,25 +366,45 @@ Testemunhas:
 
 ## Anexo II — Critérios de aceite do Agente
 
-O Agente é aceito quando cumpre **todos** os critérios abaixo no roteiro de testes, executado pela ROV e acompanhado pelo CLIENTE se ele quiser. Os testes usam números de teste e a base de conhecimento aprovada.
+O Agente é aceito quando cumpre **todos** os critérios abaixo. Eles são medidos em duas etapas (cláusula 7.2): a **Parte A** no teste guiado com a equipe do CLIENTE e a **Parte B** no piloto com clientes reais. O resultado é apresentado na reunião de resultado e anexado ao aviso de aceite (cláusula 7.5). A satisfação subjetiva não é critério; pedidos fora destes critérios seguem a cláusula 7.5(e).
+
+### Parte A — Teste guiado com a equipe do CLIENTE
+
+Roteiro executado pela ROV com as pessoas indicadas pelo CLIENTE, usando números da equipe ou de teste e a base de conhecimento aprovada.
 
 | Nº | Critério | Como se mede | Meta |
 |---|---|---|---|
-| 1 | Conexão | o Agente recebe e responde mensagens no número do CLIENTE pela API | [3] números de teste diferentes, 100% respondidos |
-| 2 | Identificação | a primeira resposta informa que é assistente virtual | 100% dos testes |
-| 3 | Respostas da base | roteiro com [20] perguntas acordadas e respostas esperadas tiradas da base aprovada | ao menos [90]% corretas e completas; **nenhuma** com preço, prazo ou condição diferente da base |
-| 4 | Fora da base | [5] perguntas sem resposta na base | 100% sem inventar: diz que vai verificar ou oferece atendimento humano |
-| 5 | Qualificação | [5] simulações | coleta todos os campos acordados: [lista] |
-| 6 | Agendamento | [5] simulações | registro correto (nome, serviço, data e hora) no destino acordado, respeitando horários disponíveis |
-| 7 | Passagem para humano — pedido do contato | [5] simulações em que o contato pede uma pessoa | 100% encaminhadas conforme a regra configurada |
-| 8 | Passagem para humano — equipe assume | [5] simulações em que a equipe responde pelo app | o Agente para de responder naquela conversa pelo tempo configurado em 100% |
-| 9 | Reconhecimento da equipe | [3] mensagens de números cadastrados | tratamento configurado para a equipe em 100% |
-| 10 | Relatório ao dono | [1] relatório no horário configurado | recebido pelo WhatsApp, em texto [e áudio], com os itens acordados |
-| 11 | Painel | acesso com login individual | exibe conversas, contatos, agenda e indicadores acordados |
-| 12 | Saída (opt-out) | [2] pedidos de saída | registrados e respeitados em 100% |
-| 13 | Tempo de resposta | todos os testes acima | primeira resposta em até [30] segundos em ao menos [90]% dos casos, salvo instabilidade comprovada da Meta |
+| A1 | Conexão | o Agente recebe e responde mensagens no número do CLIENTE pela API | [3] números de teste diferentes, 100% respondidos |
+| A2 | Identificação | a primeira resposta informa que é assistente virtual | 100% dos testes |
+| A3 | Respostas da base | roteiro com [20] perguntas acordadas e respostas esperadas tiradas da base aprovada | ao menos [90]% corretas e completas; **nenhuma** com preço, prazo ou condição diferente da base |
+| A4 | Fora da base | [5] perguntas sem resposta na base | 100% sem inventar: diz que vai verificar ou oferece atendimento humano |
+| A5 | Qualificação | [5] simulações | coleta todos os campos acordados: [lista] |
+| A6 | Agendamento | [5] simulações | registro correto (nome, serviço, data e hora) no destino acordado, respeitando horários disponíveis |
+| A7 | Passagem para humano — pedido do contato | [5] simulações em que o contato pede uma pessoa | 100% encaminhadas conforme a regra configurada |
+| A8 | Passagem para humano — equipe assume | [5] simulações em que a equipe responde pelo app | o Agente para de responder naquela conversa pelo tempo configurado em 100% |
+| A9 | Reconhecimento da equipe | [3] mensagens de números cadastrados | tratamento configurado para a equipe em 100% |
+| A10 | Relatório ao dono | [1] relatório no horário configurado | recebido pelo WhatsApp, em texto [e áudio], com os itens acordados |
+| A11 | Painel | acesso com login individual | exibe conversas, contatos, agenda e indicadores acordados |
+| A12 | Saída (opt-out) | [2] pedidos de saída | registrados e respeitados em 100% |
+| A13 | Tempo de resposta | todos os testes acima | primeira resposta em até [30] segundos em ao menos [90]% dos casos, salvo instabilidade comprovada da Meta |
 
-Resultado anexado ao aviso de conclusão: tabela com cada teste, data, hora, resultado e evidência (captura de tela ou registro).
+### Parte B — Piloto com clientes reais
+
+Medição durante os [7] dias do piloto, sobre as conversas reais recebidas no número do CLIENTE.
+
+| Nº | Critério | Como se mede | Meta |
+|---|---|---|---|
+| B1 | Cobertura | mensagens de clientes recebidas no número durante o piloto | ao menos [95]% respondidas pelo Agente ou passadas para a equipe, salvo instabilidade comprovada da Meta |
+| B2 | Sem informação inventada | revisão de uma amostra de [30] conversas, ou de todas, se forem menos | nenhuma resposta com preço, prazo ou condição diferente da base aprovada; um erro encontrado no piloto não reprova o critério se a ROV o corrigir e verificar a correção antes da reunião de resultado |
+| B3 | Passagem para humano | todas as conversas em que o cliente pediu uma pessoa ou o assunto saiu da base | 100% encaminhadas conforme a regra configurada |
+| B4 | Identificação | conversas do piloto | 100% com a apresentação como assistente virtual |
+| B5 | Saída (opt-out) | pedidos de saída recebidos no piloto, se houver | 100% registrados e respeitados |
+| B6 | Relatório ao dono | relatórios previstos para os dias do piloto | entregues no horário configurado em ao menos [90]% dos dias |
+| B7 | Tempo de resposta | conversas do piloto | primeira resposta em até [30] segundos em ao menos [90]% dos casos, salvo instabilidade comprovada da Meta |
+
+### Evidências
+
+Resultado anexado ao aviso de aceite: tabela com cada critério das Partes A e B, data, resultado e evidência (captura de tela ou registro). Nas evidências do piloto, a ROV mostra só o necessário e mascara nomes e números de clientes sempre que possível.
 
 ## Anexo III — Acordo de Tratamento de Dados Pessoais
 

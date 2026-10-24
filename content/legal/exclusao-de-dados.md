@@ -8,7 +8,7 @@ order: 4
 
 ## Para que serve esta página
 
-Aqui você encontra como pedir que a {{razaoSocial}} ({{marca}}) apague dados pessoais seus. Esta página também é o endereço de instruções de exclusão de dados informado à Meta para as integrações da {{marca}} com o WhatsApp.
+Aqui você encontra como pedir que a {{razaoSocial}} ({{marca}}) apague dados pessoais seus. Esta página também é o endereço de instruções de exclusão de dados que a {{marca}} informará à Meta para as integrações da {{marca}} com o WhatsApp.
 
 O pedido é **gratuito** e pode ser feito a qualquer momento.
 
@@ -49,6 +49,8 @@ Por isso:
 
 Você também pode pedir direto à empresa, pelos canais dela.
 
+O mesmo vale se uma conversa sua apareceu em **prints que uma empresa nos enviou para um diagnóstico**, antes de contratar a {{marca}}: a empresa decide sobre esses dados e nós encaminhamos o pedido a ela. De todo modo, se a empresa não contratar, apagamos esses prints em até 30 dias depois da apresentação da proposta.
+
 ## O que apagamos
 
 - seus dados de contato e o histórico das conversas nos nossos sistemas, no nosso WhatsApp e na nossa caixa de e-mail;
@@ -65,11 +67,13 @@ A LGPD permite manter alguns dados mesmo depois de um pedido de exclusão, quand
 
 | Dado mantido | Por quanto tempo | Por quê |
 |---|---|---|
-| Registros de acesso ao site e ao painel (IP, data e hora) | 6 meses a partir do acesso | dever de guarda do Marco Civil da Internet (art. 15) |
+| Registros de acesso ao painel e aos agentes (IP, data e hora) | 6 meses a partir do acesso | dever de guarda do Marco Civil da Internet (art. 15) |
 | Contrato, notas fiscais e registros de pagamento | pelo menos 5 anos | obrigações fiscais e contábeis e prazo para eventuais cobranças |
 | Registro do seu pedido de exclusão e da nossa resposta | 5 anos | provar que atendemos o seu pedido |
 | Dados ligados a uma disputa ou processo em andamento | até o fim da disputa | exercício regular de direitos (LGPD, art. 7º, VI) |
 | Dados de uma conversa com empresa cliente (situação B) | até a empresa autorizar a exclusão | a decisão é da empresa controladora |
+
+Os registros técnicos de acesso ao site (como endereço IP, data e hora) são guardados pelo provedor de hospedagem do site, pelo prazo previsto na política dele.
 
 ## O que não está sob nosso controle
 
@@ -92,5 +96,3 @@ A LGPD permite manter alguns dados mesmo depois de um pedido de exclusão, quand
 Se você não receber resposta no prazo ou não concordar com ela, fale com o canal de privacidade: [{{emailPrivacidade}}](mailto:{{emailPrivacidade}}). Você também pode apresentar petição à Agência Nacional de Proteção de Dados (ANPD), em [www.gov.br/anpd](https://www.gov.br/anpd).
 
 Mais informações na [Política de Privacidade](/legal/politica-de-privacidade/).
-
-<!-- [revisar com advogado] Requisitos da Meta para "Data Deletion Instructions URL" conferidos em 24/10/2026 (FONTES, seção 4): a política de privacidade explica como pedir exclusão e esta página dá o passo a passo; não há callback automático no lançamento (PREMISSAS P16). Confirmar o ciclo de backup de 90 dias com a equipe técnica (PREMISSAS R05). -->

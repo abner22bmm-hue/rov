@@ -33,7 +33,7 @@ Manter esta tabela atualizada e impressa ou salva fora dos sistemas da ROV.
 | A ROV é... | Dados afetados | Quem comunica ANPD e titulares | O que a ROV deve fazer |
 |---|---|---|---|
 | **Controladora** | visitantes, contatos, clientes da ROV, contas e registros do painel (A01 a A08) | **a ROV** | avaliar e, se for o caso, comunicar ANPD e titulares em **3 dias úteis** (Res. 15/2024, arts. 6º e 9º) |
-| **Operadora** | dados tratados pelo agente para um cliente (O01 a O08) | **o cliente** (controlador) | avisar o cliente sem demora e em até **24 horas** da confirmação, ajudar e não comunicar terceiros em nome dele sem autorização (DPA, cláusula 8) |
+| **Operadora** | dados tratados pelo agente para um cliente (O01 a O08) e prints de conversas recebidos no diagnóstico, antes do contrato (O00) | **o cliente** ou a **empresa interessada** que enviou os prints (controladores) | avisar o cliente (ou a empresa interessada) sem demora e em até **24 horas** da confirmação, ajudar e não comunicar terceiros em nome dele sem autorização (DPA, cláusula 8; termo de diagnóstico, item 6.2) |
 
 Os dois papéis podem coexistir no mesmo incidente (ex.: invasão da nuvem expõe contas do painel e conversas de clientes).
 
