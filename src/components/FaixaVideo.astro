@@ -1,0 +1,237 @@
+---
+// Faixa de vídeo de seção, regime LOOP SERENO (skill site-com-video), variante única 16:9.
+// Poster sempre renderizado (lazy, dimensões explícitas). Vídeo com preload="none"; o motor
+// video-loop.js anexa a fonte só perto da viewport, toca com 25% visível, pausa fora da tela,
+// trata saveData (pede gesto), reduced-motion (SERENO toca) e erro (volta ao poster).
+// Abaixo de 1024 px: corte central 4:5 (4:3 a partir de 640 px) e o texto embaixo, em grafite
+// sólido. A partir de 1024 px: 16:9 e o texto sobre o lado escuro, num painel chapado.
+// Sem mídia no build: só o texto, em grafite; nenhuma requisição quebrada.
+import Icone from './Icone.astro';
+import { loopMidia } from '../lib/media';
+
+interface Props {
+  nome: string;
+  id: string;
+  titulo: string;
+  texto: string;
+}
+
+const { nome, id, titulo, texto } = Astro.props;
+const m = loopMidia(nome);
+const temMidia = Boolean(m.poster || m.video);
+---
+
+<section class:list={['faixa-video', 'noite', { 'faixa-video--com-midia': temMidia }]} aria-labelledby={id}>
+  {
+    temMidia && (
+      <div class="faixa-video__palco">
+        <div class="faixa-video__midia" data-midia data-estado="poster">
+          {m.poster && (
+            <img
+              class="faixa-video__poster"
+              src={m.poster}
+              width="1280"
+              height="720"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+          )}
+          {m.video && (
+            <video
+              class="faixa-video__video"
+              data-loop
+              data-src={m.video}
+              muted
+              playsinline
+              loop
+              preload="none"
+              aria-hidden="true"
+              tabindex="-1"
+              disablepictureinpicture
+            />
+          )}
+          {m.video && (
+            <button type="button" class="faixa-video__controle" data-ativar hidden>
+              <Icone nome="play" />
+              <span class="visualmente-oculto">Reproduzir vídeo</span>
+            </button>
+          )}
+        </div>
+        {m.video && (
+          <button type="button" class="faixa-video__controle" data-pausa hidden>
+            <span class="faixa-video__icone" data-icone aria-hidden="true">
+              <Icone nome="pausa" />
+            </span>
+            <span class="visualmente-oculto" data-rotulo>
+              Pausar vídeo
+            </span>
+          </button>
+        )}
+      </div>
+    )
+  }
+  <div class="faixa-video__texto">
+    <div class="container">
+      <div class="faixa-video__painel">
+        <h2 id={id} class="titulo-secao">{titulo}</h2>
+        <p class="lead">{texto}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Sem vídeo no build não há [data-pausa] e nada é ligado.
+  import { controlarLoop } from '../scripts/loop-controle';
+  for (const secao of document.querySelectorAll<HTMLElement>('.faixa-video')) {
+    const caixa = secao.querySelector<HTMLElement>('[data-midia]');
+    const pausa = secao.querySelector<HTMLButtonElement>('[data-pausa]');
+    if (caixa?.querySelector('video[data-loop]') && pausa) {
+      controlarLoop(caixa, pausa, pausa.querySelector('[data-rotulo]'), pausa.querySelector('[data-icone]'));
+    }
+  }
+</script>
+
+<style>
+  .faixa-video {
+    position: relative;
+  }
+
+  .faixa-video__palco {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: 80svh;
+    overflow: hidden;
+    background: var(--grafite);
+  }
+
+  @media (min-width: 40rem) {
+    .faixa-video__palco {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  .faixa-video__midia {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Corte central: a janela acesa fica no meio do quadro em qualquer proporção. */
+  .faixa-video__poster,
+  .faixa-video__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+
+  .faixa-video__video {
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+
+  .faixa-video__midia[data-estado='pronto'] .faixa-video__video {
+    opacity: 1;
+  }
+
+  .faixa-video__texto {
+    padding-block: clamp(2.5rem, 2rem + 3vw, 4rem);
+  }
+
+  .faixa-video:not(.faixa-video--com-midia) .faixa-video__texto {
+    padding-block: var(--secao) 0;
+  }
+
+  .faixa-video__painel .lead {
+    margin-top: 1.25rem;
+    max-width: 30rem;
+  }
+
+  /* Controle do vídeo (WCAG 2.2.2): o mesmo botão compacto do hero no celular, redondo, 44x44,
+     só com ícone; o rótulo fica visualmente oculto e é o nome acessível. Pausar e Reproduzir
+     (gesto pedido pelo motor) nunca aparecem juntos e dividem o mesmo lugar, sobre a parede
+     escura à direita da janela. */
+  .faixa-video__controle {
+    position: absolute;
+    right: var(--margem);
+    bottom: 0.75rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1.5px solid rgb(246 241 231 / 0.6);
+    border-radius: 999px;
+    background: rgb(23 20 15 / 0.72);
+    color: var(--papel);
+    cursor: pointer;
+  }
+
+  .faixa-video__controle[hidden] {
+    display: none;
+  }
+
+  .faixa-video__controle:hover {
+    border-color: var(--ambar);
+  }
+
+  .faixa-video__controle :global(svg) {
+    stroke-width: 2.2;
+  }
+
+  .faixa-video__icone {
+    display: inline-flex;
+  }
+
+  /* A partir de 1024 px: quadro 16:9 e texto sobre a parede escura à esquerda, num painel chapado
+     (grafite a 0,8, sem degradê). Contraste medido contra o envelope dos frames: STATUS-site.md,
+     "Rodada 5". */
+  @media (min-width: 1024px) {
+    .faixa-video__palco {
+      aspect-ratio: 16 / 9;
+      min-height: 34rem;
+      max-height: 85svh;
+    }
+
+    .faixa-video--com-midia .faixa-video__texto {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      padding: 0;
+      pointer-events: none;
+    }
+
+    /* O painel fica preso à margem esquerda (não à coluna centralizada) e não passa de 30% da
+       largura: em telas largas a coluna centralizada o poria sobre a janela acesa. */
+    .faixa-video--com-midia .faixa-video__texto > .container {
+      max-width: none;
+      margin: 0;
+    }
+
+    .faixa-video--com-midia .faixa-video__painel {
+      width: clamp(20rem, 30vw - var(--margem), 27rem);
+      padding: 1.75rem 1.75rem 2rem;
+      border-top: 2px solid var(--ambar);
+      background: rgb(23 20 15 / 0.8);
+      pointer-events: auto;
+    }
+
+    .faixa-video__controle {
+      bottom: 1.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faixa-video__video {
+      transition: none;
+    }
+  }
+</style>

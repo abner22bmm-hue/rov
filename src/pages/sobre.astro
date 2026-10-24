@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Abertura from '../components/Abertura.astro';
 import Figura from '../components/Figura.astro';
 import Chamada from '../components/Chamada.astro';
+import FaixaVideo from '../components/FaixaVideo.astro';
 import { textos } from '../lib/site';
 
 const principios = [
@@ -56,13 +57,17 @@ const principios = [
           Escolhemos esse nome pelo que queremos deixar em cada empresa que atendemos: atendimento que não falta,
           clientes que não ficam sem resposta e uma operação com mais folga para o que importa.
         </p>
-        <p class="suave">
-          A marca segue a mesma ideia: uma porta com a luz acesa, a empresa que responde quando as outras já fecharam.
-        </p>
       </div>
       <Figura nome="sobre" />
     </div>
   </section>
+
+  <FaixaVideo
+    nome="sobre"
+    id="luz-titulo"
+    titulo="A luz continua acesa."
+    texto="É a ideia que guia a marca: uma porta com a luz acesa, a empresa que continua respondendo quando as outras já fecharam."
+  />
 
   <section class="secao noite" aria-labelledby="proposito-titulo">
     <div class="container">
