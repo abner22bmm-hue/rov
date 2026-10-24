@@ -9,7 +9,7 @@ interface Props {
 const { sobreHero = false } = Astro.props;
 const marca = logo('on-dark', 34);
 const atual = Astro.url.pathname;
-const ativo = (href: string) => atual === href || atual.startsWith(href);
+const corrente = (href: string) => (atual === href ? 'page' : atual.startsWith(href) ? 'true' : undefined);
 ---
 
 <header class:list={['topo', 'noite', { 'topo--sobre-hero': sobreHero }]}>
@@ -25,13 +25,13 @@ const ativo = (href: string) => atual === href || atual.startsWith(href);
       <ul>
         {navegacao.map((item) => (
           <li>
-            <a href={item.href} aria-current={ativo(item.href) ? 'page' : undefined}>{item.rotulo}</a>
+            <a href={item.href} aria-current={corrente(item.href)}>{item.rotulo}</a>
           </li>
         ))}
       </ul>
       <a class="botao botao--ambar" href={links.whatsapp} rel="noopener">
         <Icone nome="conversa" />
-        Falar no WhatsApp
+        Conversar no WhatsApp
       </a>
     </nav>
   </div>

@@ -368,7 +368,7 @@ main:focus {
 }
 
 .menu a:not(.botao):hover,
-.menu a[aria-current='page'] {
+.menu a[aria-current] {
   text-decoration: underline;
   text-decoration-color: var(--ambar);
   text-decoration-thickness: 2px;
