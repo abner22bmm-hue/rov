@@ -1,0 +1,41 @@
+---
+import { config, links, navegacao } from '../lib/site';
+import { paginasLegais } from '../lib/legal';
+
+const legais = paginasLegais();
+const ano = new Date().getFullYear();
+---
+
+<footer class="rodape noite">
+  <div class="container">
+    <div class="rodape__grade">
+      <div class="rodape__empresa">
+        <h2>{config.marca}</h2>
+        <address>
+          <p>{config.razaoSocial}</p>
+          <p>CNPJ {config.cnpj}</p>
+          <p>{config.enderecoCompleto}</p>
+          <p><a href={links.telefone}>Telefone e WhatsApp {config.telefone}</a></p>
+          <p><a href={links.email}>{config.email}</a></p>
+        </address>
+      </div>
+      <nav aria-label="Rodapé">
+        <h2>Navegação</h2>
+        <ul>
+          <li><a href="/">Início</a></li>
+          {navegacao.map((item) => <li><a href={item.href}>{item.rotulo}</a></li>)}
+        </ul>
+      </nav>
+      <nav aria-label="Documentos legais">
+        <h2>Documentos legais</h2>
+        <ul>
+          {legais.map((p) => <li><a href={`/legal/${p.slug}/`}>{p.title}</a></li>)}
+        </ul>
+      </nav>
+    </div>
+    <div class="rodape__base">
+      <p>© {ano} {config.razaoSocial}</p>
+      <p>{config.cidade}-{config.uf}</p>
+    </div>
+  </div>
+</footer>

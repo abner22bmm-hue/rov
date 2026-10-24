@@ -1,0 +1,87 @@
+---
+import PaginaSolucao from '../../components/PaginaSolucao.astro';
+import { mensagens } from '../../lib/site';
+
+const etapas = [
+  {
+    titulo: 'Diagnóstico com prints de conversas reais',
+    texto:
+      'Você nos mostra prints de conversas com clientes. É assim que entendemos as perguntas que chegam, o tom da sua empresa e onde o atendimento trava.',
+  },
+  {
+    titulo: 'Reunião de fechamento',
+    texto: 'Apresentamos a proposta em reunião: o que o agente vai fazer, o que fica com a sua equipe, prazo e forma de pagamento.',
+    marco: '40% na assinatura',
+  },
+  {
+    titulo: 'WhatsApp oficial no seu número',
+    texto: 'O agente funciona no WhatsApp oficial da Meta, no número que os seus clientes já conhecem.',
+  },
+  {
+    titulo: 'Construção',
+    texto: 'Montamos o agente com as informações, regras e o jeito de falar da sua empresa.',
+  },
+  {
+    titulo: 'Teste guiado com a sua equipe',
+    texto: 'A sua equipe conversa com o agente como se fosse cliente e aponta o que precisa mudar. Ajustamos antes do piloto.',
+  },
+  {
+    titulo: 'Piloto com clientes reais',
+    texto: 'O agente passa a atender clientes de verdade, com acompanhamento de perto.',
+  },
+  {
+    titulo: 'Reunião de resultado e aceite',
+    texto: 'Mostramos como foi o piloto. Com o seu aceite, o agente segue no ar e a mensalidade começa.',
+    marco: '60% só depois do aceite',
+  },
+];
+---
+
+<PaginaSolucao
+  seoTitulo="Agente de IA no WhatsApp"
+  descricao="Agente de inteligência artificial no WhatsApp oficial da sua empresa: atende 24 horas, qualifica, agenda e passa para a equipe. Até 21 dias, 40% na assinatura e 60% após o aceite."
+  og="solucao-agente"
+  rotuloTrilha="Agente de IA"
+  caminho="/solucoes/agente-de-ia/"
+  titulo="Um agente de IA que atende no seu WhatsApp, a qualquer hora."
+  lead="Ele responde, qualifica, agenda e chama a sua equipe quando a conversa pede uma pessoa. Do diagnóstico ao aceite, em até 21 dias."
+  figura="solucao-agente"
+  entregaTitulo="O que o agente faz"
+  entregaTexto="Um atendente que conhece a sua empresa, fala no tom da casa e não deixa mensagem sem resposta."
+  entregas={[
+    'Responde 24 horas no WhatsApp oficial, no número que a empresa já usa.',
+    'Qualifica quem chega e agenda visitas, consultas ou reuniões.',
+    'Passa a conversa para a sua equipe no mesmo número, com o histórico.',
+    'Reconhece quem é da equipe e não trata essas pessoas como clientes.',
+    'Manda relatórios ao dono pelo WhatsApp, inclusive em áudio.',
+    'Tem painel de controle para acompanhar e ajustar.',
+  ]}
+  etapas={etapas}
+  processoTexto="Do primeiro print ao aceite, o agente é testado pela sua equipe e por clientes reais antes de você aprovar."
+  fatos={[
+    { rotulo: 'Prazo', valor: 'Até 21 dias' },
+    { rotulo: 'Pagamento da implantação', valor: '40% na assinatura e 60% só depois do aceite' },
+    { rotulo: 'Mensalidade', valor: 'A partir do aceite' },
+  ]}
+  fatosNota="A mensalidade inclui hospedagem, monitoramento, suporte e pequenos ajustes. Os valores dependem do escopo e são apresentados na reunião."
+  perguntas={[
+    {
+      pergunta: 'Preciso trocar de número?',
+      resposta: 'Não. O agente funciona no WhatsApp oficial da Meta, no número que a sua empresa já usa.',
+    },
+    {
+      pergunta: 'O que acontece quando o cliente quer falar com uma pessoa?',
+      resposta: 'O agente passa a conversa para a sua equipe no mesmo número, com o histórico, sem o cliente precisar repetir nada.',
+    },
+    {
+      pergunta: 'Quando começo a pagar a mensalidade?',
+      resposta: 'Só a partir do aceite, depois do piloto com clientes reais e da reunião de resultado.',
+    },
+    {
+      pergunta: 'O que está incluído na mensalidade?',
+      resposta: 'Hospedagem, monitoramento, suporte e pequenos ajustes no agente.',
+    },
+  ]}
+  mensagem={mensagens.agente}
+  chamadaTitulo="Vamos ver como o agente atenderia os seus clientes?"
+/>

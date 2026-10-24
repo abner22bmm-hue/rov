@@ -1,0 +1,36 @@
+---
+// Faixa final de chamada: a porta acesa. Sempre com WhatsApp e diagnóstico (wa.me, sem backend).
+import Icone from './Icone.astro';
+import { links, whatsapp } from '../lib/site';
+
+interface Props {
+  titulo?: string;
+  texto?: string;
+  mensagem?: string;
+  rotulo?: string;
+}
+const {
+  titulo = 'Vamos conversar sobre o atendimento da sua empresa?',
+  texto = 'Uma conversa curta pelo WhatsApp já mostra por onde começar. Se fizer sentido, marcamos a reunião de diagnóstico.',
+  mensagem,
+  rotulo = 'Conversar no WhatsApp',
+} = Astro.props;
+const principal = mensagem ? whatsapp(mensagem) : links.whatsapp;
+---
+
+<section class="chamada noite" aria-labelledby="chamada-titulo">
+  <div class="container chamada__grade">
+    <div class="pilha">
+      <h2 id="chamada-titulo">{titulo}</h2>
+      <p class="lead suave">{texto}</p>
+      <div class="acoes" style="margin-top: 2rem">
+        <a class="botao botao--ambar" href={principal} rel="noopener">
+          <Icone nome="conversa" />
+          {rotulo}
+        </a>
+        <a class="botao botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+      </div>
+    </div>
+    <div class="chamada__porta" aria-hidden="true"></div>
+  </div>
+</section>

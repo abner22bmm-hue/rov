@@ -1,0 +1,26 @@
+---
+// Linha do tempo numerada: o processo que o cliente vive, etapa por etapa.
+export interface Etapa {
+  titulo: string;
+  texto: string;
+  /** Marco de contrato ou pagamento (só percentuais, nunca valores). */
+  marco?: string;
+}
+interface Props {
+  etapas: Etapa[];
+  rotulo: string;
+}
+const { etapas, rotulo } = Astro.props;
+---
+
+<ol class="etapas" aria-label={rotulo}>
+  {
+    etapas.map((e) => (
+      <li class:list={['etapa', { 'etapa--marco': e.marco }]}>
+        <h3>{e.titulo}</h3>
+        <p>{e.texto}</p>
+        {e.marco && <p class="etapa__marco">{e.marco}</p>}
+      </li>
+    ))
+  }
+</ol>

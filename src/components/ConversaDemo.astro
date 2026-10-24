@@ -1,0 +1,123 @@
+---
+// Conversa de demonstração, sempre selada como "Exemplo ilustrativo".
+import type { Agente } from '../lib/agents';
+
+interface Props {
+  demo: NonNullable<Agente['demo']>;
+}
+const { demo } = Astro.props;
+const quem = { cliente: 'Cliente', agente: 'Agente', equipe: 'Equipe' } as const;
+---
+
+<figure class="conversa noite">
+  <div class="conversa__topo">
+    <p class="selo">Exemplo ilustrativo</p>
+    {demo.contexto && <p class="conversa__contexto">{demo.contexto}</p>}
+  </div>
+  <ol class="conversa__mensagens">
+    {
+      demo.mensagens.map((m) => (
+        <li class:list={['msg', `msg--${m.de}`]}>
+          <span class="visualmente-oculto">{quem[m.de] ?? m.de}:</span>
+          <p>{m.texto}</p>
+          {m.hora && <span class="msg__hora">{m.hora}</span>}
+        </li>
+      ))
+    }
+  </ol>
+  {
+    demo.relatorio && (
+      <p class="conversa__relatorio">
+        <strong>E no dia seguinte.</strong> {demo.relatorio}
+      </p>
+    )
+  }
+  <figcaption class="visualmente-oculto">
+    Exemplo ilustrativo de conversa. Não é um atendimento real nem um cliente da ROV.
+  </figcaption>
+</figure>
+
+<style>
+  .conversa {
+    margin: 0;
+    padding: clamp(1.25rem, 1rem + 2vw, 2.25rem);
+    border-radius: 1.25rem;
+    max-width: 34rem;
+  }
+
+  .conversa__topo {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--linha-escura);
+  }
+
+  .conversa .selo {
+    color: var(--ambar);
+  }
+
+  .conversa__contexto {
+    color: var(--nevoa);
+    font-size: var(--t-pequeno);
+  }
+
+  .conversa__mensagens {
+    list-style: none;
+    display: grid;
+    gap: 0.75rem;
+    padding-block: 1.5rem;
+  }
+
+  .msg {
+    max-width: 85%;
+    padding: 0.7rem 0.95rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 0.96875rem;
+    line-height: 1.45;
+  }
+
+  .msg--cliente {
+    justify-self: start;
+    background: var(--grafite-3);
+    color: var(--papel);
+    border-bottom-left-radius: 0.25rem;
+  }
+
+  .msg--agente,
+  .msg--equipe {
+    justify-self: end;
+    background: var(--ambar);
+    color: var(--grafite);
+    border-bottom-right-radius: 0.25rem;
+  }
+
+  .msg--equipe {
+    background: var(--papel);
+  }
+
+  .msg__hora {
+    display: block;
+    margin-top: 0.25rem;
+    text-align: right;
+    font-size: 0.8125rem;
+    opacity: 0.85;
+  }
+
+  .msg--cliente .msg__hora {
+    color: var(--nevoa);
+    opacity: 1;
+  }
+
+  .conversa__relatorio {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--linha-escura);
+    color: var(--nevoa);
+    font-size: var(--t-pequeno);
+  }
+
+  .conversa__relatorio strong {
+    color: var(--papel);
+    font-weight: 600;
+  }
+</style>
