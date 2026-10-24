@@ -19,14 +19,14 @@ Trabalho feito em 2026-10-24, das 02:35 às 08:00, por um orquestrador e agentes
 
 **Mídia e Instagram**
 - Logo final (wordmark "ROV" em Fraunces, vetorizado, e símbolo do arco âmbar, a "porta acesa"), em SVG e PNG, versões para fundo claro e escuro, mais favicons.
-- Vídeos do hero gerados no Higgsfield (Kling 4.0, 720p, 5 s), transformados em loops de 10 s: 687 KB (16:9) e 481 KB (9:16).
+- Vídeos do hero gerados no Higgsfield (Kling 4.0, 720p, 5 s), transformados em loops de 10 s: 687 KB (16:9) e 481 KB (9:16). Um segundo loop, para a página Sobre (cortina leve diante de uma janela acesa), com 642 KB.
 - 11 imagens Open Graph tipográficas.
 - `instagram/`: 5 sugestões de @, bio, foto de perfil, 5 capas de destaque, grade de 12 posts (4 carrosséis, 4 posts únicos, 4 Reels de 16,5 s com legenda queimada), prévia da grade, legendas com hashtags e calendário de 30 dias.
 
 ## Verificação (main integrado)
 - `npm run build`: 16 páginas, 0 erros.
 - `npm run check:links`: 643 links internos verificados, nenhum quebrado.
-- Lighthouse mobile: Home 98 / 100 / 100 / 100 e `/solucoes/agente-de-ia/` 99 / 100 / 100 / 100 (Performance / Acessibilidade / Boas práticas / SEO). Relatórios em `verificacao/lighthouse/`.
+- Lighthouse mobile (Performance / Acessibilidade / Boas práticas / SEO): Home 98 / 100 / 100 / 100 e `/solucoes/agente-de-ia/` 100 / 100 / 100 / 100. Nas 15 páginas indexáveis, a Performance ficou entre 98 e 100 e as outras três notas em 100 (`verificacao/lighthouse-todas.md`). Relatórios em `verificacao/lighthouse/`.
 - Contraste do texto sobre o vídeo medido em 35 tamanhos de tela: todos passam no nível AA (`verificacao/contraste-hero/`).
 - `npm run check:overflow`: as 16 páginas em 320 e 375 px, com o menu aberto e fechado, sem rolagem lateral.
 - Revisões independentes (agentes que não construíram nada), todas aplicadas:
@@ -44,7 +44,7 @@ Build e verificação: `npm run build`, `npm run preview`, `npm run check:links`
 Para o deploy: build `npm run build`, pasta de saída `dist/`.
 
 ## Créditos e limites
-- Higgsfield: **32,5 de 60 créditos** (13 gerações de 2,5; saldo 598,76 → 566,26). Registro completo em `VIDEOS.md`.
+- Higgsfield: **37,5 de 60 créditos** (15 gerações de 2,5; saldo 598,76 → 561,26). Registro completo em `VIDEOS.md`. Nenhuma tela de cobrança foi tocada.
 - Imagens do Codex: [ATUALIZAR às 07:40]. O Codex ficou bloqueado por limite de uso do ChatGPT das 02:58 às 07:36.
 
 ## Pendências
