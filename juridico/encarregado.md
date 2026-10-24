@@ -26,15 +26,17 @@
 1. **Ato formal**: documento escrito, datado e assinado pelo administrador da ROV, dizendo quem é o encarregado, as formas de atuação e as atividades (Res. 18/2024, art. 3º e § 1º). Guardar; só é entregue à ANPD se ela pedir (art. 3º, § 2º). Modelo no item 6.
 2. **Avaliação de conflito de interesse**: declaração do indicado (art. 20) e registro da conclusão.
 3. **Meios**: dar tempo, acesso direto aos sócios e às áreas, e autonomia técnica (art. 10).
-4. **Divulgação no site**, em local de destaque e fácil acesso (art. 9º): nome completo (ou nome empresarial e nome do responsável, se for pessoa jurídica) e meios de contato que permitam exercer direitos e receber comunicações da ANPD (art. 9º, §§ 1º e 2º). Onde: seção "Encarregado e canal de privacidade" da Política de Privacidade e, de preferência, também no rodapé do site.
+4. **Divulgação no site**, em local de destaque e fácil acesso (art. 9º): nome completo (ou nome empresarial e nome do responsável, se for pessoa jurídica) e meios de contato que permitam exercer direitos e receber comunicações da ANPD (art. 9º, §§ 1º e 2º). Onde: seção "Canal de privacidade" da Política de Privacidade, que volta a se chamar "Canal de privacidade e encarregado", e, de preferência, também no rodapé do site.
 5. **Canal**: e-mail de privacidade (`emailPrivacidade` em `rov.config.json`, hoje igual a contato@rov.ia.br). Recomenda-se uma caixa dedicada, como privacidade@rov.ia.br, quando o domínio for registrado. Mudar o valor no `rov.config.json` atualiza todas as páginas do site.
 6. **Rotina**: o encarregado acompanha pedidos de titulares (prazo de 15 dias), incidentes (runbook), revisão semestral do ROPA e dos fornecedores.
 
 ## 4. O que precisa mudar no site quando houver encarregado
 
-O renderizador do site só aceita tokens que existem em `rov.config.json`. Hoje não existe chave para o nome do encarregado. Duas opções para o orquestrador ou o dono:
+**Situação em 24/10/2026 (rodada de correções 1, achado M4)**: o encarregado não foi indicado e não existe chave para o nome dele em `rov.config.json`. Para não anunciar um encarregado sem nome, a seção da Política de Privacidade passou a se chamar só **"Canal de privacidade"**. A decisão é do dono e deve ser tomada **antes do lançamento**; a recomendação deste documento continua sendo indicar agora (item 1).
 
-- **Opção A (recomendada)**: criar a chave `encarregado` em `rov.config.json` (ex.: `"encarregado": "Nome Completo"`) e trocar, na Política de Privacidade, a frase indicada por um comentário `revisar com advogado` pelo token correspondente.
+O renderizador do site só aceita tokens que existem em `rov.config.json`. Quando o encarregado for indicado, há duas opções para o orquestrador ou o dono:
+
+- **Opção A (recomendada)**: criar a chave `encarregado` em `rov.config.json` (ex.: `"encarregado": "Nome Completo"`), voltar o título da seção para "Canal de privacidade e encarregado" e incluir a linha "Encarregado: `{{encarregado}}`" (Res. 18/2024, art. 9º). O arquivo `rov.config.json` está fora da pasta do jurídico; a mudança precisa ser feita pelo orquestrador ou pelo agente do site.
 - **Opção B**: escrever o nome direto no arquivo `content/legal/politica-de-privacidade.md`.
 
 Enquanto nada disso é feito, a política informa apenas o canal de privacidade, o que atende a Res. 2/2022, art. 11, § 1º, **se** a ROV estiver de fato dispensada. [revisar com advogado]

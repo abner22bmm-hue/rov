@@ -30,7 +30,7 @@ Data de referência: 24/10/2026.
 | P01 | A ROV é microempresa ou empresa de pequeno porte, com receita bruta abaixo do limite do art. 3º, II, da LC 123/2006, e não pertence a grupo econômico acima desse limite. Seria, em tese, agente de tratamento de pequeno porte (Res. CD/ANPD nº 2/2022, art. 2º). | [confirmar] com o contador |
 | P02 | Os agentes de IA usam "tecnologias emergentes ou inovadoras", que é critério **específico** de alto risco (Res. 2/2022, art. 4º, II, "a"). No lançamento, com poucos clientes, assume-se que o critério **geral** (larga escala ou efeito significativo sobre direitos) não está presente. Isso pode mudar com o crescimento da base ou com clientes de saúde (dados sensíveis, art. 4º, II, "d"). | [revisar com advogado] |
 | P03 | Decisão conservadora: a ROV **não conta** com os prazos em dobro do pequeno porte. Adota 15 dias para pedidos de titulares (LGPD, art. 19, II) e 3 dias úteis para comunicar incidentes (Res. 15/2024, arts. 6º e 9º). | adotada |
-| P04 | Recomenda-se indicar encarregado formalmente, mesmo que a dispensa do art. 11 da Res. 2/2022 venha a se aplicar. Nome ainda não definido. Ver `encarregado.md`. | [confirmar] nome |
+| P04 | Recomenda-se indicar encarregado formalmente, mesmo que a dispensa do art. 11 da Res. 2/2022 venha a se aplicar. Nome ainda não definido. Até a indicação, a seção da Política de Privacidade se chama só "Canal de privacidade" (achado M4). Ver `encarregado.md`. | [confirmar] nome, antes do lançamento |
 
 ### B2. Papéis e fornecedores
 
@@ -42,9 +42,9 @@ Data de referência: 24/10/2026.
 | P08 | A ROV pode usar o próprio agente de IA no seu WhatsApp de contato. Nesse caso é controladora das conversas com contatos e os provedores de IA são operadores da ROV. A política foi escrita para valer com ou sem esse uso. | adotada |
 | P09 | A ROV pode ter perfil no Instagram e receber mensagens diretas. Essas mensagens são tratadas como os demais canais de contato; a Meta é controladora independente da plataforma. | adotada |
 | P10 | Painel de controle: as contas de acesso de funcionários do cliente e os registros de acesso ao painel são tratados pela ROV como **controladora** (segurança da aplicação e guarda de registros do art. 15 do Marco Civil). O conteúdo exibido no painel (conversas, agenda) é tratado como **operadora**. | [revisar com advogado] |
-| P11 | Site do cliente hospedado pela ROV antes do pagamento final: se esse site coletar dados pessoais (formulário, por exemplo), a ROV é operadora desses dados durante a hospedagem provisória. | adotada |
+| P11 | Site do cliente hospedado pela ROV, antes do pagamento final (hospedagem provisória) ou depois, se a hospedagem for contratada: se esse site coletar dados pessoais (formulário, por exemplo), a ROV é operadora desses dados enquanto hospedar o site (achado B9). | adotada |
 | P12 | Os provedores de IA, pelos termos públicos lidos em 24/10/2026, não usam dados da API para treinar modelos por padrão e apagam entradas e saídas em até 30 dias, com exceções (FONTES, seção 5). A ROV não usa dados de clientes finais para treinar modelos nem para finalidades próprias (também vedado pela seção 4.7 dos Termos da Meta). | adotada |
-| P13 | Se os DPAs dos fornecedores não incorporarem as cláusulas-padrão da Res. 19/2024, será preciso avaliar outro mecanismo do art. 33 da LGPD ou trocar de fornecedor. Não foi possível ler esses DPAs. | [revisar com advogado] |
+| P13 | Se os DPAs dos fornecedores não incorporarem as cláusulas-padrão da Res. 19/2024, na íntegra e sem alteração (art. 16), será preciso avaliar outro mecanismo do art. 33 da LGPD ou trocar de fornecedor. Não foi possível ler esses DPAs. Para contratos que já usavam cláusulas contratuais, o prazo de incorporação das cláusulas-padrão terminou em 23/08/2025 (Res. 19/2024, art. 2º, parágrafo único). Por isso os textos dizem que a transferência se apoia nas cláusulas-padrão ou em outro mecanismo válido, sem afirmar que algo já foi assinado (decisão D5). **Ação do dono antes de publicar**: confirmar ou adotar as cláusulas-padrão com Anthropic, OpenAI e hospedagem (README). | [revisar com advogado] |
 
 ### B3. Site, cookies e exclusão
 
@@ -53,13 +53,15 @@ Data de referência: 24/10/2026.
 | P14 | Fontes, imagens e vídeos do site são servidos pelo próprio domínio (PLANO.md: fontes auto-hospedadas). Não há chamadas a Google Fonts, YouTube, pixels ou mapas incorporados no lançamento. | [confirmar] com o agente SITE |
 | P15 | A ROV não grava cookies próprios no lançamento. Eventuais cookies técnicos são do provedor de hospedagem ou CDN (segurança, balanceamento, proteção contra robôs). | [confirmar] após escolher o provedor |
 | P16 | A página `exclusao-de-dados` será informada à Meta como "URL de instruções de exclusão de dados" se a ROV registrar um app na Meta (como provedora de tecnologia). Não haverá callback automático no lançamento (site estático). O pedido é atendido por e-mail ou WhatsApp, com número de protocolo. | adotada |
+| P18 | **Diagnóstico com prints de conversas reais** (decisão D3): antes de qualquer contrato, a empresa interessada é controladora das conversas e a ROV é operadora só para o diagnóstico. A empresa aceita o `termo-diagnostico-confidencialidade.md` antes de enviar; a ROV pede que nomes e números sejam escondidos e que dados sensíveis sejam evitados; os prints servem só para o diagnóstico e são apagados em até 30 dias da apresentação da proposta (ou do último contato) se não houver contrato; com contrato, passam ao DPA. Assume-se que a ROV **pode** usar provedores de IA e nuvem na análise dos prints, e os textos foram escritos para cobrir esse uso. | [confirmar] uso de IA na análise; [revisar com advogado] base legal da empresa e dados sensíveis |
+| P19 | Leads e representantes de empresas (A02) e de clientes (A03): base legal é o legítimo interesse (art. 7º, IX), porque o contrato é ou será com a pessoa jurídica; art. 7º, V só quando o titular é parte (MEI ou empresário individual). Mesmo critério nas duas atividades (achado M6). | [revisar com advogado] |
 | P17 | Enquanto o domínio e o e-mail não estiverem registrados, o canal de privacidade não funciona por e-mail. **Pré-requisito de publicação**: registrar rov.ia.br e criar a caixa usada em `emailPrivacidade`. Recomenda-se uma caixa dedicada (ex.: privacidade@rov.ia.br), o que exige alterar `rov.config.json` (fora do escopo deste agente). | [confirmar] |
 
 ### B4. Prazos de guarda (iguais em todos os documentos)
 
 | ID | Dado | Prazo | Fundamento |
 |---|---|---|---|
-| R01 | Registros de acesso ao site e ao painel (IP, data e hora) | 6 meses | Marco Civil, art. 15 [revisar com advogado sobre aplicabilidade ao site estático] |
+| R01 | Registros de acesso (IP, data e hora). **Site**: ficam com o provedor de hospedagem, pelo prazo da política dele; a ROV não promete guarda própria. **Painel e agentes** (aplicação da própria ROV): 6 meses, guardados pela ROV (decisão D7) | site: prazo do provedor; painel e agentes: 6 meses | Marco Civil, art. 15 [revisar com advogado: se o art. 15 se aplicar ao site estático, a ROV terá de ligar a retenção ou exportação de registros no provedor] |
 | R02 | Contatos que não viraram clientes (conversas, nome, telefone, e-mail, empresa) | 12 meses após o último contato | premissa de necessidade (LGPD, art. 6º, III) [confirmar] |
 | R03 | Dados de clientes e representantes, contrato, propostas, comunicações | duração do contrato + 5 anos após o término | CC, art. 206, § 5º, I; CDC, art. 27 |
 | R04 | Documentos fiscais e contábeis | pelo menos 5 anos, contados como manda a legislação tributária | CTN, arts. 173, 174 e 195, parágrafo único; CC, art. 1.194 |
@@ -67,6 +69,7 @@ Data de referência: 24/10/2026.
 | R06 | Pedidos de titulares e respostas | 5 anos após o atendimento | prova do cumprimento (LGPD, art. 6º, X); CC, art. 206, § 3º, V [revisar com advogado] |
 | R07 | Registro de incidentes de segurança | mínimo 5 anos | Res. 15/2024, art. 10 |
 | R08 | Dados nos provedores de IA | até 30 dias, segundo os termos de cada provedor, com as exceções deles | FONTES, seção 5 |
+| R09 | Prints de conversas enviados para o diagnóstico (O00) | sem contrato: até 30 dias da apresentação da proposta (ou do último contato, se não houver proposta); a empresa pode pedir antes; com contrato: passam ao DPA | decisão D3; LGPD, art. 6º, III (necessidade) |
 
 ### B5. Prazos de atendimento (iguais em todos os documentos)
 
@@ -86,11 +89,11 @@ Os itens abaixo não foram dados pelo dono. Entram no contrato-modelo **entre co
 
 | ID | Premissa | Status |
 |---|---|---|
-| C01 | Prazos de entrega contados em **dias corridos** (8 para o site, até 21 para o agente), a partir do recebimento completo de materiais, acessos e da verificação da conta Meta. Escolhido para coincidir com a forma como o prazo é comunicado ao público. | [confirmar] |
+| C01 | Prazos em **dias corridos**. **Site** (decisão D6): cerca de 8 dias, contados do recebimento da entrada de 50% e dos materiais do cliente (textos, logo, fotos, acessos). **Agente** (decisão D1): até 21 dias, contados do dia em que a ROV recebe os materiais e acessos necessários (inclusive o acesso à conta Meta do cliente e ao número de WhatsApp) até a reunião de resultado e aceite; inclui construção, teste guiado com a equipe e piloto com clientes reais; atrasos causados pelo cliente suspendem a contagem. O site diz o mesmo em palavras simples (CDC, art. 30). | adotada (decisões do orquestrador) |
 | C02 | Rodada de alteração = uma lista consolidada de ajustes enviada de uma vez, dentro do escopo; prazo para pedir cada rodada: [10] dias após a entrega da versão anterior; mudanças fora do escopo viram orçamento à parte. | [confirmar] |
 | C03 | Saldo do site vence na aprovação final ou após a terceira rodada; site fica em endereço provisório da ROV por até [60] dias depois disso; sem pagamento, a ROV pode tirar o site do ar e guardar os arquivos por mais [30] dias. | [confirmar] |
 | C04 | Hospedagem do site depois da publicação: na ROV ou no provedor do cliente, conforme o Anexo I. | [confirmar] |
-| C05 | Aceite do agente: aviso escrito com o roteiro de testes; 7 dias para aceitar ou apontar não conformidades objetivas; correção em [5] dias úteis e novo prazo de 7 dias só para os itens apontados; colocar o agente para atender clientes reais por decisão do cliente equivale a aceite [cláusula opcional]. | F08 + [confirmar] |
+| C05 | Aceite do agente (decisão D2): o contrato segue o processo vendido no site (diagnóstico, reunião de fechamento, construção, teste guiado com a equipe, piloto de [7] dias com clientes reais, reunião de resultado). Critérios objetivos em duas partes (Anexo II: A no teste guiado, B no piloto). Aviso escrito de que o agente atende aos critérios; 7 dias para aceitar ou apontar não conformidade específica; sem manifestação, aceite tácito; correção em [5] dias úteis e novo prazo de 7 dias só para os itens apontados. **O início do piloto nunca é aceite**; a antiga cláusula opcional 7.4(f) foi removida. 60% e mensalidade só depois do aceite. | F08 + decisão D2; números entre colchetes: [confirmar] |
 | C06 | Pausa por falta de pagamento: depois de [10] dias de atraso, aviso escrito com prazo de [5] dias úteis para regularizar; a pausa desliga as respostas automáticas, mas o número continua funcionando no app WhatsApp Business do cliente; reativação em até [1] dia útil após a compensação. | F08 + [confirmar] |
 | C07 | Encargos de atraso: multa de [2]%, juros de [1]% ao mês e correção pelo [IPCA]. | [confirmar] |
 | C08 | Mensalidade do agente: vigência inicial de [12] meses a partir do aceite, renovação automática por períodos iguais, aviso de [30] dias para não renovar; reajuste anual pelo [IPCA]. Cada período fica abaixo do limite de 4 anos do art. 598 do Código Civil. | [confirmar] / [revisar com advogado] |
@@ -126,9 +129,21 @@ Os itens abaixo não foram dados pelo dono. Entram no contrato-modelo **entre co
 
 | ID | Premissa | Status |
 |---|---|---|
-| D01 | Nos arquivos do site, as marcações `[revisar com advogado]` vão dentro de comentários HTML (`<!-- ... -->`). Não aparecem para o visitante, mas ficam no arquivo para o revisor. O selo de rascunho é impresso pelo layout do site. | adotada |
+| D01 | Nos arquivos do site **não há notas internas**. O único comentário é a marca `<!-- RASCUNHO, revisar com advogado -->` na primeira linha do corpo. As notas para o advogado ficam em `juridico/notas-revisao-politicas-site.md` (decisão D4; antes ficavam em comentários HTML, que apareciam no código-fonte público). | adotada |
 | D02 | Nos arquivos do site só são usados os 10 tokens autorizados. O renderizador do site (`src/lib/legal.ts` na branch do SITE) interrompe o build se encontrar token desconhecido, inclusive dentro de comentário. | verificado por leitura |
 | D03 | O nome "ANPD" agora significa Agência Nacional de Proteção de Dados (Lei 15.352/2026). | verificado |
+
+### B9. Decisões do orquestrador aplicadas (rodada de correções 1)
+
+| ID | Decisão | Onde foi aplicada |
+|---|---|---|
+| D1 | 21 dias do agente: dos materiais e acessos (conta Meta e número) até a reunião de resultado e aceite; inclui construção, teste guiado e piloto; atrasos do cliente suspendem | contrato, cl. 7.3; C01 |
+| D2 | Contrato com o processo completo; 60% só após o aceite; aceite tácito em 7 dias após aviso escrito; piloto nunca é aceite | contrato, cl. 7.2, 7.5 e Anexo II; C05 |
+| D3 | Prints do diagnóstico: empresa interessada controladora, ROV operadora; tarjar nomes e números; evitar dados sensíveis; exclusão em 30 dias sem contrato; com contrato, DPA | política de privacidade, exclusão de dados, mapeamento (O00), ROPA, bases legais, termo de diagnóstico, contrato cl. 12.4 e 15.4, DPA cl. 2.3, runbook; P18, R09 |
+| D4 | Notas internas fora de `content/legal/` | `notas-revisao-politicas-site.md`; D01 |
+| D5 | Transferência internacional sem afirmar cláusulas assinadas; ação do dono no README | política de privacidade, DPA cl. 9.2 e Anexo II, mapeamento, bases legais, README; P13 |
+| D6 | 8 dias do site contados da entrada de 50% e dos materiais | contrato, cl. 6.2; C01 |
+| D7 | Registros do site com o provedor de hospedagem; painel e agentes 6 meses (Marco Civil, art. 15) | política de privacidade, exclusão de dados, mapeamento, ROPA, bases legais; R01 |
 
 ## C. Checkpoints das skills de método, respondidos
 
