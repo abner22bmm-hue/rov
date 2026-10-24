@@ -43,7 +43,7 @@ export const mensagens = {
   site: 'Olá! Vim pelo site da ROV e quero conversar sobre um site para a minha empresa.',
   agente: 'Olá! Vim pelo site da ROV e quero conversar sobre um agente de IA no WhatsApp da minha empresa.',
   combo: 'Olá! Vim pelo site da ROV e quero conversar sobre site e agente de IA juntos.',
-  agenteAtendimento: 'Olá! Vim pelo site da ROV e quero saber mais sobre o Agente de Atendimento no WhatsApp.',
+  agenteAtendimento: 'Olá! Vim pelo site da ROV e quero saber mais sobre o agente de atendimento no WhatsApp.',
 } as const;
 
 /** Nota da etapa de diagnóstico com prints (D3): mesma nas Linhas 2 e 3. */

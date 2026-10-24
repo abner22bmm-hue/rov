@@ -19,7 +19,7 @@ const corrente = (href: string) => (atual === href ? 'page' : atual.startsWith(h
     </a>
     <button class="menu-botao" type="button" aria-expanded="false" aria-controls="menu-principal">
       <span class="menu-botao__icone" aria-hidden="true"></span>
-      Menu
+      <span class="menu-botao__texto">Menu</span>
     </button>
     <nav class="menu" id="menu-principal" aria-label="Principal">
       <ul>
@@ -40,10 +40,12 @@ const corrente = (href: string) => (atual === href ? 'page' : atual.startsWith(h
 <script>
   const botao = document.querySelector<HTMLButtonElement>('.menu-botao');
   const menu = document.getElementById('menu-principal');
+  const texto = botao?.querySelector('.menu-botao__texto');
   if (botao && menu) {
     const definir = (aberto: boolean) => {
       botao.setAttribute('aria-expanded', String(aberto));
       menu.classList.toggle('aberto', aberto);
+      if (texto) texto.textContent = aberto ? 'Fechar' : 'Menu';
     };
     botao.addEventListener('click', () => definir(botao.getAttribute('aria-expanded') !== 'true'));
     document.addEventListener('keydown', (e) => {

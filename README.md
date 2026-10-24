@@ -59,7 +59,7 @@ Caminhos esperados (contrato com a frente de mídia):
     {
       "slug": "atendimento-whatsapp",
       "ordem": 1,
-      "nome": "Agente de Atendimento no WhatsApp",
+      "nome": "Agente de atendimento no WhatsApp",
       "canal": "WhatsApp",
       "resumo": "Uma ou duas frases. Aparece na lista e como descrição da página.",
       "seo": { "title": "Título da aba", "description": "Descrição para buscadores" },

@@ -229,6 +229,18 @@ main:focus {
   margin-top: 2rem;
 }
 
+.sem-quebra {
+  white-space: nowrap;
+}
+
+/* Cabeça de seção que acompanha a coluna longa ao lado (Como funciona, processo, perguntas). */
+@media (min-width: 60rem) {
+  .cabeca-fixa {
+    position: sticky;
+    top: 2rem;
+  }
+}
+
 /* ---------- botões ---------- */
 
 .botao {
@@ -296,11 +308,24 @@ main:focus {
   gap: 0.75rem;
 }
 
+/* No celular, botões empilhados ficam com a mesma largura. */
+@media (max-width: 30rem) {
+  .acoes > .botao {
+    flex: 1 1 100%;
+  }
+}
+
 .link-seta {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
   font-weight: 600;
+}
+
+.link-seta::after {
+  content: '→';
+  content: '→' / '';
+  margin-left: 0.4em;
 }
 
 /* ---------- cabeçalho ---------- */
@@ -381,6 +406,20 @@ main:focus {
   padding: 0.6rem 1.1rem;
 }
 
+/* Na Home, o hero já tem o botão âmbar: o do cabeçalho fica em contorno para não competir. */
+@media (width > 52rem) {
+  .topo--sobre-hero .menu .botao--ambar {
+    background: transparent;
+    color: var(--papel);
+    border-color: currentColor;
+  }
+
+  .topo--sobre-hero .menu .botao--ambar:hover {
+    background: var(--papel);
+    color: var(--grafite);
+  }
+}
+
 @media (max-width: 52rem) {
   .js .menu-botao {
     display: inline-flex;
@@ -403,12 +442,37 @@ main:focus {
     border-block: 1.5px solid currentColor;
   }
 
+  /* Aberto, o ícone vira um X (o rótulo troca para "Fechar" em Cabecalho.astro). */
   .menu-botao[aria-expanded='true'] .menu-botao__icone {
-    border-bottom-color: transparent;
+    border: 0;
   }
 
+  .menu-botao[aria-expanded='true'] .menu-botao__icone::before,
+  .menu-botao[aria-expanded='true'] .menu-botao__icone::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    height: 1.5px;
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+
+  .menu-botao[aria-expanded='true'] .menu-botao__icone::after {
+    transform: rotate(-45deg);
+  }
+
+  /* A barra quebra linha quando o menu abre; a margem (e não o min-height) mantém
+     logo e botão na mesma altura nos dois estados: 44 + 32 = 76 px. */
   .topo__barra {
     flex-wrap: wrap;
+    min-height: 0;
+  }
+
+  .marca,
+  .js .menu-botao {
+    margin-block: 1rem;
   }
 
   .menu {
@@ -439,10 +503,13 @@ main:focus {
   .menu a:not(.botao) {
     width: 100%;
     min-height: 3.25rem;
+    padding-inline: 0;
     font-size: 1.125rem;
   }
 
+  /* Na Home, o painel aberto cobre o hero inteiro em vez de cortar o h1. */
   .topo--sobre-hero:has(.menu.aberto) {
+    min-height: 100svh;
     background: var(--grafite);
   }
 }
@@ -461,6 +528,26 @@ main:focus {
 .abertura h1 {
   font-size: var(--t-1);
   max-width: 18ch;
+}
+
+/* A porta fechada (contorno) ocupa o lado vazio da abertura; a porta acesa fica para a chamada final. */
+@media (min-width: 60rem) {
+  .abertura {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .abertura::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: max(var(--margem), (100% - var(--largura)) / 2);
+    width: clamp(7rem, 10vw, 9.5rem);
+    height: clamp(10rem, 15vw, 13.5rem);
+    border: 2px solid rgb(179 168 148 / 0.45);
+    border-bottom: 0;
+    border-radius: 999px 999px 0 0;
+  }
 }
 
 .abertura .lead {
@@ -498,6 +585,17 @@ main:focus {
 .duas-colunas {
   display: grid;
   gap: 2.5rem;
+}
+
+/* Tablet: uma coluna só, mas com medida de leitura e figura contida. */
+@media (max-width: 59.99rem) {
+  .duas-colunas > .pilha {
+    max-width: 40rem;
+  }
+
+  .duas-colunas > .figura {
+    max-width: 36rem;
+  }
 }
 
 @media (min-width: 60rem) {
@@ -697,7 +795,15 @@ main:focus {
   font: 400 var(--t-3) / 1.25 var(--fonte-titulo);
 }
 
-@media (min-width: 48rem) {
+/* Títulos curtos em várias linhas: sem palavra sozinha na última. */
+.fato dd,
+.pergunta summary,
+.principio dt,
+.capacidade dt {
+  text-wrap: balance;
+}
+
+@media (min-width: 60rem) {
   .fatos {
     grid-template-columns: repeat(var(--colunas, 3), 1fr);
     background: transparent;
@@ -737,10 +843,24 @@ main:focus {
     gap: 5rem;
   }
 
+  /* A porta acesa fica de pé sobre a linha do rodapé. */
+  .chamada {
+    padding-bottom: 0;
+  }
+
+  .chamada__grade {
+    align-items: end;
+  }
+
+  .chamada__grade > .pilha {
+    padding-bottom: var(--secao);
+  }
+
   .chamada__porta {
     display: block;
-    width: 9rem;
-    height: 12rem;
+    align-self: end;
+    width: clamp(9rem, 12vw, 12rem);
+    height: clamp(13rem, 20vw, 18rem);
     border-radius: 999px 999px 0 0;
     background: var(--ambar);
   }
@@ -759,11 +879,29 @@ main:focus {
   gap: 2.5rem;
 }
 
+/* Celular: empresa em cima, as duas listas de links lado a lado. */
+@media (max-width: 51.99rem) {
+  .rodape__grade {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem 1.5rem;
+  }
+
+  .rodape__empresa {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (min-width: 52rem) {
   .rodape__grade {
     grid-template-columns: 1.4fr 1fr 1fr;
     gap: 3rem;
   }
+}
+
+.rodape__logo {
+  display: block;
+  height: 1.875rem;
+  width: auto;
 }
 
 .rodape h2 {
@@ -777,16 +915,20 @@ main:focus {
   list-style: none;
 }
 
-.rodape li a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-}
-
+.rodape li a,
 .rodape address a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.rodape li a:hover,
+.rodape li a:focus-visible,
+.rodape address a:hover,
+.rodape address a:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--ambar);
 }
 
 .rodape address {
@@ -897,6 +1039,17 @@ main:focus {
 
 .prosa a {
   overflow-wrap: anywhere;
+}
+
+/* Políticas no desktop: o texto mantém a medida de 44rem e as tabelas usam a coluna inteira. */
+@media (min-width: 64rem) {
+  .legal .prosa {
+    max-width: none;
+  }
+
+  .legal .prosa > :not(.tabela) {
+    max-width: 44rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

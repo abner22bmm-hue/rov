@@ -1,16 +1,20 @@
 ---
 import { config, links, navegacao } from '../lib/site';
 import { paginasLegais } from '../lib/legal';
+import { logo } from '../lib/media';
 
 const legais = paginasLegais();
 const ano = new Date().getFullYear();
+const marca = logo('on-dark', 30);
 ---
 
 <footer class="rodape noite">
   <div class="container">
     <div class="rodape__grade">
       <div class="rodape__empresa">
-        <h2>{config.marca}</h2>
+        <h2>
+          {marca ? <img class="rodape__logo" src={marca.src} alt={config.marca} width={marca.largura} height={marca.altura} loading="lazy" /> : config.marca}
+        </h2>
         <address>
           <p>{config.razaoSocial}</p>
           <p>CNPJ {config.cnpj}</p>

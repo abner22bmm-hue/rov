@@ -108,9 +108,9 @@ const servico = {
     )
   }
 
-  <section class="secao implantacao noite" aria-labelledby="implantacao-titulo">
+  <section class:list={['secao', { 'dia-2': a.demo }]} aria-labelledby="implantacao-titulo">
     <div class="container duas-colunas duas-colunas--meio">
-      <h2 id="implantacao-titulo" class="titulo-secao">Implantação em até 21 dias, com aceite antes do pagamento final.</h2>
+      <h2 id="implantacao-titulo" class="titulo-secao">Implantação em até 21&nbsp;dias, com aceite antes do pagamento final.</h2>
       <div class="pilha">
         <p class="lead suave">
           Diagnóstico com prints de conversas reais, WhatsApp oficial no seu número, teste guiado com a sua equipe e piloto
@@ -158,7 +158,21 @@ const servico = {
     margin: 0.5rem 0 0;
   }
 
-  .implantacao + :global(.chamada) {
-    border-top: 1px solid var(--linha-escura);
+  .capacidade dt {
+    text-wrap: balance;
+  }
+
+  /* 7 itens em 3 colunas: o último ocupa a linha inteira em vez de ficar sozinho. */
+  @media (min-width: 72rem) {
+    .capacidade:last-child:nth-child(3n + 1) {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 0 clamp(2rem, 4vw, 4rem);
+    }
+
+    .capacidade:last-child:nth-child(3n + 1) dd {
+      margin-top: 0;
+    }
   }
 </style>

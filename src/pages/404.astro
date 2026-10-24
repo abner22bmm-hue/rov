@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Icone from '../components/Icone.astro';
 import { links } from '../lib/site';
 ---
 
@@ -19,7 +20,10 @@ import { links } from '../lib/site';
           <li><a href="/contato/">Contato</a></li>
         </ul>
         <div class="acoes" style="margin-top: 2rem">
-          <a class="botao botao--ambar" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+          <a class="botao botao--ambar" href={links.whatsapp} rel="noopener">
+            <Icone nome="conversa" />
+            Conversar no WhatsApp
+          </a>
         </div>
       </div>
       <div class="porta" aria-hidden="true"></div>
