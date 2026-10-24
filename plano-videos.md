@@ -43,5 +43,15 @@ Motivo: com F3–F6 cada clipe aparecia em dois Reels. Custo previsto 6 x 2,5 = 
 - F11 café na reunião (Reel 4): Mesa de reunião de madeira ao fim da tarde, duas xícaras de café com vapor subindo devagar ao lado de um caderno fechado, luz âmbar quente entrando pela janela, sombras suaves. Câmera fixa, plano único, sem cortes. Sem pessoas, sem texto, sem logotipos, sem deformações.
 - F12 fachada de manhã (Reel 4): Fachada de uma pequena clínica elegante no início da manhã, luz do dia suave e quente, porta de vidro fechada e interior com luzes âmbar ainda acesas, folhas de uma planta se movendo levemente. Câmera fixa, plano único, sem cortes. Sem pessoas, sem texto, sem letreiros, sem logotipos, sem deformações.
 
+### F13 — sobre-16x9 (rodada 4, LOOP-SERENO para a página /sobre/)
+- Uso: vídeo da página `/sobre/` ("luz acesa", abundância sóbria). Saída: `public/media/video/sobre-16x9.mp4` 1280x720 (H.264, sem áudio, faststart, loop de 10 s, ≤ 2,5 MB) + `sobre-16x9-poster.webp` 1280x720 (≤ 100 KB, 1º frame). Brutos em `midia-originais/video/f13-sobre-tN.mp4`.
+- Regime: LOOP SERENO. Proporção 16:9, assunto centralizado para que um recorte central 9:16 também funcione. Texto-para-vídeo, Kling 4.0, 720p, 5 s.
+- Orçamento: até 3 gerações (7,5 créditos), total do projeto no máximo 40 de 60.
+- Prompt (PT-BR):
+  > Loop sereno. Interior calmo e elegante à noite, visto de frente: uma janela alta no centro do quadro, coberta por uma cortina de voal translúcido off-white que se move muito devagar com uma brisa leve. Atrás da cortina, uma luz âmbar quente e suave, constante, sem piscar. Ao redor, paredes lisas e sombras em grafite quente profundo, sem tom azulado. Câmera fixa, plano único, sem cortes. Movimento suave e cíclico; o último quadro coincide com o primeiro. Preservar formas e materiais. Sem pessoas, sem texto, sem letras, sem placas, sem telas, sem logotipos, sem neon, sem deformações.
+- Reprovação: qualquer texto ou letra gerada, deformação (morphing) da janela ou da cortina, piscar ou salto de luz (conferido em frames pelo agente).
+- Ajuste previsto para tentativa 2: tirar "visto de frente" e descrever "parede lisa sem nenhuma moldura, quadro ou objeto" (se aparecer objeto ou letra). Tentativa 3: "a cortina quase parada, apenas ondula" (se houver movimento excessivo ou flicker).
+- Resultado (rodada 4): t1 limpa, mas com movimento demais (a cortina se abre e ainda se move no fim, o ping-pong daria um quique). Como a falha era de movimento, a tentativa 2 usou o ajuste de movimento (cortina "quase parada, que apenas ondula de leve, muito devagar, sem se abrir"), sem outras mudanças. t2 APROVADA e usada. 2 gerações, 5 créditos; a tentativa 3 não foi usada.
+
 ### Reserva
 Qualquer crédito que sobrar dentro dos 60 fica para novas tentativas de F1/F2 se o agy reprovar o hero.
