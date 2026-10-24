@@ -47,6 +47,21 @@ for d in $I/posts/*/; do
     for s in "$d"slide-*.png; do chk "$s" 1080x1350; done
   fi
 done
+# Reels em motion design: reel-motion.mp4 + capa-motion.jpg ao lado de reel.mp4/capa.jpg.
+# 1080x1920, 15-30 s, ≤ 15 MB, H.264 High yuv420p 24 fps, faixa AAC estéreo (silenciosa), faststart (moov antes de mdat)
+nm=0
+for d in $I/posts/*-reel-*/; do
+  v="${d}reel-motion.mp4"; chk "$v" 1080x1920; chk "${d}capa-motion.jpg" 1080x1920
+  [ -f "$v" ] || continue; nm=$((nm+1))
+  s=$(stat -c %s "$v"); du=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$v")
+  vi=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,pix_fmt,r_frame_rate -of csv=p=0 "$v")
+  au=$(ffprobe -v error -select_streams a -show_entries stream=codec_name,channels -of csv=p=0 "$v")
+  mo=$(LC_ALL=C grep -obUa moov "$v" | head -1 | cut -d: -f1); md=$(LC_ALL=C grep -obUa mdat "$v" | head -1 | cut -d: -f1)
+  if [ "$s" -le 15000000 ] && awk -v x="$du" 'BEGIN{exit !(x>=15 && x<=30)}' && [ "$vi" = "h264,High,yuv420p,24/1" ] && [ "$au" = "aac,2" ] && [ -n "$mo" ] && [ -n "$md" ] && [ "$mo" -lt "$md" ]; then
+    echo "ok     $v ${s} B, ${du} s, $vi, áudio $au, faststart"
+  else echo "ERRO   $v ${s} B, ${du} s, vídeo $vi, áudio $au, moov $mo mdat $md"; falhas=$((falhas+1)); fi
+done
+if [ "$nm" != 4 ]; then echo "ERRO   Reels em motion: $nm (esperado 4)"; falhas=$((falhas+1)); else echo "Reels em motion: $nm (esperado 4)"; fi
 echo "Posts: $(ls -d $I/posts/*/ | wc -l) (esperado 12)"
 echo "Imagens Codex usadas: $(ls midia-originais/img/*.png 2>/dev/null | wc -l) de 45"
 echo "Falhas: $falhas"

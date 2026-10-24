@@ -59,3 +59,90 @@ Atualizado: 2026-10-24 (rodada 4) · branch `agente/midia`
 - Re-renderizados os 4 `reel.mp4` e as 4 `capa.jpg` (todos mudaram por causa da zona segura) e a `grade-preview.png`, porque as capas mudaram. O `compose-instagram.mjs` não alterou nenhum outro arquivo (conferido com `git status`).
 - Conferência: ffprobe dos 4 Reels deu h264 1080x1920 e 16,5 s. Montei folhas de quadros (n = 48, 132, 216, 288 e 372, mais a capa) com a zona segura desenhada e olhei todas: legendas e marca dentro da zona e legíveis. No P11 não há vapor. Também olhei a grade. `bash instagram/_studio/verificar.sh` deu Falhas: 0.
 - Nesta rodada não houve Chrome, Higgsfield nem Codex. Contagens sem mudança: 11/45 imagens e 37,5/60 créditos.
+
+## Motion design (Reels em motion, 2026-10-24)
+- Entregue ao lado dos originais, que não foram alterados (`reel.mp4` e `capa.jpg` continuam iguais no git): `instagram/posts/<pasta do reel>/reel-motion.mp4` e `capa-motion.jpg`.
+
+  | Reel | Duração | Tamanho |
+  |---|---|---|
+  | P02 | 18,96 s | 4.562.620 B |
+  | P05 | 20,08 s | 3.747.846 B |
+  | P08 | 16,67 s | 5.074.073 B |
+  | P11 | 19,42 s | 4.245.893 B |
+
+  Todos em 1080x1920, H.264 High, yuv420p, BT.709, 24 fps, CRF 19, com faststart e uma faixa AAC estéreo silenciosa de 48 kHz. Não há música, e a faixa existe porque o Instagram recusa alguns arquivos sem áudio.
+- Técnica: `instagram/_studio/compose-reels-motion.mjs`, `motion/cena.js` e `motion/roteiros.mjs` (o README do _studio explica como rodar). Cada quadro é desenhado em HTML/JS como função de t no Chrome headless, com o puppeteer-core já existente e um perfil temporário. O PNG de cada quadro vai direto para o stdin do ffmpeg. Não usei GSAP nem Remotion. Escolhi 24 fps porque é a cadência nativa dos clipes Kling: cada quadro de clipe vira um quadro de saída. A 30 fps seria preciso repetir quadros, o que causa judder.
+- Linguagem visual:
+  - Vinheta de cerca de 1 s. O contorno do arco se desenha, o âmbar sobe dentro dele e as letras R, O e V sobem por máscara.
+  - No P02 e no P08, o arco do símbolo cresce e vira a porta do 1º clipe.
+  - No P05 e no P11, há um cartão de título em Fraunces sobre grafite, com o logo indo para o canto, e uma porta em arco abre do centro.
+  - Entre os clipes, as transições alternam painel grafite com filete âmbar e porta em arco com borda âmbar.
+  - Push-in de 1,00 a 1,05 nos clipes.
+  - Texto: uma ideia por cena, linhas reveladas por máscara (expoOut de 0,65 s) sobre um chip grafite liso de 86%.
+  - Cartão final: o logo acende de novo, com "Agende um diagnóstico pelo WhatsApp" e (34) 99997-3777 em âmbar sobre grafite.
+  - Tudo em cor chapada.
+- Roteiros: o texto é o mesmo dos Reels originais, reorganizado em uma ideia por clipe.
+
+  | Reel | Abertura | Clipes |
+  |---|---|---|
+  | P02 | direto do logo | f7, f4, f3, f2 t2 (4 clipes) |
+  | P05 | cartão de título | f4, f8, f6 |
+  | P08 | direto do logo | f5, f10, f9 |
+  | P11 | cartão de título | f6, f10, f12 |
+
+  - Clipes repetidos entre Reels: f4 (P02 e P05), f6 (P05 e P11) e f10 (P08 e P11).
+  - Mudanças só de forma: no P11, "Diagnóstico: entendemos…" virou rótulo "Etapa 1", título "Diagnóstico." e apoio "Entendemos o seu atendimento hoje.", e o mesmo vale para as etapas 2 e 3. No P05, os três itens ganharam os rótulos "1 de 3", "2 de 3" e "3 de 3".
+  - O F11 (vapor) não foi usado. Nenhum clipe novo foi gerado.
+- Capas: janela em arco com borda âmbar mostrando um quadro do vídeo, com logo, "Reel" e título. Tudo fica entre y 300 e 1560, então a capa funciona no recorte 3:4 da grade.
+- Conferências antes de cada render, que param o render se falharem:
+  - Zona segura (220 no topo, 420 na base, 60 nas laterais).
+  - Nenhuma palavra sozinha na última linha, com palavras curtas presas à seguinte.
+  - Nenhuma linha passa da máscara.
+  - Fontes da marca carregadas.
+  - Nenhum clipe usado por mais de 5 s.
+  - Leitura de no máximo 20 caracteres por segundo (o maior valor é 18,4, no P02).
+  - Duração entre 15 e 30 s.
+- O que conferi depois do render:
+  - Olhei as folhas de contato dos 4 Reels, com um quadro a cada 0,5 s e a zona segura desenhada.
+  - Vi recortes em resolução cheia dos chips, do cartão de título, do cartão final e das 4 capas no recorte 3:4.
+  - Vi faixas de quadros consecutivos nas transições painel, porta, porta-logo e título→porta.
+  - Rodei o `freezedetect`: só aparecem congelamentos nos primeiros 0,5 s da vinheta (o contorno desenhado muda pouca área do quadro), na pausa do cartão de título e na pausa final. Nos trechos de clipe não há quadro parado.
+  - `bash instagram/_studio/verificar.sh` → Falhas: 0. O script agora confere também os 4 `reel-motion.mp4` (dimensão, 15 a 30 s, até 15 MB, h264 High yuv420p 24 fps, AAC estéreo e moov antes de mdat) e as 4 `capa-motion.jpg`.
+- `legendas-e-hashtags.md` e `calendario-30-dias.md` agora indicam publicar `reel-motion.mp4` com `capa-motion.jpg`, a versão recomendada. A `grade-preview.png` não mudou e continua mostrando as capas originais.
+- Pendências:
+  - A avaliação visual pelo agy continua pendente, como nas rodadas anteriores.
+  - Não houve Claude in Chrome, Higgsfield nem Codex. As contagens continuam em 11/45 imagens e 37,5/60 créditos.
+
+## Motion design — rodada 2 (revisão `instagram/_studio/revisao-motion-1.md`, veredito "PRECISA DE AJUSTE")
+Os 4 `reel-motion.mp4` foram renderizados de novo. Das capas, só a do P08 mudou, porque o clipe dela saiu do Reel. Os `reel.mp4` e `capa.jpg` originais não foram tocados. Nada foi gerado: não usei Chrome, Higgsfield nem Codex, só clipes que já existiam.
+
+| Reel | Duração | Tamanho | 1º item na tela |
+|---|---|---|---|
+| P02 | 19,04 s | 4.542.659 B | 1,50 s |
+| P05 | 18,13 s (antes 20,08) | 3.838.694 B | 2,25 s (antes 5,00) |
+| P08 | 16,75 s | 3.974.122 B | 1,50 s |
+| P11 | 18,46 s (antes 19,42) | 4.381.565 B | 2,25 s (antes 4,13) |
+
+| Ponto da revisão | Correção |
+|---|---|
+| P05/P11: rótulos "1 de 3" e "Etapa N" pequenos e com pouco contraste | O rótulo (`.k`, a mesma classe nos 4 Reels) passou de 26 px/600 para 38 px/700 em Instrument Sans, caixa alta, âmbar sobre o chip grafite. O chip foi de 86% para 90% de opacidade. Pior caso teórico (chip sobre branco puro): 5,5:1. Medido no vídeo final, no meio da leitura, com a cor do texto contra o pixel mais claro do chip ao lado: P05 7,01, 5,78 e 5,90:1; P11 5,93, 5,93 e 5,87:1. O render para se der menos de 4,5:1 |
+| P11: "Acompanhamento." justo no chip | A folga lateral do chip foi de 42 para 56 px (folga total 38/56/42). Nova conferência automática: folga ≥ 32 px entre a tinta do texto e a borda, nos 4 lados, em todos os chips. Menor folga nos 4 Reels: 36 px (base de "Quem responde?", P02). No "Acompanhamento.", a menor folga lateral é de 56 px |
+| P05/P11: abertura longa (1º item aos ~4–5 s) | O cartão de título saiu. A pergunta/título entra no topo aos 0,5 s, durante a vinheta. A porta do logo abre aos 1,75 s, como nos outros Reels, e o 1º item entra aos 2,25 s. A pergunta fica como cabeçalho do 1º clipe e sai junto com o 1º item. Leitura: cabeçalho + 1º item juntos dão 18,8 car/s no P05 e 13,8 no P11; o pico dos 4 Reels é 18,8 (limite 20). O rótulo agora conta na velocidade |
+| P08: sala de showroom (f9) aos ~9–12 s pouco ligada a site + agente | Troquei pelo f4 (mãos conversando no celular). Agora a sequência vai do site no notebook (f5, f10) à conversa no celular, sem repetir clipe dentro do P08. A capa saiu do f9 e passou para o f5 aos 2,0 s (notebook e café), sem texto legível na tela (conferido em recorte). O f4 agora aparece no P02, no P05 e no P08 |
+| P02 ~8 s: resíduo apagado do texto anterior sobre o telefone | Confirmado em quadros seguidos: o texto saía 0,1 s depois de a porta começar e apagava junto com o chip, então ficava meio apagado, sem chip, por ~0,4 s. Agora a saída começa 0,05 s antes da transição, as linhas somem em 0,2 s e o chip só apaga depois (de 0,12 a 0,37 s). Nos quadros de 7,92 a 8,38 s, o texto some por completo aos 8,21 s (0,17 s depois do início da porta) e o chip aos 8,25 s. O mesmo vale para todas as transições dos 4 Reels |
+| P05 ~1 s: linha de baixo do título cortada pela máscara | Era a entrada em andamento, e o cartão de título não existe mais. Nos quadros seguidos do novo cabeçalho (0,50 a 1,29 s), a 2ª linha ("faz no seu WhatsApp?", com o p descendo) fica inteira aos 0,71 s, ou seja, 0,21 s depois de começar a entrar. Nova conferência automática: a tinta assentada de cada linha (acentos e descendentes, pelas métricas reais da fonte) cabe inteira na máscara |
+
+- Conferido depois do render:
+  - Folhas de contato dos 4 Reels a cada 0,5 s, com a zona segura desenhada.
+  - Quadros seguidos (24 fps) em P02 7,92–8,38 s, P05 0,50–1,29 s (cabeçalho) e P05 2,25–3,04 s (1º item).
+  - Conferências embutidas sem erro: zona segura, palavra órfã, linha na máscara, tinta na máscara, folga ≥ 32 px, leitura ≤ 20 car/s, clipe ≤ 5 s, duração entre 15 e 30 s, fontes e contraste ≥ 4,5:1.
+  - `freezedetect`: congelamentos só na vinheta (0–0,42 s), na pausa do logo com a pergunta (P05 1,13–1,79 s; P11 1,00–1,75 s) e no cartão final. Nenhum nos clipes.
+  - ffprobe: 1080x1920, h264 High, yuv420p, 24 fps, AAC LC estéreo.
+  - `bash instagram/_studio/verificar.sh` → Falhas: 0.
+- Pipeline:
+  - `compose-reels-motion.mjs` ganhou a opção `--quadros=t1,t2` (PNGs avulsos, sem codificar), a medição de contraste e a linha "1º item em".
+  - `motion/cena.js` ganhou o cabeçalho (`topo`), as conferências de tinta e de folga e a nova saída do texto.
+  - O README do `_studio` foi atualizado.
+  - A Instrument Sans 700 (OFL, do `@fontsource` já instalado) entra só na página do motion.
+- Também atualizados: as durações em `legendas-e-hashtags.md` e a nota do F9 em `VIDEOS.md`.
+- Continua pendente: a avaliação visual pelo agy. As contagens seguem em 11/45 imagens e 37,5/60 créditos.
