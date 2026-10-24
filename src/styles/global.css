@@ -17,8 +17,8 @@
   --linha-clara: rgb(23 20 15 / 0.16);
   --linha-escura: rgb(246 241 231 / 0.16);
 
-  --fonte-titulo: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --fonte-texto: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fonte-titulo: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
+  --fonte-texto: 'Instrument Sans', 'Instrument Sans Fallback', Arial, system-ui, sans-serif;
 
   --t-hero: clamp(2.375rem, 1.55rem + 3.9vw, 4.75rem);
   --t-1: clamp(2.125rem, 1.6rem + 2.3vw, 3.5rem);
