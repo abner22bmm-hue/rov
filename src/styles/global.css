@@ -124,6 +124,10 @@ a:hover {
   border-radius: 2px;
 }
 
+main:focus {
+  outline: none;
+}
+
 .noite :focus-visible,
 .noite:focus-visible {
   outline-color: var(--ambar);
@@ -755,6 +759,12 @@ a:hover {
 }
 
 .rodape li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.rodape address a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;

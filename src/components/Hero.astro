@@ -9,6 +9,7 @@ import { heroMidia } from '../lib/media';
 
 const m = heroMidia();
 const temVideo = Boolean(m.video16 || m.video9);
+const temMidia = Boolean(temVideo || m.poster16 || m.poster9);
 const srcDesktop = m.video16 ?? m.video9;
 const srcMobile = m.video9 ?? m.video16;
 // Mesmo corte do motor: >= 1024px usa a variante 16:9.
@@ -56,7 +57,7 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
         />
       )
     }
-    <div class="hero__veu" aria-hidden="true"></div>
+    {temMidia && <div class="hero__veu" aria-hidden="true" />}
     {
       temVideo && (
         <button type="button" class="hero__ativar" data-ativar hidden>
@@ -146,7 +147,16 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
     height: clamp(13rem, 34vw, 29rem);
     border-radius: 999px 999px 0 0;
     background: var(--ambar);
-    opacity: 0.92;
+  }
+
+  @media (max-width: 1023.98px) {
+    .hero__luz {
+      top: 6.25rem;
+      bottom: auto;
+      right: var(--margem);
+      width: 3.25rem;
+      height: 4.75rem;
+    }
   }
 
   /* Véu chapado (sem degradê): alpha mínima por viewport para contraste do texto. */
