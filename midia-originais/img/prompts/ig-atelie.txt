@@ -1,0 +1,4 @@
+Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
+Cena: Mãos de uma empreendedora organizando peças em uma pequena loja-ateliê pela manhã, luz do dia suave, rosto fora do quadro.
+Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
+Salve o arquivo final como ig-atelie.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
