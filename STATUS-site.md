@@ -28,7 +28,7 @@ Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Situação: **
 
 ## Para o orquestrador
 - **Mídia (MÍDIA, commit 4948c9f):** o `hero-9x16-poster.webp` e o `hero-9x16.mp4` têm pseudotexto gerado pela IA no canto superior esquerdo ("Suivkm", "Me.ar whe nsk...", "Cur Onits"), visível no celular. Viola "sem texto". O 16:9 está limpo.
-- O selo jurídico: a política de cookies (JURÍDICO) pede confirmação de que não há fontes, vídeos ou scripts de terceiros: confirmado, tudo é servido do próprio domínio; o único link externo além de `wa.me` é "Abrir no mapa" (link, não incorporação).
+- Política de cookies (JURÍDICO) pede confirmação de que não há fontes, vídeos ou scripts de terceiros: confirmado, tudo é servido do próprio domínio; o único link externo além de `wa.me` é "Abrir no mapa" (link, não incorporação).
 - Fotos de seção: hoje a MÍDIA tem placeholders chapados; quando as fotos reais chegarem, basta `npm run build`.
 
 ## Não verificado
