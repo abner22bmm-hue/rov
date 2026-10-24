@@ -50,3 +50,12 @@ Atualizado: 2026-10-24 (rodada 4) · branch `agente/midia`
 
 ## Geração Codex (orquestrador, 07:37-07:51)
 - `gerar-imagens.sh` rodado pelo orquestrador: 11 de 11 imagens geradas (11/45). Derivados das 7 seções, perfil, destaques, posts com foto e grade refeitos. Créditos Higgsfield: 37,5/60.
+
+## Rodada 5 (Reels: zona segura, quebras de linha, P02/P05, vapor do P11)
+- Zona segura do Instagram em `compose-reels.mjs`: legendas ancoradas a 460 px da base (caixa termina em y = 1460, antes era 1520) e marca em chip grafite em `left:64px; top:240px` (antes 50/90, dentro da faixa de interface). Cartão final: marca de y = 150 para 240. Capas: marca em 260, título em 370 e "Reel" em 640, o que deixa tudo dentro do recorte 3:4 da grade (240 px cortados em cima). Antes a marca da capa ficava fora desse recorte.
+- Quebras de linha: legendas com `text-wrap: balance`. Antes de renderizar, `conferir()` mede cada legenda no Chrome (com as fontes da marca carregadas) e para o render se a caixa sair da zona (topo 220, base 1500, laterais 60) ou se a última linha tiver uma palavra só. Resultado nos 4 Reels: nenhuma linha órfã. P08 agora quebra como "O agente de IA / responde na hora." (4+3). Caixas entre y 1190 e 1460.
+- Texto: a frase "perguntando um horário" estava no Reel P02 ("A luz acesa"), não no P05. Ela passou a "Um cliente manda mensagem perguntando sobre o horário de atendimento.", em 3 linhas (4+3+3). `legendas-e-hashtags.md` não tinha a frase, então não mudou.
+- P11: saiu o F11 (vapor artificial). Clipes agora: F12 fachada de manhã, F6 reunião com caderno (no trecho de Diagnóstico e Implantação) e F2 t2. A capa vem do F6 (novo campo `capa` em `conteudo.mjs`). Nada foi gerado. O F6 também aparece no P05, então agora repetem em 2 Reels o F2 t2 e o F6. A duração continua 16,5 s.
+- Re-renderizados os 4 `reel.mp4` e as 4 `capa.jpg` (todos mudaram por causa da zona segura) e a `grade-preview.png`, porque as capas mudaram. O `compose-instagram.mjs` não alterou nenhum outro arquivo (conferido com `git status`).
+- Conferência: ffprobe dos 4 Reels deu h264 1080x1920 e 16,5 s. Montei folhas de quadros (n = 48, 132, 216, 288 e 372, mais a capa) com a zona segura desenhada e olhei todas: legendas e marca dentro da zona e legíveis. No P11 não há vapor. Também olhei a grade. `bash instagram/_studio/verificar.sh` deu Falhas: 0.
+- Nesta rodada não houve Chrome, Higgsfield nem Codex. Contagens sem mudança: 11/45 imagens e 37,5/60 créditos.

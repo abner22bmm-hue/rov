@@ -60,7 +60,7 @@ export const POSTS = [
 export const REELS = {
   r1: { titulo: 'A luz acesa', clipes: ['f2-hero-9x16-t2', 'f3-luz-acesa-t1', 'f7-porta-acesa-t1'], legendas: [
     'São 22h. Sua loja já fechou.',
-    'Um cliente manda mensagem perguntando um horário.',
+    'Um cliente manda mensagem perguntando sobre o horário de atendimento.',
     'Quem responde?',
     'Com a ROV, um agente de IA responde na hora, do jeito da sua empresa.',
   ] },
@@ -76,7 +76,7 @@ export const REELS = {
     'Sem formulário esquecido na caixa de entrada.',
     'Site e agente, feitos para trabalhar juntos.',
   ] },
-  r4: { titulo: 'Como a ROV trabalha', clipes: ['f11-cafe-reuniao-t1', 'f12-fachada-manha-t1', 'f2-hero-9x16-t2'], legendas: [
+  r4: { titulo: 'Como a ROV trabalha', clipes: ['f12-fachada-manha-t1', 'f6-processo-t1', 'f2-hero-9x16-t2'], capa: 'f6-processo-t1', legendas: [
     'Como a ROV trabalha.',
     'Diagnóstico: entendemos o seu atendimento hoje.',
     'Implantação: configuramos agente e site com você.',
