@@ -16,6 +16,8 @@ LIMITE="${LIMITE:-45}"
 CODEX_ARGS="${CODEX_ARGS:-}"
 GEN_DIR="$HOME/.codex/generated_images"
 mkdir -p "$TRAB" "$LOGS"
+# dependências do _studio (node_modules não vai para o git)
+[ -d "$STUDIO/node_modules/sharp" ] || (cd "$STUDIO" && npm ci --no-audit --no-fund)
 touch "$IMG/geracao.log"
 
 if [ "$#" -gt 0 ]; then NOMES=("$@"); else mapfile -t NOMES < <(tr -d '\r' < "$PROMPTS/ORDEM.txt" | sed '/^$/d'); fi
