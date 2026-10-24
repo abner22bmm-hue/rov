@@ -1,28 +1,9 @@
 // Integração do motor video-loop.js (cópia literal da skill site-com-video) ao hero.
 // - Fonte do vídeo só é anexada depois do load + ocioso: o poster continua sendo o LCP.
-// - Botão de pausa (WCAG 2.2.2): pausar desmonta o motor (volta ao poster) e a escolha
-//   fica guardada para as próximas visitas; reproduzir monta de novo.
+// - Botão de pausa (WCAG 2.2.2): pausar desmonta o motor (volta ao poster); reproduzir monta
+//   de novo. Nada é gravado no navegador (sem cookies nem armazenamento local).
 // - saveData, reduced-motion, aba oculta, erro e bloqueio de autoplay ficam com o motor.
 import { initLoops } from './video-loop.js';
-
-const CHAVE = 'rov:hero-pausado';
-
-function lerPausado(): boolean {
-  try {
-    return localStorage.getItem(CHAVE) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function salvarPausado(valor: boolean) {
-  try {
-    if (valor) localStorage.setItem(CHAVE, '1');
-    else localStorage.removeItem(CHAVE);
-  } catch {
-    /* armazenamento indisponível: vale só nesta página */
-  }
-}
 
 function quandoOcioso(fn: () => void) {
   const agendar = () => {
@@ -46,7 +27,7 @@ export function iniciarHero() {
     '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10-6.5z"/></svg>';
 
   let motor: { destruir(): void } | null = null;
-  let pausado = lerPausado();
+  let pausado = false;
 
   const desenhar = () => {
     pausa.setAttribute('aria-pressed', String(pausado));
@@ -67,7 +48,6 @@ export function iniciarHero() {
 
   pausa.addEventListener('click', () => {
     pausado = !pausado;
-    salvarPausado(pausado);
     if (pausado) desligar();
     else ligar();
     desenhar();
@@ -75,5 +55,5 @@ export function iniciarHero() {
 
   new MutationObserver(desenhar).observe(caixa, { attributes: true, attributeFilter: ['data-estado'] });
   desenhar();
-  if (!pausado) quandoOcioso(() => !pausado && ligar());
+  quandoOcioso(() => !pausado && ligar());
 }

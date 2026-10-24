@@ -3,15 +3,16 @@ import Base from '../layouts/Base.astro';
 import Abertura from '../components/Abertura.astro';
 import Figura from '../components/Figura.astro';
 import Icone from '../components/Icone.astro';
-import { config, links, mensagens } from '../lib/site';
+import { config, links, mensagens, whatsapp } from '../lib/site';
 
 const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(config.enderecoCompleto)}`;
+// Atalhos por assunto: cada um abre o WhatsApp com a mensagem pronta (sem formulário).
 const assuntos = [
-  'Agente de IA no WhatsApp',
-  'Site institucional',
-  'Site e agente',
-  'Agendar reunião de diagnóstico',
-  'Outro assunto',
+  { rotulo: 'Quero um agente de IA no WhatsApp', mensagem: mensagens.agente },
+  { rotulo: 'Quero um site para a minha empresa', mensagem: mensagens.site },
+  { rotulo: 'Quero site e agente juntos', mensagem: mensagens.combo },
+  { rotulo: 'Quero agendar uma reunião de diagnóstico', mensagem: mensagens.diagnostico },
+  { rotulo: 'Tenho outra dúvida', mensagem: mensagens.geral },
 ];
 ---
 
@@ -72,35 +73,22 @@ const assuntos = [
       </div>
 
       <div class="pilha">
-        <h2 id="mensagem-titulo">Escreva a sua mensagem</h2>
+        <h2 id="mensagem-titulo">Comece pelo assunto</h2>
         <p class="suave">
-          O formulário só monta a mensagem e abre o WhatsApp. Nada é enviado ou guardado por este site: você revisa o
-          texto e decide se manda.
+          Cada opção abre o WhatsApp com uma mensagem pronta. Você revisa o texto e decide se envia.
         </p>
-        <form class="formulario" id="form-whatsapp" action={config.whatsappUrl} method="get" target="_blank" aria-labelledby="mensagem-titulo">
-          <div class="campo">
-            <label for="f-nome">Seu nome</label>
-            <input id="f-nome" name="nome" type="text" autocomplete="name" />
-          </div>
-          <div class="campo">
-            <label for="f-empresa">Empresa</label>
-            <input id="f-empresa" name="empresa" type="text" autocomplete="organization" />
-          </div>
-          <div class="campo">
-            <label for="f-assunto">Assunto</label>
-            <select id="f-assunto" name="assunto">
-              {assuntos.map((a) => <option>{a}</option>)}
-            </select>
-          </div>
-          <div class="campo">
-            <label for="f-texto">Mensagem</label>
-            <textarea id="f-texto" name="text" rows="5" required>{mensagens.geral}</textarea>
-          </div>
-          <button class="botao botao--grafite" type="submit">
-            <Icone nome="conversa" />
-            Abrir no WhatsApp
-          </button>
-        </form>
+        <ul class="assuntos" aria-labelledby="mensagem-titulo">
+          {
+            assuntos.map((a) => (
+              <li>
+                <a href={whatsapp(a.mensagem)} rel="noopener">
+                  <Icone nome="conversa" />
+                  {a.rotulo}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
       </div>
     </div>
   </section>
@@ -112,24 +100,6 @@ const assuntos = [
   </div>
 </Base>
 
-<script>
-  const form = document.getElementById('form-whatsapp') as HTMLFormElement | null;
-  if (form) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const dados = new FormData(form);
-      const valor = (k: string) => String(dados.get(k) ?? '').trim();
-      const partes = [
-        valor('nome') && `Nome: ${valor('nome')}`,
-        valor('empresa') && `Empresa: ${valor('empresa')}`,
-        valor('assunto') && `Assunto: ${valor('assunto')}`,
-        valor('text'),
-      ].filter(Boolean);
-      const url = `${form.action}?text=${encodeURIComponent(partes.join('\n'))}`;
-      window.open(url, '_blank', 'noopener');
-    });
-  }
-</script>
 
 <style>
   .canais {
@@ -180,50 +150,36 @@ const assuntos = [
     font-size: var(--t-3);
   }
 
-  .formulario {
-    display: grid;
-    gap: 1.25rem;
-    margin-top: 1.75rem;
-    padding: clamp(1.25rem, 1rem + 2vw, 2rem);
-    background: var(--papel-2);
-    border-radius: 1rem;
+  .assuntos {
+    list-style: none;
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--linha-clara);
   }
 
-  .campo {
-    display: grid;
-    gap: 0.4rem;
+  .assuntos li {
+    border-bottom: 1px solid var(--linha-clara);
   }
 
-  .campo label {
-    font-weight: 600;
-    font-size: var(--t-pequeno);
-  }
-
-  .campo input,
-  .campo select,
-  .campo textarea {
-    width: 100%;
-    min-height: 3rem;
-    padding: 0.7rem 0.85rem;
-    border: 1.5px solid rgb(23 20 15 / 0.6);
-    border-radius: 0.5rem;
-    background: var(--papel);
+  .assuntos a {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 3.5rem;
+    padding-block: 0.75rem;
     color: var(--tinta);
-    font: 400 1rem/1.4 var(--fonte-texto);
+    font-weight: 500;
+    text-decoration: none;
   }
 
-  .campo textarea {
-    resize: vertical;
+  .assuntos a :global(svg) {
+    flex: none;
+    color: var(--ambar-escuro);
   }
 
-  .campo :is(input, select, textarea):focus-visible {
-    outline: 3px solid var(--ambar-escuro);
-    outline-offset: 1px;
-    border-color: var(--grafite);
-  }
-
-  .formulario .botao {
-    justify-self: start;
+  .assuntos a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--ambar-escuro);
+    text-decoration-thickness: 2px;
   }
 
   :global(.contato__figura) {

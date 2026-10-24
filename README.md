@@ -49,7 +49,7 @@ Caminhos esperados (contrato com a frente de mídia):
 - `src/scripts/video-loop.js` é cópia literal do motor `motor/video-loop.js` da skill. Não edite a cópia; para atualizar, copie de novo.
 - `src/scripts/hero.ts` integra o motor: a fonte do vídeo só é anexada depois do `load` e de um momento ocioso; o motor escolhe uma variante por tela (16:9 a partir de 1024 px, 9:16 abaixo), toca mudo, em loop, só com o hero visível, pausa com a aba oculta e respeita economia de dados (pede um toque antes de baixar).
 - O poster é o elemento de carregamento prioritário (eager, `fetchpriority="high"`, preload por media query, largura e altura explícitas). Para manter o Lighthouse mobile acima de 90, mantenha o poster 9:16 abaixo de ~130 KB e cada vídeo abaixo de 4 MB.
-- Botão "Pausar vídeo" (WCAG 2.2.2). A escolha fica salva no navegador do visitante.
+- Botão "Pausar vídeo" (WCAG 2.2.2). Nada é gravado no navegador: o site não usa cookies nem armazenamento local, como dizem as políticas.
 
 ## Agentes: esquema de `content/agents.json`
 
@@ -108,7 +108,7 @@ O build para com uma mensagem clara se faltar campo obrigatório ou se o slug fo
 
 ## Contato sem backend
 
-Todos os botões usam `wa.me` com mensagem pronta (`src/lib/site.ts`). O formulário de `/contato/` só monta o texto e abre o WhatsApp; nada é enviado a servidor. Sem analytics e sem cookies.
+Todos os botões usam `wa.me` com mensagem pronta (`src/lib/site.ts`). Em `/contato/`, atalhos por assunto abrem o WhatsApp com a mensagem já escrita. Não há formulário, backend, analytics, cookies nem armazenamento local, de acordo com as políticas em `content/legal/`.
 
 ## Deploy
 
