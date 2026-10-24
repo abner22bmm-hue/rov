@@ -58,7 +58,7 @@ Termo curto de confidencialidade e de tratamento de dados pessoais para o diagn�
 
 ## 5. Prazo de guarda e exclusão
 
-5.1. **Sem contrato**: se o contrato não for assinado, a ROV apaga os prints, inclusive das conversas de WhatsApp e e-mail em que foram recebidos, em até **30 (trinta) dias** contados da apresentação da proposta ou, se não houver proposta, do último contato.
+5.1. **Sem contrato**: se o contrato não for assinado, a ROV apaga os prints, inclusive das conversas de WhatsApp e e-mail em que foram recebidos, em até **30 (trinta) dias** depois da apresentação da proposta (ou do último contato, se não houver proposta).
 
 5.2. **A qualquer momento**: a EMPRESA pode pedir a exclusão antes desse prazo. A ROV apaga em até [5] dias úteis do pedido e confirma por escrito.
 

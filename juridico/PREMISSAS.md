@@ -53,7 +53,7 @@ Data de referência: 24/10/2026.
 | P14 | Fontes, imagens e vídeos do site são servidos pelo próprio domínio (PLANO.md: fontes auto-hospedadas). Não há chamadas a Google Fonts, YouTube, pixels ou mapas incorporados no lançamento. | [confirmar] com o agente SITE |
 | P15 | A ROV não grava cookies próprios no lançamento. Eventuais cookies técnicos são do provedor de hospedagem ou CDN (segurança, balanceamento, proteção contra robôs). | [confirmar] após escolher o provedor |
 | P16 | A página `exclusao-de-dados` será informada à Meta como "URL de instruções de exclusão de dados" se a ROV registrar um app na Meta (como provedora de tecnologia). Não haverá callback automático no lançamento (site estático). O pedido é atendido por e-mail ou WhatsApp, com número de protocolo. | adotada |
-| P18 | **Diagnóstico com prints de conversas reais** (decisão D3): antes de qualquer contrato, a empresa interessada é controladora das conversas e a ROV é operadora só para o diagnóstico. A empresa aceita o `termo-diagnostico-confidencialidade.md` antes de enviar; a ROV pede que nomes e números sejam escondidos e que dados sensíveis sejam evitados; os prints servem só para o diagnóstico e são apagados em até 30 dias da apresentação da proposta (ou do último contato) se não houver contrato; com contrato, passam ao DPA. Assume-se que a ROV **pode** usar provedores de IA e nuvem na análise dos prints, e os textos foram escritos para cobrir esse uso. | [confirmar] uso de IA na análise; [revisar com advogado] base legal da empresa e dados sensíveis |
+| P18 | **Diagnóstico com prints de conversas reais** (decisão D3): antes de qualquer contrato, a empresa interessada é controladora das conversas e a ROV é operadora só para o diagnóstico. A empresa aceita o `termo-diagnostico-confidencialidade.md` antes de enviar; a ROV pede que nomes e números sejam escondidos e que dados sensíveis sejam evitados; os prints servem só para o diagnóstico e, se não houver contrato, são apagados em até 30 dias depois da apresentação da proposta (ou do último contato, se não houver proposta); com contrato, passam ao DPA. Assume-se que a ROV **pode** usar provedores de IA e nuvem na análise dos prints, e os textos foram escritos para cobrir esse uso. | [confirmar] uso de IA na análise; [revisar com advogado] base legal da empresa e dados sensíveis |
 | P19 | Leads e representantes de empresas (A02) e de clientes (A03): base legal é o legítimo interesse (art. 7º, IX), porque o contrato é ou será com a pessoa jurídica; art. 7º, V só quando o titular é parte (MEI ou empresário individual). Mesmo critério nas duas atividades (achado M6). | [revisar com advogado] |
 | P17 | Enquanto o domínio e o e-mail não estiverem registrados, o canal de privacidade não funciona por e-mail. **Pré-requisito de publicação**: registrar rov.ia.br e criar a caixa usada em `emailPrivacidade`. Recomenda-se uma caixa dedicada (ex.: privacidade@rov.ia.br), o que exige alterar `rov.config.json` (fora do escopo deste agente). | [confirmar] |
 
@@ -69,7 +69,7 @@ Data de referência: 24/10/2026.
 | R06 | Pedidos de titulares e respostas | 5 anos após o atendimento | prova do cumprimento (LGPD, art. 6º, X); CC, art. 206, § 3º, V [revisar com advogado] |
 | R07 | Registro de incidentes de segurança | mínimo 5 anos | Res. 15/2024, art. 10 |
 | R08 | Dados nos provedores de IA | até 30 dias, segundo os termos de cada provedor, com as exceções deles | FONTES, seção 5 |
-| R09 | Prints de conversas enviados para o diagnóstico (O00) | sem contrato: até 30 dias da apresentação da proposta (ou do último contato, se não houver proposta); a empresa pode pedir antes; com contrato: passam ao DPA | decisão D3; LGPD, art. 6º, III (necessidade) |
+| R09 | Prints de conversas enviados para o diagnóstico (O00) | sem contrato: até 30 dias depois da apresentação da proposta (ou do último contato, se não houver proposta); a empresa pode pedir antes; com contrato: passam ao DPA | decisão D3; LGPD, art. 6º, III (necessidade) |
 
 ### B5. Prazos de atendimento (iguais em todos os documentos)
 
@@ -89,7 +89,7 @@ Os itens abaixo não foram dados pelo dono. Entram no contrato-modelo **entre co
 
 | ID | Premissa | Status |
 |---|---|---|
-| C01 | Prazos em **dias corridos**. **Site** (decisão D6): cerca de 8 dias, contados do recebimento da entrada de 50% e dos materiais do cliente (textos, logo, fotos, acessos). **Agente** (decisão D1): até 21 dias, contados do dia em que a ROV recebe os materiais e acessos necessários (inclusive o acesso à conta Meta do cliente e ao número de WhatsApp) até a reunião de resultado e aceite; inclui construção, teste guiado com a equipe e piloto com clientes reais; atrasos causados pelo cliente suspendem a contagem. O site diz o mesmo em palavras simples (CDC, art. 30). | adotada (decisões do orquestrador) |
+| C01 | Prazos em **dias corridos**. **Site** (decisão D6): cerca de 8 dias, contados do recebimento da entrada de 50% e dos materiais do cliente (textos, logo, fotos, acessos). **Agente** (decisão D1): até 21 dias, contados do dia em que a ROV recebe os materiais e acessos necessários (inclusive o acesso à conta Meta do cliente e ao número de WhatsApp) até a reunião de resultado e aceite; inclui construção, teste guiado com a equipe e piloto com clientes reais; atrasos causados pelo cliente **ou por análises da Meta** (verificação da empresa, registro ou migração do número para a API, análise de modelos de mensagem ou do aplicativo) pausam a contagem (decisão D10), e a ROV avisa o cliente quando cada pausa começa e termina. O site diz o mesmo em palavras simples: "atrasos causados pela sua empresa ou por análises da Meta pausam a contagem" (CDC, art. 30). | adotada (decisões do orquestrador) |
 | C02 | Rodada de alteração = uma lista consolidada de ajustes enviada de uma vez, dentro do escopo; prazo para pedir cada rodada: [10] dias após a entrega da versão anterior; mudanças fora do escopo viram orçamento à parte. | [confirmar] |
 | C03 | Saldo do site vence na aprovação final ou após a terceira rodada; site fica em endereço provisório da ROV por até [60] dias depois disso; sem pagamento, a ROV pode tirar o site do ar e guardar os arquivos por mais [30] dias. | [confirmar] |
 | C04 | Hospedagem do site depois da publicação: na ROV ou no provedor do cliente, conforme o Anexo I. | [confirmar] |
@@ -137,13 +137,21 @@ Os itens abaixo não foram dados pelo dono. Entram no contrato-modelo **entre co
 
 | ID | Decisão | Onde foi aplicada |
 |---|---|---|
-| D1 | 21 dias do agente: dos materiais e acessos (conta Meta e número) até a reunião de resultado e aceite; inclui construção, teste guiado e piloto; atrasos do cliente suspendem | contrato, cl. 7.3; C01 |
+| D1 | 21 dias do agente: dos materiais e acessos (conta Meta e número) até a reunião de resultado e aceite; inclui construção, teste guiado e piloto; atrasos do cliente suspendem (complementada pela D10) | contrato, cl. 7.3; C01 |
 | D2 | Contrato com o processo completo; 60% só após o aceite; aceite tácito em 7 dias após aviso escrito; piloto nunca é aceite | contrato, cl. 7.2, 7.5 e Anexo II; C05 |
-| D3 | Prints do diagnóstico: empresa interessada controladora, ROV operadora; tarjar nomes e números; evitar dados sensíveis; exclusão em 30 dias sem contrato; com contrato, DPA | política de privacidade, exclusão de dados, mapeamento (O00), ROPA, bases legais, termo de diagnóstico, contrato cl. 12.4 e 15.4, DPA cl. 2.3, runbook; P18, R09 |
+| D3 | Prints do diagnóstico: empresa interessada controladora, ROV operadora; tarjar nomes e números; evitar dados sensíveis; exclusão em 30 dias sem contrato, contados da proposta (ou do último contato, se não houver proposta); com contrato, DPA | política de privacidade, exclusão de dados, mapeamento (O00), ROPA, bases legais, termo de diagnóstico, contrato cl. 12.4 e 15.4, DPA cl. 2.3, runbook; P18, R09 |
 | D4 | Notas internas fora de `content/legal/` | `notas-revisao-politicas-site.md`; D01 |
 | D5 | Transferência internacional sem afirmar cláusulas assinadas; ação do dono no README | política de privacidade, DPA cl. 9.2 e Anexo II, mapeamento, bases legais, README; P13 |
 | D6 | 8 dias do site contados da entrada de 50% e dos materiais | contrato, cl. 6.2; C01 |
 | D7 | Registros do site com o provedor de hospedagem; painel e agentes 6 meses (Marco Civil, art. 15) | política de privacidade, exclusão de dados, mapeamento, ROPA, bases legais; R01 |
+
+### B10. Decisões do orquestrador aplicadas (rodada 2)
+
+| ID | Decisão | Onde foi aplicada |
+|---|---|---|
+| D10 | A contagem dos 21 dias também pausa enquanto a ROV aguarda a Meta (verificação da empresa, registro ou migração do número para a API, análise de modelos de mensagem ou do aplicativo). Mesma ideia no site: "atrasos causados pela sua empresa ou por análises da Meta pausam a contagem" | contrato, cl. 7.3(a) a (c); C01; README item 5 |
+| D11 | Todo rótulo curto do prazo diz "até a reunião de resultado e aceite", não "até o aceite" | contrato, cl. 7.3; C01 e D1 (já usavam essa forma); conferido por busca em `content/legal/` e `juridico/` |
+| N3 | O prazo de 30 dias dos prints sem contrato tem sempre os dois marcos: "depois da apresentação da proposta (ou do último contato, se não chegarmos a apresentar proposta)" no site; "(ou do último contato, se não houver proposta)" no `juridico/` | política de privacidade (resumo, seção dos prints e tabela de guarda), exclusão de dados, termo 5.1, mapeamento O00, ROPA O00, P18, R09, README |
 
 ## C. Checkpoints das skills de método, respondidos
 

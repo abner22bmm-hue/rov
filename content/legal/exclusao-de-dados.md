@@ -49,7 +49,7 @@ Por isso:
 
 Você também pode pedir direto à empresa, pelos canais dela.
 
-O mesmo vale se uma conversa sua apareceu em **prints que uma empresa nos enviou para um diagnóstico**, antes de contratar a {{marca}}: a empresa decide sobre esses dados e nós encaminhamos o pedido a ela. De todo modo, se a empresa não contratar, apagamos esses prints em até 30 dias depois da apresentação da proposta.
+O mesmo vale se uma conversa sua apareceu em **prints que uma empresa nos enviou para um diagnóstico**, antes de contratar a {{marca}}: a empresa decide sobre esses dados e nós encaminhamos o pedido a ela. De todo modo, se a empresa não contratar, apagamos esses prints em até 30 dias depois da apresentação da proposta (ou do último contato, se não chegarmos a apresentar proposta).
 
 ## O que apagamos
 

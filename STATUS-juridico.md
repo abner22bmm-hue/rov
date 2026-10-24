@@ -53,3 +53,19 @@ Sem discordâncias com os achados. Fontes novas conferidas na origem em 24/10/20
 - Simulação da renderização (lógica de `src/lib/legal.ts`, `marked` do `node_modules` da main, script no scratchpad): 0 problemas; 0 comentários restantes depois de tirar o RASCUNHO; nenhuma nota interna visível; nenhuma âncora ou link `/legal/<slug>/` quebrado (inclusive a âncora nova dos prints).
 - `juridico/*.md`: 12 arquivos, todos começam com `> RASCUNHO, revisar com advogado`. Nenhum `R$` fora de `R$ [valor]`; nenhum "em elaboração".
 - Busca por sobras: nenhuma "hospedagem provisória" isolada no papel de operadora, nenhuma promessa de 6 meses para os registros do site, nenhum "arts. 15 e 16" da Res. 19/2024 nem 7.4(f) no contrato.
+
+## Rodada 2 (24/10/2026, base `main` 1535118)
+
+Entrada: `REVISAO-2.md` (N1 a N9) e `fix-round2.md` (D10 a D12). Parte do JURÍDICO: N1/D10, N3 e a forma do N2/D11 nos meus arquivos. N4 a N9 e D12 são do SITE e da MÍDIA (não tocados).
+
+| Achado | Correção (arquivos do jurídico) |
+|---|---|
+| N1 (D10) | Contrato cl. 7.3: "Atrasos causados pelo CLIENTE ou por análises da Meta pausam a contagem pelo tempo que durarem", com (a) atrasos do cliente (inclusive documentos para a verificação da Meta), (b) análises da Meta (verificação da empresa, registro ou migração do número para a API, coexistência, modelos de mensagem ou app), (c) aviso da ROV por WhatsApp ou e-mail no início e no fim de cada pausa (escolha de redação minha, registrada em C01). Nota [revisar com advogado] reduzida a: recusa definitiva da Meta (hoje só 14.4(c)) e prazo do site igual ao do contrato (CDC, art. 30). PREMISSAS C01, D1 e nova seção B10 (D10, D11, N3); README, item 5 da lista do advogado. |
+| N2 (D11) | Nos meus arquivos o prazo já termina em "até a reunião de resultado e aceite" (contrato 7.3, C01, D1). Busca por "até o aceite" e "ao aceite" em `content/legal/` e `juridico/`: 0 ocorrências fora da própria descrição da D11. As políticas do site não citam o prazo. |
+| N3 | Mesmo marco em todo lugar. Site: "em até 30 dias depois da apresentação da proposta (ou do último contato, se não chegarmos a apresentar proposta)" no resumo da política, na seção dos prints, na tabela de guarda e na página de exclusão. `juridico/`: "(ou do último contato, se não houver proposta)" no termo 5.1, mapeamento O00 e item 5 dos cuidados, ROPA O00, PREMISSAS P18, R09 e D3, README (índice e bloqueio 8). |
+
+### Verificação executada nesta rodada
+- Cópia do commit `f377e1d` (git archive) no scratchpad, com `node_modules` da main por junção: `npm run build` exit 0, 16 páginas; `npm run check:links`: 643 links internos, 0 quebrados.
+- HTML gerado: política de privacidade com 3 ocorrências do marco "ou do último contato, se não chegarmos a apresentar proposta" e exclusão de dados com 1; nas duas, 1 comentário (o RASCUNHO), 0 tokens `{{`, 0 `[revisar`.
+- `juridico/*.md`: 12/12 começam com `> RASCUNHO, revisar com advogado`. `content/legal/*.md`: 1 comentário por arquivo; só os 10 tokens autorizados. Nenhum `R$` fora de `R$ [valor]`; nenhum "em elaboração".
+- Arquivos alterados desde `1535118`: só `content/legal/` (2), `juridico/` (6) e este STATUS.

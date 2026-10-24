@@ -116,7 +116,15 @@ e) **Piloto com clientes reais**: o Agente atende clientes reais do CLIENTE por 
 
 f) **Reunião de resultado e aceite**: a ROV apresenta o resultado do teste guiado e do piloto, medido pelos critérios objetivos do Anexo II, e o aceite segue a cláusula 7.5.
 
-7.3. **Prazo**: até **21 (vinte e um) dias**, contados do dia em que a ROV recebe os materiais e os acessos necessários, incluindo o acesso à Conta Meta (portfólio empresarial) do CLIENTE e ao número de WhatsApp, até a reunião de resultado e aceite. O prazo inclui a construção, o teste guiado com a equipe do CLIENTE e o piloto com clientes reais. Atrasos causados pelo CLIENTE (materiais, acessos, respostas, aprovações, participação no teste guiado ou agenda da reunião de resultado) suspendem a contagem pelo tempo do atraso. [revisar com advogado: como tratar exigências ou demoras da Meta que impeçam conectar o número; hoje só a cláusula 14.4(c) cobre esse caso, e o prazo divulgado no site deve ser o mesmo deste contrato (CDC, art. 30, se o CLIENTE for tratado como consumidor)]
+7.3. **Prazo**: até **21 (vinte e um) dias**, contados do dia em que a ROV recebe os materiais e os acessos necessários, incluindo o acesso à Conta Meta (portfólio empresarial) do CLIENTE e ao número de WhatsApp, até a reunião de resultado e aceite. O prazo inclui a construção, o teste guiado com a equipe do CLIENTE e o piloto com clientes reais. Atrasos causados pelo CLIENTE ou por análises da Meta pausam a contagem pelo tempo que durarem:
+
+a) **atrasos causados pelo CLIENTE**: materiais, acessos, respostas, aprovações (inclusive documentos pedidos pela Meta para a verificação da empresa), participação no teste guiado ou agenda da reunião de resultado;
+
+b) **análises da Meta**: o tempo em que a ROV aguarda a Meta concluir a verificação da empresa, o registro do número ou a migração dele para a API (inclusive a conexão em coexistência, cláusula 8.4), ou a análise de modelos de mensagem ou do aplicativo, quando essa análise for necessária para o Agente atender;
+
+c) a ROV informa ao CLIENTE, por WhatsApp ou e-mail, quando cada pausa começa e quando termina, com o motivo.
+
+[revisar com advogado: (i) se a Meta negar de vez a verificação, o número ou a coexistência, hoje só a cláusula 14.4(c) cobre o caso; avaliar uma saída expressa (outro número ou encerramento sem multa); (ii) o prazo divulgado no site deve ser o mesmo deste contrato, com a mesma regra de pausa (CDC, art. 30, se o CLIENTE for tratado como consumidor)]
 
 7.4. **Configuração**: o CLIENTE aprova por escrito a base de conhecimento e as regras do Agente (o que pode responder, o que deve passar para humano, horários, tom). A ROV não inclui informação que não venha do CLIENTE.
 
