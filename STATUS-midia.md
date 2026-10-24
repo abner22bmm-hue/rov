@@ -1,6 +1,6 @@
 # STATUS — MÍDIA
 
-Atualizado: 2026-10-24 04:50 · branch `agente/midia`
+Atualizado: 2026-10-24 (rodada 2) · branch `agente/midia`
 
 ## Bloqueios / pendências externas
 - Codex (imagens): limite de uso do ChatGPT até 07:36. Contagem: 0/45 (3 tentativas sem imagem, registradas em ASSETS.md). Para gerar depois de 07:36: `bash instagram/_studio/gerar-imagens.sh` (15 prompts em ordem de prioridade; 4 em paralelo; copia PNG, gera derivados, recompõe posts com foto e regenera ASSETS.md). Testado com um `codex` falso (fluxo ok, inclusive falha simulada).
@@ -11,7 +11,7 @@ Atualizado: 2026-10-24 04:50 · branch `agente/midia`
 - Higgsfield Kling 4.0, texto-para-vídeo, 720p, 5 s: 13 gerações x 2,5 = 32,5 créditos de 60 (saldo 598,76 → 566,26). Brutos em `midia-originais/video/`.
 - 04:00 bloqueio do SITE (texto gerado no hero 9:16) RESOLVIDO: F2 tentativa 2 limpa; hero-9x16.mp4 (481.012 B) e poster (23.554 B) refeitos; Reels 1 e 4 refeitos; todos os clipes conferidos sem texto legível.
 - Hero: `public/media/video/hero-16x9.mp4` 1280x720 (686.845 B) e `hero-9x16.mp4` 720x1280 (481.012 B), H.264, sem áudio, faststart, loop ping-pong de 10 s; posters WebP do 1º frame nas mesmas dimensões.
-- 7 imagens de seção em 800x500 e 1600x1000 WebP: PROVISÓRIAS (composição gráfica em código), trocadas automaticamente pela foto quando o Codex gerar.
+- 7 imagens de seção: nenhuma publicada por enquanto (D12, rodada 2). `derivar.mjs` gera os WebP 800x500 e 1600x1000 assim que existir a foto do Codex; até lá o site usa as ilustrações SVG dele.
 - 11 OG 1200x630 JPG tipográficas.
 - Instagram completo: arrobas.md, bio.md (138 caracteres), perfil-1080.png, 5 destaques 1080x1920, 12 posts (4 carrosséis 1080x1350, 4 únicos 1080x1350, 4 Reels 1080x1920 de 16,5 s com legendas queimadas e áudio silencioso + capa.jpg; cada Reel com 3 clipes, só o F2 t2 repete em 2 Reels), grade-preview.png, legendas-e-hashtags.md, calendario-30-dias.md.
 - Ferramentas em `instagram/_studio/` (package.json próprio): build-brand, derivar, assets, compose-og, compose-instagram, compose-reels (REEL_TESTE=1 renderiza com fundo liso para conferir legendas), gerar-imagens.sh.
@@ -22,3 +22,12 @@ Atualizado: 2026-10-24 04:50 · branch `agente/midia`
 ## Próximos passos
 1. Rodar o agy com permissão de ffprobe/ffmpeg e leitura dos vídeos; se reprovar algo, nova tentativa dentro do teto (restam 27,5 créditos; custo atual 2,5 por geração Kling 4.0 720p 5 s).
 2. Após 07:36 (orquestrador): `bash instagram/_studio/gerar-imagens.sh` (instala dependências do _studio se faltarem; usa o Chrome do sistema para recompor posts) e commitar `midia-originais/img`, `public/media/img`, `instagram/posts`, `ASSETS.md`.
+
+## Rodada 2 (REVISAO-2 e fix-round2.md)
+- N8: VIDEOS.md agora diz 31.902 B para o poster 16:9, o tamanho do arquivo commitado (conferido com `stat`).
+- N9: a etapa 2 do P10 (`conteudo.mjs`, slide 3 recomposto) e a legenda (`legendas-e-hashtags.md`) dizem: "Você valida o agente em um teste guiado e em um piloto, antes do aceite."
+- D12: os 14 WebP provisórios de `public/media/img/` foram removidos. `derivar.mjs` só publica quando `midia-originais/img/<nome>.png` existe, e apaga qualquer sobra quando a foto não existe. `verificar.sh` marca a seção sem foto como "pend." e trata como ERRO um WebP sem foto de origem. Fluxo depois de 07:36, sem mudança: `bash instagram/_studio/gerar-imagens.sh` gera as fotos, `derivar.mjs` grava os WebP nos caminhos do contrato e o SITE mostra a foto sempre que o arquivo existe.
+- Grade: as capas agora alternam 4 layouts. Blocos (P01, com a marca em bloco âmbar; P07, com blocos off-white e âmbar sobre grafite). Citação (P03 em âmbar, P09 em off-white). Número (P06 "22h"; P10 "3", com as etapas). Lista (P04 com marcadores em arco; P12 numerado com os próximos passos). Os 4 Reels mantêm a capa com foto. Nenhuma linha nem coluna repete layout lado a lado, e o arco grande saiu de todas as capas. Os textos continuam os mesmos e verdadeiros, sem preço, cliente ou resultado. Correção encontrada no caminho: a capa do P04 dizia "Quatro coisas", mas o carrossel tem três itens; agora diz "Três coisas".
+- Plano de imagens do Codex: caiu de 15 para 11 (sai ig-noite, ig-porta, ig-recepcao-manha e ig-caderno), porque as capas dos layouts número e lista são só tipográficas. Nos layouts blocos e citação, as fotos que restam entram em blocos e faixas (formatos ajustados em `imagens.mjs`). Foram regenerados o ASSETS.md e os prompts.
+- Nesta rodada não houve geração no Higgsfield nem chamada ao Codex. Contagem: 0 de 45 imagens e 32,5 de 60 créditos.
+- Verificação: `bash instagram/_studio/verificar.sh` deu "Falhas: 0", com 7 "pend." (seções sem foto), 12 posts e Reels de 16,5 s. Abri `grade-preview.png` e os slides P07-1, P10-1, P10-3 e P12-1 para conferir. O perfil, os destaques e os slides que não mudaram saíram idênticos byte a byte (o git não mostra diferença).
