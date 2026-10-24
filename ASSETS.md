@@ -4,7 +4,7 @@ Limite do projeto: 45 imagens (todas as gerações contam, inclusive testes). Ge
 
 ## Contagem
 
-- Imagens geradas com sucesso: **0** de 45.
+- Imagens geradas com sucesso: **11** de 45.
 - Tentativas sem imagem (não consomem o limite, registradas por transparência):
   - 2026-10-24 02:46 e 02:56, orquestrador, prompt do quadro do hero 16:9: a 1ª travou esperando stdin; a 2ª retornou "You've hit your usage limit ... try again at 7:36 AM". Nenhuma imagem.
   - 2026-10-24 02:59, MÍDIA, mesmo prompt com `-m gpt-6-luna`: mesmo erro de limite de uso. Nenhuma imagem.
@@ -22,17 +22,17 @@ O script copia os PNG para `midia-originais/img/`, roda `derivar.mjs` (WebP 800x
 
 | # | Arquivo bruto | Uso | Formato | Status | Dimensões | Data |
 |---|---|---|---|---|---|---|
-| 1 | midia-originais/img/problema.png | site, seção "problema" (public/media/img/problema-800/1600.webp) | paisagem 16:10 | pendente |  |  |
-| 2 | midia-originais/img/sobre.png | site, página Sobre (public/media/img/sobre-*.webp) | paisagem 16:10 | pendente |  |  |
-| 3 | midia-originais/img/solucao-site.png | site, solução Site (public/media/img/solucao-site-*.webp) | paisagem 16:10 | pendente |  |  |
-| 4 | midia-originais/img/solucao-agente.png | site, solução Agente de IA (public/media/img/solucao-agente-*.webp) | paisagem 16:10 | pendente |  |  |
-| 5 | midia-originais/img/solucao-site-e-agente.png | site, solução Site + Agente (public/media/img/solucao-site-e-agente-*.webp) | paisagem 16:10 | pendente |  |  |
-| 6 | midia-originais/img/agente-atendimento-whatsapp.png | site, página do agente de atendimento no WhatsApp (public/media/img/agente-atendimento-whatsapp-*.webp) | paisagem 16:10 | pendente |  |  |
-| 7 | midia-originais/img/contato.png | site, página Contato (public/media/img/contato-*.webp) | paisagem 16:10 | pendente |  |  |
-| 8 | midia-originais/img/ig-vitrine.png | Instagram, capa do carrossel P01 "Prazer, ROV" (bloco superior 1080x700) | paisagem 3:2 | pendente |  |  |
-| 9 | midia-originais/img/ig-mesa-dupla.png | Instagram, capa do carrossel P07 "Site + agente" (bloco 888x480) | paisagem 16:9 | pendente |  |  |
-| 10 | midia-originais/img/ig-luminaria.png | Instagram, post único P03 "Visão" (faixa superior 1080x560) | paisagem 16:9 | pendente |  |  |
-| 11 | midia-originais/img/ig-atelie.png | Instagram, post único P09 "Missão" (faixa superior 1080x500) | paisagem 16:9 | pendente |  |  |
+| 1 | midia-originais/img/problema.png | site, seção "problema" (public/media/img/problema-800/1600.webp) | paisagem 16:10 | ok | 1584x990 | 2026-10-24 07:44 |
+| 2 | midia-originais/img/sobre.png | site, página Sobre (public/media/img/sobre-*.webp) | paisagem 16:10 | ok | 1584x990 | 2026-10-24 07:43 |
+| 3 | midia-originais/img/solucao-site.png | site, solução Site (public/media/img/solucao-site-*.webp) | paisagem 16:10 | ok | 1584x990 | 2026-10-24 07:44 |
+| 4 | midia-originais/img/solucao-agente.png | site, solução Agente de IA (public/media/img/solucao-agente-*.webp) | paisagem 16:10 | ok | 1600x1000 | 2026-10-24 07:44 |
+| 5 | midia-originais/img/solucao-site-e-agente.png | site, solução Site + Agente (public/media/img/solucao-site-e-agente-*.webp) | paisagem 16:10 | ok | 1584x990 | 2026-10-24 07:47 |
+| 6 | midia-originais/img/agente-atendimento-whatsapp.png | site, página do agente de atendimento no WhatsApp (public/media/img/agente-atendimento-whatsapp-*.webp) | paisagem 16:10 | ok | 1584x990 | 2026-10-24 07:46 |
+| 7 | midia-originais/img/contato.png | site, página Contato (public/media/img/contato-*.webp) | paisagem 16:10 | ok | 1584x990 | 2026-10-24 07:48 |
+| 8 | midia-originais/img/ig-vitrine.png | Instagram, capa do carrossel P01 "Prazer, ROV" (bloco superior 1080x700) | paisagem 3:2 | ok | 1536x1024 | 2026-10-24 07:47 |
+| 9 | midia-originais/img/ig-mesa-dupla.png | Instagram, capa do carrossel P07 "Site + agente" (bloco 888x480) | paisagem 16:9 | ok | 1664x936 | 2026-10-24 07:50 |
+| 10 | midia-originais/img/ig-luminaria.png | Instagram, post único P03 "Visão" (faixa superior 1080x560) | paisagem 16:9 | ok | 1536x864 | 2026-10-24 07:51 |
+| 11 | midia-originais/img/ig-atelie.png | Instagram, post único P09 "Missão" (faixa superior 1080x500) | paisagem 16:9 | ok | 1664x936 | 2026-10-24 07:50 |
 
 Enquanto uma imagem de seção do site estiver pendente, nada é publicado em `public/media/img/` e o site mostra as próprias ilustrações SVG (decisão D12). `derivar.mjs` gera os WebP do contrato assim que o PNG existir.
 
