@@ -1,12 +1,12 @@
 // Kit do Instagram: perfil, destaques, slides dos posts e prévia da grade, compostos em código.
-// Posts com `foto` usam midia-originais/img/<foto>.png se existir (gerada pelo Codex); senão, versão tipográfica.
+// Capas com `foto` (layouts blocos e citação) usam midia-originais/img/<foto>.png se existir (Codex); senão, só cores planas.
 // Uso: node compose-instagram.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { render, fechar, logoSVG, archSVG, C, ROOT } from './render.mjs';
-import { POSTS, REELS } from './conteudo.mjs';
+import { POSTS, WHATS } from './conteudo.mjs';
 
 const IG = path.join(ROOT, 'instagram');
 const FOTOS = path.join(ROOT, 'midia-originais/img');
@@ -21,10 +21,6 @@ const css = `
 .k{font-weight:600;font-size:28px;letter-spacing:.14em;text-transform:uppercase}
 .dark .k{color:${C.amber}} .light .k{color:${C.amberDark}} .amber .k{color:${C.graphite}}
 h1,h2{font-family:Fraunces;font-weight:500;letter-spacing:-.012em}
-.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.veil{position:absolute;left:0;right:0;bottom:0;background:rgba(23,20,15,.82)}
-.capa h1{font-size:96px;line-height:1.02;margin-top:28px}
-.capa p{font-size:40px;line-height:1.38;color:${C.muted};margin-top:36px;max-width:780px}
 .texto h2{font-size:80px;line-height:1.06;margin-top:26px;max-width:880px}
 .texto p{font-size:42px;line-height:1.45;margin-top:44px;max-width:860px;color:#3A3226}
 .cta h2{font-size:84px;line-height:1.06;max-width:880px}
@@ -42,35 +38,68 @@ const fotoURL = (nome) => {
 };
 const foot = (tema, n, total) => `<div class="foot"><div>${logoSVG(tema === 'light' ? C.graphite : tema === 'amber' ? C.graphite : C.off, 40).replace(tema === 'amber' ? /#D9952B/g : /$^/, C.graphite)}</div><div>${total > 1 ? `${n}/${total}` : ''}</div></div>`;
 
+// Ícones planos (sem texto) usados nos blocos do P07.
+const ICONE = {
+  site: (fg, bg) => `<svg width="120" height="120" viewBox="0 0 100 100"><rect x="10" y="20" width="80" height="60" rx="8" fill="${fg}"/><rect x="16" y="34" width="68" height="40" rx="3" fill="${bg}"/><circle cx="19" cy="27" r="2.6" fill="${bg}"/><circle cx="27" cy="27" r="2.6" fill="${bg}"/><path d="M42 74V56A8 8 0 0 1 58 56V74Z" fill="${fg}"/></svg>`,
+  chat: (fg, bg) => `<svg width="120" height="120" viewBox="0 0 100 100"><path d="M18 24h64a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8H44L28 84V70H18a8 8 0 0 1-8-8V32a8 8 0 0 1 8-8z" fill="${fg}"/><circle cx="34" cy="47" r="5" fill="${bg}"/><circle cx="50" cy="47" r="5" fill="${bg}"/><circle cx="66" cy="47" r="5" fill="${bg}"/></svg>`,
+};
+const corpo = (t) => (t === 'dark' ? C.muted : t === 'light' ? '#3A3226' : C.graphite);
+
+// Capas: 4 layouts (blocos, citação, número, lista) que se alternam na grade. Slides internos: texto, chat, cta.
 function slideHTML(s, n, total, foto) {
-  s = { ...s, b: s.b && s.b.replace('(34) 99997-3777', '<span style="white-space:nowrap">(34) 99997-3777</span>') };
+  const fone = (x) => x && x.replace(WHATS, `<span style="white-space:nowrap">${WHATS}</span>`);
+  s = { ...s, b: fone(s.b), itens: s.itens && s.itens.map(fone) };
   const f = foto ? fotoURL(foto) : null;
+  const t = s.cor || 'dark';
   switch (s.l) {
-    case 'capa':
-    case 'pergunta': {
-      if (f) {
-        return `<div class="f dark capa"><img class="bg" src="${f}"><div class="veil" style="height:640px"></div>
-          <div style="position:absolute;left:96px;right:96px;bottom:200px"><div class="k">ROV</div><h1 style="font-size:${s.h.length > 40 ? 76 : 92}px">${s.h}</h1>${s.b ? `<p>${s.b}</p>` : ''}</div>${foot('dark', n, total)}</div>`;
+    case 'blocos': {
+      if (s.marca) { // P01: bloco âmbar com a marca (ou a foto) em cima, grafite com o texto embaixo
+        const topo = f ? `<img src="${f}" style="position:absolute;left:0;top:0;width:1080px;height:700px;object-fit:cover">`
+          : `<div style="position:absolute;left:0;top:0;width:1080px;height:700px;background:${C.amber};display:flex;align-items:center;justify-content:center">${logoSVG(C.graphite, 170).replace(/#D9952B/g, C.graphite)}</div>`;
+        return `<div class="f dark">${topo}<div style="position:absolute;left:96px;right:96px;top:790px"><h1 style="font-size:96px;line-height:1.02">${s.h}</h1><p style="font-size:40px;line-height:1.38;margin-top:28px;color:${C.muted};max-width:820px">${s.b}</p></div>${foot('dark', n, total)}</div>`;
       }
-      return `<div class="f dark capa"><div style="position:absolute;right:210px;bottom:0">${archSVG(330, 600)}</div>
-        <div style="position:absolute;left:96px;top:150px;width:${s.h.length > 40 ? 820 : 600}px"><div class="k">ROV</div><h1 style="font-size:${s.h.length > 40 ? 80 : 96}px">${s.h}</h1>${s.b ? `<p style="max-width:${s.h.length > 40 ? 520 : 560}px">${s.b}</p>` : ''}</div>${foot('dark', n, total)}</div>`;
+      // P07: fundo grafite e dois blocos de cor (off-white e âmbar) lado a lado, ou a foto no lugar deles
+      const base = f ? `<img src="${f}" style="position:absolute;left:96px;top:620px;width:888px;height:500px;object-fit:cover">`
+        : `<div style="position:absolute;left:96px;right:96px;top:620px;height:500px;display:flex;gap:24px">${s.pares.map(([k, v, ic], i) => {
+          const bg = i ? C.amber : C.off, fg = C.graphite;
+          return `<div style="flex:1;background:${bg};color:${C.graphite};padding:44px 40px;display:flex;flex-direction:column;justify-content:space-between">${ICONE[ic](fg, bg)}<div><div class="k" style="color:${i ? C.graphite : C.amberDark}">${k}</div><div style="font-family:Fraunces;font-weight:500;font-size:68px;line-height:1.05;margin-top:14px">${v}</div></div></div>`;
+        }).join('')}</div>`;
+      return `<div class="f dark"><div style="position:absolute;left:96px;right:96px;top:140px"><div class="k">ROV</div><h1 style="font-size:96px;line-height:1.02;margin-top:28px">${s.h}</h1><p style="font-size:40px;line-height:1.38;margin-top:26px;color:${corpo('dark')}">${s.b}</p></div>${base}${foot('dark', n, total)}</div>`;
+    }
+    case 'citacao': { // P03 (âmbar) e P09 (claro): aspa grande, ou a foto na faixa superior
+      const fs_ = s.small ? 56 : 76;
+      const topo = f ? `<img src="${f}" style="position:absolute;left:0;top:0;width:1080px;height:${s.small ? 500 : 560}px;object-fit:cover">`
+        : `<div style="position:absolute;left:80px;top:40px;font-family:Fraunces;font-weight:500;font-size:440px;line-height:1;color:${t === 'light' ? C.amberDark : C.graphite}">&#8220;</div>`;
+      return `<div class="f ${t}">${topo}<div style="position:absolute;left:96px;right:96px;bottom:220px"><div class="k">${s.k}</div><div class="q" style="font-size:${fs_}px">${s.h}</div></div>${foot(t, n, total)}</div>`;
+    }
+    case 'numero': {
+      const cn = t === 'dark' ? C.amber : C.amberDark;
+      if (s.itens) { // P10: numeral gigante + etapas
+        return `<div class="f ${t}"><div style="position:absolute;left:70px;top:70px;font-family:Fraunces;font-weight:500;font-size:720px;line-height:.8;letter-spacing:-.04em;color:${cn}">${s.n}</div>
+          <div style="position:absolute;left:560px;right:96px;top:190px">${s.itens.map((x, i) => `<div style="border-top:2px solid #D8CDB8;padding:28px 0 34px;font-size:40px;font-weight:500"><span style="font-family:Fraunces;color:${cn};margin-right:20px">0${i + 1}</span>${x}</div>`).join('')}</div>
+          <div style="position:absolute;left:96px;right:96px;bottom:210px"><h1 style="font-size:96px;line-height:1.02">${s.h}</h1><p style="font-size:42px;line-height:1.38;margin-top:26px;color:${corpo(t)}">${s.b}</p></div>${foot(t, n, total)}</div>`;
+      }
+      // P06: "Seu cliente escreve às / 22h / Quem responde?"
+      return `<div class="f ${t}"><div style="position:absolute;left:96px;right:96px;top:150px"><div style="font-family:Fraunces;font-size:60px;line-height:1.1">${s.pre}</div>
+        <div style="font-family:Fraunces;font-weight:500;font-size:400px;line-height:.92;letter-spacing:-.035em;color:${cn};margin-top:6px">${s.n}</div>
+        <h1 style="font-size:96px;line-height:1.04;margin-top:20px">${s.h}</h1><p style="font-size:40px;line-height:1.4;margin-top:36px;max-width:840px;color:${corpo(t)}">${s.b}</p></div>${foot(t, n, total)}</div>`;
+    }
+    case 'lista': { // P04 (claro, marcadores em arco) e P12 (âmbar, numerada)
+      const linha = t === 'amber' ? C.graphite : '#D8CDB8';
+      const marca = (i) => s.numerado
+        ? `<span style="flex:none;width:100px;font-family:Fraunces;font-weight:500;font-size:44px;line-height:1.2">${String(i + 1).padStart(2, '0')}</span>`
+        : `<span style="flex:none;width:100px;padding-top:12px">${archSVG(30, 44, t === 'amber' ? C.graphite : C.amber)}</span>`;
+      return `<div class="f ${t}"><div style="position:absolute;left:96px;right:96px;top:140px"><div class="k">${s.k}</div><h1 style="font-size:${s.h.length > 30 ? 80 : 96}px;line-height:1.04;margin-top:28px">${s.h}</h1>${s.b ? `<p style="font-size:40px;line-height:1.4;margin-top:24px;color:${corpo(t)}">${s.b}</p>` : ''}
+        <div style="margin-top:60px">${s.itens.map((x, i) => `<div style="display:flex;align-items:flex-start;border-top:2px solid ${linha};padding:30px 0">${marca(i)}<div style="${s.numerado ? 'font-size:40px;line-height:1.36;font-weight:500' : 'font-family:Fraunces;font-weight:500;font-size:54px;line-height:1.2'}">${x}</div></div>`).join('')}</div></div>${foot(t, n, total)}</div>`;
     }
     case 'texto':
       return `<div class="f light texto"><div style="position:absolute;left:96px;top:150px;right:96px">${archSVG(44, 70)}<div class="k" style="margin-top:34px">${s.k}</div><h2>${s.h}</h2><p>${s.b}</p></div>${foot('light', n, total)}</div>`;
     case 'chat':
       return `<div class="f dark"><div style="position:absolute;left:96px;right:96px;top:120px;display:flex;flex-direction:column"><div><span class="seal">${s.k}</span></div>
-        <div style="display:flex;flex-direction:column;margin-top:60px">${s.msgs.map(([q, t]) => `<div class="bub ${q}">${t}</div>`).join('')}</div>
+        <div style="display:flex;flex-direction:column;margin-top:60px">${s.msgs.map(([q, x]) => `<div class="bub ${q}">${x}</div>`).join('')}</div>
         <div style="margin-top:46px;font-size:28px;color:${C.muted}">Conversa simulada para demonstração. Não é um cliente real.</div></div>${foot('dark', n, total)}</div>`;
     case 'cta':
       return `<div class="f amber cta"><div style="position:absolute;left:96px;top:150px">${archSVG(64, 100, C.graphite)}</div><div style="position:absolute;left:96px;right:96px;bottom:230px"><h2>${s.h}</h2><p>${s.b}</p></div>${foot('amber', n, total)}</div>`;
-    case 'cta-unico':
-      if (f) return `<div class="f dark capa"><img class="bg" src="${f}"><div class="veil" style="height:600px"></div><div style="position:absolute;left:96px;right:96px;bottom:200px"><div class="k">Próximo passo</div><h1>${s.h}</h1><p>${s.b}</p></div>${foot('dark', n, total)}</div>`;
-      return `<div class="f amber cta"><div style="position:absolute;right:210px;bottom:0">${archSVG(300, 540, C.graphite)}</div><div style="position:absolute;left:96px;top:170px;width:560px"><div class="k">Próximo passo</div><h2 style="margin-top:28px">${s.h}</h2><p>${s.b}</p></div>${foot('amber', n, total)}</div>`;
-    case 'citacao': {
-      const fs_ = s.small ? 56 : 76;
-      if (f) return `<div class="f dark"><img class="bg" src="${f}"><div class="veil" style="height:${s.small ? 820 : 700}px"></div><div style="position:absolute;left:96px;right:96px;bottom:200px"><div class="k">${s.k}</div><div class="q" style="font-size:${fs_}px">${s.h}</div></div>${foot('dark', n, total)}</div>`;
-      return `<div class="f dark"><div style="position:absolute;left:96px;top:150px">${archSVG(64, 100)}</div><div style="position:absolute;left:96px;right:96px;bottom:220px"><div class="k">${s.k}</div><div class="q" style="font-size:${fs_}px">${s.h}</div></div>${foot('dark', n, total)}</div>`;
-    }
   }
   throw new Error('layout ' + s.l);
 }

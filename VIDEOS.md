@@ -42,7 +42,7 @@ Todas as fontes: H.264 + AAC, 24 fps, 121 frames, 5,04 s; o áudio é descartado
 - Ping-pong: frames 0→120 seguidos de 119→1 (240 frames, 10,0 s), sem duplicar as pontas. Masters: `midia-originais/video/master/hero-*-pingpong-master.mp4` (CRF 14).
 - Entrega: `public/media/video/hero-16x9.mp4` 1280x720, H.264 CRF 22, GOP 96, 24 fps, sem áudio, faststart, 686.845 B; `hero-9x16.mp4` 720x1280, CRF 24, GOP 96, 481.012 B (refeito às 04:10 a partir de F2 tentativa 2; a versão anterior tinha texto gerado pelo modelo). (CRF abaixo do perfil 26/28 de encoding.md para reduzir banding em cena escura; ainda muito abaixo do teto de 4 MB.)
 - Emenda medida no arquivo final (frame 239 → frame 0): SSIM 0,978 (16:9) e 0,971 (9:16).
-- Posters: primeiro frame do vídeo final, WebP q80: 1280x720 (30.762 B) e 720x1280 (23.554 B, abaixo do teto de ~130 KB pedido pelo SITE).
+- Posters: primeiro frame do vídeo final, WebP q80: 1280x720 (31.902 B) e 720x1280 (23.554 B, abaixo do teto de ~130 KB pedido pelo SITE).
 - Avaliação visual por agy: PENDENTE (ver seção abaixo). Rótulo esperado: LOOP-SERENO.
 
 ## Conferência de texto gerado (pedido do orquestrador, 04:00)

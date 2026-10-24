@@ -23,7 +23,7 @@ for (const [n, img] of IMAGENS.entries()) {
   const p = promptCodex(img);
   fs.writeFileSync(path.join(PROMPTS, `${img.nome}.txt`), p + '\n');
   const png = path.join(IMG, `${img.nome}.png`);
-  let status = 'pendente (limite de uso do Codex até 07:36)';
+  let status = 'pendente';
   let dims = '';
   if (fs.existsSync(png)) {
     const m = await sharp(png).metadata();
@@ -55,7 +55,7 @@ md.push('```bash');
 md.push('bash instagram/_studio/gerar-imagens.sh            # todas as pendentes, na ordem de ORDEM.txt, 4 em paralelo');
 md.push('bash instagram/_studio/gerar-imagens.sh problema contato   # só algumas');
 md.push('```');
-md.push('O script copia os PNG para `midia-originais/img/`, roda `derivar.mjs` (WebP 800x500 e 1600x1000 das 7 seções; recompõe posts do Instagram que usam foto) e regenera este arquivo.');
+md.push('O script copia os PNG para `midia-originais/img/`, roda `derivar.mjs` (WebP 800x500 e 1600x1000 das seções que já têm foto), regenera este arquivo e recompõe os posts do Instagram que usam foto.');
 md.push('');
 md.push('## Lista (ordem = prioridade)');
 md.push('');
@@ -65,7 +65,7 @@ for (const l of linhas) {
   md.push(`| ${l.n} | midia-originais/img/${l.img.nome}.png | ${l.img.uso} | ${l.img.formato} | ${l.status} | ${l.dims} | ${l.data} |`);
 }
 md.push('');
-md.push('Enquanto uma imagem de seção do site estiver pendente, `derivar.mjs` publica uma composição gráfica provisória feita em código (cores da marca, arco "porta acesa"), sem gerador de imagem, nos mesmos caminhos do contrato. Ela é substituída automaticamente quando o PNG existir.');
+md.push('Enquanto uma imagem de seção do site estiver pendente, nada é publicado em `public/media/img/` e o site mostra as próprias ilustrações SVG (decisão D12). `derivar.mjs` gera os WebP do contrato assim que o PNG existir.');
 md.push('');
 md.push('## Prompts completos');
 md.push('');
@@ -81,7 +81,7 @@ md.push('## Imagens feitas em código (não contam no limite)');
 md.push('');
 md.push('- Marca: `public/media/brand/*` (instagram/_studio/build-brand.mjs).');
 md.push('- Open Graph: `public/media/og/*.jpg` (instagram/_studio/compose-og.mjs), tipográficas.');
-md.push('- Instagram: perfil, destaques, carrosséis e posts tipográficos (instagram/_studio/compose-instagram.mjs).');
+md.push('- Instagram: perfil, destaques, carrosséis e posts tipográficos (instagram/_studio/compose-instagram.mjs). Rodada 2: o plano caiu de 15 para 11 imagens, porque as capas de P04, P06, P10 e P12 passaram a layouts só tipográficos (número e lista).');
 md.push('- Posters do hero e capas dos Reels: frames extraídos dos vídeos (ffmpeg), não são gerações novas.');
 fs.writeFileSync(path.join(ROOT, 'ASSETS.md'), md.join('\n') + '\n');
 console.log(`ASSETS.md ok; ${usadas}/45 usadas; ${IMAGENS.length} planejadas`);
