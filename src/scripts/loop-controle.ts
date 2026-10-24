@@ -7,7 +7,7 @@
 // - saveData, reduced-motion, aba oculta, fora da tela, erro e bloqueio de autoplay ficam com o motor.
 import { initLoops } from './video-loop.js';
 
-export function quandoOcioso(fn: () => void) {
+function quandoOcioso(fn: () => void) {
   const agendar = () => {
     if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 2500 });
     else setTimeout(fn, 300);
@@ -40,8 +40,23 @@ export function controlarLoop(
     if (icone) icone.innerHTML = pausado ? SVG_PLAY : svgPausa;
     // Quando o motor pede um gesto (economia de dados, bloqueio ou erro), o botão dele assume.
     const estado = caixa.dataset.estado;
+    const comFoco = document.activeElement === pausa;
     pausa.hidden = !pausado && (estado === 'ativar' || estado === 'erro');
+    // WCAG 2.4.3: se o botão com foco sumiu, o foco passa para o botão do motor, que fica visível
+    // no mesmo lugar nesses estados (não cai no <body>).
+    if (pausa.hidden && comFoco) botaoMotor()?.focus();
+    // O inverso: depois do gesto o botão do motor some; se o foco caiu no <body>, vai para o Pausar.
+    if (motorClicado && botaoMotor()?.hidden) {
+      motorClicado = false;
+      if (!pausa.hidden && (!document.activeElement || document.activeElement === document.body)) pausa.focus();
+    }
   };
+
+  const botaoMotor = () => caixa.querySelector<HTMLButtonElement>('[data-ativar]');
+  let motorClicado = false;
+  botaoMotor()?.addEventListener('click', () => {
+    motorClicado = true;
+  });
 
   const ligar = () => {
     if (!motor) motor = initLoops({ regime: 'SERENO', raiz: caixa });
@@ -54,7 +69,12 @@ export function controlarLoop(
   pausa.addEventListener('click', () => {
     pausado = !pausado;
     if (pausado) desligar();
-    else ligar();
+    else {
+      ligar();
+      // Com economia de dados o motor novo pede um gesto (estado "ativar"). O clique em Reproduzir
+      // já é esse gesto: autoriza na hora, sem pedir um segundo clique.
+      if (caixa.dataset.estado === 'ativar') botaoMotor()?.click();
+    }
     desenhar();
   });
 

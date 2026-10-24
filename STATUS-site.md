@@ -1,6 +1,6 @@
 # STATUS — AGENTE SITE
 
-Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 5 (segundo loop de vídeo, em /sobre/) concluída** sobre `main` ce91eed (fast-forward), pronto para merge (detalhes na seção "Rodada 5", no fim).
+Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 6 (M1 e B1 da REVISAO-4) concluída** sobre `main` 6127971, pronto para merge (detalhes na seção "Rodada 6", no fim).
 
 ## Entregue
 - Astro 7.4.2 estático (`output: 'static'`, `trailingSlash: 'always'`, CSS inline), `@astrojs/sitemap`, fontes auto-hospedadas só no subconjunto latin (Fraunces opsz + Instrument Sans wght, `font-display: swap`, preload da Fraunces) com fallbacks de métricas ajustadas (fontTools, Georgia/Arial) para CLS 0 na troca de fonte.
@@ -202,3 +202,21 @@ Base `main` ce91eed (fast-forward; traz `public/media/video/sobre-16x9.mp4` e o 
 
 ### Não verificado nesta rodada
 - Celular físico e leitor de tela real.
+
+## Rodada 6 (REVISAO-4: M1 e B1)
+
+Base `main` 6127971.
+
+| Item | Correção (arquivo) |
+|---|---|
+| M1 (foco perdido com `saveData`) | `src/scripts/loop-controle.ts`: (1) em Reproduzir, se o motor novo nasce em `ativar`, o mesmo clique aciona o botão do motor (o gesto já autoriza o `saveData`; acabou o segundo clique). (2) Em `desenhar()`, se o Pausar com foco some (`ativar`/`erro`), o foco vai para o botão do motor, visível no mesmo lugar. (3) O inverso, que a medição revelou: ao acionar o botão "Reproduzir" do motor, ele some e o foco caía no `<body>`; agora vai para o Pausar. Vale para o hero e a faixa (código único). D1 junto: `quandoOcioso` deixou de ser exportada. |
+| B1 (painel cobria a janela entre 1024 e ~1100 px) | `src/components/FaixaVideo.astro`: layout sobreposto só a partir de `72rem` (1152 px); abaixo, empilhado (texto em grafite sólido). Comentários atualizados. |
+
+### Verificação da rodada 6 (executada)
+- **M1**, Chrome headless com perfil temporário, `dist/` servido com Range, `saveData` por `Emulation.setDataSaverOverride` (`navigator.connection.saveData === true` conferido), só teclado (`Input.dispatchKeyEvent` Tab e Enter). Em `/` a 375x812 e 1440x900 e em `/sobre/` a 1440x900 e 375x812: início em `ativar` sem `src`; Enter no botão do motor: toca e o foco vai para o Pausar (antes: `<body>`); Enter em Pausar: poster, sem `src`, foco no botão com rótulo "Reproduzir vídeo"; Enter de novo: **toca sem segundo clique** (estado `pronto`, `currentTime` 2,8 s, `paused` false) e o foco fica no mesmo botão, agora "Pausar vídeo". 4 de 4 aprovados. Caminho de erro (`/sobre/` 1440, sem `saveData`): toca, Enter em Pausar, `.mp4` bloqueado e cache desligado, Enter em Reproduzir: estado `erro`, Pausar oculto e o **foco no botão do motor** (visível). Aprovado. Arquivo: `verificacao/contraste-sobre/rodada6.json`.
+- **B1**, mesmo Chrome, `/sobre/` com altura 900 e `.mp4` bloqueado; janela acesa projetada do poster (x 415 a 845 de 1280, cover 50% 50%): 1024 e 1100 px **empilhado** (sem painel sobre o vídeo); 1152 px sobreposto, painel 41 a 361 px, janela a partir de 374 px (**folga 13 px**); 1440 px painel 48 a 432, janela a partir de 467 (**folga 35 px**). Linhas do h2 e do parágrafo dentro do painel (`Range.getClientRects`). Contraste: empilhado 16,32:1 (grafite sólido); sobreposto, pior caso teórico do painel (grafite 0,8 composto sobre branco puro, 69,67,63) **8,76:1**, AA em qualquer frame; a medição por envelope da rodada 5 (15,06:1) segue válida a 1440. Sem rolagem horizontal nas 4 larguras.
+- `npm run build`: 16 páginas, 0 erros. `npm run check:links`: 663 internos, 0 quebrados (58 externos ignorados). `npm run check:overflow`: 64 medições, 0 páginas com rolagem horizontal.
+- **Lighthouse mobile** (`npm run lighthouse`, Chrome headless com perfil temporário, contra `npm run preview`): `/` **98/100/100/100** (LCP 1,9 s, CLS 0, TBT 60 ms, 605 KiB); `/sobre/` **100/100/100/100** (LCP 1,7 s, TBT 0 ms, 752 KiB); `/solucoes/agente-de-ia/` **100/100/100/100** (LCP 1,6 s, TBT 0 ms, 108 KiB). Relatórios em `verificacao/lighthouse/`.
+
+### Não verificado nesta rodada
+- Leitor de tela real, celular físico e o caso `NotAllowedError` real (modo de pouca energia do iOS); o caminho de foco é o mesmo do estado `erro`, testado acima.
