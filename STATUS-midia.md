@@ -1,6 +1,6 @@
 # STATUS — MÍDIA
 
-Atualizado: 2026-10-24 (rodada 2) · branch `agente/midia`
+Atualizado: 2026-10-24 (rodada 3) · branch `agente/midia`
 
 ## Bloqueios / pendências externas
 - Codex (imagens): limite de uso do ChatGPT até 07:36. Contagem: 0/45 (3 tentativas sem imagem, registradas em ASSETS.md). Para gerar depois de 07:36: `bash instagram/_studio/gerar-imagens.sh` (15 prompts em ordem de prioridade; 4 em paralelo; copia PNG, gera derivados, recompõe posts com foto e regenera ASSETS.md). Testado com um `codex` falso (fluxo ok, inclusive falha simulada).
@@ -31,3 +31,11 @@ Atualizado: 2026-10-24 (rodada 2) · branch `agente/midia`
 - Plano de imagens do Codex: caiu de 15 para 11 (sai ig-noite, ig-porta, ig-recepcao-manha e ig-caderno), porque as capas dos layouts número e lista são só tipográficas. Nos layouts blocos e citação, as fotos que restam entram em blocos e faixas (formatos ajustados em `imagens.mjs`). Foram regenerados o ASSETS.md e os prompts.
 - Nesta rodada não houve geração no Higgsfield nem chamada ao Codex. Contagem: 0 de 45 imagens e 32,5 de 60 créditos.
 - Verificação: `bash instagram/_studio/verificar.sh` deu "Falhas: 0", com 7 "pend." (seções sem foto), 12 posts e Reels de 16,5 s. Abri `grade-preview.png` e os slides P07-1, P10-1, P10-3 e P12-1 para conferir. O perfil, os destaques e os slides que não mudaram saíram idênticos byte a byte (o git não mostra diferença).
+
+## Rodada 3 (logo dos Reels em cenas claras)
+- Problema: a marca pequena no topo dos Reels usava só a versão clara (on-dark) direto sobre o vídeo; em frames claros (ex.: P05 por volta de 6 s) quase sumia.
+- Correção em `instagram/_studio/compose-reels.mjs`: a marca agora fica sobre um chip grafite liso, `rgba(23,20,15,.78)`, que é o mesmo tom das legendas, com raio de 18 px e cor chapada, sem gradiente. Ela continua em 46 px de altura, na mesma posição. Escolhi o chip em vez de alternar on-light/on-dark por clipe porque os clipes têm tons médios e crossfades em que nenhuma das duas versões fica boa sozinha.
+- Re-renderizados os 4 `reel.mp4` (`node compose-reels.mjs`). As 4 `capa.jpg` saíram idênticas byte a byte, porque a marca da capa já fica sobre a faixa grafite a 80% e não mudou.
+- Medição: a luminância (Y) dentro do chip, em todos os frames até 13,1 s, ficou no máximo em 34 (P02), 53 (P05), 73 (P08) e 57 (P11), contra cerca de 235 do logo off-white, o que dá contraste de aproximadamente 9:1 ou mais no pior caso. Conferi visualmente uma folha de recortes do canto superior esquerdo nos tempos 1, 3,5, 6, 8,5, 11 e 13 s, mais a capa, dos 4 Reels: a marca está legível em todos.
+- `bash instagram/_studio/verificar.sh` → Falhas: 0.
+- Nesta rodada não houve Claude in Chrome, Higgsfield nem Codex (o render das camadas usa o puppeteer headless já existente no _studio). Não mexi em `midia-originais/img/` nem em `gerar-imagens.sh`.

@@ -35,7 +35,8 @@ for (const id of reelsPedidos) {
   for (const [i, t] of r.legendas.entries()) {
     leg.push(await render({ w: 1080, h: 1920, transparent: true, css: legendaCSS, body: `<div class="w"><div class="p">${t}</div></div>`, out: path.join(tmp, `${id}-leg${i}.png`) }));
   }
-  const marca = await render({ w: 1080, h: 1920, transparent: true, body: `<div style="position:absolute;left:72px;top:110px">${logoSVG(C.off, 46)}</div>`, out: path.join(tmp, `${id}-marca.png`) });
+  // marca sobre chip grafite liso (mesmo tom das legendas): legível em qualquer frame, inclusive cenas claras
+  const marca = await render({ w: 1080, h: 1920, transparent: true, body: `<div style="position:absolute;left:50px;top:90px;padding:20px 22px;line-height:0;background:rgba(23,20,15,.78);border-radius:18px">${logoSVG(C.off, 46).replace('<svg ', '<svg style="display:block" ')}</div>`, out: path.join(tmp, `${id}-marca.png`) });
   const fim = await render({ w: 1080, h: 1920, out: path.join(tmp, `${id}-fim.png`), body: `<div style="position:relative;width:1080px;height:1920px;background:${C.graphite};color:${C.off}">
       <div style="position:absolute;left:96px;top:150px">${logoSVG(C.off, 64)}</div>
       <div style="position:absolute;left:96px;right:96px;top:560px;font-family:Fraunces;font-weight:500;font-size:84px;line-height:1.08">${FIM.h}</div>
