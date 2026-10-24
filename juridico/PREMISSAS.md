@@ -78,6 +78,7 @@ Data de referência: 24/10/2026.
 | T04 | ROV avisa o cliente controlador sobre incidente com dados do cliente | sem demora indevida e em até 24 horas da confirmação de que o incidente afetou dados pessoais do cliente |
 | T05 | ROV como controladora comunica incidente relevante à ANPD e aos titulares | 3 dias úteis do conhecimento (Res. 15/2024, arts. 6º e 9º); complemento em até 20 dias úteis |
 | T06 | Cliente pede exportação ao fim do contrato | até 30 dias após o término |
+| T07 | Confirmação de recebimento de pedido de exclusão, com número de protocolo | até 2 dias úteis |
 
 ### B6. Termos comerciais completados no contrato-modelo
 
