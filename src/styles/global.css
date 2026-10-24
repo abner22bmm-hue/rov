@@ -198,7 +198,8 @@ main:focus {
   padding-block: var(--secao);
 }
 
-.secao + .secao:not(.noite):not(.dia-2) {
+/* Duas seções claras seguidas dividem o mesmo espaçamento. */
+.secao:not(.noite):not(.dia-2) + .secao:not(.noite):not(.dia-2) {
   padding-top: 0;
 }
 
