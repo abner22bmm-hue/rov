@@ -12,6 +12,8 @@ Site estático em [Astro](https://astro.build) 7, em português do Brasil, pront
 | `npm run preview` | Serve `dist/` em `http://localhost:4321`. |
 | `npm run check:links` | Varre `dist/` e falha se houver link interno quebrado (href, src, srcset, poster, `data-src`, âncoras `#id`, og:image, canonical, robots, sitemap, manifesto). Rode depois do build. |
 | `npm run check:overflow` | Abre cada página de `dist/` em Chrome headless (perfil temporário, apagado ao fim; nunca o perfil do usuário) a 320 e 375 px, com e sem o menu do celular aberto, e falha se `scrollWidth > clientWidth` (rolagem horizontal). Mostra os elementos que passam da borda. Sem dependências (servidor estático próprio + DevTools Protocol). Aceita `-- --larguras 320,375,768`. Rode depois do build. |
+| `npm run check:a11y` | Roda o axe-core (devDependency; o mesmo motor de regras do Lighthouse e das extensões axe) em todas as páginas de `dist/`, em Chrome headless com perfil temporário, a 375x812 (menu fechado e aberto) e 1440x900, com os conjuntos wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa e best-practice. Falha em qualquer violação; lista sem falhar o que o axe manda revisar à mão (contraste de texto sobre vídeo ou foto). Relatório em `verificacao/a11y/axe.json`. Rode depois do build. |
+| `npm run check:teclado` | Teste só de teclado (teclas reais pelo DevTools) em `/`, `/sobre/`, `/solucoes/agente-de-ia/`, `/contato/` e `/legal/politica-de-privacidade/`, a 1440 e 375 px: link de pular primeiro e funcionando, foco sempre visível e não coberto, sem armadilha de foco, todo elemento interativo alcançado, menu do celular (Enter/Espaço abrem, Esc fecha e devolve o foco) e botões de vídeo com Enter e Espaço. Ordem de Tab em `verificacao/a11y/teclado.md`. Rode depois do build. |
 | `npm run lighthouse` | Opcional. Lighthouse mobile em Chrome headless com perfil temporário, sobre `/` e `/solucoes/agente-de-ia/`. Precisa do `preview` rodando. Relatórios em `verificacao/lighthouse/`. Aceita `-- --base <url> --pasta <subpasta> /caminho/`. |
 
 No Git Bash do Windows, use `MSYS_NO_PATHCONV=1` antes de passar caminhos como `/` ao script do Lighthouse.
@@ -107,6 +109,36 @@ O build para com uma mensagem clara se faltar campo obrigatório ou se o slug fo
 - Comentários HTML (`<!-- ... -->`) do markdown nunca chegam à página publicada: notas internas ficam em `juridico/`. O template emite só `<!-- RASCUNHO, revisar com advogado -->` em todas as páginas legais. Remova em `src/pages/legal/` depois da revisão jurídica.
 - Tabelas ficam dentro de uma região rolável que recebe foco pelo teclado (`<div class="tabela" role="region" tabindex="0">`).
 - O título da página (h1) vem do frontmatter. Um `#` logo no início do markdown (o título repetido) é descartado; se houver outro `#` no meio do texto, todos os níveis descem um. Os `##` e `###` ganham âncoras (`## 1. Quem somos` vira `#1-quem-somos`) e os `##` formam o sumário "Nesta página" quando houver mais de dois.
+
+## Acessibilidade: roteiro manual (celular e leitor de tela reais)
+
+Os testes automáticos (`check:a11y`, `check:teclado`) não substituem um aparelho de verdade. Antes de publicar, e depois de mudanças grandes, faça este roteiro com o site publicado ou no `npm run preview` (no celular, pela rede local). Leitores: **NVDA** no Windows (grátis; Insert+Espaço alterna navegação e foco; H pula títulos; D pula regiões; T pula tabelas; Tab segue os links), **TalkBack** no Android (deslize para a direita/esquerda para andar; toque duplo ativa) e **VoiceOver** no iPhone (Ajustes > Acessibilidade; mesmos gestos; o rotor com dois dedos escolhe títulos, links ou tabelas). Anote página, aparelho e o que ouviu quando algo falhar.
+
+**Hero (página inicial)**
+- [ ] A primeira coisa anunciada (ou o primeiro Tab no computador) é "Pular para o conteúdo", e ativá-lo leva direto ao título da página.
+- [ ] O título é lido como "título nível 1" e o texto do hero é lido inteiro; o vídeo não é anunciado (é decorativo) e nada é lido duas vezes.
+- [ ] No celular, o texto do hero continua legível sobre o vídeo em sol forte (brilho no máximo, ao ar livre).
+- [ ] Com "Reduzir movimento" ligado (iPhone: Acessibilidade > Movimento; Android: Remover animações) e com economia de dados ligada, a página carrega sem travar e o botão do vídeo aparece.
+
+**Menu do celular**
+- [ ] O botão é lido como "Menu, botão, recolhido"; ao tocar, passa a "Fechar, botão, expandido" e os 5 itens (Soluções, Agentes, Sobre, Contato, Conversar no WhatsApp) são lidos em sequência.
+- [ ] Com teclado (Bluetooth no celular ou no computador estreito): Esc fecha o menu e o foco volta ao botão; Tab depois do último item fecha o menu e segue para o conteúdo, sem ficar escondido atrás do painel.
+- [ ] Cada item tem área de toque confortável (não acerta o vizinho por engano) e a página atual é anunciada como "página atual".
+
+**Botões de vídeo (página inicial e Sobre)**
+- [ ] O botão é lido como "Pausar vídeo, botão"; ao ativar, o vídeo para e o botão passa a "Reproduzir vídeo"; ao ativar de novo, volta a tocar. O foco não some depois do toque.
+- [ ] No computador, Enter e Espaço fazem o mesmo; o contorno de foco âmbar fica visível sobre o vídeo.
+- [ ] Com economia de dados (ou modo de pouca energia no iPhone), aparece "Reproduzir vídeo" e um único toque inicia o vídeo.
+
+**Links de WhatsApp**
+- [ ] Cada botão é lido com o texto completo ("Conversar no WhatsApp", "Agendar diagnóstico" etc.), não só "link".
+- [ ] No celular, o toque abre o app do WhatsApp com a mensagem já escrita e o número (34) 99997-3777; no computador, abre o WhatsApp Web ou o app.
+- [ ] O telefone em Contato e no rodapé abre o discador, e o e-mail abre o app de e-mail.
+
+**Tabelas das páginas legais (ex.: Política de Privacidade)**
+- [ ] O leitor anuncia a região da tabela com o nome da seção e a tabela com o número de linhas e colunas.
+- [ ] Andando célula a célula (NVDA: Ctrl+Alt+setas; VoiceOver: rotor em "Tabelas"), o cabeçalho da coluna é lido junto com cada célula.
+- [ ] No celular, a tabela rola de lado dentro da própria caixa, sem empurrar a página; no computador, Tab foca a caixa e as setas a rolam.
 
 ## Contato sem backend
 

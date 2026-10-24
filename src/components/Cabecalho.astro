@@ -54,5 +54,13 @@ const corrente = (href: string) => (atual === href ? 'page' : atual.startsWith(h
         botao.focus();
       }
     });
+    // Sem armadilha de foco: se o foco sai do cabeçalho (Tab depois do último item ou Shift+Tab
+    // até o link de pular), o menu fecha. Na Home o painel aberto cobre o hero, e o foco não
+    // pode cair num botão escondido atrás dele (WCAG 2.4.11).
+    const topo = botao.closest('header');
+    topo?.addEventListener('focusout', (e) => {
+      const destino = e.relatedTarget as Node | null;
+      if (destino && !topo.contains(destino) && botao.getAttribute('aria-expanded') === 'true') definir(false);
+    });
   }
 </script>

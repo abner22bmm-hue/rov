@@ -1,6 +1,6 @@
 # STATUS — AGENTE SITE
 
-Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 6 (M1 e B1 da REVISAO-4) concluída** sobre `main` 6127971, pronto para merge (detalhes na seção "Rodada 6", no fim).
+Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 7 (passe profundo de acessibilidade) concluída** sobre `main` 9ee2b8e, pronto para merge (detalhes na seção "Rodada 7", no fim).
 
 ## Entregue
 - Astro 7.4.2 estático (`output: 'static'`, `trailingSlash: 'always'`, CSS inline), `@astrojs/sitemap`, fontes auto-hospedadas só no subconjunto latin (Fraunces opsz + Instrument Sans wght, `font-display: swap`, preload da Fraunces) com fallbacks de métricas ajustadas (fontTools, Georgia/Arial) para CLS 0 na troca de fonte.
@@ -220,3 +220,24 @@ Base `main` 6127971.
 
 ### Não verificado nesta rodada
 - Leitor de tela real, celular físico e o caso `NotAllowedError` real (modo de pouca energia do iOS); o caminho de foco é o mesmo do estado `erro`, testado acima.
+
+## Rodada 7 (passe profundo de acessibilidade, sem leitor de tela nem celular reais)
+
+Base `main` 9ee2b8e.
+
+| Item | Entrega (arquivo) |
+|---|---|
+| Auditoria axe | `npm run check:a11y` (`scripts/check-a11y.mjs`): axe-core **4.14.0** como devDependency exata (motivo: é o motor de regras do Lighthouse e da extensão axe; injetado na página, sem puppeteer). Todas as 16 páginas de `dist/`, a 375x812 com menu fechado e aberto e a 1440x900; conjuntos wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa e best-practice; falha em qualquer violação; lista sem falhar os itens "a revisar". Relatório `verificacao/a11y/axe.json`. |
+| Teste de teclado | `npm run check:teclado` (`scripts/check-teclado.mjs`): teclas reais via DevTools em `/`, `/sobre/`, `/solucoes/agente-de-ia/`, `/contato/`, `/legal/politica-de-privacidade/`, a 1440x900 e 375x812. Ordem de Tab e resultados em `verificacao/a11y/teclado.md` e `teclado.json`. |
+| Base comum | `scripts/lib/navegador.mjs`: servidor de `dist/` com Range (o vídeo toca) + Chrome headless com perfil temporário apagado ao fim (nunca o perfil do usuário). `check:overflow` ficou como estava. |
+| Correção | `src/components/Cabecalho.astro`: o menu do celular fecha quando o foco sai do cabeçalho (`focusout` com destino fora do `<header>`). Antes, na Home a 375 px, Tab depois do último item levava o foco ao botão "Conversar no WhatsApp" do hero, **escondido sob o painel aberto** (WCAG 2.4.11). Sem armadilha de foco; Esc segue fechando e devolvendo o foco ao botão. |
+| README | Comandos novos na tabela e seção "Acessibilidade: roteiro manual" (pt-BR) para NVDA, TalkBack e VoiceOver: hero, menu, botões de vídeo, links de WhatsApp e tabelas legais. |
+
+### Verificação da rodada 7 (executada)
+- `npm run check:a11y`: 48 execuções (16 páginas x 3 cenários), **0 violações** já na primeira rodada. "A revisar" (axe não decide): `color-contrast` em 51 nós, todos texto sobre poster/vídeo (h1, texto e botões do hero, itens do cabeçalho da Home a 1440, rótulo do botão do vídeo, painel da faixa da Sobre) ou células da tabela legal fora da área visível da caixa rolável a 375 px. Os de vídeo já foram medidos por envelope nas rodadas 1 e 5 (`verificacao/contraste-hero`, `contraste-sobre`); as células usam as mesmas cores do resto da tabela.
+- `npm run check:teclado`: **0 falhas** nas 10 combinações. Link de pular é o 1º Tab, visível, e Enter leva o foco ao `<main>` (o Tab seguinte já está no conteúdo); foco visível, na janela e não coberto em todas as paradas (Home 29/25, Sobre 23/19, Agente de IA 30/26, Contato 31/27, Privacidade 70/48 paradas a 1440/375); nenhuma armadilha; 0 elementos interativos visíveis não alcançados; menu: Enter e Espaço abrem, 5 itens, Esc fecha e devolve o foco ao botão, Tab após o último item fecha o menu e o foco fica visível; vídeo (Home e Sobre, nas duas larguras): tocando, Pausar alcançado por Tab, Enter pausa (rótulo "Reproduzir vídeo"), Espaço retoma (rótulo "Pausar vídeo"), foco sempre num botão. Primeira execução: 1 falha real (menu da Home, corrigida acima); as outras eram artefato de medição (rolagem suave), resolvido esperando a rolagem parar.
+- `npm run build`: 16 páginas, 0 erros. `npm run check:links`: 699 internos, 0 quebrados (58 externos ignorados). `npm run check:overflow`: 64 medições, 0 páginas com rolagem horizontal.
+- **Lighthouse mobile** (`npm run lighthouse`, Chrome headless com perfil temporário, contra `npm run preview`): `/` **99/100/100/100** (LCP 1,9 s, CLS 0, TBT 10 ms, 623 KiB); `/solucoes/agente-de-ia/` **100/100/100/100** (LCP 1,7 s, CLS 0, TBT 0 ms, 141 KiB). Relatórios em `verificacao/lighthouse/`.
+
+### Não verificado nesta rodada
+- Leitor de tela real (NVDA, TalkBack, VoiceOver) e celular físico: roteiro manual no README para o dono executar.
