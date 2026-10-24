@@ -73,3 +73,9 @@ Reserva: se os limites do Claude acabarem, agentes GPT 6.1 Sol (high) via Codex.
 - [x] Fotos Codex 07:37-07:51 (11/45), integradas em dab04d2; verificação final 07:53: build ok, 699 links ok, overflow 0, Lighthouse home 98 e agente 100.
 - [x] Rodadas extras: 2 (revisão 2), 3 (QA visual), 4 (revisão 3), 5 (loop da Sobre), 6 (revisão 4).
 - [x] RELATORIO.md
+
+## Contexto dos agentes e uso de GPT (registro 08:0x)
+
+- Nenhum agente chegou perto de 70% de contexto: nenhum `HANDOFF-*.md` foi necessário. A estratégia foi usar agentes curtos, um por rodada (19 despachos), cada um com brief em arquivo e resposta de no máximo 15 linhas.
+- Tokens processados por agente (soma da execução, não pico de contexto): SITE 346k (167 ferramentas), JURÍDICO 344k, MÍDIA 372k (210 ferramentas, a mais pesada por causa do Chrome), revisor 1 318k, revisor 2 306k, QA visual 286k, revisor 3 255k; rodadas de correção entre 100k e 265k; revisor 4 141k.
+- GPT 6.1 Sol: os limites do Claude não chegaram a apertar, então nenhum agente de construção precisou ir para GPT. O ChatGPT/Codex esteve bloqueado por limite de uso das 02:58 às 07:36. Depois da liberação, o Codex gerou as 11 fotos, e o GPT 6.1 Sol (esforço high, somente leitura) foi despachado às 08:01 como avaliador substituto dos vídeos, porque o agy não conseguiu abrir os MP4.
