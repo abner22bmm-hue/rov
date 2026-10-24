@@ -57,7 +57,7 @@ export const POSTS = [
 
 // Reels: 3 clipes de 5 s (Kling 4.0) com crossfade de 0,5 s + cartão final tipográfico de 3 s.
 export const REELS = {
-  r1: { titulo: 'A luz acesa', clipes: ['f2-hero-9x16-t1', 'f3-luz-acesa-t1', 'f7-porta-acesa-t1'], legendas: [
+  r1: { titulo: 'A luz acesa', clipes: ['f2-hero-9x16-t2', 'f3-luz-acesa-t1', 'f7-porta-acesa-t1'], legendas: [
     'São 22h. Sua loja já fechou.',
     'Um cliente manda mensagem perguntando um horário.',
     'Quem responde?',
@@ -75,7 +75,7 @@ export const REELS = {
     'Sem formulário esquecido na caixa de entrada.',
     'Site e agente, feitos para trabalhar juntos.',
   ] },
-  r4: { titulo: 'Como a ROV trabalha', clipes: ['f11-cafe-reuniao-t1', 'f12-fachada-manha-t1', 'f2-hero-9x16-t1'], legendas: [
+  r4: { titulo: 'Como a ROV trabalha', clipes: ['f11-cafe-reuniao-t1', 'f12-fachada-manha-t1', 'f2-hero-9x16-t2'], legendas: [
     'Como a ROV trabalha.',
     'Diagnóstico: entendemos o seu atendimento hoje.',
     'Implantação: configuramos agente e site com você.',
