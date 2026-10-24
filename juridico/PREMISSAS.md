@@ -102,6 +102,10 @@ Os itens abaixo não foram dados pelo dono. Entram no contrato-modelo **entre co
 | C15 | Suporte: canal por WhatsApp e e-mail, em dias úteis, horário comercial, primeira resposta em até [1] dia útil; monitoramento contínuo do agente sem compromisso de disponibilidade percentual (SLA). | [confirmar] |
 | C16 | O contrato é empresarial e presumido paritário (CC, art. 421-A). Se o cliente for considerado consumidor (pessoa jurídica destinatária final), o CDC pode afastar ou reduzir o limite de responsabilidade e permitir arrependimento em 7 dias quando a contratação for fora do estabelecimento (CDC, art. 49). | [revisar com advogado] |
 | C17 | Foro de Uberlândia-MG: sede da ROV, o que atende o art. 63, § 1º, do CPC (redação da Lei 14.879/2024). | adotada |
+| C18 | Demais prazos sugeridos no contrato: materiais em [5] dias da assinatura; cada rodada do site entregue em [3] dias úteis; publicação em [2] dias úteis após pagamento e acesso ao domínio; cura de descumprimento em [15] dias; aviso de [30] dias para encerrar o agente antes do fim do período, com multa opcional; aviso escrito = e-mail **e** WhatsApp, recebido no dia útil seguinte. | [confirmar] |
+| C19 | Desistência do cliente antes da entrega: a entrada fica com a ROV como remuneração do trabalho reservado e iniciado. | [revisar com advogado] (CDC, art. 49, se aplicável) |
+| C20 | Portfólio: a ROV só cita o cliente com autorização escrita; resultados e números só com autorização específica (coerente com a regra de não inventar depoimentos, logos ou números). | adotada |
+| C21 | Prazos sugeridos no DPA: aviso de [15] dias para novo suboperador, com direito de objeção; apoio a pedidos de titulares em [5] dias úteis; auditoria com [15] dias de aviso, no máximo uma vez por ano salvo incidente. | [confirmar] |
 
 ### B7. Produto e uso do agente
 
