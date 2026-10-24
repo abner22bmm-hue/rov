@@ -29,7 +29,7 @@ No Git Bash do Windows, use `MSYS_NO_PATHCONV=1` antes de passar caminhos como `
 
 `src/lib/media.ts` confere no build se cada arquivo existe em `public/`. Se faltar:
 
-- foto de seção: entra uma ilustração chapada da marca (o arco aceso), sem `<img>` quebrada. A composição provisória que a MÍDIA publica enquanto a foto está pendente (variante de 800 px abaixo de 8 KB) também cede lugar à ilustração; o limite está em `LIMITE_FOTO_BYTES`, em `src/lib/media.ts`;
+- foto de seção: entra uma ilustração chapada da marca (o arco aceso), sem `<img>` quebrada. Se o arquivo existir, ele é usado, seja qual for o tamanho: enquanto a foto não chega, o caminho fica vazio (não publique imagens provisórias nos caminhos do contrato);
 - poster/vídeo do hero: o hero fica grafite com o arco aceso, sem vídeo nem botão de pausa;
 - imagem Open Graph: usa `/media/og/default.jpg`; se também faltar, a tag é omitida;
 - favicon: usa `/media/brand/rov-symbol.svg`; o manifesto só lista ícones que existem;
