@@ -44,7 +44,7 @@ export const ROTEIROS = {
   },
   r4: {
     post: 'p11', titulo_reel: 'Como a ROV trabalha',
-    titulo: { h: 'Como a ROV trabalha.' },
+    titulo: { h: 'Como a\nROV trabalha.' }, // quebra manual: "Como a / ROV trabalha."
     cenas: [
       { clipe: 'f6-processo-t1', beat: { k: 'Etapa 1', h: 'Diagnóstico.', b: 'Entendemos o seu atendimento hoje.' } },
       { clipe: 'f10-notebook-t1', beat: { k: 'Etapa 2', h: 'Implantação.', b: 'Configuramos agente e site com você.' } },

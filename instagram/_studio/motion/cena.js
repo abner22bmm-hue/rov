@@ -68,6 +68,8 @@
   // ---------- texto: parágrafos quebrados em linhas fixas (medidas uma vez), revelados por máscara ----------
   function paragrafo(parent, cls, txt) {
     const p = el('div', '', parent); p.className = cls;
+    // quebra manual: '\n' no roteiro define as linhas (a conferência de órfã continua valendo)
+    if (txt.includes('\n')) { p.innerHTML = txt.split('\n').map((l) => l.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ')).join('<br>'); return p; }
     // as duas últimas palavras andam juntas (espaço fixo): a última linha nunca fica com uma palavra só
     // e palavras de até 2 letras (o, a, de, um...) seguem com a palavra seguinte, para não sobrar no fim da linha
     const ws = [];
