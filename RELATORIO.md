@@ -25,7 +25,7 @@ Trabalho feito em 2026-10-24, das 02:35 às 08:00, por um orquestrador e agentes
 
 ## Verificação (main integrado)
 - `npm run build`: 16 páginas, 0 erros.
-- `npm run check:links`: 643 links internos verificados, nenhum quebrado.
+- `npm run check:links`: 663 links internos verificados, nenhum quebrado.
 - Lighthouse mobile (Performance / Acessibilidade / Boas práticas / SEO): Home 98 / 100 / 100 / 100 e `/solucoes/agente-de-ia/` 100 / 100 / 100 / 100. Nas 15 páginas indexáveis, a Performance ficou entre 98 e 100 e as outras três notas em 100 (`verificacao/lighthouse-todas.md`). Relatórios em `verificacao/lighthouse/`.
 - Contraste do texto sobre o vídeo medido em 35 tamanhos de tela: todos passam no nível AA (`verificacao/contraste-hero/`).
 - `npm run check:overflow`: as 16 páginas em 320 e 375 px, com o menu aberto e fechado, sem rolagem lateral.
@@ -34,6 +34,7 @@ Trabalho feito em 2026-10-24, das 02:35 às 08:00, por um orquestrador e agentes
   - `REVISAO-2.md`: 21 de 23 resolvidos (os 2 restantes dependem de você, ver abaixo), mais 1 médio e 8 baixos novos. Corrigidos na rodada 2.
   - `DESIGN-QA.md` (QA visual das 16 páginas em 375/768/1440 px): 23 itens, incluindo 1 grave (páginas jurídicas rolando para o lado no celular). Corrigidos na rodada 3.
   - `REVISAO-3.md`: nenhum crítico, alto ou médio; 3 baixos e 1 detalhe. Corrigidos na rodada 4.
+  - `REVISAO-4.md` (loop da Sobre e controle de vídeo): 0 críticos ou altos, 1 médio, 3 baixos. Corrigidos na rodada 6.
 
 ## Como rodar
 ```bash
