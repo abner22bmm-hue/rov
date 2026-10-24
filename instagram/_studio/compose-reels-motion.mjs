@@ -97,9 +97,9 @@ const CSS = `
 .tx{position:relative}
 .k{font-family:'Instrument Sans';font-weight:600;font-size:26px;line-height:1.2;letter-spacing:.16em;text-transform:uppercase;color:${C.amber};margin-bottom:18px}
 .h{font-family:Fraunces;font-weight:500;font-size:88px;line-height:1.06;color:${C.off}}
-.ht{font-size:104px;line-height:1.05}
+.ht{font-size:96px;line-height:1.06}
 .b{font-family:'Instrument Sans';font-weight:600;font-size:54px;line-height:1.28;color:${C.off}}
-.bs{font-weight:500;font-size:46px;color:${C.muted};margin-top:18px}
+.bs{font-weight:500;font-size:48px;color:${C.muted};margin-top:18px}
 .fim .b{font-weight:500;font-size:48px}
 .f{font-family:Fraunces;font-weight:500;font-size:96px;line-height:1.1;color:${C.amber};margin-top:20px}
 .k,.h,.b,.f{text-wrap:balance}
@@ -166,7 +166,7 @@ async function renderReel(id) {
       <div style="position:absolute;inset:0;background:${C.amber};clip-path:${arco(540, 1250, 728, 864)}"></div>
       <div style="position:absolute;inset:0;clip-path:${arco(540, 1250, 700, 850)}"><img src="${img}" style="position:absolute;left:190px;top:400px;width:700px;height:850px;object-fit:cover"></div>
       <div style="position:absolute;left:0;right:0;top:1300px;text-align:center;font-family:'Instrument Sans';font-weight:600;font-size:30px;letter-spacing:.16em;text-transform:uppercase;color:${C.amber}">Reel</div>
-      <div style="position:absolute;left:110px;right:110px;top:1352px;text-align:center;font-family:Fraunces;font-weight:500;font-size:92px;line-height:1.04;text-wrap:balance">${rot.titulo_reel}</div></div>` });
+      <div style="position:absolute;left:110px;right:110px;top:1352px;text-align:center;font-family:Fraunces;font-weight:500;font-size:92px;line-height:1.04;text-wrap:balance">${rot.titulo_reel.replace(/ ([^ ]+)$/, '&nbsp;$1')}</div></div>` });
 
   if (FOLHA) {
     fs.mkdirSync(FOLHAS, { recursive: true });

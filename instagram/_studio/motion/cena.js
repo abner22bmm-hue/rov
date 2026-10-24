@@ -73,7 +73,7 @@
     // as duas últimas palavras andam juntas (espaço fixo): a última linha nunca fica com uma palavra só
     // e palavras de até 2 letras (o, a, de, um...) seguem com a palavra seguinte, para não sobrar no fim da linha
     const ws = [];
-    for (const w of txt.split(' ')) { const u = ws.at(-1); if (u && u.split(' ').at(-1).length <= 2 && !/[.,?!:]$/.test(u)) ws[ws.length - 1] = `${u} ${w}`; else ws.push(w); }
+    for (const w of txt.split(' ')) { const u = ws.at(-1); if (u && /^([a-zà-ú]{1,2}|[A-ZÀ-Ú])$/.test(u.split(' ').at(-1))) ws[ws.length - 1] = `${u} ${w}`; else ws.push(w); }
     if (ws.length > 2) ws.splice(-2, 2, `${ws.at(-2)} ${ws.at(-1)}`);
     p.innerHTML = ws.map((w) => `<span class="w">${w}</span>`).join(' ');
     return p;
@@ -115,7 +115,8 @@
     else box.style.top = '1010px';
     const r = box.getBoundingClientRect();
     if (r.top < SEGURA.top || r.bottom > SEGURA.bottom || r.left < SEGURA.left || r.right > SEGURA.right) erros.push(`beat ${i}: fora da zona segura ${JSON.stringify({ top: r.top, bottom: r.bottom, left: r.left, right: r.right })}`);
-    for (const l of linhas) if (l.s.getBoundingClientRect().right > SEGURA.right) erros.push(`beat ${i}: linha passa da margem: "${l.s.textContent}"`);
+    // a linha não pode passar da caixa (a máscara .ln cortaria) nem da zona segura
+    for (const l of linhas) if (l.s.getBoundingClientRect().right > Math.min(SEGURA.right, l.m.getBoundingClientRect().right + 0.5)) erros.push(`beat ${i}: linha passa da margem: "${l.s.textContent}"`);
     return { b, box, bg, linhas, erros, info: `${info.join(' ')} y ${Math.round(r.top)}-${Math.round(r.bottom)} x ${Math.round(r.left)}-${Math.round(r.right)}` };
   }
   function animaBeat(o, t) {
@@ -127,7 +128,7 @@
     if (o.bg) {
       const p = expoOut(prog(tau, 0, 0.5));
       o.bg.style.clipPath = `inset(0 ${((1 - p) * 100).toFixed(3)}% 0 0 round 22px)`;
-      o.bg.style.opacity = String(1 - prog(t, b.sai + 0.14, 0.32));
+      o.bg.style.opacity = String(1 - prog(t, b.sai + 0.08, 0.28));
     }
     o.linhas.forEach((l, i) => {
       const p = expoOut(prog(tau, l.d, 0.65));
