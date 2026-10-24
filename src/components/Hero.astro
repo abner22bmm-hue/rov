@@ -157,7 +157,11 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
     }
   }
 
-  /* Véu chapado (sem degradê): alpha mínima por viewport para contraste do texto. */
+  /* Véu chapado (sem degradê), alpha por faixa de viewport, medida contra o pior fundo real:
+     máximo por canal entre o poster e os 240 frames de cada vídeo, sob as caixas de texto do hero
+     e do cabeçalho, em 35 viewports (320x640 a 3440x1440). Alpha mínima medida: 0,50 abaixo de
+     1024 px e 0,61 a partir de 1024 px (telas ultralargas, menu sobre as luzes da vitrine).
+     Números e método: STATUS-site.md, "Contraste do hero (D9)". */
   .hero__veu {
     position: absolute;
     inset: 0;
@@ -243,7 +247,7 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
 
   @media (min-width: 1024px) {
     .hero {
-      --veu-alpha: 0.38;
+      --veu-alpha: 0.64;
       align-items: center;
     }
 
