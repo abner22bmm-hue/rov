@@ -1,10 +1,10 @@
 # STATUS — MÍDIA
 
-Atualizado: 2026-10-24 04:15 · branch `agente/midia`
+Atualizado: 2026-10-24 04:50 · branch `agente/midia`
 
 ## Bloqueios / pendências externas
 - Codex (imagens): limite de uso do ChatGPT até 07:36. Contagem: 0/45 (3 tentativas sem imagem, registradas em ASSETS.md). Para gerar depois de 07:36: `bash instagram/_studio/gerar-imagens.sh` (15 prompts em ordem de prioridade; 4 em paralelo; copia PNG, gera derivados, recompõe posts com foto e regenera ASSETS.md). Testado com um `codex` falso (fluxo ok, inclusive falha simulada).
-- Avaliação visual dos vídeos por agy: 1ª chamada voltou sem análise (reinício do servidor do agy); 2ª em andamento via subagente.
+- Avaliação visual dos vídeos por agy: PENDENTE. 3 conversas sem análise real (o agy não conseguiu rodar ffprobe nem ler os arquivos: permissão negada no ambiente dele); relatórios genéricos descartados. Detalhes e triagem objetiva em VIDEOS.md.
 
 ## Feito (verificado com ffprobe/sharp)
 - Marca em código (`instagram/_studio/build-brand.mjs`): logos SVG/PNG claro e escuro (132x40, 1320x400), símbolo SVG + 512, favicon.svg, favicon-32, apple-touch 180, icon-192, icon-512.
@@ -20,5 +20,5 @@ Atualizado: 2026-10-24 04:15 · branch `agente/midia`
 `bash instagram/_studio/verificar.sh` → Falhas: 0 (caminhos, dimensões, ≤4 MB, sem áudio no hero, Reels 15–30 s, 12 posts).
 
 ## Próximos passos
-1. Laudo do agy (subagente em andamento); se reprovar algo, nova tentativa dentro do teto (restam 27,5 créditos).
+1. Rodar o agy com permissão de ffprobe/ffmpeg e leitura dos vídeos; se reprovar algo, nova tentativa dentro do teto (restam 27,5 créditos; custo atual 2,5 por geração Kling 4.0 720p 5 s).
 2. Após 07:36 (orquestrador): `bash instagram/_studio/gerar-imagens.sh` (instala dependências do _studio se faltarem; usa o Chrome do sistema para recompor posts) e commitar `midia-originais/img`, `public/media/img`, `instagram/posts`, `ASSETS.md`.
