@@ -25,8 +25,8 @@ Trabalho feito em 2026-10-24, das 02:35 às 08:00, por um orquestrador e agentes
 
 ## Verificação (main integrado)
 - `npm run build`: 16 páginas, 0 erros.
-- `npm run check:links`: 663 links internos verificados, nenhum quebrado.
-- Lighthouse mobile (Performance / Acessibilidade / Boas práticas / SEO): Home 98 / 100 / 100 / 100 e `/solucoes/agente-de-ia/` 100 / 100 / 100 / 100. Nas 15 páginas indexáveis, a Performance ficou entre 98 e 100 e as outras três notas em 100 (`verificacao/lighthouse-todas.md`). Relatórios em `verificacao/lighthouse/`.
+- `npm run check:links`: 699 links internos verificados, nenhum quebrado (com as fotos reais).
+- Lighthouse mobile (Performance / Acessibilidade / Boas práticas / SEO): Home 98 / 100 / 100 / 100 e `/solucoes/agente-de-ia/` 100 / 100 / 100 / 100 (medido às 07:53, já com as fotos). Nas 15 páginas indexáveis, a Performance ficou entre 98 e 100 e as outras três notas em 100 (`verificacao/lighthouse-todas.md`). Relatórios em `verificacao/lighthouse/`.
 - Contraste do texto sobre o vídeo medido em 35 tamanhos de tela: todos passam no nível AA (`verificacao/contraste-hero/`).
 - `npm run check:overflow`: as 16 páginas em 320 e 375 px, com o menu aberto e fechado, sem rolagem lateral.
 - Revisões independentes (agentes que não construíram nada), todas aplicadas:
@@ -46,10 +46,9 @@ Para o deploy: build `npm run build`, pasta de saída `dist/`.
 
 ## Créditos e limites
 - Higgsfield: **37,5 de 60 créditos** (15 gerações de 2,5; saldo 598,76 → 561,26). Registro completo em `VIDEOS.md`. Nenhuma tela de cobrança foi tocada.
-- Imagens do Codex: [ATUALIZAR às 07:40]. O Codex ficou bloqueado por limite de uso do ChatGPT das 02:58 às 07:36.
+- Imagens do Codex: **11 de 45** (7 fotos das seções do site e 4 para posts do Instagram), todas com prompt em `ASSETS.md`. O Codex ficou bloqueado por limite de uso do ChatGPT das 02:58 às 07:36; as fotos foram geradas entre 07:37 e 07:51. Até lá o site usou ilustrações da marca feitas em código, e o Instagram usou layouts tipográficos.
 
 ## Pendências
-- [ATUALIZAR] Fotos das seções e posts com foto do Instagram dependem do Codex. Enquanto não houver foto, o site mostra ilustrações da marca feitas em código.
 - Avaliação dos vídeos pelo agy (pedida pela skill de vídeo): não saiu. Em 4 tentativas, o agy em modo somente leitura teve a leitura dos MP4 cancelada (registro em `verificacao/agy-hero.md`). O que foi feito no lugar: checagem técnica da mídia (`VIDEOS.md`), checagem de contraste quadro a quadro e QA visual. Vale você assistir aos dois vídeos do hero e aos 4 Reels antes de publicar.
 - Não escrevi as observações no `aprendizados.md` da skill de vídeo, porque ela fica fora desta pasta (regra "não mexa em pastas fora desta").
 - Sem teste em celular real nem em leitor de tela (só emulação).
