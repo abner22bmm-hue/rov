@@ -66,7 +66,7 @@ Reserva: se os limites do Claude acabarem, agentes GPT 6.1 Sol (high) via Codex.
 - [x] 3 agentes despachados 02:53-02:56 (worktrees em .worktrees/, branches agente/site, agente/juridico, agente/midia)
 - [x] SITE (ef12150, integrado em 96803af às 04:01; build ok, 16 páginas, 0 links quebrados)
 - [x] JURÍDICO (f3f2ccb, integrado em a9d9791 às 03:3x; 5 políticas + 10 docs em juridico/)
-- [ ] MÍDIA
+- [x] MÍDIA (2c6b18f, integrado em c90ad14 às 04:43; 32,5/60 créditos; 0/45 imagens — Codex bloqueado até 07:36; avaliação agy pendente)
 - [ ] Integração
 - [ ] Verificação
 - [~] Revisão (REVISAO.md, dcccc13: 0 críticos, 5 altos, 6 médios, 12 baixos). Rodada de correções 1 despachada (site + jurídico) com decisões D1-D9 em .dispatch/rov-01/briefs/fix-round1.md
