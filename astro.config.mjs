@@ -4,6 +4,10 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
 const rov = JSON.parse(readFileSync(new URL('./rov.config.json', import.meta.url), 'utf8'));
+// O resto da validação está em src/lib/site.ts (validarConfig); aqui só o que o Astro usa antes dela.
+if (typeof rov.siteUrl !== 'string' || !rov.siteUrl.startsWith('https://')) {
+  throw new Error(`[config] rov.config.json: "siteUrl" precisa começar com https:// (recebido: ${JSON.stringify(rov.siteUrl)})`);
+}
 
 export default defineConfig({
   site: rov.siteUrl,
