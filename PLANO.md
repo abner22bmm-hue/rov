@@ -54,7 +54,7 @@ Reserva: se os limites do Claude acabarem, agentes GPT 6.1 Sol (high) via Codex.
 | Subagente sem acesso ao Claude in Chrome | MÍDIA reporta; vídeo passa a ser feito pela sessão principal, mesmo teto |
 | Kling 4.0 ausente no Higgsfield | usar o Kling mais novo da tela e registrar em VIDEOS.md |
 | Teto de 60 créditos | ler custo antes de cada geração; parar se estourar; hero primeiro |
-| Gerador de imagem do Codex falhar | prompt em ASSETS.md como pendente; seguir |
+| Gerador de imagem do Codex falhar | OCORREU 02:58: limite de uso do ChatGPT até 07:36. Prompts ficam pendentes em ASSETS.md com script pronto; orquestrador roda às 07:36. Vídeo do hero via text-to-video; OG, capas e carrosséis tipográficos em código. Agentes GPT também indisponíveis até lá |
 | Lighthouse < 90 por causa do vídeo | poster como LCP, vídeo com `preload="none"` carregado após o load, variantes por viewport |
 | Agente estoura contexto | HANDOFF a 70% e novo agente |
 | Repositório LeXML-mcp não encontrado no GitHub | usar fontes oficiais direto; registrar em PREMISSAS |
