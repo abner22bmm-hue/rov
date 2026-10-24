@@ -66,6 +66,29 @@ export function semComentarios(texto: string): string {
   return texto.replace(COMENTARIO, '');
 }
 
+// N5, defesa em profundidade (além da validação de rov.config.json em site.ts): todo href/src do
+// HTML gerado, depois de decodificado como o navegador faria, precisa ser relativo, âncora, http(s),
+// mailto ou tel. Qualquer outro esquema (javascript:, data:, vbscript:...) derruba o build.
+const ESQUEMAS_PERMITIDOS = new Set(['http', 'https', 'mailto', 'tel']);
+const NOMEADAS: Record<string, string> = { colon: ':', tab: '\t', newline: '\n', amp: '&', sol: '/', period: '.' };
+function decodificarAtributo(valor: string): string {
+  return valor
+    .replace(/&#x([0-9a-f]+);?/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);?/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&([a-z]+);/gi, (ref: string, nome: string) => NOMEADAS[nome.toLowerCase()] ?? ref);
+}
+export function conferirEsquemas(html: string, origem: string): string {
+  for (const m of html.matchAll(/\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const bruto = m[1] ?? m[2] ?? '';
+    const limpo = decodificarAtributo(bruto).replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();
+    const esquema = limpo.match(/^([a-z][a-z0-9+.-]*):/)?.[1];
+    if (esquema && !ESQUEMAS_PERMITIDOS.has(esquema)) {
+      throw new Error(`[legal] Link com esquema "${esquema}:" bloqueado em ${origem}: ${bruto}`);
+    }
+  }
+  return html;
+}
+
 function dataIso(valor: unknown, origem: string): string {
   if (valor instanceof Date && !Number.isNaN(valor.getTime())) return valor.toISOString().slice(0, 10);
   const texto = String(valor ?? '').trim();
@@ -96,10 +119,11 @@ function separarFrontmatter(bruto: string, origem: string) {
   return { dados: (parseYaml(m[1]) ?? {}) as Record<string, unknown>, corpo: m[2] };
 }
 
-function renderizar(corpo: string): { html: string; secoes: Secao[] } {
+function renderizar(corpo: string, origem: string): { html: string; secoes: Secao[] } {
   const marked = new Marked({ gfm: true });
   // Comentários saem antes (para o marked não os tratar como bloco HTML) e depois (garantia).
   let html = semComentarios(marked.parse(semComentarios(corpo), { async: false }) as string);
+  conferirEsquemas(html, origem);
 
   // O <h1> da página vem do layout. Um h1 de abertura no markdown (o título repetido) sai;
   // se ainda sobrar algum h1 no meio do texto, todos os níveis descem um.
@@ -156,7 +180,7 @@ export function paginasLegais(): PaginaLegal[] {
     const slug = arquivo.replace(/\.md$/, '');
     const { dados, corpo } = separarFrontmatter(readFileSync(join(PASTA, arquivo), 'utf8'), origem);
     const updated = dataIso(dados.updated, origem);
-    const { html, secoes } = renderizar(trocarTokens(corpo, origem, true));
+    const { html, secoes } = renderizar(trocarTokens(corpo, origem, true), origem);
     return {
       slug,
       title: trocarTokens(String(dados.title ?? slug), origem, false),

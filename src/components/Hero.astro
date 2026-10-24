@@ -60,9 +60,9 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
     {temMidia && <div class="hero__veu" aria-hidden="true" />}
     {
       temVideo && (
-        <button type="button" class="hero__ativar" data-ativar hidden>
+        <button type="button" class="hero__controle hero__ativar" data-ativar hidden>
           <Icone nome="play" />
-          Reproduzir vídeo
+          <span class="hero__controle-rotulo">Reproduzir vídeo</span>
         </button>
       )
     }
@@ -85,11 +85,11 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
 
   {
     temVideo && (
-      <button type="button" class="hero__pausa" data-pausa hidden>
+      <button type="button" class="hero__controle hero__pausa" data-pausa hidden>
         <span class="hero__pausa-icone" aria-hidden="true">
           <Icone nome="pausa" />
         </span>
-        <span class="hero__pausa-rotulo">Pausar vídeo</span>
+        <span class="hero__controle-rotulo hero__pausa-rotulo">Pausar vídeo</span>
       </button>
     )
   }
@@ -192,14 +192,23 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
     margin-top: 2.25rem;
   }
 
-  .hero__ativar,
-  .hero__pausa {
+  /* Controles do vídeo (WCAG 2.2.2): canto inferior direito do hero, fora da coluna de texto.
+     Pausar e Reproduzir (gesto pedido pelo motor) nunca aparecem juntos e dividem o mesmo lugar.
+     Abaixo de 1024 px viram um botão redondo de 44x44 só com ícone; o texto continua no DOM,
+     visualmente oculto, e é o nome acessível ("Pausar vídeo" / "Reproduzir vídeo"). */
+  .hero__controle {
+    position: absolute;
+    right: var(--margem);
+    bottom: 1.25rem;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
+    min-width: 2.75rem;
     min-height: 2.75rem;
     padding: 0.5rem 1rem;
-    border: 1.5px solid rgb(246 241 231 / 0.5);
+    border: 1.5px solid rgb(246 241 231 / 0.6);
     border-radius: 999px;
     background: rgb(23 20 15 / 0.72);
     color: var(--papel);
@@ -207,27 +216,16 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
     cursor: pointer;
   }
 
-  .hero__ativar[hidden],
-  .hero__pausa[hidden] {
+  .hero__controle[hidden] {
     display: none;
   }
 
-  .hero__ativar {
-    position: absolute;
-    top: 6rem;
-    right: var(--margem);
-  }
-
-  .hero__pausa {
-    position: absolute;
-    right: var(--margem);
-    bottom: 1.25rem;
-    z-index: 2;
-  }
-
-  .hero__pausa:hover,
-  .hero__ativar:hover {
+  .hero__controle:hover {
     border-color: var(--ambar);
+  }
+
+  .hero__controle :global(svg) {
+    stroke-width: 2.2;
   }
 
   .hero__pausa-icone {
@@ -237,11 +235,25 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
   @media (max-width: 1023.98px) {
     .hero {
       --veu-alpha: 0.55;
+      /* Faixa livre embaixo do texto para o controle do vídeo não encostar nos botões. */
+      padding-bottom: 4.5rem;
     }
 
-    .hero__pausa {
-      top: 5.25rem;
-      bottom: auto;
+    .hero__controle {
+      bottom: 0.75rem;
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+    }
+
+    .hero__controle-rotulo {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
   }
 

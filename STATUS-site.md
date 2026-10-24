@@ -1,6 +1,6 @@
 # STATUS — AGENTE SITE
 
-Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 1 concluída**, pronto para merge (detalhes na seção "Rodada de correções 1", no fim).
+Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 2 concluída** sobre `main` 1535118, pronto para merge (detalhes na seção "Rodada 2", no fim).
 
 ## Entregue
 - Astro 7.4.2 estático (`output: 'static'`, `trailingSlash: 'always'`, CSS inline), `@astrojs/sitemap`, fontes auto-hospedadas só no subconjunto latin (Fraunces opsz + Instrument Sans wght, `font-display: swap`, preload da Fraunces) com fallbacks de métricas ajustadas (fontTools, Georgia/Arial) para CLS 0 na troca de fonte.
@@ -18,9 +18,10 @@ Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de corr
 | Worktree, sem mídia (03:54) | 16 páginas, 0 erros | 0 quebrados (493) | 100/100/100/100, LCP 1,5 s | 99/100/100/100, LCP 1,5 s |
 | Cópia temporária com mídia provisória (poster 125 KB, vídeo 3,8 MB, fora do repo) | ok | 0 quebrados (617) | 96/100/100/100, LCP 2,3 s | 98/100/100/100 |
 | Prévia de integração em cópia temporária: `content/legal` do JURÍDICO (f3f2ccb) + `public/media` da MÍDIA (4abbee9) | ok | 0 quebrados (688) | 98/100/100/100, LCP 1,9 s, CLS 0 | 96/100/100/100, CLS 0 |
-| **Rodada 1, no worktree, com a mídia real da MÍDIA (posters 23/32 KB, vídeos 470/671 KB) e os textos finais do JURÍDICO (3170630)** | 16 páginas, 0 erros | 0 quebrados (643) | **99/100/100/100**, LCP 1,8 s, CLS 0, TBT 50 ms, 604 KiB (inclui o vídeo 9:16) | **100/100/100/100**, LCP 1,6 s, CLS 0, 107 KiB |
+| Rodada 1, no worktree, com a mídia real da MÍDIA (posters 23/32 KB, vídeos 470/671 KB) e os textos finais do JURÍDICO (3170630) | 16 páginas, 0 erros | 0 quebrados (643) | 99/100/100/100, LCP 1,8 s, nesta execução; os relatórios commitados depois em `9595951` (rodados no `main`) marcam 98 | 100/100/100/100, LCP 1,6 s, nesta execução; `9595951` marca 99 |
+| **Rodada 2, no worktree (`main` 1535118 + correções), relatórios commitados nesta rodada** | 16 páginas, 0 erros | 0 quebrados (680) | **99/100/100/100**, LCP 1,8 s, CLS 0, TBT 50 ms, 605 KiB (fetchTime 08:20:48 UTC) | **100/100/100/100**, LCP 1,6 s, CLS 0, TBT 0 ms, 109 KiB (08:21:12 UTC) |
 
-- Relatórios: `verificacao/lighthouse/*.report.{json,html}` (rodada 1, mídia real; os da primeira entrega, sem mídia, ficam no histórico do git), `verificacao/lighthouse/midia-provisoria/`, `verificacao/lighthouse/integracao-previa/`.
+- Relatórios: `verificacao/lighthouse/*.report.{json,html}` (rodada 2; os anteriores ficam no histórico do git), `verificacao/lighthouse/midia-provisoria/`, `verificacao/lighthouse/integracao-previa/`.
 - A11y/SEO/BP do Lighthouse em todas as páginas (sem mídia): 100/100/100; o 404 tem SEO 66 só por ser `noindex` (intencional).
 - Teste de estresse: poster de 440 KB de ruído derruba a Home para 84–87 (LCP 4,1 s). Manter o poster 9:16 abaixo de ~130 KB.
 - Comportamento do hero (puppeteer + Chrome headless, perfil temporário, mídia provisória): desktop baixa só `hero-16x9.mp4`, mobile só `hero-9x16.mp4`; pausar volta ao poster e reproduzir retoma; saveData não baixa vídeo até o toque e mostra "Reproduzir vídeo"; reduced-motion toca (SERENO).
@@ -30,7 +31,7 @@ Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de corr
 ## Para o orquestrador
 - **Mídia:** o pseudotexto do 9:16 apontado na primeira entrega foi resolvido pela MÍDIA (poster 9:16 refeito; conferido visualmente nesta rodada, sem texto).
 - Política de cookies (JURÍDICO) pede confirmação de que não há fontes, vídeos ou scripts de terceiros: confirmado, tudo é servido do próprio domínio; o único link externo além de `wa.me` é "Abrir no mapa" (link, não incorporação).
-- Fotos de seção: hoje a MÍDIA tem placeholders chapados; quando as fotos reais chegarem, basta `npm run build`.
+- Fotos de seção (D12): o site mostra a imagem sempre que o arquivo existe; sem arquivo, a ilustração SVG. Quando as fotos reais chegarem, basta `npm run build`.
 
 ## Não verificado
 - Celular real e telas de 120 Hz (só emulação headless). Avaliação visual do vídeo pelo agy é da MÍDIA.
@@ -58,7 +59,7 @@ Commits: `4625f91` (renderizador, segurança, textos), merge `1992d2f` (main 317
 | B6 | `public/_headers`: `Strict-Transport-Security: max-age=31536000`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`. |
 | B10 | "Na maioria dos casos, não. ... Conferimos isso no diagnóstico."; a etapa do número cita as condições da Meta. |
 | B11 | `fatosNota`: "As mensagens cobradas pela Meta são pagas pela sua empresa direto na conta Meta." |
-| B12 | Arquivos da MÍDIA, já integrados em `main`. Do lado do SITE, `media.ts` ignora imagem de seção cuja variante de 800 px tem menos de 8 KB (composição provisória: 1,4 a 2,1 KB; foto real passa disso com folga) e o `Figura` mantém a ilustração SVG. Troca sozinha quando a foto chegar. Para desligar: `LIMITE_FOTO_BYTES = 0`. |
+| B12 | Arquivos da MÍDIA, já integrados em `main`. Do lado do SITE, `media.ts` ignora imagem de seção cuja variante de 800 px tem menos de 8 KB (composição provisória: 1,4 a 2,1 KB; foto real passa disso com folga) e o `Figura` mantém a ilustração SVG. Troca sozinha quando a foto chegar. **Substituído na rodada 2 (D12): o limite saiu.** |
 
 ### Contraste do hero (D9), medido
 - Método: Chrome headless (puppeteer-core em pasta temporária fora do repo, perfil temporário, `.mp4` bloqueado) mede as caixas de linha (`Range.getClientRects`) do h1, do parágrafo, do botão contorno, do botão de pausa e dos links do cabeçalho sobre o hero, em 35 viewports (320x640 a 3440x1440, inclusive paisagem de celular e alturas reais de navegador como 1366x657 e 1920x970). Python projeta cada caixa no arquivo de origem (object-fit cover + object-position computados) e usa o **envelope**: máximo de cada canal por pixel entre o poster e os 240 frames do vídeo da mesma proporção (cota superior conservadora). Composição em sRGB (véu, depois painel do botão quando existe, depois texto), luminância relativa e razão WCAG. Resultado por viewport: `verificacao/contraste-hero/resultado.json`.
@@ -74,3 +75,28 @@ Commits: `4625f91` (renderizador, segurança, textos), merge `1992d2f` (main 317
 
 ### Não verificado nesta rodada
 - Leitor de tela real e celular físico. O contraste com o vídeo foi medido pelo envelope dos frames, não por captura de tela durante a reprodução.
+
+## Rodada 2 (REVISAO-2.md + fix-round2.md)
+
+Base `main` 1535118. Commits: `cd2c995` (N6/D12), `cd68ccc` (D10, D11, N4; inclui a validação de `src/lib/site.ts` do N5), `b9790af` (N5), `3e1b606` (controle do vídeo) e o commit desta atualização (relatórios Lighthouse + STATUS).
+
+| Item | Correção (arquivo) |
+|---|---|
+| N1 / D10 (Meta pausa o prazo) | "Atrasos causados pela sua empresa ou por análises da Meta pausam a contagem" em todo lugar que fala dos 21 dias: FAQ "Quando os 21 dias começam a contar?" (com exemplos: verificação da empresa, registro ou migração do número para a API oficial, modelos de mensagem, aplicativo), `fatosNota` da página do agente, cartão da Home, fatos do cartão em `/solucoes/` e bloco de implantação de `/agentes/atendimento-whatsapp/`. Arquivos: `solucoes/agente-de-ia.astro`, `index.astro`, `solucoes/index.astro`, `agentes/[slug].astro`. |
+| N2 / D11 (rótulos) | Todo rótulo do prazo diz "até a reunião de resultado e aceite": lead, fato "Prazo" e texto do processo do agente, Home, `/solucoes/`, `/agentes/`. No `dist/`: 0 ocorrências de "ao aceite", "até o aceite" e "até a reunião de aceite". "60% depois do aceite" e "mensalidade a partir do aceite" ficaram (são pagamento, não prazo). |
+| N4 (Linha 2) | Etapa "Diagnóstico único" de `/solucoes/site-e-agente/` com a mesma nota e link dos prints (agora uma constante só, `notaPrints` em `src/lib/site.ts`, usada nas Linhas 2 e 3); `fatosNota` com "As mensagens cobradas pela Meta são pagas pela sua empresa direto na conta Meta." |
+| N5 (esquema de URL) | `validarConfig` em `src/lib/site.ts` derruba o build se `siteUrl`/`whatsappUrl` não forem `https://` sem consulta nem âncora, se `email`/`emailPrivacidade` não forem e-mail, se `telefoneE164` não for E.164, se `dominio` não for domínio, ou se qualquer valor tiver quebra de linha ou caractere de controle. `astro.config.mjs` confere `siteUrl` antes (o Astro o usa primeiro). Defesa em profundidade: `conferirEsquemas` em `src/lib/legal.ts` decodifica cada `href`/`src` das páginas legais como o navegador e derruba o build se o esquema não for http, https, mailto ou tel. Como as URLs validadas não têm `&`, a dupla escapagem da autolinkagem GFM também não ocorre. |
+| N6 / D12 | `src/lib/media.ts`: saiu o limite de 8 KB; a imagem de seção aparece sempre que o arquivo existe. README atualizado. Neste worktree as composições provisórias ainda existem (quem apaga é a MÍDIA), então o `dist/` daqui as mostra; depois do merge da MÍDIA volta a ilustração SVG até as fotos chegarem. |
+| N7 | Tabela do topo corrigida: a linha da rodada 1 diz que os relatórios de `9595951` marcam 98 e 99; a linha da rodada 2 traz os números lidos dos JSON commitados agora. |
+| Controle do vídeo | Abaixo de 1024 px, Pausar/Reproduzir vira um botão redondo de 44x44 só com ícone no canto inferior direito do hero (antes era uma pílula com texto no topo). O texto continua no DOM, visualmente oculto, e é o nome acessível. O botão de gesto do motor (economia de dados) usa o mesmo lugar e o mesmo formato. O hero ganhou `padding-bottom: 4.5rem` no celular, para o controle não encostar nos botões. A partir de 1024 px segue a pílula com ícone e texto, no canto inferior direito. Foco visível: contorno âmbar de 3 px. |
+
+### Verificação da rodada 2 (executada)
+- `npm run build`: 16 páginas, 0 erros. `npm run check:links`: 680 links internos, 0 quebrados (58 externos ignorados). O total subiu de 643 porque, sem o limite de 8 KB, as imagens provisórias da MÍDIA ainda presentes neste worktree passam a ser referenciadas.
+- Lighthouse mobile 13.5.0 (headless, perfil temporário), lido dos JSON commitados: `/` **99/100/100/100** (LCP 1,8 s, CLS 0, TBT 50 ms); `/solucoes/agente-de-ia/` **100/100/100/100** (LCP 1,6 s, CLS 0, TBT 0 ms).
+- N5, testado em cópia temporária fora do repo: `whatsappUrl = "javascript:alert(1)"` faz o build falhar com a mensagem `[config]`; `siteUrl = "data:text/html,x"` falha no `astro.config.mjs`; `razaoSocial` com quebra de linha e `email = "mailto:a@b.com"` falham juntos, com os dois listados. Nas políticas, `[a](&#106;avascript&#58;alert(1))`, `[a](java&Tab;script:alert(1))` e `![x](data:image/svg+xml,abc)` fazem o build falhar com `[legal] Link com esquema ... bloqueado`. Com o conteúdo original, o build passa.
+- Controle do vídeo (puppeteer + Chrome headless, perfil temporário, vídeo tocando), em 320, 375, 430, 540, 600, 768, 915x412, 1024 e 1440 px: 44x44 abaixo de 1024 px; nome acessível "Pausar vídeo" na árvore de acessibilidade; nenhuma sobreposição com os botões do hero (inclusive a 540 px, onde os dois botões cabem numa linha); sem rolagem horizontal. Clicar muda o nome para "Reproduzir vídeo" e volta ao poster. Capturas com foco conferidas a 375, 540 e 1440 px.
+- Contraste do hero medido de novo com o método do D9 (envelope dos frames, 35 viewports), porque o texto subiu no celular: 35 de 35 aprovados. Piores casos: parágrafo 5,30:1, h1 3,61:1 (texto grande), botão contorno 5,60:1, links do cabeçalho 5,00:1, ícone do controle 15,16:1 (mínimo 3). `verificacao/contraste-hero/resultado.json` atualizado.
+- `dist/`: "análises da Meta pausam a contagem" na Home, em `/solucoes/`, na página do agente e em `/agentes/atendimento-whatsapp/`; a nota dos prints aparece nas Linhas 2 e 3; 0 "R$" e 0 tokens `{{...}}`.
+
+### Não verificado nesta rodada
+- Leitor de tela real e celular físico. A combinação com as fotos reais (chegam depois das 07:36) não foi testada.
