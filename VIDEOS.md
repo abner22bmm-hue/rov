@@ -7,19 +7,20 @@ Teto: 60 créditos. Saldo inicial: 598,76.
 | # | Ficha | Proporção | Prompt (resumo; texto completo em plano-videos.md) | Custo | Saldo antes → depois | Arquivo bruto | Veredito |
 |---|---|---|---|---|---|---|---|
 | 1 | F1 hero-16x9, tentativa 1 | 16:9 | prompt F1 completo | 2,5 | 598,76 → 596,26 | midia-originais/video/f1-hero-16x9-t1.mp4 (hf_20261024_060457) | usado no hero; avaliação visual agy pendente |
-| 2 | F2 hero-9x16, tentativa 1 | 9:16 | prompt F2 completo | 2,5 | 596,26 → 593,76 | midia-originais/video/f2-hero-9x16-t1.mp4 (hf_20261024_060559) | usado no hero mobile; avaliação visual agy pendente |
+| 2 | F2 hero-9x16, tentativa 1 | 9:16 | prompt F2 completo | 2,5 | 596,26 → 593,76 | midia-originais/video/f2-hero-9x16-t1.mp4 (hf_20261024_060559) | REPROVADO: texto ilegível gerado pelo modelo no canto superior esquerdo ("Suivkm", letreiro "Cur Onits"), achado na revisão do SITE. Remoção por `delogo` testada sem custo: deixou mancha retangular visível, descartada |
 | 3 | F4 atendimento | 9:16 | mãos digitando no celular, luz âmbar | 2,5 | 593,76 → 591,26 | midia-originais/video/f4-atendimento-t1.mp4 (hf_20261024_060722) | material de Reel; avaliação agy pendente |
 | 4 | F3 luz acesa | 9:16 | balcão de recepção, celular acende | 2,5 | 591,26 → 588,76 | midia-originais/video/f3-luz-acesa-t1.mp4 (hf_20261024_060738) | material de Reel; avaliação agy pendente |
 | 5 | F5 site | 9:16 | estúdio de manhã, notebook, café | 2,5 | 588,76 → 586,26 | midia-originais/video/f5-site-t1.mp4 (hf_20261024_060810) | material de Reel; avaliação agy pendente |
 | 6 | F6 processo | 9:16 | sala de reunião, mãos e caderno | 2,5 | 586,26 → 583,76 | midia-originais/video/f6-processo-t1.mp4 (hf_20261024_060825) | material de Reel; avaliação agy pendente |
-| 7 | F7 porta acesa | 9:16 | porta de vidro entreaberta ao anoitecer, luz na calçada | 2,5 | 583,76 → 581,26 | pendente | pendente |
-| 8 | F9 showroom | 9:16 | showroom à noite, abajures, avanço lento | 2,5 | 581,26 → 578,76 | pendente | pendente |
-| 9 | F8 agenda | 9:16 | agenda de papel, sombras de folhas | 2,5 | 578,76 → 576,26 | pendente | pendente |
-| 10 | F10 notebook | 9:16 | mãos no touchpad, estúdio claro | 2,5 | 576,26 → 573,76 | pendente | pendente |
-| 11 | F11 café na reunião | 9:16 | duas xícaras com vapor, caderno | 2,5 | 573,76 → 571,26 | pendente | pendente |
-| 12 | F12 fachada de manhã | 9:16 | fachada de clínica de manhã | 2,5 | 571,26 → 568,76 | pendente | pendente |
+| 7 | F7 porta acesa | 9:16 | porta de vidro entreaberta ao anoitecer, luz na calçada | 2,5 | 583,76 → 581,26 | midia-originais/video/f7-porta-acesa-t1.mp4 (hf_20261024_065357) | Reel 1; sem texto visível na conferência; fachada com leve tom azulado |
+| 8 | F9 showroom | 9:16 | showroom à noite, abajures, avanço lento | 2,5 | 581,26 → 578,76 | midia-originais/video/f9-showroom-t1.mp4 (hf_20261024_065523) | Reel 3; sem texto visível |
+| 9 | F8 agenda | 9:16 | agenda de papel, sombras de folhas | 2,5 | 578,76 → 576,26 | midia-originais/video/f8-agenda-t1.mp4 (hf_20261024_065554) | Reel 2; sem texto visível |
+| 10 | F10 notebook | 9:16 | mãos no touchpad, estúdio claro | 2,5 | 576,26 → 573,76 | midia-originais/video/f10-notebook-t1.mp4 (hf_20261024_065632) | Reel 3; tela com interface desfocada, sem texto legível |
+| 11 | F11 café na reunião | 9:16 | duas xícaras com vapor, caderno | 2,5 | 573,76 → 571,26 | midia-originais/video/f11-cafe-reuniao-t1.mp4 (hf_20261024_065658) | Reel 4; sem texto visível |
+| 12 | F12 fachada de manhã | 9:16 | fachada de clínica de manhã | 2,5 | 571,26 → 568,76 | midia-originais/video/f12-fachada-manha-t1.mp4 (hf_20261024_065722) | Reel 4; sem texto visível |
+| 13 | F2 hero-9x16, tentativa 2 | 9:16 | prompt F2 com UMA mudança: "O terço superior do quadro é uma parede lisa e escura, sem placas, sem letreiros e sem nenhuma letra" | 2,5 | 568,76 → 566,26 | pendente | pendente |
 
-Total gasto: **30,0 créditos de 60** (saldo 598,76 → 568,76, conferido pela ferramenta `balance` às 06:57 UTC). Todas as 12 gerações cobradas a 2,5 (extrato `transactions`).
+Total gasto: **32,5 créditos de 60** (saldo 598,76 → 566,26). Todas as 13 gerações cobradas a 2,5 cada (extrato `transactions`, conferido após cada clique).
 
 Observações: (1) uma tentativa de clique em "Generate" para F3 (06:06) não disparou geração (o botão mudou de posição); nenhuma cobrança registrada. (2) Às 06:54 UTC um clique para F8 também não disparou (botão momentaneamente desativado); F8 foi reenviado depois e cobrado uma única vez. Prompts de F3–F12 enviados exatamente como em plano-videos.md (F3 com prefixo "Loop sereno.").
 
