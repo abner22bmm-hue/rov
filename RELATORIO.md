@@ -57,8 +57,8 @@ Para o deploy: build `npm run build`, pasta de saída `dist/`.
 
 ## Melhorias sugeridas (reanálise das 08:00)
 Em ordem de impacto, para uma próxima rodada:
-1. **Hero no celular:** na avaliação substituta (`verificacao/avaliacao-gpt-videos.md`), o vídeo 9:16 levou 2/5 em composição para texto, porque o texto no meio da tela disputa atenção com a porta iluminada. O contraste já passa no nível AA. A melhoria é subir o texto para a parede escura do topo ou gerar um 9:16 com a metade de baixo mais calma (cerca de 2,5 créditos; restam 22,5).
-2. **Reels mais concretos:** mostrar uma conversa de WhatsApp montada em código, com o selo "exemplo ilustrativo", e o caminho site → WhatsApp → equipe. Hoje os Reels são mais atmosfera do que demonstração.
+1. ~~Hero no celular~~ **Feito às 08:35 (rodada 8):** o texto subiu para a parede escura do topo do vídeo 9:16. O contraste do título passou de 3,6:1 para 16,3:1, e o texto deixou de competir com a porta iluminada.
+2. **Reels mais concretos** (a zona segura do Instagram, as quebras de linha e o vapor artificial do P11 já foram corrigidos às 08:10): mostrar uma conversa de WhatsApp montada em código, com o selo "exemplo ilustrativo", e o caminho site → WhatsApp → equipe. Hoje os Reels são mais atmosfera do que demonstração.
 3. **Open Graph com foto:** as 11 imagens de compartilhamento são tipográficas. Agora que existem fotos, dá para compor versões com foto.
 4. **Medição de visitas:** se um dia entrar analytics, antes é preciso um banner de consentimento e atualizar a Política de Cookies (hoje o site não tem cookies).
 5. **Encarregado no config:** criar a chave `encarregado` em `rov.config.json` quando houver um nome, para as políticas exibirem esse contato.

@@ -72,6 +72,7 @@ Reserva: se os limites do Claude acabarem, agentes GPT 6.1 Sol (high) via Codex.
 - [x] Revisão 1 + rodada de correções 1 integradas (b36ff28). Revisão 2 (REVISAO-2.md): 21/23 resolvidos, 2 parciais dependem do dono. Rodada 2 despachada 05:0x (D10-D12 em fix-round2.md). Antes: (REVISAO.md, dcccc13: 0 críticos, 5 altos, 6 médios, 12 baixos). Rodada de correções 1 despachada (site + jurídico) com decisões D1-D9 em .dispatch/rov-01/briefs/fix-round1.md
 - [x] Fotos Codex 07:37-07:51 (11/45), integradas em dab04d2; verificação final 07:53: build ok, 699 links ok, overflow 0, Lighthouse home 98 e agente 100.
 - [x] Rodadas extras: 2 (revisão 2), 3 (QA visual), 4 (revisão 3), 5 (loop da Sobre), 6 (revisão 4).
+- [x] Pós-08:00 (reanálise): avaliação substituta dos vídeos pelo GPT 6.1 Sol; mídia rodada 5 (Reels); site rodada 7 (axe-core 0 violações e teclado 0 falhas, com um bug de foco corrigido) e rodada 8 (texto do hero no celular). Main final d789606 + evidências.
 - [x] RELATORIO.md
 
 ## Contexto dos agentes e uso de GPT (registro 08:0x)
