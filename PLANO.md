@@ -62,7 +62,8 @@ Reserva: se os limites do Claude acabarem, agentes GPT 6.1 Sol (high) via Codex.
 
 ## Status
 
-- [x] Onda 0
+- [x] Onda 0 (base ba4085f)
+- [x] 3 agentes despachados 02:53-02:56 (worktrees em .worktrees/, branches agente/site, agente/juridico, agente/midia)
 - [ ] SITE
 - [ ] JURÍDICO
 - [ ] MÍDIA
