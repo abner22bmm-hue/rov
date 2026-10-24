@@ -29,6 +29,8 @@ Trabalho feito em 2026-10-24, das 02:35 às 08:00, por um orquestrador e agentes
 - Lighthouse mobile (Performance / Acessibilidade / Boas práticas / SEO): Home 98 / 100 / 100 / 100 e `/solucoes/agente-de-ia/` 100 / 100 / 100 / 100 (medido às 07:53, já com as fotos). Nas 15 páginas indexáveis, a Performance ficou entre 98 e 100 e as outras três notas em 100 (`verificacao/lighthouse-todas.md`). Relatórios em `verificacao/lighthouse/`.
 - Contraste do texto sobre o vídeo medido em 35 tamanhos de tela: todos passam no nível AA (`verificacao/contraste-hero/`).
 - `npm run check:overflow`: as 16 páginas em 320 e 375 px, com o menu aberto e fechado, sem rolagem lateral.
+- `npm run check:a11y`: axe-core com o conjunto completo de regras (WCAG 2.0, 2.1 e 2.2 nos níveis A e AA, mais boas práticas) nas 16 páginas, em 375 e 1440 px e com o menu aberto. Resultado: 0 violações.
+- `npm run check:teclado`: navegação só com teclado em 5 páginas, em 375 e 1440 px. Testa link para pular ao conteúdo, foco visível, ausência de armadilha de foco, menu (Esc) e botões de vídeo. Resultado: 0 falhas, depois de corrigido um bug de foco no menu móvel.
 - Revisões independentes (agentes que não construíram nada), todas aplicadas:
   - `REVISAO.md`: 0 críticos, 5 altos, 6 médios, 12 baixos. Corrigidos na rodada 1.
   - `REVISAO-2.md`: 21 de 23 resolvidos (os 2 restantes dependem de você, ver abaixo), mais 1 médio e 8 baixos novos. Corrigidos na rodada 2.
@@ -51,7 +53,7 @@ Para o deploy: build `npm run build`, pasta de saída `dist/`.
 ## Pendências
 - Avaliação dos vídeos pelo agy (pedida pela skill de vídeo): não saiu. Em 4 tentativas, o agy em modo somente leitura teve a leitura dos MP4 cancelada (registro em `verificacao/agy-hero.md`). No lugar dele, às 08:01, o GPT 6.1 Sol fez uma avaliação substituta a partir de quadros extraídos (`verificacao/avaliacao-gpt-videos.md`). Os três vídeos foram classificados como LOOP-SERENO, sem texto, marca d'água ou flicker, com notas de 4 e 5, exceto a composição do 9:16 para texto (2/5). Os Reels levaram notas de 3 a 5. Como ele viu quadros e não o movimento, ainda vale você assistir aos vídeos antes de publicar.
 - Não escrevi as observações no `aprendizados.md` da skill de vídeo, porque ela fica fora desta pasta (regra "não mexa em pastas fora desta").
-- Sem teste em celular real nem em leitor de tela (só emulação).
+- Sem teste em celular real nem em leitor de tela (só emulação e testes automatizados). O `README.md` tem um roteiro manual para NVDA, TalkBack e VoiceOver.
 
 ## Melhorias sugeridas (reanálise das 08:00)
 Em ordem de impacto, para uma próxima rodada:
