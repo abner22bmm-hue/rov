@@ -14,9 +14,12 @@ const srcDesktop = m.video16 ?? m.video9;
 const srcMobile = m.video9 ?? m.video16;
 // Mesmo corte do motor: >= 1024px usa a variante 16:9.
 const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
+// Composição "porta" no celular em retrato: só com o poster 9:16 e, havendo vídeo, a variante 9:16
+// (o enquadramento abaixo depende da posição da porta nesse quadro).
+const porta = Boolean(m.poster9 && (m.video9 || !temVideo));
 ---
 
-<section class="hero noite" aria-labelledby="hero-titulo">
+<section class:list={['hero', 'noite', { 'hero--porta': porta }]} aria-labelledby="hero-titulo">
   <div class="hero__midia" data-midia data-estado="poster">
     {
       m.poster16 && m.poster9 && (
@@ -270,6 +273,91 @@ const posterUnico = m.poster16 && m.poster9 ? null : (m.poster16 ?? m.poster9);
       .hero__controle {
         top: 5.25rem;
         bottom: auto;
+      }
+    }
+  }
+
+  /* Celular e tablet em retrato (rodada 8): no quadro 9:16 o terço de cima é parede escura e a
+     porta acesa começa em y = 405 de 1280. O texto (h1 e parágrafo) fica no alto, sobre a parede
+     ou sobre o grafite que a continua, e a porta começa na altura do primeiro botão: a faixa das
+     luzes do batente fica atrás do botão âmbar, e puxadores, cortinas e planta aparecem abaixo,
+     sem texto por cima. Como a posição depende de quantas linhas o texto tem, o hero vira grade
+     (padding vira a 1ª e a última linha) e a mídia é uma subgrade que ocupa o hero inteiro; o
+     poster e o vídeo entram na linha dos botões, puxados para cima pela altura da parede
+     (56,25% da largura; margem percentual é relativa à largura). O recorte de 6,25% em cima tira
+     a faixa do beiral (y 0 a 80), mais escura que a parede. O botão Reproduzir do motor continua
+     dentro de [data-midia], que segue do tamanho do hero: os controles ficam onde estavam.
+     Paisagem e >= 1024 px não mudam. Sem subgrid, fica a composição anterior. */
+  @supports (grid-template-rows: subgrid) {
+    @media (max-width: 1023.98px) and (orientation: portrait) {
+      .hero--porta {
+        --hero-topo: 6.5rem;
+        --hero-base: 4.5rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: var(--hero-topo) auto auto auto 1fr var(--hero-base);
+        padding-block: 0;
+      }
+
+      .hero--porta .hero__midia {
+        position: relative;
+        grid-area: 1 / 1 / -1 / -1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: subgrid;
+        overflow: hidden;
+      }
+
+      .hero--porta .hero__conteudo {
+        display: contents;
+      }
+
+      .hero--porta h1,
+      .hero--porta .hero__texto,
+      .hero--porta .acoes {
+        grid-column: 1;
+        margin-inline: var(--margem);
+      }
+
+      .hero--porta h1 {
+        grid-row: 2;
+      }
+
+      .hero--porta .hero__texto {
+        grid-row: 3;
+      }
+
+      .hero--porta .acoes {
+        grid-row: 4;
+        align-self: start;
+      }
+
+      .hero--porta .hero__midia > picture,
+      .hero--porta .hero__midia > .hero__poster,
+      .hero--porta .hero__video {
+        grid-area: 4 / 1 / -1 / -1;
+        align-self: start;
+        margin-top: calc(2.25rem - 56.25%);
+        /* Altura externa negativa: a imagem não estica as linhas do hero, só transborda e é
+           cortada pela caixa da mídia (overflow: hidden). */
+        margin-bottom: -177.7778%;
+      }
+
+      .hero--porta .hero__poster,
+      .hero--porta .hero__video {
+        position: static;
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 9 / 16;
+        clip-path: inset(6.25% 0 0 0);
+      }
+
+      @media (max-height: 43.75rem) {
+        .hero--porta {
+          --hero-topo: 9rem;
+          --hero-base: clamp(3rem, 2rem + 4vw, 6rem);
+        }
       }
     }
   }
