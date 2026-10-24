@@ -1,6 +1,6 @@
 # STATUS — AGENTE SITE
 
-Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 4 (REVISAO-3.md, R1 a R4) concluída** sobre `main` 10a93ad, pronto para merge (detalhes na seção "Rodada 4", no fim).
+Branch `agente/site`, worktree `.worktrees/site`, base `ba4085f`. Rodada de correções 1 sobre `main` c26975e, com merge autorizado de `main` 3170630 (correções do JURÍDICO). Situação: **rodada 5 (segundo loop de vídeo, em /sobre/) concluída** sobre `main` ce91eed (fast-forward), pronto para merge (detalhes na seção "Rodada 5", no fim).
 
 ## Entregue
 - Astro 7.4.2 estático (`output: 'static'`, `trailingSlash: 'always'`, CSS inline), `@astrojs/sitemap`, fontes auto-hospedadas só no subconjunto latin (Fraunces opsz + Instrument Sans wght, `font-display: swap`, preload da Fraunces) com fallbacks de métricas ajustadas (fontTools, Georgia/Arial) para CLS 0 na troca de fonte.
@@ -180,3 +180,25 @@ Base `main` 10a93ad (o `main` atual, af80587, só muda `RELATORIO.md`). Um commi
 
 ### Não verificado nesta rodada
 - Celular físico (barra do navegador real) e leitor de tela real.
+
+## Rodada 5 (site-r5.md: loop SERENO na página Sobre)
+
+Base `main` ce91eed (fast-forward; traz `public/media/video/sobre-16x9.mp4` e o poster da MÍDIA).
+
+| Item | Implementação (arquivo) |
+|---|---|
+| Faixa de vídeo | `src/components/FaixaVideo.astro`, logo depois de "O nome" em `/sobre/` (`sobre.astro`). Título "A luz continua acesa." e uma linha: "É a ideia que guia a marca: uma porta com a luz acesa, a empresa que continua respondendo quando as outras já fecharam." A frase equivalente que fechava "O nome" saiu para não repetir. |
+| Contrato do motor | Poster sempre renderizado (`loading="lazy"`, `decoding="async"`, 1280x720 explícitos); `<video data-loop data-src muted playsinline loop preload="none">` sem `src`; o motor (`video-loop.js`, cópia literal, `diff` vazio) anexa a fonte só perto da viewport (rootMargin 100%), toca com 25% visível, pausa fora da tela e com a aba oculta, `saveData` pede gesto, reduced-motion toca (regras.md: LOOP-SERENO toca), erro volta ao poster com o botão de tentar de novo. Variante única 16:9 em `object-fit: cover`, corte central. |
+| Controle (WCAG 2.2.2) | O mesmo botão compacto do hero no celular: redondo, 44x44, só ícone, rótulo "Pausar vídeo"/"Reproduzir vídeo" visualmente oculto (nome acessível). Pausar desmonta o motor (volta ao poster). A lógica saiu de `hero.ts` para `src/scripts/loop-controle.ts` (`controlarLoop`), usada pelo hero e pela faixa; `Hero.astro` não mudou. |
+| Layout | Abaixo de 1024 px: quadro 4:5 (4:3 a partir de 640 px, máx. 80svh), janela no centro, texto embaixo em grafite sólido. A partir de 1024 px: 16:9 (mín. 34rem, máx. 85svh), texto num painel chapado (grafite 0,8, filete âmbar em cima, sem degradê), preso à margem esquerda com largura `clamp(20rem, 30vw - margem, 27rem)`: na coluna centralizada, a 1920 px ou mais, o painel cobriria a janela acesa. |
+| Sem mídia | `loopMidia()` em `src/lib/media.ts` checa os arquivos no build. Testado numa cópia fora do repo (scratchpad, `node_modules` por junção, removida): sem os dois arquivos, a seção vira só texto em grafite, 0 referências a `sobre-16x9`, `check:links` 0 quebrados; só com o poster, poster sem `<video>` nem botões, 0 quebrados. |
+
+### Verificação da rodada 5 (executada)
+- `npm run build`: 16 páginas, 0 erros. `npm run check:links`: 663 links internos, 0 quebrados (58 externos ignorados). `npm run check:overflow`: 64 medições, 0 páginas com rolagem horizontal; a faixa também foi medida sem rolagem horizontal nas 21 viewports abaixo.
+- **Lighthouse mobile 13.5.0** (`npm run lighthouse`, Chrome headless com perfil temporário, contra `npm run preview`): `/sobre/` **100/100/100/100** (LCP 1,7 s, CLS 0, TBT 0 ms, 752 KiB, inclui o vídeo, que fica a menos de uma tela da primeira; 10:02:42 UTC); `/` **99/100/100/100** (LCP 2,0 s, TBT 0 ms, 605 KiB; 10:03:05 UTC); `/solucoes/agente-de-ia/` **100/100/100/100** (LCP 1,6 s, TBT 20 ms, 108 KiB; 10:03:28 UTC). Relatórios em `verificacao/lighthouse/`.
+- **Contraste, método D9** (envelope = máximo por canal, por pixel, entre o poster e os 240 frames; caixas de linha do h2 e do parágrafo por `Range.getClientRects` e o ícone do controle, medidos em Chrome headless com perfil temporário e `.mp4` bloqueado; projeção object-fit cover 50% 50%; composição sRGB), 21 viewports de 320x640 a 3440x1440: **21 de 21 aprovados**. A partir de 1024 px, pior caso do parágrafo **15,06:1** (pior fundo bruto 85,55,33: o painel fica sobre a parede escura) e h2 15,17:1; abaixo de 1024 px o texto está em grafite sólido (16,32:1); ícone do controle no mínimo **13,26:1** (320x640, sobre a borda da janela; mínimo 3). Arquivo: `verificacao/contraste-sobre/resultado.json`.
+- **Comportamento** (mesmo Chrome headless, `dist/` servido com Range; `verificacao/contraste-sobre/comportamento.json`): a 375x812 e a 1440x900, a fonte é anexada só depois do load + ocioso (a faixa já está a menos de uma tela), o vídeo fica parado até a faixa aparecer, toca na tela (`currentTime` > 0,3, estado `pronto`), Pausar volta ao poster sem `src` e com rótulo "Reproduzir vídeo", Reproduzir volta a tocar, e ao rolar para o topo o vídeo pausa. Reduced-motion: toca (SERENO). `saveData`: estado `ativar`, sem `src`, botão Reproduzir visível; depois do clique, toca. `.mp4` bloqueado: estado `erro`, poster visível, vídeo invisível, botão de tentar de novo.
+- Hero conferido depois da refatoração (painel do navegador, `/`): toca, Pausar desmonta (`src` nulo, "Reproduzir vídeo"), Reproduzir volta a tocar. Capturas da faixa conferidas a 1440x900 (painel sobre a parede escura) e 375x812 (corte central com a janela inteira, controle no canto, texto embaixo).
+
+### Não verificado nesta rodada
+- Celular físico e leitor de tela real.

@@ -83,6 +83,19 @@ export function heroMidia(): HeroMidia {
   };
 }
 
+export interface LoopMidia {
+  poster: string | null;
+  video: string | null;
+}
+
+/** Loop de seção (variante única 16:9, 1280x720): /media/video/<nome>-16x9.mp4 e o poster .webp. */
+export function loopMidia(nome: string): LoopMidia {
+  return {
+    poster: seExistir(`/media/video/${nome}-16x9-poster.webp`),
+    video: seExistir(`/media/video/${nome}-16x9.mp4`),
+  };
+}
+
 export interface Icones {
   svg: string | null;
   png32: string | null;
