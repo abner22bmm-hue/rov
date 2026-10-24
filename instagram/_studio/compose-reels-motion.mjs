@@ -44,7 +44,7 @@ export function linhaDoTempo(rot) {
     const ini = q(1.1), R = leitura(rot.titulo);
     beats.push({ lugar: 'titulo', ini, sai: q(ini + R), ...rot.titulo, janela: R });
     logoSai = q(ini + R);
-    a = q(ini + R - 0.1);
+    a = q(ini + R + 0.25); // a porta só nasce depois que o título saiu (ela nasce no centro, onde o título fica)
     primeira = 'porta';
   } else { a = VINHETA; primeira = 'porta-logo'; }
   const tipoDe = (i) => (i === 0 ? primeira : rot.cenas[i].transicao || (i % 2 ? 'painel' : 'porta'));

@@ -59,3 +59,56 @@ Atualizado: 2026-10-24 (rodada 4) · branch `agente/midia`
 - Re-renderizados os 4 `reel.mp4` e as 4 `capa.jpg` (todos mudaram por causa da zona segura) e a `grade-preview.png`, porque as capas mudaram. O `compose-instagram.mjs` não alterou nenhum outro arquivo (conferido com `git status`).
 - Conferência: ffprobe dos 4 Reels deu h264 1080x1920 e 16,5 s. Montei folhas de quadros (n = 48, 132, 216, 288 e 372, mais a capa) com a zona segura desenhada e olhei todas: legendas e marca dentro da zona e legíveis. No P11 não há vapor. Também olhei a grade. `bash instagram/_studio/verificar.sh` deu Falhas: 0.
 - Nesta rodada não houve Chrome, Higgsfield nem Codex. Contagens sem mudança: 11/45 imagens e 37,5/60 créditos.
+
+## Motion design (Reels em motion, 2026-10-24)
+- Entregue ao lado dos originais, que não foram alterados (`reel.mp4` e `capa.jpg` continuam iguais no git): `instagram/posts/<pasta do reel>/reel-motion.mp4` e `capa-motion.jpg`.
+
+  | Reel | Duração | Tamanho |
+  |---|---|---|
+  | P02 | 18,96 s | 4.562.620 B |
+  | P05 | 20,08 s | 3.747.846 B |
+  | P08 | 16,67 s | 5.074.073 B |
+  | P11 | 19,42 s | 4.245.893 B |
+
+  Todos em 1080x1920, H.264 High, yuv420p, BT.709, 24 fps, CRF 19, com faststart e uma faixa AAC estéreo silenciosa de 48 kHz. Não há música, e a faixa existe porque o Instagram recusa alguns arquivos sem áudio.
+- Técnica: `instagram/_studio/compose-reels-motion.mjs`, `motion/cena.js` e `motion/roteiros.mjs` (o README do _studio explica como rodar). Cada quadro é desenhado em HTML/JS como função de t no Chrome headless, com o puppeteer-core já existente e um perfil temporário. O PNG de cada quadro vai direto para o stdin do ffmpeg. Não usei GSAP nem Remotion. Escolhi 24 fps porque é a cadência nativa dos clipes Kling: cada quadro de clipe vira um quadro de saída. A 30 fps seria preciso repetir quadros, o que causa judder.
+- Linguagem visual:
+  - Vinheta de cerca de 1 s. O contorno do arco se desenha, o âmbar sobe dentro dele e as letras R, O e V sobem por máscara.
+  - No P02 e no P08, o arco do símbolo cresce e vira a porta do 1º clipe.
+  - No P05 e no P11, há um cartão de título em Fraunces sobre grafite, com o logo indo para o canto, e uma porta em arco abre do centro.
+  - Entre os clipes, as transições alternam painel grafite com filete âmbar e porta em arco com borda âmbar.
+  - Push-in de 1,00 a 1,05 nos clipes.
+  - Texto: uma ideia por cena, linhas reveladas por máscara (expoOut de 0,65 s) sobre um chip grafite liso de 86%.
+  - Cartão final: o logo acende de novo, com "Agende um diagnóstico pelo WhatsApp" e (34) 99997-3777 em âmbar sobre grafite.
+  - Tudo em cor chapada.
+- Roteiros: o texto é o mesmo dos Reels originais, reorganizado em uma ideia por clipe.
+
+  | Reel | Abertura | Clipes |
+  |---|---|---|
+  | P02 | direto do logo | f7, f4, f3, f2 t2 (4 clipes) |
+  | P05 | cartão de título | f4, f8, f6 |
+  | P08 | direto do logo | f5, f10, f9 |
+  | P11 | cartão de título | f6, f10, f12 |
+
+  - Clipes repetidos entre Reels: f4 (P02 e P05), f6 (P05 e P11) e f10 (P08 e P11).
+  - Mudanças só de forma: no P11, "Diagnóstico: entendemos…" virou rótulo "Etapa 1", título "Diagnóstico." e apoio "Entendemos o seu atendimento hoje.", e o mesmo vale para as etapas 2 e 3. No P05, os três itens ganharam os rótulos "1 de 3", "2 de 3" e "3 de 3".
+  - O F11 (vapor) não foi usado. Nenhum clipe novo foi gerado.
+- Capas: janela em arco com borda âmbar mostrando um quadro do vídeo, com logo, "Reel" e título. Tudo fica entre y 300 e 1560, então a capa funciona no recorte 3:4 da grade.
+- Conferências antes de cada render, que param o render se falharem:
+  - Zona segura (220 no topo, 420 na base, 60 nas laterais).
+  - Nenhuma palavra sozinha na última linha, com palavras curtas presas à seguinte.
+  - Nenhuma linha passa da máscara.
+  - Fontes da marca carregadas.
+  - Nenhum clipe usado por mais de 5 s.
+  - Leitura de no máximo 20 caracteres por segundo (o maior valor é 18,4, no P02).
+  - Duração entre 15 e 30 s.
+- O que conferi depois do render:
+  - Olhei as folhas de contato dos 4 Reels, com um quadro a cada 0,5 s e a zona segura desenhada.
+  - Vi recortes em resolução cheia dos chips, do cartão de título, do cartão final e das 4 capas no recorte 3:4.
+  - Vi faixas de quadros consecutivos nas transições painel, porta, porta-logo e título→porta.
+  - Rodei o `freezedetect`: só aparecem congelamentos nos primeiros 0,5 s da vinheta (o contorno desenhado muda pouca área do quadro), na pausa do cartão de título e na pausa final. Nos trechos de clipe não há quadro parado.
+  - `bash instagram/_studio/verificar.sh` → Falhas: 0. O script agora confere também os 4 `reel-motion.mp4` (dimensão, 15 a 30 s, até 15 MB, h264 High yuv420p 24 fps, AAC estéreo e moov antes de mdat) e as 4 `capa-motion.jpg`.
+- `legendas-e-hashtags.md` e `calendario-30-dias.md` agora indicam publicar `reel-motion.mp4` com `capa-motion.jpg`, a versão recomendada. A `grade-preview.png` não mudou e continua mostrando as capas originais.
+- Pendências:
+  - A avaliação visual pelo agy continua pendente, como nas rodadas anteriores.
+  - Não houve Claude in Chrome, Higgsfield nem Codex. As contagens continuam em 11/45 imagens e 37,5/60 créditos.

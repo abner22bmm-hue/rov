@@ -27,9 +27,9 @@ export const ROTEIROS = {
     post: 'p05', titulo_reel: 'Atendimento no WhatsApp',
     titulo: { h: 'O que um agente de IA faz no seu WhatsApp?' },
     cenas: [
-      { clipe: 'f4-atendimento-t1', beat: { k: '1', b: 'Responde dúvidas com as informações que você aprovou.' } },
-      { clipe: 'f8-agenda-t1', beat: { k: '2', b: 'Oferece horários e agenda o atendimento.' } },
-      { clipe: 'f6-processo-t1', beat: { k: '3', b: 'Quando precisa de uma pessoa, chama a sua equipe.' } },
+      { clipe: 'f4-atendimento-t1', beat: { k: '1 de 3', b: 'Responde dúvidas com as informações que você aprovou.' } },
+      { clipe: 'f8-agenda-t1', beat: { k: '2 de 3', b: 'Oferece horários e agenda o atendimento.' } },
+      { clipe: 'f6-processo-t1', beat: { k: '3 de 3', b: 'Quando precisa de uma pessoa, chama a sua equipe.' } },
     ],
     capa: { clipe: 'f4-atendimento-t1', t: 2.0 },
   },
