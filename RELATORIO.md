@@ -49,9 +49,17 @@ Para o deploy: build `npm run build`, pasta de saída `dist/`.
 - Imagens do Codex: **11 de 45** (7 fotos das seções do site e 4 para posts do Instagram), todas com prompt em `ASSETS.md`. O Codex ficou bloqueado por limite de uso do ChatGPT das 02:58 às 07:36; as fotos foram geradas entre 07:37 e 07:51. Até lá o site usou ilustrações da marca feitas em código, e o Instagram usou layouts tipográficos.
 
 ## Pendências
-- Avaliação dos vídeos pelo agy (pedida pela skill de vídeo): não saiu. Em 4 tentativas, o agy em modo somente leitura teve a leitura dos MP4 cancelada (registro em `verificacao/agy-hero.md`). O que foi feito no lugar: checagem técnica da mídia (`VIDEOS.md`), checagem de contraste quadro a quadro e QA visual. Vale você assistir aos dois vídeos do hero e aos 4 Reels antes de publicar.
+- Avaliação dos vídeos pelo agy (pedida pela skill de vídeo): não saiu. Em 4 tentativas, o agy em modo somente leitura teve a leitura dos MP4 cancelada (registro em `verificacao/agy-hero.md`). No lugar dele, às 08:01, o GPT 6.1 Sol fez uma avaliação substituta a partir de quadros extraídos (`verificacao/avaliacao-gpt-videos.md`). Os três vídeos foram classificados como LOOP-SERENO, sem texto, marca d'água ou flicker, com notas de 4 e 5, exceto a composição do 9:16 para texto (2/5). Os Reels levaram notas de 3 a 5. Como ele viu quadros e não o movimento, ainda vale você assistir aos vídeos antes de publicar.
 - Não escrevi as observações no `aprendizados.md` da skill de vídeo, porque ela fica fora desta pasta (regra "não mexa em pastas fora desta").
 - Sem teste em celular real nem em leitor de tela (só emulação).
+
+## Melhorias sugeridas (reanálise das 08:00)
+Em ordem de impacto, para uma próxima rodada:
+1. **Hero no celular:** na avaliação substituta (`verificacao/avaliacao-gpt-videos.md`), o vídeo 9:16 levou 2/5 em composição para texto, porque o texto no meio da tela disputa atenção com a porta iluminada. O contraste já passa no nível AA. A melhoria é subir o texto para a parede escura do topo ou gerar um 9:16 com a metade de baixo mais calma (cerca de 2,5 créditos; restam 22,5).
+2. **Reels mais concretos:** mostrar uma conversa de WhatsApp montada em código, com o selo "exemplo ilustrativo", e o caminho site → WhatsApp → equipe. Hoje os Reels são mais atmosfera do que demonstração.
+3. **Open Graph com foto:** as 11 imagens de compartilhamento são tipográficas. Agora que existem fotos, dá para compor versões com foto.
+4. **Medição de visitas:** se um dia entrar analytics, antes é preciso um banner de consentimento e atualizar a Política de Cookies (hoje o site não tem cookies).
+5. **Encarregado no config:** criar a chave `encarregado` em `rov.config.json` quando houver um nome, para as políticas exibirem esse contato.
 
 ## O que VOCÊ precisa fazer
 1. Registrar o domínio `rov.ia.br` (Registro.br).
