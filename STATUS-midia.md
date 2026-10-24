@@ -112,3 +112,37 @@ Atualizado: 2026-10-24 (rodada 4) · branch `agente/midia`
 - Pendências:
   - A avaliação visual pelo agy continua pendente, como nas rodadas anteriores.
   - Não houve Claude in Chrome, Higgsfield nem Codex. As contagens continuam em 11/45 imagens e 37,5/60 créditos.
+
+## Motion design — rodada 2 (revisão `instagram/_studio/revisao-motion-1.md`, veredito "PRECISA DE AJUSTE")
+Os 4 `reel-motion.mp4` foram renderizados de novo. Das capas, só a do P08 mudou, porque o clipe dela saiu do Reel. Os `reel.mp4` e `capa.jpg` originais não foram tocados. Nada foi gerado: não usei Chrome, Higgsfield nem Codex, só clipes que já existiam.
+
+| Reel | Duração | Tamanho | 1º item na tela |
+|---|---|---|---|
+| P02 | 19,04 s | 4.542.659 B | 1,50 s |
+| P05 | 18,13 s (antes 20,08) | 3.838.694 B | 2,25 s (antes 5,00) |
+| P08 | 16,75 s | 3.974.122 B | 1,50 s |
+| P11 | 18,46 s (antes 19,42) | 4.381.565 B | 2,25 s (antes 4,13) |
+
+| Ponto da revisão | Correção |
+|---|---|
+| P05/P11: rótulos "1 de 3" e "Etapa N" pequenos e com pouco contraste | O rótulo (`.k`, a mesma classe nos 4 Reels) passou de 26 px/600 para 38 px/700 em Instrument Sans, caixa alta, âmbar sobre o chip grafite. O chip foi de 86% para 90% de opacidade. Pior caso teórico (chip sobre branco puro): 5,5:1. Medido no vídeo final, no meio da leitura, com a cor do texto contra o pixel mais claro do chip ao lado: P05 7,01, 5,78 e 5,90:1; P11 5,93, 5,93 e 5,87:1. O render para se der menos de 4,5:1 |
+| P11: "Acompanhamento." justo no chip | A folga lateral do chip foi de 42 para 56 px (folga total 38/56/42). Nova conferência automática: folga ≥ 32 px entre a tinta do texto e a borda, nos 4 lados, em todos os chips. Menor folga nos 4 Reels: 36 px (base de "Quem responde?", P02). No "Acompanhamento.", a menor folga lateral é de 56 px |
+| P05/P11: abertura longa (1º item aos ~4–5 s) | O cartão de título saiu. A pergunta/título entra no topo aos 0,5 s, durante a vinheta. A porta do logo abre aos 1,75 s, como nos outros Reels, e o 1º item entra aos 2,25 s. A pergunta fica como cabeçalho do 1º clipe e sai junto com o 1º item. Leitura: cabeçalho + 1º item juntos dão 18,8 car/s no P05 e 13,8 no P11; o pico dos 4 Reels é 18,8 (limite 20). O rótulo agora conta na velocidade |
+| P08: sala de showroom (f9) aos ~9–12 s pouco ligada a site + agente | Troquei pelo f4 (mãos conversando no celular). Agora a sequência vai do site no notebook (f5, f10) à conversa no celular, sem repetir clipe dentro do P08. A capa saiu do f9 e passou para o f5 aos 2,0 s (notebook e café), sem texto legível na tela (conferido em recorte). O f4 agora aparece no P02, no P05 e no P08 |
+| P02 ~8 s: resíduo apagado do texto anterior sobre o telefone | Confirmado em quadros seguidos: o texto saía 0,1 s depois de a porta começar e apagava junto com o chip, então ficava meio apagado, sem chip, por ~0,4 s. Agora a saída começa 0,05 s antes da transição, as linhas somem em 0,2 s e o chip só apaga depois (de 0,12 a 0,37 s). Nos quadros de 7,92 a 8,38 s, o texto some por completo aos 8,21 s (0,17 s depois do início da porta) e o chip aos 8,25 s. O mesmo vale para todas as transições dos 4 Reels |
+| P05 ~1 s: linha de baixo do título cortada pela máscara | Era a entrada em andamento, e o cartão de título não existe mais. Nos quadros seguidos do novo cabeçalho (0,50 a 1,29 s), a 2ª linha ("faz no seu WhatsApp?", com o p descendo) fica inteira aos 0,71 s, ou seja, 0,21 s depois de começar a entrar. Nova conferência automática: a tinta assentada de cada linha (acentos e descendentes, pelas métricas reais da fonte) cabe inteira na máscara |
+
+- Conferido depois do render:
+  - Folhas de contato dos 4 Reels a cada 0,5 s, com a zona segura desenhada.
+  - Quadros seguidos (24 fps) em P02 7,92–8,38 s, P05 0,50–1,29 s (cabeçalho) e P05 2,25–3,04 s (1º item).
+  - Conferências embutidas sem erro: zona segura, palavra órfã, linha na máscara, tinta na máscara, folga ≥ 32 px, leitura ≤ 20 car/s, clipe ≤ 5 s, duração entre 15 e 30 s, fontes e contraste ≥ 4,5:1.
+  - `freezedetect`: congelamentos só na vinheta (0–0,42 s), na pausa do logo com a pergunta (P05 1,13–1,79 s; P11 1,00–1,75 s) e no cartão final. Nenhum nos clipes.
+  - ffprobe: 1080x1920, h264 High, yuv420p, 24 fps, AAC LC estéreo.
+  - `bash instagram/_studio/verificar.sh` → Falhas: 0.
+- Pipeline:
+  - `compose-reels-motion.mjs` ganhou a opção `--quadros=t1,t2` (PNGs avulsos, sem codificar), a medição de contraste e a linha "1º item em".
+  - `motion/cena.js` ganhou o cabeçalho (`topo`), as conferências de tinta e de folga e a nova saída do texto.
+  - O README do `_studio` foi atualizado.
+  - A Instrument Sans 700 (OFL, do `@fontsource` já instalado) entra só na página do motion.
+- Também atualizados: as durações em `legendas-e-hashtags.md` e a nota do F9 em `VIDEOS.md`.
+- Continua pendente: a avaliação visual pelo agy. As contagens seguem em 11/45 imagens e 37,5/60 créditos.

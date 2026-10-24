@@ -89,13 +89,26 @@
     p.style.textWrap = 'nowrap';
     return linhas.map((l) => { const m = el('div', '', p); m.className = 'ln'; const s = el('span', '', m, l.w.join(' ')); return { m, s, n: l.w.join(' ').split(/[  ]+/).length }; });
   }
+  // caixa da tinta de uma linha já assentada (sem transform): linha de base por um marcador, métricas reais da fonte no canvas
+  const cv = document.createElement('canvas').getContext('2d');
+  function tinta(span) {
+    const cs = getComputedStyle(span);
+    cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    cv.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+    const m = cv.measureText(cs.textTransform === 'uppercase' ? span.textContent.toUpperCase() : span.textContent);
+    const mk = el('i', 'display:inline-block;width:0;height:0;vertical-align:baseline', span);
+    const base = mk.getBoundingClientRect().bottom; mk.remove();
+    const r = span.getBoundingClientRect();
+    return { top: base - m.actualBoundingBoxAscent, bottom: base + m.actualBoundingBoxDescent, left: r.left - m.actualBoundingBoxLeft, right: r.left + m.actualBoundingBoxRight, r };
+  }
+  const PAD_MIN = 32; // folga interna mínima entre a tinta do texto e a borda do chip
   function criaBeat(b, i) {
     const box = el('div', '', S.texto); box.className = `beat ${b.lugar}`;
-    const bg = b.lugar === 'chip' ? el('div', '', box) : null; if (bg) bg.className = 'bg';
+    const bg = b.lugar === 'chip' || b.lugar === 'topo' ? el('div', '', box) : null; if (bg) bg.className = 'bg';
     const tx = el('div', '', box); tx.className = 'tx';
     const ps = [];
     if (b.k) ps.push(['k', paragrafo(tx, 'k', b.k)]);
-    if (b.h) ps.push(['h', paragrafo(tx, b.lugar === 'titulo' ? 'h ht' : 'h', b.h)]);
+    if (b.h) ps.push(['h', paragrafo(tx, b.lugar === 'topo' ? 'h hq' : 'h', b.h)]);
     if (b.b) ps.push(['b', paragrafo(tx, b.h && b.lugar === 'chip' ? 'b bs' : 'b', b.b)]);
     if (b.fone) ps.push(['f', paragrafo(tx, 'f', b.fone.replace(/ /g, ' '))]);
     const erros = [], info = [];
@@ -111,29 +124,50 @@
     // posição
     const hgt = box.offsetHeight;
     if (b.lugar === 'chip') box.style.top = `${1450 - hgt}px`;
-    else if (b.lugar === 'titulo') box.style.top = `${Math.round(980 - hgt / 2)}px`;
+    else if (b.lugar === 'topo') box.style.top = '250px';
     else box.style.top = '1010px';
     const r = box.getBoundingClientRect();
     if (r.top < SEGURA.top || r.bottom > SEGURA.bottom || r.left < SEGURA.left || r.right > SEGURA.right) erros.push(`beat ${i}: fora da zona segura ${JSON.stringify({ top: r.top, bottom: r.bottom, left: r.left, right: r.right })}`);
     // a linha não pode passar da caixa (a máscara .ln cortaria) nem da zona segura
     for (const l of linhas) if (l.s.getBoundingClientRect().right > Math.min(SEGURA.right, l.m.getBoundingClientRect().right + 0.5)) erros.push(`beat ${i}: linha passa da margem: "${l.s.textContent}"`);
-    return { b, box, bg, linhas, erros, info: `${info.join(' ')} y ${Math.round(r.top)}-${Math.round(r.bottom)} x ${Math.round(r.left)}-${Math.round(r.right)}` };
+    // a tinta assentada de cada linha (acentos, descendentes como o p de WhatsApp) cabe inteira na máscara .ln
+    const tintas = linhas.map((l) => {
+      const k = tinta(l.s), m = l.m.getBoundingClientRect();
+      if (k.top < m.top - 0.5 || k.bottom > m.bottom + 0.5) erros.push(`beat ${i}: máscara corta a tinta de "${l.s.textContent}" (tinta ${k.top.toFixed(1)}-${k.bottom.toFixed(1)}, máscara ${m.top.toFixed(1)}-${m.bottom.toFixed(1)})`);
+      return k;
+    });
+    // folga interna do chip: da tinta e da caixa de cada linha até a borda do chip, nos 4 lados
+    let pad = '';
+    if (bg) {
+      const c = bg.getBoundingClientRect();
+      const gt = Math.min(...tintas.map((k) => k.top)) - c.top, gb = c.bottom - Math.max(...tintas.map((k) => k.bottom));
+      const gl = Math.min(...tintas.map((k) => Math.min(k.left, k.r.left))) - c.left, gr = c.right - Math.max(...tintas.map((k) => Math.max(k.right, k.r.right)));
+      const g = { topo: gt, base: gb, esq: gl, dir: gr };
+      if (Math.min(gt, gb, gl, gr) < PAD_MIN) erros.push(`beat ${i}: folga interna < ${PAD_MIN} px ${JSON.stringify(g)}`);
+      pad = ` folga ${Object.entries(g).map(([n, v]) => `${n} ${v.toFixed(0)}`).join(' ')}`;
+    }
+    // geometria do rótulo (k) e do chip, para medir o contraste no vídeo final
+    const rr = (q) => ({ x: Math.round(q.left), y: Math.round(q.top), w: Math.round(q.width), h: Math.round(q.height) });
+    const geo = b.k && bg ? { k: rr(linhas[0].s.getBoundingClientRect()), bg: rr(bg.getBoundingClientRect()) } : null;
+    return { b, box, bg, linhas, erros, geo, info: `${info.join(' ')} y ${Math.round(r.top)}-${Math.round(r.bottom)} x ${Math.round(r.left)}-${Math.round(r.right)}${pad}` };
   }
   function animaBeat(o, t) {
     const { b } = o;
-    const vis = t >= b.ini && t < b.sai + 0.6;
+    const vis = t >= b.ini && t < b.sai + 0.4;
     o.box.style.visibility = vis ? 'visible' : 'hidden';
     if (!vis) return;
     const tau = t - b.ini;
+    // saída curta: as linhas somem em 0,2 s (escalonadas 0,025 s) e só então o chip apaga (0,12 s → 0,37 s);
+    // o texto nunca fica sozinho, meio apagado, sobre a cena nova
     if (o.bg) {
       const p = expoOut(prog(tau, 0, 0.5));
       o.bg.style.clipPath = `inset(0 ${((1 - p) * 100).toFixed(3)}% 0 0 round 22px)`;
-      o.bg.style.opacity = String(1 - prog(t, b.sai + 0.08, 0.28));
+      o.bg.style.opacity = String(1 - inOut(prog(t, b.sai + 0.12, 0.25)));
     }
     o.linhas.forEach((l, i) => {
       const p = expoOut(prog(tau, l.d, 0.65));
-      const u = quadIn(prog(t, b.sai + i * 0.03, 0.34));
-      const y = (1 - p) * 125 - u * 40;
+      const u = prog(t, b.sai + i * 0.025, 0.2);
+      const y = (1 - p) * 125 - quadIn(u) * 40;
       l.s.style.transform = `translateY(${y.toFixed(3)}%)`;
       l.s.style.opacity = String(clamp(p * 1.6) * (1 - u));
     });
@@ -144,7 +178,7 @@
   window.ROV = {
     async init(spec) {
       Object.assign(S, spec);
-      const FONTES = ['500 88px Fraunces', "600 54px 'Instrument Sans'", "500 48px 'Instrument Sans'"];
+      const FONTES = ['500 88px Fraunces', "600 54px 'Instrument Sans'", "500 48px 'Instrument Sans'", "700 38px 'Instrument Sans'"];
       await Promise.all(FONTES.map((f) => document.fonts.load(f)));
       const fontes = FONTES.map((f) => document.fonts.check(f));
       const palco = document.getElementById('palco');
@@ -163,7 +197,7 @@
       S.faixa = el('div', `position:absolute;left:0;width:${W}px;height:18px;background:${C.amber}`, S.painel);
       S.texto = el('div', 'position:absolute;inset:0;z-index:1000', palco);
       S.beatsO = S.beats.map(criaBeat);
-      return { fontes, beats: S.beatsO.map((o) => o.info), erros: S.beatsO.flatMap((o) => o.erros) };
+      return { fontes, beats: S.beatsO.map((o) => o.info), geo: S.beatsO.map((o) => o.geo), erros: S.beatsO.flatMap((o) => o.erros) };
     },
     async seek(t) {
       const loads = [];
@@ -211,13 +245,7 @@
         } else if (c.papel === 'abertura') {
           animaLockup(c.lk, t);
           const prox = S.cenas[1].entrada;
-          if (S.titulo) {
-            // o lockup sobe para o canto e diminui enquanto o título entra; sai junto com o título
-            const m = inOut(prog(t, 0.95, 0.6));
-            const s = lerp(1, 60 / 144, m);
-            c.lk.box.style.transform = `translate(${lerp(0, 96 - c.lk.L, m)}px, ${lerp(0, 300 - c.lk.T, m)}px) scale(${s})`;
-            c.lk.box.style.opacity = String(1 - prog(t, S.logoSai, 0.35));
-          } else if (t >= prox.ini) {
+          if (t >= prox.ini) {
             // porta-logo: a borda âmbar assume o arco; as letras apagam
             c.lk.fill.style.opacity = '0'; c.lk.linha.style.opacity = '0';
             const f = 1 - expoOut(prog(t, prox.ini, 0.35));

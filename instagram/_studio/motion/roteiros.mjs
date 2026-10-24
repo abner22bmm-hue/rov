@@ -3,7 +3,8 @@
 //
 // Campos:
 //   post       pasta de destino em instagram/posts/ (prefixo pNN)
-//   titulo     cartão de título sobre grafite depois da vinheta (opcional). Sem ele, o arco do logo vira a porta do 1º clipe.
+//   titulo     pergunta/título opcional: entra no topo durante a vinheta e fica como cabeçalho do 1º clipe, saindo junto
+//              com o 1º item (o 1º item entra em ~2,3 s). Em todos os Reels o arco do logo vira a porta do 1º clipe.
 //   cenas[]    um clipe Kling (midia-originais/video/<clipe>.mp4, 5 s) por ideia; beat = { k: rótulo, h: título Fraunces, b: apoio }
 //              transicao: 'porta' (arco) ou 'painel' (faixa grafite); sem o campo, alterna painel/porta
 //              foco: transform-origin do push-in lento (padrão '50% 50%')
@@ -38,13 +39,14 @@ export const ROTEIROS = {
     cenas: [
       { clipe: 'f5-site-t1', beat: { h: 'Seu site traz o contato.', b: 'O agente de IA responde na hora.' } },
       { clipe: 'f10-notebook-t1', beat: { b: 'Sem formulário esquecido na caixa de entrada.' } },
-      { clipe: 'f9-showroom-t1', beat: { b: 'Site e agente, feitos para trabalhar juntos.' } },
+      // rodada 2: a sala de showroom (f9) saiu; a conversa no celular liga o site (f5, f10) ao agente
+      { clipe: 'f4-atendimento-t1', beat: { b: 'Site e agente, feitos para trabalhar juntos.' } },
     ],
-    capa: { clipe: 'f9-showroom-t1', t: 2.5 },
+    capa: { clipe: 'f5-site-t1', t: 2.0 },
   },
   r4: {
     post: 'p11', titulo_reel: 'Como a ROV trabalha',
-    titulo: { h: 'Como a\nROV trabalha.' }, // quebra manual: "Como a / ROV trabalha."
+    titulo: { h: 'Como a ROV trabalha.' },
     cenas: [
       { clipe: 'f6-processo-t1', beat: { k: 'Etapa 1', h: 'Diagnóstico.', b: 'Entendemos o seu atendimento hoje.' } },
       { clipe: 'f10-notebook-t1', beat: { k: 'Etapa 2', h: 'Implantação.', b: 'Configuramos agente e site com você.' } },

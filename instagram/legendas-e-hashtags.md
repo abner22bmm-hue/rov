@@ -54,7 +54,7 @@ Quer ver como ficaria no seu negócio? Agende um diagnóstico pelo WhatsApp (34)
 
 ## P05 — Reel "Atendimento no WhatsApp" — `posts/p05-reel-atendimento-no-whatsapp/`
 
-Publicar: `reel-motion.mp4` (19,7 s, motion design) com a capa `capa-motion.jpg` (recomendado). Alternativa: `reel.mp4` (16,5 s) com `capa.jpg`.
+Publicar: `reel-motion.mp4` (18,1 s, motion design) com a capa `capa-motion.jpg` (recomendado). Alternativa: `reel.mp4` (16,5 s) com `capa.jpg`.
 
 Responder, agendar e chamar a equipe quando precisa. É isso que um agente de atendimento da ROV faz no seu WhatsApp, a qualquer hora.
 
@@ -82,7 +82,7 @@ Agende um diagnóstico pelo WhatsApp (34) 99997-3777.
 
 ## P08 — Reel "Site que trabalha junto" — `posts/p08-reel-site-que-trabalha-junto/`
 
-Publicar: `reel-motion.mp4` (16,7 s, motion design) com a capa `capa-motion.jpg` (recomendado). Alternativa: `reel.mp4` (16,5 s) com `capa.jpg`.
+Publicar: `reel-motion.mp4` (16,8 s, motion design) com a capa `capa-motion.jpg` (recomendado). Alternativa: `reel.mp4` (16,5 s) com `capa.jpg`.
 
 Seu site traz o contato. O agente de IA responde na hora. Sem formulário esquecido na caixa de entrada.
 
@@ -110,7 +110,7 @@ A proposta é apresentada em reunião, depois do diagnóstico. Agende pelo Whats
 
 ## P11 — Reel "Como a ROV trabalha" — `posts/p11-reel-como-a-rov-trabalha/`
 
-Publicar: `reel-motion.mp4` (19,0 s, motion design) com a capa `capa-motion.jpg` (recomendado). Alternativa: `reel.mp4` (16,5 s) com `capa.jpg`.
+Publicar: `reel-motion.mp4` (18,5 s, motion design) com a capa `capa-motion.jpg` (recomendado). Alternativa: `reel.mp4` (16,5 s) com `capa.jpg`.
 
 Diagnóstico, implantação e acompanhamento. Do primeiro contato ao ajuste fino, com você em todas as etapas.
 
@@ -129,6 +129,6 @@ Conversamos pelo WhatsApp (34) 99997-3777, entendemos o seu negócio e apresenta
 ---
 
 Observações
-- Reels recomendados (motion design): `reel-motion.mp4`, 1080x1920, H.264 High, 24 fps, 16,7 a 19,7 s, vinheta do logo, tipografia cinética queimada, transições em arco e painel, faixa AAC silenciosa (sem música). Capa `capa-motion.jpg` (janela em arco com um quadro do vídeo e o título), legível no recorte 3:4 da grade.
+- Reels recomendados (motion design): `reel-motion.mp4`, 1080x1920, H.264 High, 24 fps, 16,8 a 19,0 s, vinheta do logo, tipografia cinética queimada, transições em arco e painel, faixa AAC silenciosa (sem música). Capa `capa-motion.jpg` (janela em arco com um quadro do vídeo e o título), legível no recorte 3:4 da grade.
 - Reels originais (alternativa): `reel.mp4`, 1080x1920, H.264, 24 fps, 16,5 s, legendas queimadas, trilha de áudio silenciosa (sem música). Capa em `capa.jpg` (frame do próprio vídeo + título).
 - Vídeos dos Reels: clipes Kling 4.0 gerados no Higgsfield (ver `VIDEOS.md`), sem pessoas identificáveis como clientes.
