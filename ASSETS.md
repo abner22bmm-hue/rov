@@ -16,29 +16,25 @@ Limite do projeto: 45 imagens (todas as gerações contam, inclusive testes). Ge
 bash instagram/_studio/gerar-imagens.sh            # todas as pendentes, na ordem de ORDEM.txt, 4 em paralelo
 bash instagram/_studio/gerar-imagens.sh problema contato   # só algumas
 ```
-O script copia os PNG para `midia-originais/img/`, roda `derivar.mjs` (WebP 800x500 e 1600x1000 das 7 seções; recompõe posts do Instagram que usam foto) e regenera este arquivo.
+O script copia os PNG para `midia-originais/img/`, roda `derivar.mjs` (WebP 800x500 e 1600x1000 das seções que já têm foto), regenera este arquivo e recompõe os posts do Instagram que usam foto.
 
 ## Lista (ordem = prioridade)
 
 | # | Arquivo bruto | Uso | Formato | Status | Dimensões | Data |
 |---|---|---|---|---|---|---|
-| 1 | midia-originais/img/problema.png | site, seção "problema" (public/media/img/problema-800/1600.webp) | paisagem 16:10 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 2 | midia-originais/img/sobre.png | site, página Sobre (public/media/img/sobre-*.webp) | paisagem 16:10 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 3 | midia-originais/img/solucao-site.png | site, solução Site (public/media/img/solucao-site-*.webp) | paisagem 16:10 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 4 | midia-originais/img/solucao-agente.png | site, solução Agente de IA (public/media/img/solucao-agente-*.webp) | paisagem 16:10 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 5 | midia-originais/img/solucao-site-e-agente.png | site, solução Site + Agente (public/media/img/solucao-site-e-agente-*.webp) | paisagem 16:10 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 6 | midia-originais/img/agente-atendimento-whatsapp.png | site, página do agente de atendimento no WhatsApp (public/media/img/agente-atendimento-whatsapp-*.webp) | paisagem 16:10 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 7 | midia-originais/img/contato.png | site, página Contato (public/media/img/contato-*.webp) | paisagem 16:10 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 8 | midia-originais/img/ig-noite.png | Instagram, post único P06 "Seu cliente escreve às 22h" | retrato 4:5 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 9 | midia-originais/img/ig-porta.png | Instagram, post único P12 "Agende um diagnóstico" | retrato 4:5 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 10 | midia-originais/img/ig-vitrine.png | Instagram, capa do carrossel P01 "Prazer, ROV" | retrato 4:5 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 11 | midia-originais/img/ig-recepcao-manha.png | Instagram, capa do carrossel P04 "O que um agente de IA faz no WhatsApp" | retrato 4:5 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 12 | midia-originais/img/ig-mesa-dupla.png | Instagram, capa do carrossel P07 "Site + agente" | retrato 4:5 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 13 | midia-originais/img/ig-caderno.png | Instagram, capa do carrossel P10 "Como trabalhamos" | retrato 4:5 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 14 | midia-originais/img/ig-luminaria.png | Instagram, post único P03 "Visão" | retrato 4:5 | pendente (limite de uso do Codex até 07:36) |  |  |
-| 15 | midia-originais/img/ig-atelie.png | Instagram, post único P09 "Missão" | retrato 4:5 | pendente (limite de uso do Codex até 07:36) |  |  |
+| 1 | midia-originais/img/problema.png | site, seção "problema" (public/media/img/problema-800/1600.webp) | paisagem 16:10 | pendente |  |  |
+| 2 | midia-originais/img/sobre.png | site, página Sobre (public/media/img/sobre-*.webp) | paisagem 16:10 | pendente |  |  |
+| 3 | midia-originais/img/solucao-site.png | site, solução Site (public/media/img/solucao-site-*.webp) | paisagem 16:10 | pendente |  |  |
+| 4 | midia-originais/img/solucao-agente.png | site, solução Agente de IA (public/media/img/solucao-agente-*.webp) | paisagem 16:10 | pendente |  |  |
+| 5 | midia-originais/img/solucao-site-e-agente.png | site, solução Site + Agente (public/media/img/solucao-site-e-agente-*.webp) | paisagem 16:10 | pendente |  |  |
+| 6 | midia-originais/img/agente-atendimento-whatsapp.png | site, página do agente de atendimento no WhatsApp (public/media/img/agente-atendimento-whatsapp-*.webp) | paisagem 16:10 | pendente |  |  |
+| 7 | midia-originais/img/contato.png | site, página Contato (public/media/img/contato-*.webp) | paisagem 16:10 | pendente |  |  |
+| 8 | midia-originais/img/ig-vitrine.png | Instagram, capa do carrossel P01 "Prazer, ROV" (bloco superior 1080x700) | paisagem 3:2 | pendente |  |  |
+| 9 | midia-originais/img/ig-mesa-dupla.png | Instagram, capa do carrossel P07 "Site + agente" (bloco 888x480) | paisagem 16:9 | pendente |  |  |
+| 10 | midia-originais/img/ig-luminaria.png | Instagram, post único P03 "Visão" (faixa superior 1080x560) | paisagem 16:9 | pendente |  |  |
+| 11 | midia-originais/img/ig-atelie.png | Instagram, post único P09 "Missão" (faixa superior 1080x500) | paisagem 16:9 | pendente |  |  |
 
-Enquanto uma imagem de seção do site estiver pendente, `derivar.mjs` publica uma composição gráfica provisória feita em código (cores da marca, arco "porta acesa"), sem gerador de imagem, nos mesmos caminhos do contrato. Ela é substituída automaticamente quando o PNG existir.
+Enquanto uma imagem de seção do site estiver pendente, nada é publicado em `public/media/img/` e o site mostra as próprias ilustrações SVG (decisão D12). `derivar.mjs` gera os WebP do contrato assim que o PNG existir.
 
 ## Prompts completos
 
@@ -105,73 +101,37 @@ Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de 
 Salve o arquivo final como contato.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
 ```
 
-### 8. ig-noite
+### 8. ig-vitrine
 
 ```text
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
-Cena: Celular sobre uma mesa de madeira escura à noite; a tela acende com luz suave, sem texto legível; ambiente em penumbra grafite quente, uma luminária âmbar desfocada ao fundo. Muito espaço escuro no terço superior.
-Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
-Salve o arquivo final como ig-noite.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
-```
-
-### 9. ig-porta
-
-```text
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
-Cena: Porta em arco de uma clínica boutique, aberta, com luz âmbar quente vindo de dentro; exterior em penumbra grafite. Enquadramento frontal e simétrico, espaço escuro no terço superior.
-Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
-Salve o arquivo final como ig-porta.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
-```
-
-### 10. ig-vitrine
-
-```text
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
+Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato paisagem 3:2.
 Cena: Rua tranquila de uma cidade brasileira à noite; uma única vitrine acesa com luz âmbar quente entre fachadas escuras. Calçada seca, sem pessoas, sem letreiros.
 Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
 Salve o arquivo final como ig-vitrine.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
 ```
 
-### 11. ig-recepcao-manha
+### 9. ig-mesa-dupla
 
 ```text
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
-Cena: Recepção de clínica odontológica de alto padrão vazia ao amanhecer, luz do dia suave em tons off-white, balcão claro, uma planta. Sem pessoas.
-Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
-Salve o arquivo final como ig-recepcao-manha.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
-```
-
-### 12. ig-mesa-dupla
-
-```text
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
+Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato paisagem 16:9.
 Cena: Notebook aberto e celular lado a lado sobre mesa de madeira clara, telas acesas e desfocadas, luz âmbar de abajur no fim da tarde.
 Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
 Salve o arquivo final como ig-mesa-dupla.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
 ```
 
-### 13. ig-caderno
+### 10. ig-luminaria
 
 ```text
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
-Cena: Caderno aberto em branco, caneta e xícara de café em mesa de reunião de madeira, luz âmbar quente de fim de tarde entrando pela janela.
-Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
-Salve o arquivo final como ig-caderno.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
-```
-
-### 14. ig-luminaria
-
-```text
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
+Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato paisagem 16:9.
 Cena: Detalhe de uma luminária de parede acesa com luz âmbar quente em parede escura e texturizada de um showroom; muito espaço escuro ao redor.
 Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
 Salve o arquivo final como ig-luminaria.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
 ```
 
-### 15. ig-atelie
+### 11. ig-atelie
 
 ```text
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato retrato 4:5.
+Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato paisagem 16:9.
 Cena: Mãos de uma empreendedora organizando peças em uma pequena loja-ateliê pela manhã, luz do dia suave, rosto fora do quadro.
 Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
 Salve o arquivo final como ig-atelie.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
@@ -181,5 +141,5 @@ Salve o arquivo final como ig-atelie.png no diretório de trabalho atual e depoi
 
 - Marca: `public/media/brand/*` (instagram/_studio/build-brand.mjs).
 - Open Graph: `public/media/og/*.jpg` (instagram/_studio/compose-og.mjs), tipográficas.
-- Instagram: perfil, destaques, carrosséis e posts tipográficos (instagram/_studio/compose-instagram.mjs).
+- Instagram: perfil, destaques, carrosséis e posts tipográficos (instagram/_studio/compose-instagram.mjs). Rodada 2: o plano caiu de 15 para 11 imagens, porque as capas de P04, P06, P10 e P12 passaram a layouts só tipográficos (número e lista).
 - Posters do hero e capas dos Reels: frames extraídos dos vídeos (ffmpeg), não são gerações novas.

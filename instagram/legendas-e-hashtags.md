@@ -95,7 +95,7 @@ Nossa missão: trazer para as pequenas e médias empresas brasileiras o impacto 
 Como trabalhamos, em três etapas e com você em todas elas:
 
 1. Diagnóstico: uma conversa para entender como o seu atendimento funciona hoje e onde ele pode melhorar.
-2. Implantação: configuramos o agente e o site com as informações do seu negócio. Você aprova tudo antes de ir ao ar.
+2. Implantação: configuramos o agente e o site com as informações do seu negócio. Você valida o agente em um teste guiado e em um piloto, antes do aceite.
 3. Acompanhamento: revisamos as conversas, ajustamos respostas e evoluímos junto com a sua operação.
 
 A proposta é apresentada em reunião, depois do diagnóstico. Agende pelo WhatsApp (34) 99997-3777.

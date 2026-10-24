@@ -45,7 +45,7 @@ export const POSTS = [
   { id: 'p10', tipo: 'carrossel', titulo: 'Como trabalhamos', foto: 'ig-caderno', slides: [
     { l: 'capa', h: 'Como trabalhamos.', b: 'Três etapas, com você em todas elas.' },
     { l: 'texto', k: 'Etapa 1', h: 'Diagnóstico.', b: 'Uma conversa para entender como o seu atendimento funciona hoje e onde ele pode melhorar.' },
-    { l: 'texto', k: 'Etapa 2', h: 'Implantação.', b: 'Configuramos o agente e o site com as informações do seu negócio. Você aprova tudo antes de ir ao ar.' },
+    { l: 'texto', k: 'Etapa 2', h: 'Implantação.', b: 'Configuramos o agente e o site com as informações do seu negócio. Você valida o agente em um teste guiado e em um piloto, antes do aceite.' },
     { l: 'texto', k: 'Etapa 3', h: 'Acompanhamento.', b: 'Revisamos as conversas, ajustamos respostas e evoluímos junto com a sua operação.' },
     { l: 'cta', h: 'A proposta é apresentada em reunião, depois do diagnóstico.', b: `Agende pelo WhatsApp ${WHATS}.` },
   ] },

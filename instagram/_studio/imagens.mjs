@@ -20,22 +20,15 @@ export const IMAGENS = [
   { nome: 'contato', uso: 'site, página Contato (public/media/img/contato-*.webp)', formato: 'paisagem 16:10',
     cena: 'Fachada de vidro de um pequeno negócio brasileiro ao anoitecer, porta entreaberta, interior aceso com luz âmbar quente; calçada limpa e seca com reflexo suave. Sensação de convite à conversa. Sem pessoas.' },
 
-  // ---------- Instagram: fotos de fundo (retrato 4:5; usadas por compose-instagram.mjs se existirem) ----------
-  { nome: 'ig-noite', uso: 'Instagram, post único P06 "Seu cliente escreve às 22h"', formato: 'retrato 4:5',
-    cena: 'Celular sobre uma mesa de madeira escura à noite; a tela acende com luz suave, sem texto legível; ambiente em penumbra grafite quente, uma luminária âmbar desfocada ao fundo. Muito espaço escuro no terço superior.' },
-  { nome: 'ig-porta', uso: 'Instagram, post único P12 "Agende um diagnóstico"', formato: 'retrato 4:5',
-    cena: 'Porta em arco de uma clínica boutique, aberta, com luz âmbar quente vindo de dentro; exterior em penumbra grafite. Enquadramento frontal e simétrico, espaço escuro no terço superior.' },
-  { nome: 'ig-vitrine', uso: 'Instagram, capa do carrossel P01 "Prazer, ROV"', formato: 'retrato 4:5',
+  // ---------- Instagram: fotos usadas pelos layouts "blocos" e "citação" (compose-instagram.mjs), se existirem ----------
+  // Os layouts "número" e "lista" (P04, P06, P10, P12) são só tipográficos e não pedem foto.
+  { nome: 'ig-vitrine', uso: 'Instagram, capa do carrossel P01 "Prazer, ROV" (bloco superior 1080x700)', formato: 'paisagem 3:2',
     cena: 'Rua tranquila de uma cidade brasileira à noite; uma única vitrine acesa com luz âmbar quente entre fachadas escuras. Calçada seca, sem pessoas, sem letreiros.' },
-  { nome: 'ig-recepcao-manha', uso: 'Instagram, capa do carrossel P04 "O que um agente de IA faz no WhatsApp"', formato: 'retrato 4:5',
-    cena: 'Recepção de clínica odontológica de alto padrão vazia ao amanhecer, luz do dia suave em tons off-white, balcão claro, uma planta. Sem pessoas.' },
-  { nome: 'ig-mesa-dupla', uso: 'Instagram, capa do carrossel P07 "Site + agente"', formato: 'retrato 4:5',
+  { nome: 'ig-mesa-dupla', uso: 'Instagram, capa do carrossel P07 "Site + agente" (bloco 888x480)', formato: 'paisagem 16:9',
     cena: 'Notebook aberto e celular lado a lado sobre mesa de madeira clara, telas acesas e desfocadas, luz âmbar de abajur no fim da tarde.' },
-  { nome: 'ig-caderno', uso: 'Instagram, capa do carrossel P10 "Como trabalhamos"', formato: 'retrato 4:5',
-    cena: 'Caderno aberto em branco, caneta e xícara de café em mesa de reunião de madeira, luz âmbar quente de fim de tarde entrando pela janela.' },
-  { nome: 'ig-luminaria', uso: 'Instagram, post único P03 "Visão"', formato: 'retrato 4:5',
+  { nome: 'ig-luminaria', uso: 'Instagram, post único P03 "Visão" (faixa superior 1080x560)', formato: 'paisagem 16:9',
     cena: 'Detalhe de uma luminária de parede acesa com luz âmbar quente em parede escura e texturizada de um showroom; muito espaço escuro ao redor.' },
-  { nome: 'ig-atelie', uso: 'Instagram, post único P09 "Missão"', formato: 'retrato 4:5',
+  { nome: 'ig-atelie', uso: 'Instagram, post único P09 "Missão" (faixa superior 1080x500)', formato: 'paisagem 16:9',
     cena: 'Mãos de uma empreendedora organizando peças em uma pequena loja-ateliê pela manhã, luz do dia suave, rosto fora do quadro.' },
 ];
 

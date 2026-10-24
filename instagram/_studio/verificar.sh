@@ -18,7 +18,12 @@ for v in $V/hero-16x9.mp4 $V/hero-9x16.mp4; do
   s=$(stat -c %s $v); a=$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 $v | wc -l); c=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 $v)
   if [ "$s" -le 4000000 ] && [ "$a" = 0 ] && [ "$c" = h264 ]; then echo "ok     $v ${s} B, h264, sem áudio"; else echo "ERRO   $v ${s} B, codec $c, áudio $a"; falhas=$((falhas+1)); fi
 done
-for n in problema sobre solucao-site solucao-agente solucao-site-e-agente agente-atendimento-whatsapp contato; do chk public/media/img/$n-800.webp 800x500; chk public/media/img/$n-1600.webp 1600x1000; done
+# imagens de seção: só existem quando há foto do Codex (D12); sem foto, nenhum arquivo provisório pode sobrar
+for n in problema sobre solucao-site solucao-agente solucao-site-e-agente agente-atendimento-whatsapp contato; do
+  if [ -f midia-originais/img/$n.png ]; then chk public/media/img/$n-800.webp 800x500; chk public/media/img/$n-1600.webp 1600x1000
+  elif ls public/media/img/$n-*.webp >/dev/null 2>&1; then echo "ERRO   public/media/img/$n-*.webp sem foto de origem (provisória)"; falhas=$((falhas+1))
+  else echo "pend.  public/media/img/$n-{800,1600}.webp (sem foto ainda; o site usa a ilustração SVG)"; fi
+done
 for n in default home sobre solucoes solucao-site solucao-agente solucao-site-e-agente agentes agente-atendimento-whatsapp contato legal; do chk public/media/og/$n.jpg 1200x630; done
 I=instagram
 for f in arrobas.md bio.md legendas-e-hashtags.md calendario-30-dias.md; do chk $I/$f ""; done
