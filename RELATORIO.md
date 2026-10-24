@@ -1,0 +1,59 @@
+# RELATÓRIO — ROV (site, jurídico, Instagram)
+
+Trabalho feito em 2026-10-24, das 02:35 às 08:00, por um orquestrador e agentes Claude Opus 5.5 (esforço xhigh), cada um na própria worktree. Detalhes da divisão em `PLANO.md`; estado detalhado de cada agente em `STATUS-site.md`, `STATUS-juridico.md` e `STATUS-midia.md`.
+
+## O que foi feito
+
+**Site** (Astro, estático, mobile-first, pronto para Vercel ou Cloudflare Pages)
+- 16 páginas: Home, Sobre, Soluções (índice + Site, Agente de IA, Site + Agente), Agentes (índice + Agente de Atendimento no WhatsApp), Contato, Legal (índice + 5 políticas) e 404.
+- Agentes gerados a partir de `content/agents.json`: para incluir um agente novo, basta acrescentar um item ao arquivo (o formato está no `README.md`).
+- Dados da empresa, domínio e e-mail num lugar só: `rov.config.json`. Trocou ali, troca no site inteiro, inclusive nas políticas.
+- Hero com vídeo em loop mudo (16:9 no desktop, 9:16 no celular), com poster, botão de pausa e economia de dados.
+- SEO: título, descrição, canonical, Open Graph e Twitter por página, JSON-LD, sitemap, `robots.txt`, favicons e manifest.
+- Sem preços, sem depoimentos ou clientes inventados. Contato só por WhatsApp, telefone e e-mail: o site não tem formulário nem cookies.
+
+**Jurídico**
+- No site (`content/legal/`): Política de Privacidade, Termos de Uso, Política de Cookies, Instruções de Exclusão de Dados (URL própria `/legal/exclusao-de-dados/`, para o app da Meta) e Política de Uso Aceitável dos agentes.
+- Fora do site (`juridico/`): contrato-modelo de prestação de serviços, Anexo de Proteção de Dados (DPA), mapeamento de dados, ROPA, bases legais, nota sobre o encarregado, runbook de incidente, termo de confidencialidade para o diagnóstico, premissas, fontes oficiais consultadas e notas para o advogado.
+- Todos marcados "RASCUNHO, revisar com advogado" (nos arquivos de `juridico/` e como comentário no código das páginas).
+
+**Mídia e Instagram**
+- Logo final (wordmark "ROV" em Fraunces, vetorizado, e símbolo do arco âmbar, a "porta acesa"), em SVG e PNG, versões para fundo claro e escuro, mais favicons.
+- Vídeos do hero gerados no Higgsfield (Kling 4.0, 720p, 5 s), transformados em loops de 10 s: 687 KB (16:9) e 481 KB (9:16).
+- 11 imagens Open Graph tipográficas.
+- `instagram/`: 5 sugestões de @, bio, foto de perfil, 5 capas de destaque, grade de 12 posts (4 carrosséis, 4 posts únicos, 4 Reels de 16,5 s com legenda queimada), prévia da grade, legendas com hashtags e calendário de 30 dias.
+
+## Verificação (main integrado)
+- `npm run build`: 16 páginas, 0 erros.
+- `npm run check:links`: 643 links internos verificados, nenhum quebrado.
+- Lighthouse mobile: Home 98 / 100 / 100 / 100 e `/solucoes/agente-de-ia/` 99 / 100 / 100 / 100 (Performance / Acessibilidade / Boas práticas / SEO). Relatórios em `verificacao/lighthouse/`.
+- Contraste do texto sobre o vídeo medido em 35 tamanhos de tela: todos passam no nível AA (`verificacao/contraste-hero/`).
+- Revisão independente: `REVISAO.md` (0 críticos, 5 altos, 6 médios, 12 baixos), todos corrigidos na rodada 1; conferência em `REVISAO-2.md`.
+
+## Como rodar
+```bash
+npm install
+npm run dev
+```
+Build e verificação: `npm run build`, `npm run preview`, `npm run check:links`, `npm run lighthouse`.
+Para o deploy: build `npm run build`, pasta de saída `dist/`.
+
+## Créditos e limites
+- Higgsfield: **32,5 de 60 créditos** (13 gerações de 2,5; saldo 598,76 → 566,26). Registro completo em `VIDEOS.md`.
+- Imagens do Codex: [ATUALIZAR às 07:40]. O Codex ficou bloqueado por limite de uso do ChatGPT das 02:58 às 07:36.
+
+## Pendências
+- [ATUALIZAR] Fotos das seções e posts com foto do Instagram dependem do Codex. Enquanto não houver foto, o site mostra ilustrações da marca feitas em código.
+- Avaliação dos vídeos pelo agy (pedida pela skill de vídeo): [ATUALIZAR].
+- Sem teste em celular real nem em leitor de tela (só emulação).
+
+## O que VOCÊ precisa fazer
+1. Registrar o domínio `rov.ia.br` (Registro.br).
+2. Criar o e-mail `contato@rov.ia.br` (e, se quiser, `privacidade@rov.ia.br`; para usá-lo, troque `emailPrivacidade` em `rov.config.json`).
+3. Revisar com advogado todo o `juridico/` e as 5 políticas do site. A lista do que olhar primeiro está em `juridico/README.md`. Pontos que dependem de você:
+   - nomear o encarregado (DPO), ou confirmar o "canal de privacidade";
+   - confirmar ou adotar as cláusulas-padrão da ANPD (Res. 19/2024) com Anthropic, OpenAI e a hospedagem antes de publicar;
+   - confirmar as sugestões entre colchetes no contrato (`juridico/PREMISSAS.md`).
+4. Fazer o deploy (Vercel ou Cloudflare Pages) e apontar o domínio.
+5. Criar o Instagram: escolher um @ de `instagram/arrobas.md` (a disponibilidade não foi verificada) e publicar seguindo `instagram/calendario-30-dias.md`.
+6. Quando criar o app da Meta, usar `https://rov.ia.br/legal/exclusao-de-dados/` como URL de instruções de exclusão de dados.
