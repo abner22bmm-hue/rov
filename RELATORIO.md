@@ -71,5 +71,6 @@ Em ordem de impacto, para uma próxima rodada:
    - confirmar ou adotar as cláusulas-padrão da ANPD (Res. 19/2024) com Anthropic, OpenAI e a hospedagem antes de publicar;
    - confirmar as sugestões entre colchetes no contrato (`juridico/PREMISSAS.md`).
 4. Fazer o deploy (Vercel ou Cloudflare Pages) e apontar o domínio.
+   Já existe uma versão de revisão no ar, pública a seu pedido: https://rov-ochre.vercel.app (projeto `rov` na Vercel, publicado a partir do `dist/`). Para a versão final, faça um novo deploy e aponte `rov.ia.br` para o projeto.
 5. Criar o Instagram: escolher um @ de `instagram/arrobas.md` (a disponibilidade não foi verificada) e publicar seguindo `instagram/calendario-30-dias.md`.
 6. Quando criar o app da Meta, usar `https://rov.ia.br/legal/exclusao-de-dados/` como URL de instruções de exclusão de dados.
