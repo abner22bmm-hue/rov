@@ -77,8 +77,8 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
 </Base>
 
 <script>
-  // Contrato da cena (src/scripts/porta3d.js). `pronto` e `aoFalhar` são opcionais: sem `pronto`,
-  // a troca espera dois quadros.
+  // Contrato da cena (src/scripts/porta3d.js). `pronto` e `aoFalhar` são opcionais (o módulo da base
+  // não tem): sem `pronto`, a troca espera dois quadros; a perda de contexto é ouvida aqui no canvas.
   type Porta = { progresso(p: number): void; descartar(): void; pronto?: Promise<unknown> };
   type Montar = (palco: HTMLElement, opcoes?: { aoFalhar?: (erro?: unknown) => void }) => Porta;
 
@@ -115,12 +115,14 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
 
   function iniciar(secao: HTMLElement, palco: HTMLElement, cena: HTMLElement, texto: HTMLElement) {
     let porta: Porta | null = null;
+    let tela: HTMLCanvasElement | null = null;
     let p = -1;
     let ligado = true;
 
-    // Progresso: 0 com o topo da seção no topo da janela, 1 quando o palco preso chega ao fim da
-    // trilha (altura real do palco, que pode passar de 100svh se o texto não couber).
-    // Só repassa quando muda: fora da seção a rolagem não redesenha a cena.
+    // Progresso: p = clamp(-rect.top / (rect.height - palco.offsetHeight), 0, 1); denominador zero ou
+    // negativo dá 0. É 1 quando o palco preso chega ao fim da trilha (a altura real do palco pode
+    // passar de 100svh se o texto não couber). Só repassa quando muda: a cena depende só de p, e
+    // fora da seção a rolagem não redesenha nada; resize, orientationchange e pageshow forçam.
     const medir = () => {
       const r = secao.getBoundingClientRect();
       const curso = r.height - palco.offsetHeight;
@@ -139,6 +141,7 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       medir();
     };
 
+    // Falha de import, de montagem ou de contexto: descarta tudo e fica no caminho estático.
     const desligar = (erro?: unknown) => {
       if (!ligado) return;
       ligado = false;
@@ -147,6 +150,8 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       removeEventListener('resize', remedir);
       removeEventListener('orientationchange', remedir);
       removeEventListener('pageshow', remedir);
+      tela?.removeEventListener('webglcontextlost', perdeuContexto);
+      tela = null;
       try {
         porta?.descartar();
       } catch {}
@@ -155,11 +160,12 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       texto.removeAttribute('data-visivel');
       estatica(secao);
     };
+    const perdeuContexto = () => desligar(new Error('contexto WebGL perdido'));
 
     addEventListener('scroll', medir, { passive: true });
     addEventListener('resize', remedir, { passive: true });
     addEventListener('orientationchange', remedir, { passive: true });
-    addEventListener('pageshow', remedir);
+    addEventListener('pageshow', remedir, { passive: true });
     remedir();
 
     // Quem liga "reduzir movimento" com a página aberta passa para o caminho estático.
@@ -179,6 +185,8 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
           return;
         }
         porta = nova;
+        tela = cena.querySelector('canvas');
+        tela?.addEventListener('webglcontextlost', perdeuContexto);
         nova.progresso(Math.max(p, 0));
         await (nova.pronto ?? doisQuadros());
         if (ligado) secao.classList.add('porta3d--pronta');
