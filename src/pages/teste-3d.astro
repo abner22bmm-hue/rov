@@ -61,7 +61,18 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       </div>
     </div>
   </section>
-  <div id="porta3d-depois"></div>
+
+  <!-- Destino do "Pular animação": o título recebe o foco (tabindex -1) e o hash continua na URL. -->
+  <section class="secao" aria-labelledby="porta3d-depois">
+    <div class="container pilha">
+      <h2 id="porta3d-depois" class="titulo-secao" tabindex="-1">Fim do teste da porta 3D</h2>
+      <p class="lead">
+        Esta página existe só para testar a abertura em 3D antes de ela ir para a página inicial. O restante do site
+        continua igual.
+      </p>
+      <a class="link-seta" href="/">Ver a página inicial</a>
+    </div>
+  </section>
 
   <script is:inline>
     // Escolhe o caminho antes da primeira pintura: a trilha alta já nasce no lugar e a página não
@@ -87,6 +98,10 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
   const cena = secao?.querySelector<HTMLElement>('[data-palco3d]');
   const texto = secao?.querySelector<HTMLElement>('.porta3d__texto');
   const dica = secao?.querySelector<HTMLElement>('.porta3d__dica');
+
+  // "Pular animação": o foco vai junto para o título depois da seção (o hash e a rolagem seguem o link).
+  const destino = document.getElementById('porta3d-depois');
+  secao?.querySelector('.porta3d__pular')?.addEventListener('click', () => destino?.focus({ preventScroll: true }));
 
   function temWebgl2() {
     try {
