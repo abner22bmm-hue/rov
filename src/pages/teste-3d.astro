@@ -1,0 +1,465 @@
+---
+// Página de teste (noindex, fora do sitemap) da abertura em 3D: a rolagem abre a porta da marca,
+// a câmera atravessa o vão e a seção termina no texto do hero da Home.
+// A oferta (h1, texto e botões) está no HTML e aparece na primeira tela, sobre a porta fechada;
+// some enquanto a porta abre e volta no fim.
+// Caminho 3D (porta3d--ativa): seção de 320svh com palco fixo (sticky); a cena Three.js
+// (src/scripts/porta3d.js) só é baixada depois da primeira pintura, em tempo ocioso.
+// Caminho estático (sem JS, movimento reduzido, economia de dados ou sem WebGL2): ilustração
+// chapada do arco e texto lado a lado, uma tela de altura, sem baixar o Three.js.
+import Base from '../layouts/Base.astro';
+import Icone from '../components/Icone.astro';
+import { links } from '../lib/site';
+
+// Arco com base em (x, chão), largura w e altura h (o mesmo desenho de Figura.astro).
+// Medidas em centésimos das unidades da cena 3D: o desenho cai sobre o primeiro quadro da porta.
+const arcoPath = (x: number, chao: number, w: number, h: number) =>
+  `M${x} ${chao}V${chao - h + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${chao}z`;
+---
+
+<Base
+  title="Teste da porta 3D"
+  description="Página de teste da abertura em 3D da ROV: a porta se abre com a rolagem e leva ao começo do site."
+  noindex
+  sobreHero
+>
+  <section class="porta3d noite" data-porta3d aria-labelledby="porta3d-titulo">
+    <div class="porta3d__palco">
+      <a class="porta3d__pular botao botao--contorno" href="#porta3d-depois">Pular animação</a>
+
+      <svg class="porta3d__figura" viewBox="-190 -405 380 410" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="porta3d-luz" cx="0.5" cy="0.62" r="0.62">
+            <stop class="porta3d__luz-1" offset="0" />
+            <stop class="porta3d__luz-2" offset="0.45" />
+            <stop class="porta3d__luz-3" offset="1" />
+          </radialGradient>
+        </defs>
+        <path class="porta3d__arco-1" d={arcoPath(-145, 0, 290, 400)} />
+        <path class="porta3d__arco-2" d={arcoPath(-115, 0, 230, 355)} />
+        <path d={arcoPath(-70, 0, 140, 290)} fill="url(#porta3d-luz)" />
+        <path class="porta3d__chao" d="M-190 0H190" vector-effect="non-scaling-stroke" />
+      </svg>
+
+      <div class="porta3d__cena" data-palco3d aria-hidden="true"></div>
+      <div class="porta3d__veu" aria-hidden="true"></div>
+      <p class="porta3d__dica" aria-hidden="true">Role para abrir a porta</p>
+
+      <div class="porta3d__texto">
+        <h1 id="porta3d-titulo">A sua empresa atende quando ninguém mais está atendendo.</h1>
+        <p class="porta3d__lead">
+          A ROV coloca inteligência artificial para trabalhar no atendimento de pequenas e médias empresas: um agente
+          que responde no seu WhatsApp a qualquer hora e um site que apresenta o seu negócio do jeito certo.
+        </p>
+        <div class="acoes">
+          <a class="botao botao--ambar" href={links.whatsapp} rel="noopener">
+            <Icone nome="conversa" />
+            Conversar no WhatsApp
+          </a>
+          <a class="botao botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div id="porta3d-depois"></div>
+
+  <script is:inline>
+    // Escolhe o caminho antes da primeira pintura: a trilha alta já nasce no lugar e a página não
+    // pula depois. A falta de WebGL2 é conferida no script da página e cai no caminho estático.
+    (function () {
+      var secao = document.querySelector('[data-porta3d]');
+      var leve =
+        matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        Boolean(navigator.connection && navigator.connection.saveData);
+      if (secao) secao.classList.add(leve ? 'porta3d--estatica' : 'porta3d--ativa');
+    })();
+  </script>
+</Base>
+
+<script>
+  // Contrato da cena (src/scripts/porta3d.js). `pronto` e `aoFalhar` são opcionais: sem `pronto`,
+  // a troca espera dois quadros.
+  type Porta = { progresso(p: number): void; descartar(): void; pronto?: Promise<unknown> };
+  type Montar = (palco: HTMLElement, opcoes?: { aoFalhar?: (erro?: unknown) => void }) => Porta;
+
+  const secao = document.querySelector<HTMLElement>('[data-porta3d]');
+  const palco = secao?.querySelector<HTMLElement>('.porta3d__palco');
+  const cena = secao?.querySelector<HTMLElement>('[data-palco3d]');
+  const texto = secao?.querySelector<HTMLElement>('.porta3d__texto');
+  const dica = secao?.querySelector<HTMLElement>('.porta3d__dica');
+
+  function temWebgl2() {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      return Boolean(gl);
+    } catch {
+      return false;
+    }
+  }
+
+  const doisQuadros = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+
+  /** Troca para o caminho estático sem a página pular para outro lugar. */
+  function estatica(secao: HTMLElement) {
+    const antes = secao.getBoundingClientRect();
+    secao.classList.remove('porta3d--ativa', 'porta3d--pronta');
+    secao.classList.add('porta3d--estatica');
+    secao.style.removeProperty('--p');
+    if (antes.top >= 0) return;
+    // Dentro da trilha: volta ao começo da seção. Depois dela: o conteúdo de baixo fica parado.
+    const depois = secao.getBoundingClientRect();
+    const passou = antes.bottom <= innerHeight;
+    scrollBy({ top: passou ? depois.bottom - antes.bottom : depois.top, behavior: 'instant' });
+  }
+
+  function iniciar(secao: HTMLElement, palco: HTMLElement, cena: HTMLElement, texto: HTMLElement) {
+    let porta: Porta | null = null;
+    let p = -1;
+    let ligado = true;
+
+    // Progresso: 0 com o topo da seção no topo da janela, 1 quando o palco preso chega ao fim da
+    // trilha (altura real do palco, que pode passar de 100svh se o texto não couber).
+    // Só repassa quando muda: fora da seção a rolagem não redesenha a cena.
+    const medir = () => {
+      const r = secao.getBoundingClientRect();
+      const curso = r.height - palco.offsetHeight;
+      const novo = curso > 0 ? Math.min(1, Math.max(0, -r.top / curso)) : 0;
+      if (novo === p) return;
+      p = novo;
+      secao.style.setProperty('--p', p.toFixed(4));
+      // Clique só no texto aceso (opacidade de 0,5 para cima); o teclado sempre chega (:focus-within).
+      texto.toggleAttribute('data-visivel', p < 0.13 || p > 0.9);
+      porta?.progresso(p);
+    };
+    const remedir = () => {
+      // Tela baixa (palco maior que a janela): a dica cairia cortada na borda de baixo.
+      if (dica) dica.hidden = palco.offsetHeight > innerHeight + 1;
+      p = -1;
+      medir();
+    };
+
+    const desligar = (erro?: unknown) => {
+      if (!ligado) return;
+      ligado = false;
+      if (erro) console.warn('[porta3d] Cena 3D indisponível; fica a ilustração estática.', erro);
+      removeEventListener('scroll', medir);
+      removeEventListener('resize', remedir);
+      removeEventListener('orientationchange', remedir);
+      removeEventListener('pageshow', remedir);
+      try {
+        porta?.descartar();
+      } catch {}
+      porta = null;
+      cena.replaceChildren();
+      texto.removeAttribute('data-visivel');
+      estatica(secao);
+    };
+
+    addEventListener('scroll', medir, { passive: true });
+    addEventListener('resize', remedir, { passive: true });
+    addEventListener('orientationchange', remedir, { passive: true });
+    addEventListener('pageshow', remedir);
+    remedir();
+
+    // Quem liga "reduzir movimento" com a página aberta passa para o caminho estático.
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+      if (e.matches) desligar();
+    });
+
+    const carregar = async () => {
+      if (!ligado) return;
+      try {
+        const { montarPorta } = (await import('../scripts/porta3d.js')) as unknown as { montarPorta: Montar };
+        if (!ligado) return;
+        // Lança se o WebGL falhar; aoFalhar cobre a perda de contexto depois.
+        const nova = montarPorta(cena, { aoFalhar: desligar });
+        if (!ligado) {
+          nova.descartar();
+          return;
+        }
+        porta = nova;
+        nova.progresso(Math.max(p, 0));
+        await (nova.pronto ?? doisQuadros());
+        if (ligado) secao.classList.add('porta3d--pronta');
+      } catch (erro) {
+        desligar(erro);
+      }
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(carregar, { timeout: 2000 });
+    else setTimeout(carregar, 300);
+  }
+
+  if (secao && palco && cena && texto && secao.classList.contains('porta3d--ativa')) {
+    if (temWebgl2()) iniciar(secao, palco, cena, texto);
+    else estatica(secao);
+  }
+</script>
+
+<style>
+  /* ---------- caminho estático (padrão: sem JS, movimento reduzido, sem WebGL2) ---------- */
+
+  .porta3d {
+    --p: 0;
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* min-height, nunca altura fixa: zoom e texto ampliado não cortam nada. O padding de cima
+     reserva a faixa do cabeçalho, que fica por cima (sobreHero). */
+  .porta3d__palco {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 2.5rem;
+    min-height: 100svh;
+    max-width: calc(var(--largura) + 2 * var(--margem));
+    margin-inline: auto;
+    padding: 6.5rem var(--margem) clamp(3rem, 2rem + 4vw, 6rem);
+  }
+
+  .porta3d__pular,
+  .porta3d__cena,
+  .porta3d__veu,
+  .porta3d__dica {
+    display: none;
+  }
+
+  /* Ilustração depois do texto: no celular embaixo, no desktop à direita. */
+  .porta3d__figura {
+    order: 1;
+    justify-self: start;
+    width: auto;
+    height: clamp(11rem, 30svh, 16rem);
+    aspect-ratio: 380 / 410;
+  }
+
+  .porta3d__arco-1 {
+    fill: var(--grafite-3);
+  }
+
+  .porta3d__arco-2 {
+    fill: var(--grafite-2);
+  }
+
+  .porta3d__luz-1 {
+    stop-color: #f7c46e;
+  }
+
+  .porta3d__luz-2 {
+    stop-color: var(--ambar);
+  }
+
+  .porta3d__luz-3 {
+    stop-color: var(--ambar-escuro);
+  }
+
+  .porta3d__chao {
+    fill: none;
+    stroke: var(--nevoa);
+    stroke-opacity: 0.3;
+    stroke-width: 1;
+  }
+
+  .porta3d h1 {
+    font-size: var(--t-hero);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    max-width: 15ch;
+  }
+
+  .porta3d__lead {
+    margin-top: 1.5rem;
+    max-width: 34rem;
+    font-size: var(--t-lead);
+    line-height: 1.55;
+  }
+
+  .porta3d .acoes {
+    margin-top: 2.25rem;
+  }
+
+  /* Sem JS o menu do celular fica sempre aberto e o cabeçalho sobreposto cobriria o h1: aqui ele
+     entra no fluxo (o grafite dele emenda no da seção) e o palco dispensa a reserva de cima. */
+  :global(html:not(.js) .topo--sobre-hero) {
+    position: relative;
+    background: var(--grafite);
+  }
+
+  :global(html:not(.js)) .porta3d__palco {
+    padding-top: clamp(1.5rem, 1rem + 2vw, 3rem);
+  }
+
+  @media (min-width: 60rem) {
+    .porta3d__palco {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: center;
+      gap: 4rem;
+    }
+
+    .porta3d__figura {
+      justify-self: center;
+      height: min(28rem, 62svh);
+    }
+  }
+
+  /* ---------- caminho 3D ---------- */
+
+  /* Trilha de rolagem alta; o palco fica preso no topo enquanto a seção passa. */
+  .porta3d--ativa {
+    height: 320svh;
+  }
+
+  /* 100svh; só cresce se o texto não couber (celular deitado, texto ampliado). O padding de baixo
+     deixa a dica de rolagem livre embaixo do texto. */
+  .porta3d--ativa .porta3d__palco {
+    position: sticky;
+    top: 0;
+    container-type: inline-size;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+    max-width: none;
+    margin: 0;
+    padding-bottom: 6.5rem;
+    overflow: hidden;
+  }
+
+  /* Mesmo enquadramento do primeiro quadro da cena: caixa de 3,8 x 5,4 unidades que cabe no palco,
+     centrada na altura 1,84 (u = pixels por unidade). Fica visível até a cena desenhar. */
+  .porta3d--ativa .porta3d__figura {
+    --u: min(100cqw / 3.8, 100svh / 5.4);
+    position: absolute;
+    z-index: 0;
+    left: calc(50% - 1.9 * var(--u));
+    top: calc(50% - 2.21 * var(--u));
+    width: calc(3.8 * var(--u));
+    height: calc(4.1 * var(--u));
+    transition: opacity 0.7s ease;
+  }
+
+  .porta3d--ativa .porta3d__cena {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.7s ease;
+  }
+
+  .porta3d__cena :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .porta3d--pronta .porta3d__cena {
+    opacity: 1;
+  }
+
+  .porta3d--pronta .porta3d__figura {
+    opacity: 0;
+  }
+
+  /* Véu grafite chapado sob o texto: na primeira tela (alpha 0,6, como o véu do hero da Home),
+     apagando junto com o texto, e de novo a partir de p 0,8 (alpha 0,8, sobre a luz do vão). */
+  .porta3d--ativa .porta3d__veu {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: rgb(23 20 15 / 0.8);
+    opacity: max(0.75 * clamp(0, 1 - (var(--p) - 0.06) * 7, 1), clamp(0, (var(--p) - 0.8) / 0.15, 1));
+    pointer-events: none;
+  }
+
+  /* Dica de rolagem: some nos primeiros 12% da trilha. */
+  .porta3d--ativa .porta3d__dica {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+    translate: -50% 0;
+    color: var(--nevoa);
+    font-size: var(--t-pequeno);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    opacity: clamp(0, 1 - var(--p) / 0.12, 1);
+    pointer-events: none;
+  }
+
+  .porta3d--ativa .porta3d__dica[hidden] {
+    display: none;
+  }
+
+  .porta3d--ativa .porta3d__dica::after {
+    content: '';
+    width: 1px;
+    height: 2.25rem;
+    background: currentColor;
+    opacity: 0.6;
+  }
+
+  /* Oferta primeiro: aceso na primeira tela, apaga de p 0,06 a 0,2 enquanto a porta abre e
+     volta a partir de p 0,82. */
+  .porta3d--ativa .porta3d__texto {
+    --texto: clamp(0, max(1 - (var(--p) - 0.06) * 7, (var(--p) - 0.82) * 6), 1);
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: var(--largura);
+    margin-inline: auto;
+    opacity: var(--texto);
+    translate: 0 calc((1 - var(--texto)) * 1.5rem);
+  }
+
+  .porta3d--ativa .porta3d__texto:not([data-visivel]):not(:focus-within) {
+    pointer-events: none;
+  }
+
+  /* Teclado: link com foco nunca fica invisível. Texto, véu e dica mudam juntos. */
+  .porta3d--ativa .porta3d__texto:focus-within {
+    opacity: 1;
+    translate: none;
+  }
+
+  .porta3d--ativa:has(.porta3d__texto:focus-within) .porta3d__veu {
+    opacity: 1;
+  }
+
+  .porta3d--ativa:has(.porta3d__texto:focus-within) .porta3d__dica {
+    opacity: 0;
+  }
+
+  /* "Pular animação": só aparece com foco, logo abaixo do cabeçalho, sempre dentro da tela. */
+  .porta3d--ativa .porta3d__pular {
+    display: inline-flex;
+    position: absolute;
+    z-index: 4;
+    top: 5.25rem;
+    left: max(var(--margem), (100% - var(--largura)) / 2);
+    background: var(--grafite);
+  }
+
+  .porta3d--ativa .porta3d__pular:not(:focus) {
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    margin: -1px;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (min-width: 60rem) {
+    .porta3d--ativa .porta3d__palco {
+      align-content: center;
+    }
+  }
+</style>
