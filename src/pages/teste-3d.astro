@@ -398,14 +398,18 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
     margin-top: 2.25rem;
   }
 
-  /* Sem JS o menu do celular fica sempre aberto e o cabeçalho sobreposto cobriria o h1: aqui ele
-     entra no fluxo (o grafite dele emenda no da seção) e o palco dispensa a reserva de cima. */
-  :global(html:not(.js) .topo--sobre-hero) {
+  /* No caminho estático de uma tela (sem JS, ou escolhido pelo script inline) o cabeçalho entra no
+     fluxo (o grafite dele emenda no da seção) e o palco dispensa a reserva de cima: sem JS o menu do
+     celular fica sempre aberto, e com texto ampliado o cabeçalho quebra em duas linhas; sobreposto,
+     cobriria o h1. A seção parada no meio da visita (ativa + estatica) não muda de layout. */
+  :global(html:not(.js) .topo--sobre-hero),
+  :global(html:has(.porta3d--estatica:not(.porta3d--ativa)) .topo--sobre-hero) {
     position: relative;
     background: var(--grafite);
   }
 
-  :global(html:not(.js)) .porta3d__palco {
+  :global(html:not(.js)) .porta3d__palco,
+  :global(html:has(.porta3d--estatica:not(.porta3d--ativa))) .porta3d__palco {
     padding-top: clamp(1.5rem, 1rem + 2vw, 3rem);
   }
 

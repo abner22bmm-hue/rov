@@ -1070,9 +1070,11 @@ try {
     conferir(onde, (cena.length === 0) === estatica, `chunk da cena ${cena.length ? 'pedido' : 'não pedido'} no caminho ${estatica ? 'estático' : '3D'}`);
     for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
       conferir(onde, visivelDeVerdade(rolados[k]), `${k} não fica inteiro na janela ou está coberto (${JSON.stringify(rolados[k])})`);
+    // Cabeçalho (em duas linhas com texto ampliado) sem cobrir nenhuma parte da oferta, fontes e botões.
+    conferirUsabilidade(onde, e.usabilidade, 'primeira tela');
     conferir(onde, focados.size === 2, `o Tab não chegou aos dois botões (chegou a: ${[...focados].join(', ') || 'nenhum'})`);
     conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
-    resumo.telasCurtas[nome] = { classes: e.classes, caminhoAntes, medida, chunkCena: cena.length, rolados, teclado: paradas, avisos: [...avisos], captura, erros: [...erros] };
+    resumo.telasCurtas[nome] = { classes: e.classes, caminhoAntes, medida, chunkCena: cena.length, usabilidade: e.usabilidade, rolados, teclado: paradas, avisos: [...avisos], captura, erros: [...erros] };
   }
 
   // ================= execução acelerada: GPU da máquina, sem SwiftShader =================
