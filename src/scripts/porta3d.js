@@ -284,7 +284,12 @@ export function montarPorta(palco, { aoFalhar } = {}) {
   // Reflexos para o metal: ambiente de estúdio gerado uma vez, pequeno (128 px por face).
   const pmrem = new THREE.PMREMGenerator(renderer);
   const sala = new RoomEnvironment();
+  // O compilador HLSL do Direct3D (ANGLE no Windows) devolve avisos X4122 (arredondamento de constante)
+  // no shader PMREMGGXConvolution do próprio three.js, que o three repassa como console.warn. A leitura
+  // do log de compilação fica desligada só enquanto o ambiente é gerado; os materiais da cena seguem checados.
+  renderer.debug.checkShaderErrors = false;
   const alvoAmbiente = pmrem.fromScene(sala, 0.04, 0.1, 100, { size: 128 });
+  renderer.debug.checkShaderErrors = true;
   sala.dispose();
   pmrem.dispose();
   const ambiente = alvoAmbiente.texture;
