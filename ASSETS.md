@@ -143,3 +143,16 @@ Salve o arquivo final como ig-atelie.png no diretório de trabalho atual e depoi
 - Open Graph: `public/media/og/*.jpg` (instagram/_studio/compose-og.mjs), tipográficas.
 - Instagram: perfil, destaques, carrosséis e posts tipográficos (instagram/_studio/compose-instagram.mjs). Rodada 2: o plano caiu de 15 para 11 imagens, porque as capas de P04, P06, P10 e P12 passaram a layouts só tipográficos (número e lista).
 - Posters do hero e capas dos Reels: frames extraídos dos vídeos (ffmpeg), não são gerações novas.
+
+## Modelos 3D (Higgsfield, fora do limite de imagens)
+
+### robo-atendimento (Agente de Atendimento)
+
+- Referência: a imagem do robô escolhida pelo dono, com o visor e o símbolo do peito recoloridos de branco/violeta para o âmbar #D9952B só nos pixels dessas duas áreas (Python com PIL/numpy, sem gerador de imagem). Fonte salva em `midia-originais/3d/robo-atendimento-referencia.png` (1280x1280).
+- Geração: 2026-10-26, uma chamada `generate_3d` com `meshy_v7_image_to_3d` (textura + PBR, malha de triângulos com alvo de 45 mil, `pose_mode: a-pose`, esqueleto humanoide e o clipe 50 `Phone_Call_Gesture`), **47,5 créditos** (prévia com `get_cost` antes). Nenhum vídeo gerado.
+- Saída bruta: 13,6 MB, 46.373 triângulos, 24 ossos (sem ossos de dedos), texturas 2048 px (cor, normal, metal/rugosidade). Fica fora do repositório.
+- Preparação: máscara emissiva preto e branco do visor e do símbolo tirada dos pixels âmbar da textura de cor (PNG sem perda, `emissiveTexture` com `emissiveFactor` #D9952B em linear), esses pixels repintados de âmbar na cor base, atributo TANGENT removido (o three.js calcula no shader).
+- Otimização: `@gltf-transform/cli@4.5.1` via `npx` (sem entrar no package.json): dedup, prune, resample, texturas para 1024 px, WebP (cor q88, normal q90, metal/rugosidade e máscara sem perda), meshopt `high`. Sem simplify (a malha já cabe no orçamento).
+- Publicado: `public/media/3d/robo-atendimento.glb`, 1.640.104 bytes, 46.373 triângulos, 4 texturas de 1024 px, 5 chamadas de desenho na cena (robô, celular em 2 partes, chão, sombra).
+- Pose: o corpo usa um quadro do clipe (peso numa perna, braço esquerdo solto, cabeça levemente inclinada); o braço direito é posto em código (IK de dois ossos) e o scroll leva o celular, modelado em código, da mão à lateral do capacete. Sem ossos de dedos, os dedos da mão direita são dobrados uma vez na carga (deformação dos vértices além dos nós): o celular fica deitado sobre a palma, sob os dedos curvados, sobra para a frente rumo ao visor e encosta a tela na lateral do capacete sem atravessar a mão (medido por `check-robo3d.mjs`, com o encaixe antigo como controle).
+- Visualizador de teste: `/teste-3d/robo/` (noindex), conferido por `node scripts/check-robo3d.mjs`.
