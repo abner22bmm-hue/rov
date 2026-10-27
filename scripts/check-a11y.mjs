@@ -20,11 +20,15 @@ const CENARIOS = [
   { largura: 375, altura: 812, menu: true },
   { largura: 1440, altura: 900, menu: false },
 ];
+// Laboratórios de /teste-3d/lab/ são páginas nuas (sem o cabeçalho do site): não há menu para abrir.
+// Continuam varridos pelo axe a 375px (menu fechado) e 1440px; só o cenário de menu aberto fica de fora.
+const LABS = '/teste-3d/lab/';
 
 const nav = await abrir('rov-axe-');
 const relatorio = { axe: axeVersao, tags: TAGS, data: new Date().toISOString(), execucoes: [] };
 const violacoes = [];
 const revisar = new Map();
+let labsSemMenu = 0;
 try {
   const paginas = paginasDeDist();
   const aba = await nav.aba();
@@ -33,6 +37,10 @@ try {
   for (const c of CENARIOS) {
     await aba.tamanho(c.largura, c.altura);
     for (const pagina of paginas) {
+      if (c.menu && pagina.startsWith(LABS)) {
+        labsSemMenu++;
+        continue;
+      }
       await aba.ir(pagina);
       if (c.menu) {
         const abriu = await aba.avaliar(`(() => {
@@ -68,6 +76,7 @@ try {
   writeFileSync(join(pasta, 'axe.json'), JSON.stringify(relatorio, null, 2) + '\n');
 
   console.log(`check:a11y: axe-core ${axeVersao}, ${paginas.length} páginas x ${CENARIOS.length} cenários = ${relatorio.execucoes.length} execuções (${TAGS.join(', ')}).`);
+  if (labsSemMenu) console.log(`${labsSemMenu} laboratório(s) de ${LABS} sem o cenário de menu aberto (páginas nuas, sem menu).`);
   if (revisar.size) {
     console.log('A revisar manualmente (o axe não decide sozinho; não falha):');
     for (const [k, n] of revisar) console.log(`  ${k} (${n} nós no total)`);
