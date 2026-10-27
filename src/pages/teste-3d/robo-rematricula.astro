@@ -74,10 +74,15 @@ import Base from '../../layouts/Base.astro';
       medir();
     };
 
-    // Falha de import, de carga, de WebGL ou de contexto: descarta tudo e fica o palco estático.
+    // Carga agendada (ocioso ou timeout); desligar() a cancela se ainda não rodou.
+    let cancelarCarga = () => {};
+
+    // Falha de import, de carga, de WebGL ou de contexto ("falhou"), ou movimento reduzido ligado
+    // com a página aberta ("estatico"): cancela a carga pendente, descarta tudo e fica o palco estático.
     const desligar = (erro?: unknown) => {
       if (!ligado) return;
       ligado = false;
+      cancelarCarga();
       if (erro) console.warn('[rematricula3d] Cena 3D indisponível; fica o palco estático.', erro);
       removeEventListener('scroll', medir);
       removeEventListener('resize', remedir);
@@ -87,7 +92,7 @@ import Base from '../../layouts/Base.astro';
       cena = null;
       palco.replaceChildren();
       const dentro = secao.getBoundingClientRect().top < 0;
-      secao.dataset.roboRematricula = 'falhou';
+      secao.dataset.roboRematricula = erro ? 'falhou' : 'estatico';
       secao.style.removeProperty('--p');
       if (dentro) secao.scrollIntoView({ behavior: 'instant' });
     };
@@ -100,6 +105,8 @@ import Base from '../../layouts/Base.astro';
     remedir();
 
     const carregar = async () => {
+      // Nada de baixar a cena se o movimento reduzido ligou antes da carga agendada.
+      if (!ligado) return;
       try {
         const { montarRoboRematricula } = await import('../../scripts/robo-rematricula3d.js');
         if (!ligado) return;
@@ -116,8 +123,13 @@ import Base from '../../layouts/Base.astro';
         desligar(erro);
       }
     };
-    if ('requestIdleCallback' in window) requestIdleCallback(carregar, { timeout: 1500 });
-    else setTimeout(carregar, 200);
+    if ('requestIdleCallback' in window) {
+      const id = requestIdleCallback(carregar, { timeout: 1500 });
+      cancelarCarga = () => cancelIdleCallback(id);
+    } else {
+      const id = setTimeout(carregar, 200);
+      cancelarCarga = () => clearTimeout(id);
+    }
   }
 </script>
 
@@ -193,18 +205,22 @@ import Base from '../../layouts/Base.astro';
     height: 100%;
   }
 
+  /* Camada própria acima do canvas (z-index e isolation): o véu fica entre o robô e o texto. */
   .rematricula__texto {
     position: relative;
+    z-index: 1;
+    isolation: isolate;
     padding-block: 2rem clamp(2rem, 1rem + 4vw, 4rem);
   }
 
-  /* Véu grafite sob o texto, para ler bem sobre as pernas do robô no celular. */
+  /* Véu grafite sob o texto (celular e tablet), por cima das pernas do robô: some nos 4rem acima do
+     bloco e fica em 0,9 atrás de todo o texto (névoa sobre branco puro ainda passa de 4,5:1). */
   .rematricula__texto::before {
     content: '';
     position: absolute;
     inset: -4rem 0 0;
     z-index: -1;
-    background: linear-gradient(to top, rgb(23 20 15 / 0.9) 55%, rgb(23 20 15 / 0));
+    background: linear-gradient(to bottom, rgb(23 20 15 / 0), rgb(23 20 15 / 0.9) 4rem);
   }
 
   .rematricula__rotulo {

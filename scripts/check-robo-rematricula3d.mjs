@@ -15,6 +15,13 @@
 //  2. caminhos estáticos: movimento reduzido emulado e JavaScript desligado nunca pedem o GLB nem o
 //     chunk da cena (nem o Three.js), o h1 aparece e não há rolagem horizontal;
 //  3. GLB bloqueado: a seção cai em "falhou" (palco estático) sem exceção e o h1 aparece.
+// Em cada captura do caminho 3D (e na do movimento reduzido): contraste do texto contra o fundo
+// atrás dele. Uma segunda captura sai com o texto transparente (o véu fica); nas caixas de linha de
+// cada texto pega a luminância mais escura e a mais clara do fundo e calcula o pior contraste WCAG
+// com a cor do texto: >= 4,5:1 para o rótulo e as linhas, >= 3:1 para o título (texto grande).
+// Uma vez, a 1440x900: movimento reduzido ligado logo depois do DOMContentLoaded, antes da carga
+// agendada (requestIdleCallback atrasado 1 s por um script injetado, para a corrida ser
+// determinística): o chunk da cena e o GLB nunca são pedidos e a carga pendente é cancelada.
 // Uma vez, a 1440x900: três ciclos de montar, carregar e descartar a cena num palco à parte; a
 // memória do renderer volta à linha de base depois de cada descarte (zero geometria; das texturas,
 // todas as da cena saem e sobra só a LUT DFG interna do three.js), o contexto WebGL é perdido de
@@ -43,6 +50,32 @@ const TELAS = [
 // Sondas de pixel: o raio da caixa é uma fração da distância viseira-arco na tela (escala do robô
 // no quadro, igual em qualquer tamanho de janela); os mínimos são frações de pixels na caixa.
 const SONDA = { raio: 0.4, viseiraMin: 0.015, arcoMin: 0.004, brancoMin: 0.1, telaMin: 0.006 };
+// Contraste mínimo (WCAG 2.2, 1.4.3): título grande 3:1; rótulo e linhas 4,5:1.
+const CONTRASTE = { titulo: 3, texto: 4.5 };
+// Atrasa a carga ociosa da página em 1 s (e mantém o cancelamento funcionando) para o cenário de
+// movimento reduzido ligado antes da carga.
+const ATRASAR_OCIOSO = `(() => {
+  const ric = window.requestIdleCallback && window.requestIdleCallback.bind(window);
+  const cic = window.cancelIdleCallback && window.cancelIdleCallback.bind(window);
+  if (!ric) return;
+  const fila = new Map();
+  let seq = 0;
+  window.__ocioso = { agendados: 0, cancelados: 0, executados: 0 };
+  window.requestIdleCallback = (cb, op) => {
+    const id = ++seq;
+    window.__ocioso.agendados++;
+    fila.set(id, { t: setTimeout(() => { fila.set(id, { real: ric((d) => { fila.delete(id); window.__ocioso.executados++; cb(d); }, op) }); }, 1000) });
+    return id;
+  };
+  window.cancelIdleCallback = (id) => {
+    const e = fila.get(id);
+    if (!e) return;
+    window.__ocioso.cancelados++;
+    clearTimeout(e.t);
+    if (e.real) cic(e.real);
+    fila.delete(id);
+  };
+})();`;
 const CHUNK_CENA = /\/_astro\/robo-rematricula3d\.[\w-]+\.js(\?|$)/;
 const PEDIDO_GLB = /\/media\/3d\/robo-rematricula\.glb(\?|$)/;
 const ORCAMENTO = { bytes: 3 * 1024 * 1024, triangulos: 66000, pixels: 2048 };
@@ -194,6 +227,41 @@ function sondar(img, fx, fy, r, excluir) {
     }
   const fr = (n) => (total ? Math.round((n / total) * 10000) / 10000 : 0);
   return { ambar: fr(ambar), branco: fr(branco), pixels: total };
+}
+
+// Luminância relativa WCAG de um canal sRGB 0-255.
+const linear = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const luminancia = (r, g, b) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+const razao = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/** Pior contraste da cor do texto contra o fundo mais escuro e o mais claro sob as caixas de linha. */
+function contrasteTexto(img, item) {
+  let min = Infinity;
+  let max = -Infinity;
+  let pixels = 0;
+  for (const q of item.linhas)
+    for (let y = Math.max(0, Math.floor(q.y0)); y < Math.min(img.h, Math.ceil(q.y1)); y++)
+      for (let x = Math.max(0, Math.floor(q.x0)); x < Math.min(img.w, Math.ceil(q.x1)); x++) {
+        const i = (y * img.w + x) * img.bpp;
+        const l = luminancia(img.px[i], img.px[i + 1], img.px[i + 2]);
+        if (l < min) min = l;
+        if (l > max) max = l;
+        pixels++;
+      }
+  const lt = luminancia(...item.cor);
+  const pior = lt >= min && lt <= max ? 1 : Math.min(razao(lt, min), razao(lt, max));
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const r4 = (n) => Math.round(n * 10000) / 10000;
+  return {
+    pixels,
+    corTexto: item.cor,
+    luminanciaTexto: r4(lt),
+    fundoMaisEscuro: r4(min),
+    fundoMaisClaro: r4(max),
+    contrastePior: r2(pior),
+    contrasteContraEscuro: r2(razao(lt, min)),
+    contrasteContraClaro: r2(razao(lt, max)),
+  };
 }
 
 /** Hash só da cena: os pixels fora dos retângulos de texto (com o véu de degradê). */
@@ -414,6 +482,40 @@ try {
     };
   })()`);
   const h1Ok = (e) => e.h1.visivel && e.h1.naJanela && e.h1.descoberto && e.h1.texto === 'Rematrícula';
+  // Contraste: caixas de linha e cor de cada texto; captura com o texto transparente (o véu fica);
+  // pior contraste contra o fundo de cada linha. Volta o texto ao normal no fim.
+  const medirContraste = async (onde, nome) => {
+    const itens = await avaliar(`(() => {
+      const secao = document.querySelector('[data-robo-rematricula]');
+      const pares = [['rotulo', '.rematricula__rotulo', 'texto'], ['titulo', 'h1', 'titulo'], ['linha', '.rematricula__linha:not(.rematricula__linha--suave)', 'texto'], ['linhaSuave', '.rematricula__linha--suave', 'texto']];
+      return pares.map(([nome, sel, tipo]) => {
+        const el = secao.querySelector(sel);
+        const intervalo = document.createRange();
+        intervalo.selectNodeContents(el);
+        const linhas = [...intervalo.getClientRects()].filter((q) => q.width > 1 && q.height > 1).map((q) => ({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }));
+        const cor = getComputedStyle(el).color.match(/[\\d.]+/g).slice(0, 3).map(Number);
+        return { nome, tipo, linhas, cor };
+      });
+    })()`);
+    await avaliar(`(() => {
+      const st = document.createElement('style');
+      st.id = 'verificacao-sem-texto';
+      st.textContent = '.rematricula__texto, .rematricula__texto * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }';
+      document.head.append(st);
+      return new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    })()`);
+    const fundo = await foto(`${nome}-fundo`);
+    await avaliar(`(document.getElementById('verificacao-sem-texto').remove(), new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))`);
+    const img = lerPng(fundo.bytes);
+    const resultado = { capturaDoFundo: fundo.arquivo };
+    for (const item of itens) {
+      const m = contrasteTexto(img, item);
+      const minimo = CONTRASTE[item.tipo];
+      resultado[item.nome] = { ...m, minimo };
+      conferir(onde, m.pixels > 0 && m.contrastePior >= minimo, `contraste de ${item.nome} ${m.contrastePior}:1 < ${minimo}:1 (${nome})`);
+    }
+    return resultado;
+  };
   // Rola até o progresso p (mesma conta da página: altura da seção menos a do palco preso).
   const rolarPara = async (p) => {
     await avaliar(`(() => {
@@ -480,7 +582,8 @@ try {
         conferir(onde, sondas.arco.ambar >= SONDA.arcoMin, `arco do peito sem âmbar em p ${p} (${sondas.arco.ambar})`);
         conferir(onde, sondas.arco.branco >= SONDA.brancoMin, `peitoral branco ausente em p ${p} (${sondas.arco.branco})`);
         if (p === 1) conferir(onde, sondas.tablet.ambar >= SONDA.telaMin, `tela do tablet apagada em p 1 (${sondas.tablet.ambar})`);
-        quadros[p] = { ...e, hash: hashCena(img, e.blocoTexto), sondas };
+        const contraste = await medirContraste(onde, `${largura}-3d-p${String(p).replace('.', '')}`);
+        quadros[p] = { ...e, hash: hashCena(img, e.blocoTexto), sondas, contraste };
       }
       // Rolagem reversível: de volta a p 0,5, a cena (pixels fora do texto e posições publicadas)
       // é a mesma da ida. O texto fica de fora: a rolagem pode deixá-lo meio pixel deslocado.
@@ -503,7 +606,7 @@ try {
         triangulosNoQuadro: quadros[1].triangulos,
         memoriaNaGpu: quadros[1].memoria,
         p: Object.fromEntries(
-          Object.entries(quadros).map(([k, v]) => [k, { p: v.p, hash: v.hash, h1: v.h1, rolagemHorizontal: v.rolagemHorizontal, quadro: v.quadro, sondas: v.sondas }]),
+          Object.entries(quadros).map(([k, v]) => [k, { p: v.p, hash: v.hash, h1: v.h1, rolagemHorizontal: v.rolagemHorizontal, quadro: v.quadro, sondas: v.sondas, contraste: v.contraste }]),
         ),
         reversivel,
         erros: [...erros, ...errosDeRede],
@@ -577,6 +680,7 @@ try {
       const primeiraTela = e.h1;
       await avaliar(`document.querySelector('[data-robo-rematricula] h1').scrollIntoView({ block: 'center', behavior: 'instant' })`);
       e.h1 = (await estado()).h1;
+      const contraste = semJs ? null : await medirContraste(onde, `${largura}-reduzido`);
       conferir(onde, pedidos.glb.length === 0, `GLB pedido: ${pedidos.glb.join(', ')}`);
       conferir(onde, pedidos.cena.length === 0, `chunk da cena pedido: ${pedidos.cena.join(', ')}`);
       conferir(onde, !e.canvas, 'canvas presente no caminho estático');
@@ -584,9 +688,43 @@ try {
       conferir(onde, h1Ok(e), `h1 invisível ou coberto (${JSON.stringify(e.h1)})`);
       conferir(onde, e.rolagemHorizontal.scrollWidth <= e.rolagemHorizontal.clientWidth, `rolagem horizontal (${JSON.stringify(e.rolagemHorizontal)})`);
       conferir(onde, erros.length === 0 && errosDeRede.length === 0, `erros no console: ${[...erros, ...errosDeRede].join(' | ')}`);
-      r[semJs ? 'semJs' : 'reduzido'] = { estado: e.estado, glbPedido: pedidos.glb.length, chunkCena: pedidos.cena.length, h1NaPrimeiraTela: primeiraTela, h1: e.h1, rolagemHorizontal: e.rolagemHorizontal, alturaSecao: e.alturaSecao, erros: [...erros, ...errosDeRede] };
+      r[semJs ? 'semJs' : 'reduzido'] = { estado: e.estado, glbPedido: pedidos.glb.length, chunkCena: pedidos.cena.length, h1NaPrimeiraTela: primeiraTela, h1: e.h1, rolagemHorizontal: e.rolagemHorizontal, alturaSecao: e.alturaSecao, ...(contraste ? { contraste } : {}), erros: [...erros, ...errosDeRede] };
       if (semJs) await c('Emulation.setScriptExecutionDisabled', { value: false });
       else await c('Emulation.setEmulatedMedia', { features: [] });
+    }
+
+    // ---------- 2b. movimento reduzido ligado antes da carga agendada (só no primeiro tamanho) ----------
+    if (largura === TELAS[0].largura) {
+      const onde = `${tela} movimento reduzido antes da carga`;
+      const { identifier } = await c('Page.addScriptToEvaluateOnNewDocument', { source: ATRASAR_OCIOSO });
+      erros = [];
+      errosDeRede = [];
+      pedidos = { glb: [], cena: [] };
+      const pronto = (nome) => new Promise((ok, erro) => {
+        const t = setTimeout(() => { ouvintes.delete(f); erro(new Error(`tempo esgotado: ${nome}`)); }, 30000);
+        const f = (m) => { if (m.sessionId === s && m.method === nome) { clearTimeout(t); ouvintes.delete(f); ok(); } };
+        ouvintes.add(f);
+      });
+      const dcl = pronto('Page.domContentEventFired');
+      const carregou = pronto('Page.loadEventFired');
+      await c('Page.navigate', { url: base + PAGINA });
+      await dcl;
+      const antes = await avaliar(`({ estado: document.querySelector('[data-robo-rematricula]').dataset.roboRematricula, ocioso: { ...window.__ocioso } })`);
+      await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await carregou;
+      await espera(3500); // passa do atraso de 1 s e do timeout de 1,5 s da carga ociosa
+      const e = await estado();
+      const ocioso = await avaliar('({ ...window.__ocioso })');
+      conferir(onde, antes.estado === 'carregando' && antes.ocioso.agendados >= 1, `a carga não estava agendada no DOMContentLoaded (${JSON.stringify(antes)})`);
+      conferir(onde, pedidos.cena.length === 0, `chunk da cena pedido: ${pedidos.cena.join(', ')}`);
+      conferir(onde, pedidos.glb.length === 0, `GLB pedido: ${pedidos.glb.join(', ')}`);
+      conferir(onde, ocioso.cancelados >= 1 && ocioso.executados === 0, `a carga agendada não foi cancelada (${JSON.stringify(ocioso)})`);
+      conferir(onde, e.estado === 'estatico' && !e.canvas, `estado ${e.estado}, canvas ${e.canvas}`);
+      conferir(onde, h1Ok(e), `h1 invisível ou coberto (${JSON.stringify(e.h1)})`);
+      conferir(onde, erros.length === 0 && errosDeRede.length === 0, `erros no console: ${[...erros, ...errosDeRede].join(' | ')}`);
+      resumo.reduzidoAntesDaCarga = { antesDaTroca: antes, depois: { estado: e.estado, canvas: e.canvas, ocioso }, chunkCena: pedidos.cena.length, glbPedido: pedidos.glb.length, h1: e.h1, erros: [...erros, ...errosDeRede] };
+      await c('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+      await c('Emulation.setEmulatedMedia', { features: [] });
     }
 
     // ---------- 3. GLB bloqueado: cai no palco estático ----------
