@@ -4,7 +4,9 @@
 // A oferta (h1, texto e botões) está no HTML e aparece na primeira tela, sobre a porta fechada;
 // some enquanto a porta abre e volta no fim.
 // O caminho é escolhido no script inline, antes da primeira pintura (movimento reduzido, economia
-// de dados e falta de WebGL2 caem no estático), para o layout nunca mudar depois.
+// de dados, falta de WebGL2 e oferta que não cabe na tela presa caem no estático), para o layout
+// nunca mudar depois. O módulo confere de novo movimento reduzido e economia de dados antes de
+// agendar, de importar e de montar a cena, e a medida da oferta em resize e orientationchange.
 // Caminho 3D (porta3d--ativa): seção de 320svh com palco fixo (sticky); a cena Three.js
 // (src/scripts/porta3d.js) só é baixada depois da primeira pintura, em tempo ocioso. Uma guarda
 // de desempenho mede o intervalo entre quadros desenhados na rolagem e, se a mediana passar de
@@ -93,6 +95,14 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
         matchMedia('(prefers-reduced-motion: reduce)').matches ||
         Boolean(navigator.connection && navigator.connection.saveData);
       secao.classList.add(leve || !temWebgl2() ? 'porta3d--estatica' : 'porta3d--ativa');
+      // A oferta (título, texto e botões) precisa caber na tela presa: medida com a trilha já
+      // aplicada (celular deitado, texto ampliado, janela baixa), não adivinhada pela largura.
+      if (secao.classList.contains('porta3d--ativa') && !cabe()) secao.classList.replace('porta3d--ativa', 'porta3d--estatica');
+
+      function cabe() {
+        var texto = secao.querySelector('.porta3d__texto');
+        return texto.offsetTop + texto.offsetHeight <= innerHeight;
+      }
 
       function temWebgl2() {
         try {
@@ -126,16 +136,22 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
   secao?.querySelector('.porta3d__pular')?.addEventListener('click', () => destino?.focus({ preventScroll: true }));
 
   const doisQuadros = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  // Mesma conta do script inline: podem ter ligado entre a escolha do caminho e a cena.
+  const leve = () =>
+    matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 
   /**
-   * Para a cena no meio da visita sem a página pular: porta3d--estatica entra e porta3d--ativa
-   * continua, então a trilha alta e o palco preso ficam exatamente onde estão, `--p` fica no último
-   * valor e só o conteúdo troca pelo CSS de `.porta3d--ativa.porta3d--estatica`; a rolagem e as
-   * caixas não mudam. (O caminho estático de uma tela só nasce no script inline, antes da pintura.)
+   * Caminho estático a partir do módulo. Com `manterTrilha` (parada no meio da visita): porta3d--estatica
+   * entra e porta3d--ativa continua, então a trilha alta e o palco preso ficam exatamente onde estão,
+   * `--p` fica no último valor e só o conteúdo troca pelo CSS de `.porta3d--ativa.porta3d--estatica`;
+   * a rolagem e as caixas não mudam. Sem ela (a oferta deixou de caber na tela presa, em resize ou
+   * orientationchange: a página já se reorganiza de qualquer jeito), a seção vira a versão de uma tela.
    */
-  function estatica(secao: HTMLElement) {
+  function estatica(secao: HTMLElement, manterTrilha: boolean) {
     secao.classList.remove('porta3d--pronta');
     secao.classList.add('porta3d--estatica');
+    if (!manterTrilha) secao.classList.remove('porta3d--ativa');
   }
 
   function iniciar(secao: HTMLElement, palco: HTMLElement, cena: HTMLElement, texto: HTMLElement) {
@@ -211,14 +227,23 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       vigiar();
     };
     const remedir = () => {
+      // A oferta precisa caber na tela presa (celular deitado, texto ampliado, janela baixa): se
+      // deixou de caber, vira o caminho estático de uma tela (a página já se reorganizou no resize).
+      if (texto.offsetTop + texto.offsetHeight > innerHeight) {
+        console.info('[porta3d] A oferta não cabe mais na tela presa; fica a versão de uma tela.');
+        desligar(undefined, false);
+        return;
+      }
       // Tela baixa (palco maior que a janela): a dica cairia cortada na borda de baixo.
       if (dica) dica.hidden = palco.offsetHeight > innerHeight + 1;
       p = -1;
       medir();
     };
 
-    // Falha de import, de montagem ou de contexto: descarta tudo e fica no caminho estático.
-    const desligar = (erro?: unknown) => {
+    // Falha de import, de montagem ou de contexto, guarda de desempenho, movimento reduzido ou
+    // economia de dados ligados: descarta tudo e fica no caminho estático (trilha mantida, salvo
+    // quando a oferta deixou de caber na tela).
+    const desligar = (erro?: unknown, manterTrilha = true) => {
       if (!ligado) return;
       ligado = false;
       if (erro) console.warn('[porta3d] Cena 3D indisponível; fica a ilustração estática.', erro);
@@ -234,7 +259,7 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       porta = null;
       cena.replaceChildren();
       texto.removeAttribute('data-visivel');
-      estatica(secao);
+      estatica(secao, manterTrilha);
     };
     const perdeuContexto = () => desligar(new Error('contexto WebGL perdido'));
 
@@ -248,12 +273,21 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
       if (e.matches) desligar();
     });
+    // Movimento reduzido ou economia de dados podem ter ligado entre o script inline e este módulo
+    // (que só ouve mudanças dali em diante): conferidos de novo antes de agendar, antes do import e
+    // antes de montar a cena.
+    const desligarSeLeve = () => {
+      if (!leve()) return false;
+      if (ligado) console.info('[porta3d] Movimento reduzido ou economia de dados ligados antes da cena; fica a ilustração estática.');
+      desligar();
+      return true;
+    };
 
     const carregar = async () => {
-      if (!ligado) return;
+      if (!ligado || desligarSeLeve()) return;
       try {
         const { montarPorta } = (await import('../scripts/porta3d.js')) as unknown as { montarPorta: Montar };
-        if (!ligado) return;
+        if (!ligado || desligarSeLeve()) return;
         // Lança se o WebGL falhar; aoFalhar cobre a perda de contexto depois.
         const nova = montarPorta(cena, { aoFalhar: desligar });
         if (!ligado) {
@@ -272,6 +306,7 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
         desligar(erro);
       }
     };
+    if (!ligado || desligarSeLeve()) return;
     if ('requestIdleCallback' in window) requestIdleCallback(carregar, { timeout: 2000 });
     else setTimeout(carregar, 300);
   }

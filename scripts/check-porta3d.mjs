@@ -20,22 +20,28 @@
 //     diferir e o âmbar em p 0,5 precisa passar o de p 0,2 (a porta abriu e a luz cresceu);
 //     guarda de desempenho: numa rolagem roteirizada pela seção (um passo por quadro, intervalo
 //     entre quadros medido aqui, p50/p95 antes da troca e no total), a guarda da página (mediana
-//     de 30 quadros desenhados > 50 ms) precisa desligar a cena no SwiftShader e deixar a seção em
-//     porta3d--ativa + porta3d--estatica, sem canvas, texto aceso, sem erro e sem a rolagem pular;
+//     de 30 quadros desenhados) é julgada só pela mediana que ela mediu: desliga a cena se, e só
+//     se, a mediana passou de 50 ms; desligada, a seção fica em porta3d--ativa + porta3d--estatica,
+//     sem canvas, texto aceso, aviso por console.info, sem erro e sem a rolagem pular; ligada, a
+//     cena segue e p chega a 1;
 //     desempenho (números do SwiftShader, não de aparelho): Performance.getMetrics ao carregar e
 //     na rolagem roteirizada, tarefas longas, LCP, CLS e bytes transferidos (chunk da cena e
 //     página inteira);
 //     estatísticas da cena, se a cena publicar (data-chamadas, data-triangulos e
 //     data-razao-pixels em [data-palco3d]): no resumo em p 0 e p 1; ausentes viram null;
-//  2. caminhos estáticos: movimento reduzido emulado, JavaScript desligado e WebGL2 indisponível
-//     desde o começo do documento (getContext('webgl2') devolve null) não pedem o chunk da cena,
+//  2. caminhos estáticos: movimento reduzido emulado, JavaScript desligado, WebGL2 indisponível
+//     desde o começo do documento (getContext('webgl2') devolve null) e movimento reduzido ligado
+//     depois do script inline com o módulo da página ainda por chegar não pedem o chunk da cena,
 //     e o h1 e os botões aparecem (com as mesmas medidas de usabilidade). No caso sem WebGL2 o
 //     módulo da página é segurado 1,5 s pela interceptação de rede (Fetch) e o layout estático
 //     precisa nascer no primeiro quadro pintado, antes de o módulo chegar; a altura do documento
 //     não muda do primeiro quadro ao load e a caixa do h1 não muda do primeiro quadro já com as
 //     fontes da marca ao instante antes do módulo, ao DOMContentLoaded e ao load (1 px de
 //     tolerância; a troca da fonte de reserva pela da marca é registrada, não cobrada: é do site
-//     inteiro);
+//     inteiro). No caso tardio o módulo é segurado, o script inline escolhe o 3D, o movimento
+//     reduzido é emulado durante a pausa e, liberado o módulo, a seção fica parada (ativa +
+//     estatica), sem chunk, com aviso por console.info e com a altura do documento e a caixa do
+//     h1 iguais às de antes do módulo;
 //  3. teclado: Tab desde o topo; todo foco dentro da seção fica visível (opacidade 1), dentro
 //     da janela e descoberto, também no meio da animação; "Pular animação" aparece com foco,
 //     Enter leva o foco na hora ao título depois da seção (#porta3d-depois), mantém o hash e a
@@ -45,7 +51,14 @@
 //     console e sem a página pular: porta3d--ativa continua (trilha e palco preso no lugar),
 //     scrollY, a altura do documento e as caixas da seção, do palco, do h1 e dos dois botões não
 //     mudam (1 px de tolerância); o canvas sai, a ilustração volta, o texto acende e continua
-//     focável (foco num botão visível, sem rolar).
+//     focável (foco num botão visível, sem rolar);
+//  5. guarda forçada: o check injeta um requestAnimationFrame que custa 60 ms de espera ocupada
+//     por chamada (a página não tem gancho nenhum), então a guarda precisa desligar a cena em
+//     qualquer máquina, com trilha no lugar, texto aceso, sem canvas, aviso por info e sem erro.
+// Telas curtas (812x375, 667x375, 375x812 com texto a 200% e 375x812 girando para 812x375 com o
+// módulo ainda por chegar): o caminho só é o 3D se a oferta inteira cabe na tela presa (medida,
+// como o script inline faz); o h1 e os dois botões ficam inteiros na janela quando rolados até
+// eles e o Tab chega aos dois botões com foco visível; o chunk da cena só é pedido no caminho 3D.
 // Execução acelerada, em cada tela: renderizador registrado; com renderizador de hardware, a
 // rolagem roteirizada precisa de p50 abaixo de 34 ms, a guarda precisa passar (cena segue ligada,
 // p chega a 1) e a rolagem não pula; sem hardware nesta máquina, o resumo diz isso e não exige.
@@ -72,7 +85,16 @@ const PADRAO_MODULO = '*teste-3d.astro_astro_type_script*'; // Fetch.enable (cur
 const ESTADOS_IMAGEM = [0, 0.2, 0.5, 1];
 const DIFERENCA_MINIMA = 0.01; // diferença média por canal (0 a 1) entre estados vizinhos
 const LIMITE_GUARDA_MS = 50; // o mesmo da página (mediana de quadros desenhados acima disso desliga a cena)
+const ATRASO_RAF_MS = 60; // guarda forçada: espera ocupada em cada chamada de requestAnimationFrame
 const P50_HARDWARE_MS = 34; // fluidez exigida numa GPU de verdade (30 qps ou mais)
+// Telas em que a oferta (título, texto e botões) pode não caber na tela presa: celular deitado e
+// texto ampliado a 200%; e uma rotação para deitado com o módulo da página ainda por chegar.
+const CASOS_CURTOS = [
+  { largura: 812, altura: 375 },
+  { largura: 667, altura: 375 },
+  { largura: 375, altura: 812, fonte: '200%' },
+  { largura: 375, altura: 812, girarPara: { largura: 812, altura: 375 } },
+];
 const FLAGS = {
   swiftshader: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
   acelerada: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'],
@@ -295,11 +317,27 @@ const OBSERVADORES = `(() => {
     }).observe({ type: 'layout-shift', buffered: true });
   } catch {}
 })();`;
-// WebGL2 indisponível desde o começo do documento (antes do script inline da página) e registro
-// do layout da seção no primeiro quadro pintado, no DOMContentLoaded e no load.
+// WebGL2 indisponível desde o começo do documento (antes do script inline da página).
 const SEM_WEBGL2 = `(() => {
   const original = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (tipo, ...resto) { return /^webgl2?$/i.test(tipo) ? null : original.call(this, tipo, ...resto); };
+})();`;
+// Guarda forçada: cada chamada de requestAnimationFrame passa a custar uma espera ocupada fixa,
+// então os quadros desenhados ficam acima do limite da guarda em qualquer máquina. Só o check
+// injeta isto; a página não tem gancho nenhum.
+const RAF_LENTO = `(() => {
+  const original = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (cb) => original((t) => { const fim = performance.now() + ${ATRASO_RAF_MS}; while (performance.now() < fim); cb(t); });
+})();`;
+// Texto ampliado: tamanho da fonte raiz aplicado assim que o <html> existe (o script de novo
+// documento roda antes dele), ou seja, antes de qualquer CSS, script inline ou medida da página.
+const fonteRaiz = (tamanho) => `(() => {
+  const aplicar = () => { if (!document.documentElement) return false; document.documentElement.style.fontSize = ${JSON.stringify(tamanho)}; return true; };
+  if (!aplicar()) new MutationObserver((_, o) => { if (aplicar()) o.disconnect(); }).observe(document, { childList: true });
+})();`;
+// Registro do layout da seção no primeiro quadro pintado, no primeiro quadro com as fontes da
+// marca, no DOMContentLoaded e no load (e, pelo check, no instante antes de o módulo chegar).
+const REGISTRO_LAYOUT = `(() => {
   const m = (window.__porta3dLayout = {});
   const medir = (nome) => {
     const secao = document.querySelector('[data-porta3d]');
@@ -526,6 +564,39 @@ try {
     const m = window.__porta3dCheck;
     return m ? { tarefasLongas: m.longas.length, tarefasLongasMs: Math.round(m.longas.reduce((a, b) => a + b, 0)), lcp: m.lcp, cls: +m.cls.toFixed(4), deslocamentos: m.deslocamentos } : null;
   })()`);
+  // Navega com o módulo da página segurado pela interceptação de rede (Fetch): `aoPausar` roda com
+  // o documento já pintado e o módulo ainda por chegar; depois a resposta é liberada. Devolve se o
+  // módulo foi mesmo interceptado.
+  const irComModuloPausado = async (aoPausar) => {
+    await c('Fetch.enable', { patterns: [{ urlPattern: PADRAO_MODULO, requestStage: 'Request' }] });
+    const pausa = new Promise((ok) => {
+      const f = (m) => { if (m.sessionId === s && m.method === 'Fetch.requestPaused') { ouvintes.delete(f); ok(m.params); } };
+      ouvintes.add(f);
+    });
+    const carregando = ir().catch((e) => e);
+    const pausado = await Promise.race([pausa, espera(8000).then(() => null)]);
+    const interceptado = !!pausado && MODULO_PAGINA.test(pausado.request.url);
+    if (interceptado) await aoPausar();
+    if (pausado) await c('Fetch.continueRequest', { requestId: pausado.requestId });
+    const resultado = await carregando;
+    if (resultado instanceof Error) throw resultado;
+    await c('Fetch.disable');
+    return interceptado;
+  };
+  // Espera o script inline escolher o caminho (a seção ganha porta3d--ativa ou porta3d--estatica).
+  const esperarCaminho = async () => {
+    for (let t = 0; t < 5000; t += 50) {
+      const classes = await avaliar(`document.querySelector('[data-porta3d]')?.className ?? ''`);
+      if (/porta3d--(ativa|estatica)/.test(classes)) return classes;
+      await espera(50);
+    }
+    return null;
+  };
+  // h1 e botões rolados até o centro da janela, um a um, e medidos lá.
+  const rolarAte = () => avaliar(`(() => {${FUNCOES}
+    const medir = (el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); return ver(el); };
+    return { h1: medir(secao.querySelector('h1')), ctaWhatsapp: medir(texto.querySelector('.botao--ambar')), ctaDiagnostico: medir(texto.querySelector('.botao--contorno')) };
+  })()`);
   const esperarPronta = async (ms = 20000) => {
     for (let t = 0; t < ms; t += 150) {
       if (await avaliar(`document.querySelector('[data-porta3d]').classList.contains('porta3d--pronta')`)) return true;
@@ -619,9 +690,9 @@ try {
       const eDepois = await estado();
       conferir(onde, Number(eDepois.p) === 1, `progresso depois da seção = ${eDepois.p}`);
 
-      // Rolagem roteirizada pela seção inteira: desempenho e guarda da página. No SwiftShader
-      // a mediana dos quadros desenhados passa de 50 ms e a guarda precisa desligar a cena,
-      // mantendo a trilha no lugar (sem salto de rolagem) e o texto aceso.
+      // Rolagem roteirizada pela seção inteira: desempenho e guarda da página, julgada só pela
+      // mediana que ela mesma mediu: desliga a cena se, e só se, a mediana passou de 50 ms. (A
+      // troca garantida fica no cenário 5, com rAF lento.)
       const mAntes = await metricas();
       const antesDaRolagem = await medidas();
       const rolagem = await rolagemRoteirizada();
@@ -629,19 +700,22 @@ try {
       const mDepois = await metricas();
       const depoisDaRolagem = await medidas();
       const eGuarda = await estado();
-      r.capturas.push((await foto(`${largura}-3d-depois-da-guarda`)).arquivo);
-      const software = !ehHardware(gpu);
+      r.capturas.push((await foto(`${largura}-3d-depois-da-rolagem`)).arquivo);
+      conferir(onde, !ehHardware(gpu), `a execução principal não está no SwiftShader (${gpu?.renderizador})`);
       conferir(onde, rolagem.saltos === 0, `a rolagem pulou ${rolagem.saltos} vez(es) na rolagem roteirizada`);
-      if (software) {
-        conferir(onde, rolagem.parouNoQuadro !== null && rolagem.guarda.resultado === 'parou' && eGuarda.guarda.resultado === 'parou',
-          `a guarda não desligou a cena no SwiftShader (guarda ${JSON.stringify(eGuarda.guarda)}, parou no quadro ${rolagem.parouNoQuadro}, p50 antes ${rolagem.antesDaTroca.p50Ms} ms)`);
-        conferir(onde, eGuarda.guarda.quadroMs > LIMITE_GUARDA_MS, `mediana da guarda ${eGuarda.guarda.quadroMs} ms não passa o limite de ${LIMITE_GUARDA_MS} ms`);
+      const g = eGuarda.guarda;
+      conferir(onde, g.resultado !== null && g.quadroMs !== null, `a guarda não decidiu na rolagem roteirizada (${JSON.stringify(g)})`);
+      const deviaParar = g.quadroMs > LIMITE_GUARDA_MS;
+      conferir(onde, (g.resultado === 'parou') === deviaParar && (rolagem.parouNoQuadro !== null) === deviaParar,
+        `guarda "${g.resultado}" (parou no quadro ${rolagem.parouNoQuadro}) com mediana ${g.quadroMs} ms e limite ${LIMITE_GUARDA_MS} ms`);
+      if (deviaParar) {
         conferir(onde, eGuarda.classes.includes('porta3d--estatica') && eGuarda.classes.includes('porta3d--ativa') && !eGuarda.classes.includes('porta3d--pronta') && !eGuarda.canvas,
           `depois da guarda: classes ${eGuarda.classes}, canvas ${eGuarda.canvas}`);
         conferir(onde, eGuarda.opacidadeTexto > 0.9, `texto apagado depois da guarda (opacidade ${eGuarda.opacidadeTexto})`);
         conferir(onde, avisos.some((a) => a.startsWith('console.info:') && a.includes('Quadro mediano')), `a guarda não avisou por console.info (avisos: ${avisos.join(' | ') || 'nenhum'})`);
       } else {
-        falhar(onde, `a execução principal não está no SwiftShader (${gpu?.renderizador}); a guarda não foi exercitada`);
+        conferir(onde, eGuarda.classes.includes('porta3d--pronta') && !eGuarda.classes.includes('porta3d--estatica') && eGuarda.canvas && Number(rolagem.pFinal) === 1,
+          `guarda passou mas a cena não seguiu (classes ${eGuarda.classes}, canvas ${eGuarda.canvas}, p final ${rolagem.pFinal})`);
       }
 
       const cena = pedidosCena();
@@ -679,14 +753,26 @@ try {
     }
 
     // ---------- 2. caminhos estáticos ----------
-    for (const modo of ['movimento reduzido', 'sem JavaScript', 'sem WebGL2']) {
+    // Classes esperadas: estático de uma tela (sem porta3d--ativa) quando a escolha vem do script
+    // inline; sem JS nenhuma das duas; "movimento reduzido tardio" (ligado depois do script inline
+    // e antes de o módulo chegar) para a cena pelo módulo, que mantém a trilha: ativa + estatica.
+    const classesEsperadas = {
+      'movimento reduzido': (k) => k.includes('porta3d--estatica') && !k.includes('porta3d--ativa'),
+      'sem JavaScript': (k) => !/porta3d--(ativa|estatica)/.test(k),
+      'sem WebGL2': (k) => k.includes('porta3d--estatica') && !k.includes('porta3d--ativa'),
+      'movimento reduzido tardio': (k) => k.includes('porta3d--estatica') && k.includes('porta3d--ativa'),
+    };
+    const chaves = { 'movimento reduzido': 'reduzido', 'sem JavaScript': 'semJs', 'sem WebGL2': 'semWebgl2', 'movimento reduzido tardio': 'reduzidoTardio' };
+    for (const modo of Object.keys(classesEsperadas)) {
       const onde = `${tela} ${modo}`;
       const semJs = modo === 'sem JavaScript';
       const semWebgl2 = modo === 'sem WebGL2';
+      const tardio = modo === 'movimento reduzido tardio';
       await novaAba({ largura, altura });
       let layout = null;
       let modulo = null;
       let interceptado = false;
+      let caminhoAntes = null;
       if (semJs) {
         await c('Emulation.setScriptExecutionDisabled', { value: true });
         await ir(PAGINA, { comJs: false });
@@ -694,44 +780,56 @@ try {
         // WebGL2 some antes do script inline e o módulo da página é segurado 1,5 s: a primeira
         // pintura (e as fontes) vêm antes dele, e o layout não pode mudar quando ele chega.
         await c('Page.addScriptToEvaluateOnNewDocument', { source: SEM_WEBGL2 });
-        await c('Fetch.enable', { patterns: [{ urlPattern: PADRAO_MODULO, requestStage: 'Request' }] });
-        const pausa = new Promise((ok) => {
-          const f = (m) => { if (m.sessionId === s && m.method === 'Fetch.requestPaused') { ouvintes.delete(f); ok(m.params); } };
-          ouvintes.add(f);
-        });
-        const carregando = ir().catch((e) => e);
-        const pausado = await Promise.race([pausa, espera(8000).then(() => null)]);
-        if (pausado && MODULO_PAGINA.test(pausado.request.url)) {
-          interceptado = true;
+        await c('Page.addScriptToEvaluateOnNewDocument', { source: REGISTRO_LAYOUT });
+        interceptado = await irComModuloPausado(async () => {
           await espera(1500);
           await avaliar(`window.__porta3dLayout.medir('antesDoModulo')`);
-        }
-        if (pausado) await c('Fetch.continueRequest', { requestId: pausado.requestId });
-        const resultado = await carregando;
-        if (resultado instanceof Error) throw resultado;
-        await c('Fetch.disable');
+        });
+      } else if (tardio) {
+        // O script inline escolhe o caminho 3D; "reduzir movimento" liga com o módulo ainda por
+        // chegar. O módulo precisa conferir de novo: chunk da cena nunca pedido, seção parada e
+        // layout no lugar.
+        await c('Page.addScriptToEvaluateOnNewDocument', { source: REGISTRO_LAYOUT });
+        interceptado = await irComModuloPausado(async () => {
+          caminhoAntes = await esperarCaminho();
+          await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+          await espera(300);
+          await avaliar(`window.__porta3dLayout.medir('antesDoModulo')`);
+        });
       } else {
         await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
         await ir();
       }
       await espera(2600); // passa do timeout de 2 s do carregamento ocioso: nada pode chegar
       const e = await estado();
-      r.capturas.push((await foto(`${largura}-${semJs ? 'sem-js' : semWebgl2 ? 'sem-webgl2' : 'reduzido'}`)).arquivo);
+      r.capturas.push((await foto(`${largura}-${semJs ? 'sem-js' : semWebgl2 ? 'sem-webgl2' : tardio ? 'reduzido-tardio' : 'reduzido'}`)).arquivo);
       // Botões fora da primeira tela (celular sem JS: menu aberto em cima) contam depois de rolados até eles.
-      const rolados = await avaliar(`(() => {${FUNCOES}
-        const medir = (el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); return ver(el); };
-        return { h1: medir(secao.querySelector('h1')), ctaWhatsapp: medir(texto.querySelector('.botao--ambar')), ctaDiagnostico: medir(texto.querySelector('.botao--contorno')) };
-      })()`);
+      const rolados = await rolarAte();
       const cena = pedidosCena();
       conferir(onde, cena.length === 0, `chunk da cena pedido: ${cena.map((p) => p.url).join(', ')}`);
       conferir(onde, !e.canvas, 'canvas presente no caminho estático');
-      conferir(onde, semJs ? !/porta3d--(ativa|estatica)/.test(e.classes) : e.classes.includes('porta3d--estatica') && !e.classes.includes('porta3d--ativa'), `classes inesperadas: ${e.classes}`);
+      conferir(onde, classesEsperadas[modo](e.classes), `classes inesperadas: ${e.classes}`);
       for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
         conferir(onde, visivelDeVerdade(rolados[k]), `${k} invisível ou coberto (${rolados[k]?.cobertoPor ?? JSON.stringify(rolados[k])})`);
       conferirUsabilidade(onde, e.usabilidade, 'primeira tela');
       conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
       const registro = { classes: e.classes, chunkCena: cena.length, usabilidade: e.usabilidade,
         primeiraTela: { h1: e.h1, ctaWhatsapp: e.ctaWhatsapp, ctaDiagnostico: e.ctaDiagnostico }, rolados, erros: [...erros] };
+      if (tardio) {
+        layout = await avaliar(`(() => { const { medir, ...resto } = window.__porta3dLayout; return resto; })()`);
+        conferir(onde, interceptado, 'o módulo da página não foi interceptado (padrão do Fetch sem correspondência)');
+        conferir(onde, caminhoAntes?.includes('porta3d--ativa'), `o script inline não tinha escolhido o caminho 3D antes de ligar o movimento reduzido (${caminhoAntes})`);
+        conferir(onde, avisos.some((a) => a.startsWith('console.info:') && a.includes('Movimento reduzido')), `o módulo não avisou por console.info (avisos: ${avisos.join(' | ') || 'nenhum'})`);
+        for (const [a, b] of [['antesDoModulo', 'load']]) {
+          if (!layout[a] || !layout[b]) { falhar(onde, `registro de layout ausente: ${!layout[a] ? a : b}`); continue; }
+          conferir(onde, Math.abs(layout[a].alturaDocumento - layout[b].alturaDocumento) <= 1, `altura do documento mudou de ${a} (${layout[a].alturaDocumento}) para ${b} (${layout[b].alturaDocumento})`);
+          conferir(onde, desvio(layout[a].h1, layout[b].h1) <= 1, `caixa do h1 mudou de ${a} ${JSON.stringify(layout[a].h1)} para ${b} ${JSON.stringify(layout[b].h1)}`);
+        }
+        registro.caminhoAntes = caminhoAntes;
+        registro.layout = { antesDoModulo: layout.antesDoModulo, load: layout.load };
+        registro.moduloDaPagina = { interceptado };
+        registro.avisos = [...avisos];
+      }
       if (semWebgl2) {
         layout = await avaliar(`(() => { const { medir, ...resto } = window.__porta3dLayout; return resto; })()`);
         modulo = await avaliar(`performance.getEntriesByType('resource').filter((e) => /teste-3d\\.astro_astro_type_script/.test(e.name))
@@ -758,7 +856,7 @@ try {
         registro.moduloDaPagina = { interceptado, atrasoMs: 1500, recursos: modulo };
         registro.cls = (await medidas())?.cls ?? null;
       }
-      r[semJs ? 'semJs' : semWebgl2 ? 'semWebgl2' : 'reduzido'] = registro;
+      r[chaves[modo]] = registro;
     }
 
     // ---------- 3. teclado ----------
@@ -886,6 +984,95 @@ try {
       conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
       r.perdaDeContexto[`p${p}`] = { antes, depois, foco: fFoco, erros: [...erros] };
     }
+
+    // ---------- 5. guarda forçada ----------
+    // Cada requestAnimationFrame custa ATRASO_RAF_MS de espera ocupada (injetado pelo check): os
+    // quadros desenhados passam do limite em qualquer máquina e a guarda precisa desligar a cena,
+    // mantendo a trilha (sem salto), com texto aceso, sem canvas e avisando por console.info.
+    {
+      const onde = `${tela} guarda forçada`;
+      await novaAba({ largura, altura });
+      await c('Page.addScriptToEvaluateOnNewDocument', { source: RAF_LENTO });
+      await ir();
+      const pronta = await esperarPronta();
+      await espera(900);
+      const rolagem = await rolagemRoteirizada();
+      await espera(1000);
+      const e = await estado();
+      const captura = (await foto(`${largura}-guarda-forcada`)).arquivo;
+      r.capturas.push(captura);
+      conferir(onde, pronta, 'porta3d--pronta não apareceu com o rAF lento');
+      conferir(onde, rolagem.parouNoQuadro !== null && e.guarda.resultado === 'parou', `a guarda não desligou a cena com rAF de ${ATRASO_RAF_MS} ms (guarda ${JSON.stringify(e.guarda)}, parou no quadro ${rolagem.parouNoQuadro})`);
+      conferir(onde, e.guarda.quadroMs > LIMITE_GUARDA_MS && e.guarda.quadroMs >= ATRASO_RAF_MS, `mediana da guarda ${e.guarda.quadroMs} ms abaixo do esperado (limite ${LIMITE_GUARDA_MS} ms, atraso ${ATRASO_RAF_MS} ms)`);
+      conferir(onde, e.classes.includes('porta3d--estatica') && e.classes.includes('porta3d--ativa') && !e.classes.includes('porta3d--pronta') && !e.canvas,
+        `depois da guarda forçada: classes ${e.classes}, canvas ${e.canvas}`);
+      conferir(onde, e.opacidadeTexto > 0.9, `texto apagado depois da guarda forçada (opacidade ${e.opacidadeTexto})`);
+      conferir(onde, rolagem.saltos === 0, `a rolagem pulou ${rolagem.saltos} vez(es) com a guarda forçada`);
+      conferir(onde, avisos.some((a) => a.startsWith('console.info:') && a.includes('Quadro mediano')), `a guarda não avisou por console.info (avisos: ${avisos.join(' | ') || 'nenhum'})`);
+      conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
+      r.guardaForcada = { atrasoRafMs: ATRASO_RAF_MS, pronta, rolagem, depois: { classes: e.classes, canvas: e.canvas, guarda: e.guarda, opacidadeTexto: e.opacidadeTexto }, avisos: [...avisos], captura, erros: [...erros] };
+    }
+  }
+
+  // ---------- 6. a oferta precisa caber na tela presa ----------
+  // Celular deitado, texto a 200% e rotação para deitado com o módulo ainda por chegar: o caminho
+  // só pode ser o 3D se a oferta inteira cabe na tela presa (medida, com a trilha aplicada, como o
+  // script inline faz); o h1 e os dois botões ficam inteiros na janela quando rolados até eles e
+  // o Tab chega aos dois botões com foco visível.
+  resumo.telasCurtas = {};
+  for (const { largura, altura, fonte, girarPara } of CASOS_CURTOS) {
+    const nome = `${largura}x${altura}${fonte ? ` texto ${fonte}` : ''}${girarPara ? ` girando para ${girarPara.largura}x${girarPara.altura}` : ''}`;
+    const onde = `${nome} oferta`;
+    await novaAba({ largura, altura });
+    if (fonte) await c('Page.addScriptToEvaluateOnNewDocument', { source: fonteRaiz(fonte) });
+    let caminhoAntes = null;
+    if (girarPara) {
+      await irComModuloPausado(async () => {
+        caminhoAntes = await esperarCaminho();
+        await c('Emulation.setDeviceMetricsOverride', { width: girarPara.largura, height: girarPara.altura, deviceScaleFactor: 1, mobile: true });
+        await espera(300);
+      });
+    } else await ir();
+    await espera(2600);
+    const e = await estado();
+    const medida = await avaliar(`(() => {${FUNCOES}
+      // Mede a oferta com a trilha aplicada (a conta do script inline) e restaura as classes.
+      const tinha = secao.className;
+      secao.classList.add('porta3d--ativa');
+      secao.classList.remove('porta3d--estatica');
+      const fimDaOferta = texto.offsetTop + texto.offsetHeight;
+      const m = { fimDaOferta, janela: innerHeight, cabe: fimDaOferta <= innerHeight, palcoNoCaminho3d: palco.offsetHeight, fonteRaizPx: parseFloat(getComputedStyle(document.documentElement).fontSize) };
+      secao.className = tinha;
+      return m;
+    })()`);
+    const captura = (await foto(`${largura}x${altura}${fonte ? '-texto200' : ''}${girarPara ? '-girado' : ''}-oferta`)).arquivo;
+    const rolados = await rolarAte();
+    // Teclado: Tab desde o topo até os dois botões, cada foco inteiro na janela e descoberto.
+    await avaliar(`scrollTo({ top: 0, behavior: 'instant' }); document.activeElement && document.activeElement.blur && document.activeElement.blur();`);
+    const paradas = [];
+    const focados = new Set();
+    for (let i = 0; i < 40 && focados.size < 2; i++) {
+      await tab();
+      await assentar();
+      const f = await foco();
+      if (!f.dentro) continue;
+      paradas.push(f);
+      if (f.el.includes('WhatsApp')) focados.add('ctaWhatsapp');
+      if (f.el.includes('diagnóstico')) focados.add('ctaDiagnostico');
+      conferir(onde, visivelDeVerdade(f), `foco em "${f.el}" invisível, fora da janela ou coberto (${JSON.stringify(f)})`);
+    }
+    const cena = pedidosCena();
+    const estatica = e.classes.includes('porta3d--estatica');
+    conferir(onde, estatica === !medida.cabe, `caminho "${e.classes}" com a oferta ${medida.cabe ? 'cabendo' : 'não cabendo'} na tela presa (fim da oferta ${medida.fimDaOferta} px, janela ${medida.janela} px)`);
+    if (girarPara) conferir(onde, caminhoAntes?.includes('porta3d--ativa') && !e.classes.includes('porta3d--ativa') && estatica,
+      `antes de girar: "${caminhoAntes}"; depois: "${e.classes}" (esperado caminho 3D antes e estático de uma tela depois)`);
+    else conferir(onde, !estatica || !e.classes.includes('porta3d--ativa'), `estático escolhido no script inline deveria ser de uma tela: ${e.classes}`);
+    conferir(onde, (cena.length === 0) === estatica, `chunk da cena ${cena.length ? 'pedido' : 'não pedido'} no caminho ${estatica ? 'estático' : '3D'}`);
+    for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
+      conferir(onde, visivelDeVerdade(rolados[k]), `${k} não fica inteiro na janela ou está coberto (${JSON.stringify(rolados[k])})`);
+    conferir(onde, focados.size === 2, `o Tab não chegou aos dois botões (chegou a: ${[...focados].join(', ') || 'nenhum'})`);
+    conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
+    resumo.telasCurtas[nome] = { classes: e.classes, caminhoAntes, medida, chunkCena: cena.length, rolados, teclado: paradas, avisos: [...avisos], captura, erros: [...erros] };
   }
 
   // ================= execução acelerada: GPU da máquina, sem SwiftShader =================
