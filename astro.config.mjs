@@ -21,7 +21,8 @@ export default defineConfig({
   compressHTML: true,
   integrations: [
     sitemap({
-      filter: (page) => !page.includes('/404'),
+      // Fora do sitemap: a 404 e a página de teste da porta 3D (noindex).
+      filter: (page) => !page.includes('/404') && !page.includes('/teste-3d/'),
     }),
   ],
 });

@@ -1,0 +1,236 @@
+---
+// Página de teste (noindex) do robô 3D do módulo Pagamento em Dia. O scroll gira a câmera e leva o
+// braço esquerdo até a frente do peito para o robô conferir o relógio. Sem JS, com movimento reduzido,
+// economia de dados ou sem WebGL2 fica o palco escuro com o texto, sem baixar Three.js nem o GLB.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base
+  title="Teste do robô Pagamento em Dia"
+  description="Página de teste do robô 3D do módulo Pagamento em Dia, que lembra o cliente antes do vencimento e no dia."
+  noindex
+  sobreHero
+>
+  <section class="robo noite" data-robo-pagamento data-estado="estatico" aria-labelledby="robo-titulo">
+    <div class="robo__palco">
+      <div class="robo__tela" data-palco3d></div>
+      <div class="robo__texto">
+        <p class="robo__selo">Módulo</p>
+        <h1 id="robo-titulo">Pagamento em Dia</h1>
+        <p class="robo__linha">Lembra o cliente antes do vencimento e no dia, com link de pagamento ou Pix.</p>
+      </div>
+      <p class="robo__dica" aria-hidden="true">Role para o robô conferir o relógio</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .robo {
+    --p: 0;
+    position: relative;
+  }
+
+  .robo__palco {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Caminho 3D: trilha alta para o scroll e palco preso na tela. */
+  .robo--ativo {
+    height: 320svh;
+  }
+
+  .robo--ativo .robo__palco {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 0;
+  }
+
+  .robo__tela {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  .robo__tela :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .robo[data-estado='pronto'] .robo__tela {
+    opacity: 1;
+  }
+
+  .robo__texto {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: calc(var(--largura) + 2 * var(--margem));
+    margin-inline: auto;
+    padding: 6rem var(--margem) 3rem;
+    /* Em telas médias a mão do robô passa por trás do texto no fim: a sombra mantém a leitura. */
+    text-shadow: 0 1px 14px rgb(23 20 15 / 0.85);
+  }
+
+  .robo__texto > * {
+    max-width: 22rem;
+  }
+
+  .robo__selo {
+    margin: 0 0 0.5rem;
+    color: var(--ambar);
+    font-size: var(--t-pequeno);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .robo h1 {
+    margin: 0;
+    font-family: var(--fonte-titulo);
+    font-size: var(--t-1);
+    font-weight: 500;
+    line-height: 1.08;
+  }
+
+  .robo__linha {
+    margin: 1rem 0 0;
+    color: var(--nevoa);
+    font-size: var(--t-lead);
+    line-height: 1.5;
+  }
+
+  .robo__dica {
+    display: none;
+  }
+
+  .robo--ativo .robo__dica {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    bottom: 1.5rem;
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%);
+    color: var(--nevoa);
+    font-size: var(--t-pequeno);
+    white-space: nowrap;
+    opacity: max(0, calc(1 - var(--p) * 8));
+  }
+
+  /* Falhou depois de entrar no 3D: a trilha fica (sem pulo na página), a dica some. */
+  .robo[data-estado='estatico'] .robo__dica {
+    display: none;
+  }
+
+  /* Tela estreita ou quase quadrada: texto no alto, com um véu grafite para ler sobre o capacete. */
+  @media (max-aspect-ratio: 6/5) {
+    .robo--ativo .robo__palco {
+      align-items: flex-start;
+    }
+
+    .robo__texto > * {
+      max-width: 36rem;
+    }
+
+    .robo--ativo .robo__texto {
+      padding-top: 5.25rem;
+      padding-bottom: 2.5rem;
+      background: linear-gradient(var(--grafite) 55%, rgb(23 20 15 / 0));
+    }
+
+    .robo__linha {
+      margin-top: 0.5rem;
+    }
+
+    .robo--ativo .robo__dica {
+      bottom: 0.75rem;
+    }
+  }
+</style>
+
+<script>
+  const secao = document.querySelector<HTMLElement>('[data-robo-pagamento]');
+  const palco = secao?.querySelector<HTMLElement>('.robo__palco');
+  const hospedeiro = secao?.querySelector<HTMLElement>('[data-palco3d]');
+  const movimento = matchMedia('(prefers-reduced-motion: reduce)');
+  const economia = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
+  type Cena = { progresso(p: number): void; descartar(): void; pronto: Promise<void> };
+  let cena: Cena | null = null;
+  let quadro = 0;
+
+  function temWebGL2() {
+    try {
+      return !!window.WebGL2RenderingContext && !!document.createElement('canvas').getContext('webgl2');
+    } catch {
+      return false;
+    }
+  }
+
+  function progresso() {
+    if (!secao || !palco) return 0;
+    const caixa = secao.getBoundingClientRect();
+    const trilha = caixa.height - palco.offsetHeight;
+    return trilha > 0 ? Math.min(1, Math.max(0, -caixa.top / trilha)) : 0;
+  }
+
+  function atualizar() {
+    quadro = 0;
+    const p = progresso();
+    secao?.style.setProperty('--p', p.toFixed(4));
+    cena?.progresso(p);
+  }
+  function agendar() {
+    if (!quadro) quadro = requestAnimationFrame(atualizar);
+  }
+
+  const eventos = ['scroll', 'resize', 'orientationchange', 'pageshow'];
+
+  // Qualquer falha (import, WebGL, GLB, contexto perdido) cai no palco estático, sem mudar a altura da página.
+  function estatico(motivo?: unknown) {
+    if (!secao) return;
+    if (motivo) console.warn('[robo-pagamento] caminho estático:', motivo);
+    secao.dataset.estado = 'estatico';
+    for (const e of eventos) removeEventListener(e, agendar);
+    movimento.removeEventListener('change', aoMudarMovimento);
+    cancelAnimationFrame(quadro);
+    cena?.descartar();
+    cena = null;
+  }
+  function aoMudarMovimento() {
+    if (movimento.matches) estatico();
+  }
+
+  async function iniciar() {
+    if (!secao || !hospedeiro || secao.dataset.estado !== 'carregando') return;
+    try {
+      const { montarRoboPagamento } = await import('../../scripts/robo-pagamento3d.js');
+      if (secao.dataset.estado !== 'carregando') return;
+      cena = montarRoboPagamento(hospedeiro, { aoFalhar: () => estatico('contexto WebGL perdido') });
+      hospedeiro.querySelector('canvas')?.addEventListener('webglcontextlost', () => estatico('contexto WebGL perdido'), { once: true });
+      atualizar();
+      await cena.pronto;
+      if (cena && secao.dataset.estado === 'carregando') secao.dataset.estado = 'pronto';
+    } catch (erro) {
+      estatico(erro);
+    }
+  }
+
+  if (secao && palco && hospedeiro && !movimento.matches && !economia && temWebGL2()) {
+    // A trilha alta entra antes de carregar, para a página não pular depois.
+    secao.classList.add('robo--ativo');
+    secao.dataset.estado = 'carregando';
+    for (const e of eventos) addEventListener(e, agendar, { passive: true });
+    movimento.addEventListener('change', aoMudarMovimento);
+    atualizar();
+    if ('requestIdleCallback' in window) requestIdleCallback(iniciar, { timeout: 1500 });
+    else setTimeout(iniciar, 200);
+  }
+</script>
