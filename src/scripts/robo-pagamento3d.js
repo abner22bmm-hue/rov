@@ -152,7 +152,7 @@ export function montarRoboPagamento(palco, { aoFalhar } = {}) {
   const meiaTan = Math.tan(THREE.MathUtils.degToRad(30 / 2));
   // Dois enquadramentos: corpo inteiro (p = 0) e meio corpo sobre o relógio (p = 1).
   const corpo = { alvo: new THREE.Vector3(0, 0.93, 0), d: 5 };
-  const detalhe = { alvo: new THREE.Vector3(0.06, 1.3, 0.12), d: 3 };
+  const detalhe = { alvo: new THREE.Vector3(0.06, 1.3, 0.12), d: 3, subir: 0 };
   const alvo = new THREE.Vector3();
   let p = 0;
   let desenhado = -1;
@@ -180,6 +180,7 @@ export function montarRoboPagamento(palco, { aoFalhar } = {}) {
     const elevacao = THREE.MathUtils.lerp(0.03, 0.4, perto);
     const d = THREE.MathUtils.lerp(corpo.d, detalhe.d, perto);
     alvo.lerpVectors(corpo.alvo, detalhe.alvo, perto);
+    alvo.y += detalhe.subir * perto;
     camera.position.set(
       alvo.x + Math.sin(azimute) * Math.cos(elevacao) * d,
       alvo.y + Math.sin(elevacao) * d,
@@ -215,6 +216,8 @@ export function montarRoboPagamento(palco, { aoFalhar } = {}) {
     camera.setViewOffset(w, h, 0, -(retrato ? 0.14 : 0.03) * h, w, h);
     corpo.d = Math.max((retrato ? 1.45 : 1.2) / meiaTan, 0.5 / (meiaTan * camera.aspect));
     detalhe.d = Math.max(0.6 / meiaTan, 0.42 / (meiaTan * camera.aspect));
+    // No retrato o fim mira um pouco acima: o capacete desce e não encosta no texto do alto.
+    detalhe.subir = retrato ? 0.12 : 0;
     desenhado = -1;
     pedir();
   }
