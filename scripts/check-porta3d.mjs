@@ -27,8 +27,12 @@
 //     da janela e descoberto, também no meio da animação; "Pular animação" aparece com foco,
 //     Enter leva o foco na hora ao título depois da seção (#porta3d-depois), mantém o hash e a
 //     rolagem passa da seção;
-//  4. perda de contexto: WEBGL_lose_context.loseContext() no canvas troca a seção para
-//     porta3d--estatica sem erro no console.
+//  4. perda de contexto, no meio da animação (p 0,5, texto apagado) e no fim (p 1, texto aceso):
+//     WEBGL_lose_context.loseContext() no canvas troca a seção para porta3d--estatica sem erro no
+//     console e sem a página pular: porta3d--ativa continua (trilha e palco preso no lugar),
+//     scrollY, a altura do documento e as caixas da seção, do palco, do h1 e dos dois botões não
+//     mudam (1 px de tolerância); o canvas sai, a ilustração volta, o texto acende e continua
+//     focável (foco num botão visível, sem rolar).
 // Saída: resumo JSON no stdout; capturas de cada estado numa pasta do diretório temporário do
 // sistema (caminhos no JSON). Sai com código 1 em qualquer falha.
 // Pré-requisito: "npm run build". Uso: node scripts/check-porta3d.mjs
@@ -401,6 +405,15 @@ try {
       scrollY: Math.round(scrollY),
     };
   })()`);
+  // Posição exata (sem arredondar) da rolagem, da altura do documento e das caixas que não podem
+  // se mexer na troca para o caminho estático no meio da visita.
+  const posicao = () => avaliar(`(() => {${FUNCOES}
+    const exata = (el) => { const r = el.getBoundingClientRect(); return { x: +r.left.toFixed(2), y: +r.top.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) }; };
+    return { scrollY: +scrollY.toFixed(2), alturaDocumento: document.documentElement.scrollHeight,
+      caixas: { secao: exata(secao), palco: exata(palco), h1: exata(secao.querySelector('h1')),
+        ctaWhatsapp: exata(texto.querySelector('.botao--ambar')), ctaDiagnostico: exata(texto.querySelector('.botao--contorno')) } };
+  })()`);
+  const desvio = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h));
   // Rola até o progresso p da trilha (mesma conta da página: altura da seção menos a do palco).
   // A altura em svh pode ser fracionária e a rolagem anda em pixels inteiros: arredonda para cima,
   // para p 1 cair no primeiro pixel do fim da trilha, não um antes.
@@ -654,14 +667,17 @@ try {
     }
 
     // ---------- 4. perda de contexto ----------
-    {
-      const onde = `${tela} perda de contexto`;
+    // No meio da animação (p 0,5: texto apagado) e no fim (p 1: texto aceso). A troca para o
+    // caminho estático mantém a trilha e o palco preso no lugar: nada rola nem se mexe.
+    r.perdaDeContexto = {};
+    for (const p of [0.5, 1]) {
+      const onde = `${tela} perda de contexto em p ${p}`;
       await novaAba({ largura, altura });
       await ir();
       const pronta = await esperarPronta();
       await espera(900);
-      await rolarPara(0.5);
-      const antes = await estado();
+      await rolarPara(p);
+      const antes = { ...(await posicao()), opacidadeTexto: (await estado()).opacidadeTexto };
       const perdeu = await avaliar(`(() => {
         const cv = document.querySelector('[data-palco3d] canvas');
         const gl = cv && (cv.getContext('webgl2') || cv.getContext('webgl'));
@@ -670,21 +686,48 @@ try {
         ext.loseContext();
         return true;
       })()`);
-      await espera(800);
-      const depois = await avaliar(`(() => {
-        const secao = document.querySelector('[data-porta3d]');
-        const r = secao.getBoundingClientRect();
-        const h = secao.querySelector('h1').getBoundingClientRect();
-        return { classes: secao.className, canvas: !!secao.querySelector('canvas'), scrollY: Math.round(scrollY),
-          secaoNaTela: r.top < innerHeight && r.bottom > 0, h1NaTela: h.top >= 0 && h.bottom <= innerHeight };
-      })()`);
-      r.capturas.push((await foto(`${largura}-contexto-perdido`)).arquivo);
+      await espera(900); // a ilustração volta pelo cross-fade de 0,7 s
+      const e = await estado();
+      const depois = {
+        ...(await posicao()),
+        classes: e.classes,
+        canvas: e.canvas,
+        opacidadeTexto: e.opacidadeTexto,
+        h1: e.h1,
+        ctaWhatsapp: e.ctaWhatsapp,
+        ctaDiagnostico: e.ctaDiagnostico,
+        ...(await avaliar(`(() => {${FUNCOES}
+          const estilo = (sel) => getComputedStyle(secao.querySelector(sel));
+          const fig = secao.querySelector('.porta3d__figura');
+          const rf = fig.getBoundingClientRect();
+          return { figura: { opacidade: opac(fig), visivel: estilo('.porta3d__figura').display !== 'none' && rf.width > 2 && rf.height > 2 },
+            dicaVisivel: estilo('.porta3d__dica').display !== 'none' && Number(estilo('.porta3d__dica').opacity) > 0.05,
+            cenaVisivel: estilo('[data-palco3d]').display !== 'none' };
+        })()`)),
+      };
+      r.capturas.push((await foto(`${largura}-contexto-perdido-p${String(p).replace('.', '')}`)).arquivo);
+      // Teclado depois da troca: o botão recebe foco visível e a página não rola para isso.
+      await avaliar(`document.querySelector('[data-porta3d] .porta3d__texto .botao--ambar').focus()`);
+      await assentar();
+      const fFoco = await foco();
+
       conferir(onde, pronta && perdeu, 'não foi possível perder o contexto (cena sem canvas WebGL)');
-      conferir(onde, depois.classes.includes('porta3d--estatica') && !depois.classes.includes('porta3d--ativa'), `classes depois da perda: ${depois.classes}`);
-      conferir(onde, !depois.canvas, 'canvas continua na página');
-      conferir(onde, depois.secaoNaTela, 'a seção saiu da tela depois da troca');
+      conferir(onde, depois.classes.includes('porta3d--estatica') && depois.classes.includes('porta3d--ativa') && !depois.classes.includes('porta3d--pronta'),
+        `classes depois da perda: ${depois.classes} (esperado porta3d--ativa + porta3d--estatica, sem porta3d--pronta)`);
+      conferir(onde, !depois.canvas && !depois.cenaVisivel, 'canvas ou palco da cena continuam na página');
+      conferir(onde, Math.abs(depois.scrollY - antes.scrollY) <= 1, `scrollY pulou de ${antes.scrollY} para ${depois.scrollY}`);
+      conferir(onde, Math.abs(depois.alturaDocumento - antes.alturaDocumento) <= 1, `altura do documento mudou de ${antes.alturaDocumento} para ${depois.alturaDocumento}`);
+      for (const k of Object.keys(antes.caixas))
+        conferir(onde, desvio(antes.caixas[k], depois.caixas[k]) <= 1, `caixa de ${k} se mexeu: ${JSON.stringify(antes.caixas[k])} -> ${JSON.stringify(depois.caixas[k])}`);
+      conferir(onde, depois.opacidadeTexto > 0.9, `texto apagado depois da perda (opacidade ${depois.opacidadeTexto})`);
+      for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
+        conferir(onde, depois[k]?.visivel && depois[k].naJanela && depois[k].descoberto, `${k} depois da perda fora da janela ou coberto (${depois[k]?.cobertoPor ?? 'sem caixa'})`);
+      conferir(onde, depois.figura.visivel && depois.figura.opacidade > 0.9, `ilustração não voltou (opacidade ${depois.figura.opacidade})`);
+      conferir(onde, !depois.dicaVisivel, 'a dica de rolagem reapareceu');
+      conferir(onde, fFoco.dentro && visivelDeVerdade(fFoco), `botão com foco depois da perda invisível ou coberto (${JSON.stringify(fFoco)})`);
+      conferir(onde, Math.abs(fFoco.scrollY - antes.scrollY) <= 1, `o foco depois da perda rolou a página de ${antes.scrollY} para ${fFoco.scrollY}`);
       conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
-      r.perdaDeContexto = { scrollYAntes: antes.scrollY, depois, erros: [...erros] };
+      r.perdaDeContexto[`p${p}`] = { antes, depois, foco: fFoco, erros: [...erros] };
     }
   }
 } catch (e) {

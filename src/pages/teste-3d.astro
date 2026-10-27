@@ -7,6 +7,10 @@
 // (src/scripts/porta3d.js) só é baixada depois da primeira pintura, em tempo ocioso.
 // Caminho estático (sem JS, movimento reduzido, economia de dados ou sem WebGL2): ilustração
 // chapada do arco e texto lado a lado, uma tela de altura, sem baixar o Three.js.
+// Falha no meio da visita (contexto WebGL perdido, import ou montagem falhando, "reduzir movimento"
+// ligado com a página aberta): porta3d--estatica entra sem tirar porta3d--ativa, ou seja, a trilha
+// alta e o palco preso ficam onde estão e só o conteúdo troca (a cena dá lugar à ilustração e o
+// texto acende); a rolagem não pula.
 import Base from '../layouts/Base.astro';
 import Icone from '../components/Icone.astro';
 import { links } from '../lib/site';
@@ -115,17 +119,17 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
 
   const doisQuadros = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 
-  /** Troca para o caminho estático sem a página pular para outro lugar. */
-  function estatica(secao: HTMLElement) {
-    const antes = secao.getBoundingClientRect();
-    secao.classList.remove('porta3d--ativa', 'porta3d--pronta');
+  /**
+   * Troca para o caminho estático sem a página pular. Antes de a visita entrar na trilha (sem WebGL2,
+   * logo no começo), a seção vira a versão de uma tela. Com `manterTrilha` (falha no meio da visita,
+   * ou rolagem já restaurada dentro da trilha), porta3d--ativa continua: a trilha alta e o palco
+   * preso ficam exatamente onde estão, `--p` fica no último valor e só o conteúdo troca pelo CSS de
+   * `.porta3d--ativa.porta3d--estatica`; a rolagem e as caixas não mudam.
+   */
+  function estatica(secao: HTMLElement, manterTrilha = secao.getBoundingClientRect().top < 0) {
+    secao.classList.remove('porta3d--pronta');
     secao.classList.add('porta3d--estatica');
-    secao.style.removeProperty('--p');
-    if (antes.top >= 0) return;
-    // Dentro da trilha: volta ao começo da seção. Depois dela: o conteúdo de baixo fica parado.
-    const depois = secao.getBoundingClientRect();
-    const passou = antes.bottom <= innerHeight;
-    scrollBy({ top: passou ? depois.bottom - antes.bottom : depois.top, behavior: 'instant' });
+    if (!manterTrilha) secao.classList.remove('porta3d--ativa');
   }
 
   function iniciar(secao: HTMLElement, palco: HTMLElement, cena: HTMLElement, texto: HTMLElement) {
@@ -173,7 +177,7 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       porta = null;
       cena.replaceChildren();
       texto.removeAttribute('data-visivel');
-      estatica(secao);
+      estatica(secao, true);
     };
     const perdeuContexto = () => desligar(new Error('contexto WebGL perdido'));
 
@@ -440,22 +444,44 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
     translate: 0 calc((1 - var(--texto)) * 1.5rem);
   }
 
-  .porta3d--ativa .porta3d__texto:not([data-visivel]):not(:focus-within) {
+  /* As regras abaixo valem só com a cena rodando (:not(.porta3d--estatica)): no estado parado o
+     texto está sempre aceso e clicável. */
+  .porta3d--ativa:not(.porta3d--estatica) .porta3d__texto:not([data-visivel]):not(:focus-within) {
     pointer-events: none;
   }
 
   /* Teclado: link com foco nunca fica invisível. Texto, véu e dica mudam juntos. */
-  .porta3d--ativa .porta3d__texto:focus-within {
+  .porta3d--ativa:not(.porta3d--estatica) .porta3d__texto:focus-within {
     opacity: 1;
     translate: none;
   }
 
-  .porta3d--ativa:has(.porta3d__texto:focus-within) .porta3d__veu {
+  .porta3d--ativa:not(.porta3d--estatica):has(.porta3d__texto:focus-within) .porta3d__veu {
     opacity: 1;
   }
 
-  .porta3d--ativa:has(.porta3d__texto:focus-within) .porta3d__dica {
+  .porta3d--ativa:not(.porta3d--estatica):has(.porta3d__texto:focus-within) .porta3d__dica {
     opacity: 0;
+  }
+
+  /* Parado no meio da visita (porta3d--ativa + porta3d--estatica): a trilha e o palco preso ficam,
+     a cena some, a ilustração volta pelo mesmo cross-fade, o véu e o texto ficam acesos de vez e a
+     dica de rolagem não reaparece. `--p` segue no último valor, então o texto não se mexe. */
+  .porta3d--ativa.porta3d--estatica .porta3d__cena,
+  .porta3d--ativa.porta3d--estatica .porta3d__dica {
+    display: none;
+  }
+
+  .porta3d--ativa.porta3d--estatica .porta3d__figura {
+    opacity: 1;
+  }
+
+  .porta3d--ativa.porta3d--estatica .porta3d__veu {
+    opacity: 0.75;
+  }
+
+  .porta3d--ativa.porta3d--estatica .porta3d__texto {
+    opacity: 1;
   }
 
   /* "Pular animação": só aparece com foco, logo abaixo do cabeçalho, sempre dentro da tela. */
