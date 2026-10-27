@@ -16,13 +16,28 @@ const AMBAR_ESCURO = '#8f5a12';
 const PAPEL = '#f6f1e7';
 
 // Medidas em metros de cena. As três faixas são concêntricas (arcos com centro em y = 2,65),
-// encostadas umas nas outras e escalonadas em profundidade: a interna fica à frente, como no símbolo.
+// separadas por uma fresta escura e escalonadas em profundidade: a interna fica à frente, como na referência.
+// A faixa interna é a medida fixa (o vão da folha e o corredor dependem dela); as de fora crescem a partir dela.
 const CENTRO = 2.65;
-const FAIXAS = [
-  { W: 3.1, b: 0.32, z0: -0.85, z1: -0.35, alturaPresilha: 0.38, larguraTopo: 0.34 },
-  { W: 2.46, b: 0.3, z0: -0.5, z1: -0.05, alturaPresilha: 0.32, larguraTopo: 0.28 },
-  { W: 1.86, b: 0.3, z0: -0.15, z1: 0.25, alturaPresilha: 0.27, larguraTopo: 0.22 },
-].map((f) => ({ ...f, H: CENTRO + f.W / 2, w: f.W - 2 * f.b, h: CENTRO + (f.W - 2 * f.b) / 2, zc: (f.z0 + f.z1) / 2, d: f.z1 - f.z0 }));
+const FRESTA = 0.1;
+const FAIXAS = (() => {
+  const base = [
+    { b: 0.3, z0: -0.85, z1: -0.35, alturaPresilha: 0.38, larguraTopo: 0.34 },
+    { b: 0.28, z0: -0.5, z1: -0.05, alturaPresilha: 0.32, larguraTopo: 0.28 },
+    { W: 1.86, b: 0.3, z0: -0.15, z1: 0.25, alturaPresilha: 0.27, larguraTopo: 0.22 },
+  ];
+  for (let i = 1; i >= 0; i--) base[i].W = base[i + 1].W + 2 * FRESTA + 2 * base[i].b;
+  // Presilhas em alturas diferentes por faixa, como as ferragens desencontradas da referência.
+  return base.map((f, i) => ({
+    ...f,
+    H: CENTRO + f.W / 2,
+    w: f.W - 2 * f.b,
+    h: CENTRO + (f.W - 2 * f.b) / 2,
+    zc: (f.z0 + f.z1) / 2,
+    d: f.z1 - f.z0,
+    yPresilha: CENTRO - 0.05 - i * 0.34,
+  }));
+})();
 const VAO = FAIXAS[2].w; // 1,26 de largura
 const VAO_TOPO = FAIXAS[2].h; // 3,28
 const DEGRAU = 0.14; // topo do degrau da soleira
@@ -146,7 +161,7 @@ function ferragens() {
       const xi = lado * (f.w / 2 + 0.002);
       const xe = lado * (f.W / 2 + 0.03);
       const cx = (xi + xe) / 2;
-      const y = CENTRO - 0.05;
+      const y = f.yPresilha;
       caixa(Math.abs(xe - xi), f.alturaPresilha, lz, cx, y, f.zc);
       parafuso(cx - 0.075, y, frente);
       parafuso(cx + 0.075, y, frente);
@@ -326,9 +341,16 @@ export function montarPorta(palco, { aoFalhar } = {}) {
 
   // Três faixas + base + degrau: mesmo material, uma geometria só.
   const pecasGrafite = FAIXAS.map((f) => extrudar(faixa(f.W, f.w), f.d, 0.022).translate(0, 0, f.zc));
-  pecasGrafite.push(new THREE.BoxGeometry(2.56, 0.07, 1.35).translate(0, 0.035, 0.12).toNonIndexed());
+  pecasGrafite.push(new THREE.BoxGeometry(FAIXAS[0].W - 0.54, 0.07, 1.35).translate(0, 0.035, 0.12).toNonIndexed());
   pecasGrafite.push(new THREE.BoxGeometry(1.96, 0.07, 0.55 - CORREDOR_Z).translate(0, 0.105, (0.55 + CORREDOR_Z) / 2).toNonIndexed());
   porta.add(new THREE.Mesh(mergeGeometries(pecasGrafite), grafite));
+  // Fundo escuro das frestas entre as faixas, rente às costas da faixa de fora: lê como um sulco
+  // fundo e impede que a luz do corredor vaze pela fresta.
+  const sulcos = [0, 1].map((i) =>
+    extrudar(faixa(FAIXAS[i].w, FAIXAS[i + 1].W), 0.04, 0).translate(0, 0, FAIXAS[i].z0 + 0.04),
+  );
+  const sulcoMat = new THREE.MeshStandardMaterial({ color: '#0d0b09', roughness: 0.9, metalness: 0 });
+  porta.add(new THREE.Mesh(mergeGeometries(sulcos), sulcoMat));
 
   const { geometria: geoMetal, amarras } = ferragens();
   porta.add(new THREE.Mesh(geoMetal, metal));
@@ -541,9 +563,9 @@ export function montarPorta(palco, { aoFalhar } = {}) {
     camera.fov = Math.max(34, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(12.5)) / aspecto)));
     camera.aspect = aspecto;
     camera.updateProjectionMatrix();
-    // Distância que enquadra o arco com os fios (cerca de 5 de altura e 4,6 de largura) com folga.
+    // Distância que enquadra o arco com os fios (cerca de 5,3 de altura e 5 de largura) com folga.
     const meiaTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const distancia = Math.max(2.75 / meiaTan, 2.3 / (meiaTan * aspecto));
+    const distancia = Math.max(2.9 / meiaTan, 2.5 / (meiaTan * aspecto));
     posInicial.set(-0.22 * distancia, 2.2, distancia);
     pedir();
   }
