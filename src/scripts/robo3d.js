@@ -111,10 +111,13 @@ export function montarRobo(palco, { aoFalhar } = {}) {
   // Chão grafite que some na névoa atrás do robô (sem linha de horizonte).
   cena.fog = new THREE.Fog(GRAFITE, 6, 10);
 
+  // O alvo do PMREM é guardado para o descarte; a sala temporária sai logo depois de assada.
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const ambiente = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const sala = new RoomEnvironment();
+  const alvoAmbiente = pmrem.fromScene(sala, 0.04);
+  sala.dispose();
   pmrem.dispose();
-  cena.environment = ambiente;
+  cena.environment = alvoAmbiente.texture;
   cena.environmentIntensity = 0.32;
 
   // Chave quente pela frente, dois recortes por trás (papel e âmbar) para o preto não sumir no grafite.
@@ -149,6 +152,8 @@ export function montarRobo(palco, { aoFalhar } = {}) {
   let mixer = null;
   let braco = null;
   let altura = 1.8;
+  // Centro do peito na pose fixa: o corpo pende para o lado do celular, e a aproximação mira nele.
+  const peito = new THREE.Vector3();
 
   /** Prepara o IK do braço direito a partir da pose fixa do corpo. */
   function prepararBraco() {
@@ -222,11 +227,16 @@ export function montarRobo(palco, { aoFalhar } = {}) {
     // Órbita lenta do lado esquerdo do robô até o lado do celular; no fim, aproxima da ligação.
     const angulo = THREE.MathUtils.lerp(0.5, -0.9, p);
     const perto = suave(0.45, 1, p);
-    const d = distancia * THREE.MathUtils.lerp(1, camera.aspect > 1.2 ? 0.62 : 0.5, perto);
-    // Na tela em pé o robô sobe um pouco, para os pés não ficarem sob o texto.
-    const alvoY = altura * THREE.MathUtils.lerp(camera.aspect < 0.8 ? 0.42 : 0.52, 0.78, perto);
-    camera.position.set(Math.sin(angulo) * d, alvoY + altura * 0.05, Math.cos(angulo) * d);
-    camera.lookAt(0, alvoY, 0);
+    // De perto, nunca a menos de 1,45 altura do robô (no tablet em pé o enquadramento cortava o corpo).
+    const dPerto = Math.max(distancia * (camera.aspect > 1.2 ? 0.62 : 0.5), altura * 1.45);
+    const d = THREE.MathUtils.lerp(distancia, dPerto, perto);
+    // Na tela em pé o robô sobe um pouco, para os pés e o peito não ficarem sob o texto.
+    const emPe = camera.aspect < 1.2;
+    const alvoY = altura * THREE.MathUtils.lerp(camera.aspect < 0.8 ? 0.42 : 0.52, emPe ? 0.7 : 0.78, perto);
+    const alvoX = peito.x * perto;
+    const alvoZ = peito.z * perto;
+    camera.position.set(alvoX + Math.sin(angulo) * d, alvoY + altura * 0.05, alvoZ + Math.cos(angulo) * d);
+    camera.lookAt(alvoX, alvoY, alvoZ);
   }
 
   let pedido = false;
@@ -291,6 +301,7 @@ export function montarRobo(palco, { aoFalhar } = {}) {
     if (cabeca) cabeca.quaternion.slerp(cabecaRepouso, 0.55);
     modelo.updateMatrixWorld(true);
     altura = new THREE.Box3().setFromObject(modelo).getSize(new THREE.Vector3()).y || 1.8;
+    modelo.getObjectByName('neck')?.getWorldPosition(peito);
     braco = prepararBraco();
 
     // O esqueleto do Meshy não tem dedos: o celular fica preso à palma, entre a mão e o capacete.
@@ -312,11 +323,17 @@ export function montarRobo(palco, { aoFalhar } = {}) {
   });
   redimensionar();
 
+  /** Libera geometrias, materiais, texturas (fechando os ImageBitmap do GLTFLoader) e esqueletos. */
   function liberar(raiz) {
     raiz.traverse((o) => {
       o.geometry?.dispose();
+      o.skeleton?.dispose();
       for (const m of [o.material ?? []].flat()) {
-        for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+        for (const v of Object.values(m)) {
+          if (!v?.isTexture) continue;
+          v.dispose();
+          if (typeof ImageBitmap !== 'undefined' && v.image instanceof ImageBitmap) v.image.close();
+        }
         m.dispose();
       }
     });
@@ -334,11 +351,25 @@ export function montarRobo(palco, { aoFalhar } = {}) {
       tela.removeEventListener('webglcontextlost', perdeuContexto);
       mixer?.stopAllAction();
       if (modelo) mixer?.uncacheRoot(modelo);
+      // A tabela DFG é do three.js (uma por página, criada sob demanda) e não sai com os materiais:
+      // libera a cópia que este contexto subiu (outro renderizador que a use sobe de novo).
+      const tabelas = new Set();
+      cena.traverse((o) => {
+        for (const m of [o.material ?? []].flat()) {
+          const t = renderer.properties.get(m).uniforms?.dfgLUT?.value;
+          if (t) tabelas.add(t);
+        }
+      });
+      for (const t of tabelas) t.dispose();
       liberar(cena);
-      ambiente.dispose();
+      alvoAmbiente.dispose();
       renderer.dispose();
+      // Devolve o contexto WebGL já, sem esperar a coleta de lixo (o navegador limita quantos ficam abertos).
+      if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
       tela.remove();
     },
     pronto,
+    // Contadores do renderizador (memória e chamadas), lidos pela conferência do descarte.
+    info: renderer.info,
   };
 }
