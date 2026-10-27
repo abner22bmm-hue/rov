@@ -86,7 +86,7 @@ function tablet() {
   return grupo;
 }
 
-// Vetores e quaternions de trabalho, reaproveitados (sem alocar nada a cada quadro).
+// Vetores e quaternions de trabalho, reaproveitados entre chamadas.
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _q = new THREE.Quaternion();
@@ -151,10 +151,13 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(GRAFITE);
 
+  // Ambiente assado uma vez: a sala temporária e o gerador saem logo; o alvo fica até descartar().
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const ambiente = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const sala = new RoomEnvironment();
+  const alvoAmbiente = pmrem.fromScene(sala, 0.04);
+  sala.dispose();
   pmrem.dispose();
-  cena.environment = ambiente;
+  cena.environment = alvoAmbiente.texture;
   cena.environmentIntensity = 0.3;
 
   // Chave quente pela frente, recortes por trás (papel e âmbar) para o preto não sumir no grafite.
@@ -193,7 +196,7 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
   let distancia = 6;
   let altura = 1.9;
   let p = 0;
-  let poses = null; // { ossos, repouso, erguida, encaixe, raiz }
+  let poses = null; // { ossos, repouso, erguida, encaixe, raiz, pontos }
   const tabletMundo = new THREE.Vector3();
 
   function posicionar() {
@@ -217,6 +220,30 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
     camera.lookAt(0, alvoY, 0);
   }
 
+  // Medidas para a verificação (scripts/check-robo-rematricula3d.mjs), publicadas no canvas:
+  // memória da GPU, chamadas de desenho e onde caem na tela (0 a 1, y para baixo) a viseira, o arco
+  // do peito, o tablet e a caixa do robô inteiro (topo da cabeça, pés, mãos e tablet).
+  function publicarMemoria() {
+    tela.dataset.geometrias = String(renderer.info.memory.geometries);
+    tela.dataset.texturas = String(renderer.info.memory.textures);
+  }
+  const naTela = (v) => (v.project(camera), [(v.x + 1) / 2, (1 - v.y) / 2]);
+  const fmt = (xy) => xy.map((n) => n.toFixed(3)).join(' ');
+  function publicarQuadro() {
+    const { pontos, encaixe } = poses;
+    const mundo = (o) => o.getWorldPosition(new THREE.Vector3());
+    const cabeca = mundo(pontos.cabeca);
+    const viseira = cabeca.clone().lerp(mundo(pontos.topo), 0.5);
+    const arco = mundo(pontos.peito).add(_a.set(0, 0, 0.12));
+    const caixa = [pontos.topo, pontos.peE, pontos.peD, pontos.maoE, pontos.maoD, encaixe].map((o) => naTela(mundo(o)));
+    const xs = caixa.map((c) => c[0]);
+    const ys = caixa.map((c) => c[1]);
+    tela.dataset.viseira = fmt(naTela(viseira));
+    tela.dataset.arco = fmt(naTela(arco));
+    tela.dataset.tablet = fmt(naTela(mundo(encaixe)));
+    tela.dataset.caixa = fmt([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+  }
+
   let pedido = false;
   function desenhar() {
     pedido = false;
@@ -225,6 +252,8 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
     renderer.render(cena, camera);
     tela.dataset.chamadas = String(renderer.info.render.calls);
     tela.dataset.triangulos = String(renderer.info.render.triangles);
+    publicarMemoria();
+    if (poses) publicarQuadro();
   }
   function pedir() {
     if (!pedido && !descartado) {
@@ -345,7 +374,16 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
 
     maoE.add(encaixe);
     encaixe.add(tablet());
-    return { ossos, repouso, erguida, encaixe, raiz };
+    const pontos = {
+      topo: osso('head_end') ?? cabeca,
+      cabeca,
+      peito,
+      peE: osso('LeftToeBase') ?? maoE,
+      peD: osso('RightToeBase') ?? maoD,
+      maoE,
+      maoD,
+    };
+    return { ossos, repouso, erguida, encaixe, raiz, pontos };
   }
 
   const carregador = new GLTFLoader();
@@ -378,12 +416,18 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
   });
   redimensionar();
 
+  // Geometrias, materiais, texturas, esqueletos (textura dos ossos) e os ImageBitmap que o
+  // GLTFLoader cria para as imagens do GLB (o coletor de lixo não fecha bitmaps sozinho).
   function liberar(raiz) {
     raiz.traverse((o) => {
       o.geometry?.dispose();
-      if (o.isSkinnedMesh) o.skeleton.dispose(); // textura dos ossos
+      if (o.isSkinnedMesh) o.skeleton.dispose();
       for (const m of [o.material ?? []].flat()) {
-        for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+        for (const v of Object.values(m)) {
+          if (!v?.isTexture) continue;
+          v.dispose();
+          if (typeof ImageBitmap !== 'undefined' && v.image instanceof ImageBitmap) v.image.close();
+        }
         m.dispose();
       }
     });
@@ -399,9 +443,19 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
       descartado = true;
       observador.disconnect();
       tela.removeEventListener('webglcontextlost', perdeuContexto);
+      // Para a verificação: quantas texturas são da cena. Depois de liberar, só sobra na GPU a LUT
+      // DFG interna do three.js (compartilhada entre renderers), que sai com o contexto.
+      const proprias = new Set([alvoAmbiente.texture]);
+      cena.traverse((o) => {
+        if (o.skeleton?.boneTexture) proprias.add(o.skeleton.boneTexture);
+        for (const m of [o.material ?? []].flat()) for (const v of Object.values(m)) if (v?.isTexture) proprias.add(v);
+      });
+      tela.dataset.texturasProprias = String(proprias.size);
       liberar(cena);
-      ambiente.dispose();
+      alvoAmbiente.dispose();
+      publicarMemoria();
       renderer.dispose();
+      renderer.forceContextLoss();
       tela.remove();
     },
     pronto,

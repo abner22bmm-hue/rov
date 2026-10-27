@@ -1,17 +1,24 @@
 #!/usr/bin/env node
 // Verificação no navegador da página de teste /teste-3d/robo-rematricula/ (robô da Rematrícula em
-// 3D guiado pela rolagem), a 1440x900 e 375x812, em Chrome headless com perfil temporário criado e
+// 3D guiado pela rolagem), a 1440x900, 768x1024 e 375x812, em Chrome headless com perfil temporário criado e
 // apagado aqui (nunca o perfil do usuário), falando DevTools Protocol direto por WebSocket.
 // Sem dependências. O Chrome sobe com SwiftShader (WebGL por software) para a cena rodar sem GPU;
 // por isso o lançador é próprio (o de scripts/lib/navegador.mjs usa --disable-gpu sem SwiftShader).
 // Cenários, em cada tamanho:
 //  1. caminho 3D: sem erro no console nem exceção; o GLB e o chunk da cena são pedidos;
-//     data-robo-rematricula chega a "pronto"; canvas presente; h1 visível; capturas em p 0, 0,5 e 1;
-//     voltar de p 1 para p 0,5 redesenha o mesmo quadro (rolagem reversível); chamadas de desenho e
-//     triângulos publicados pela cena no canvas;
+//     data-robo-rematricula chega a "pronto"; canvas presente; h1 visível; sem rolagem horizontal;
+//     capturas em p 0, 0,5 e 1; voltar de p 1 para p 0,5 redesenha o mesmo quadro (rolagem
+//     reversível); enquadramento pelas posições que a cena publica no canvas (robô inteiro no
+//     quadro em p 0; viseira e tablet no quadro em p 0,5 e 1); sondas de pixel nas capturas
+//     (âmbar na viseira e no arco do peito, branco do peitoral, tela do tablet acesa em p 1), para
+//     um quadro quebrado (preto, sem textura, sem emissivo) reprovar;
 //  2. caminhos estáticos: movimento reduzido emulado e JavaScript desligado nunca pedem o GLB nem o
-//     chunk da cena (nem o Three.js), e o h1 aparece;
+//     chunk da cena (nem o Three.js), o h1 aparece e não há rolagem horizontal;
 //  3. GLB bloqueado: a seção cai em "falhou" (palco estático) sem exceção e o h1 aparece.
+// Uma vez, a 1440x900: três ciclos de montar, carregar e descartar a cena num palco à parte; a
+// memória do renderer volta à linha de base depois de cada descarte (zero geometria; das texturas,
+// todas as da cena saem e sobra só a LUT DFG interna do three.js), o contexto WebGL é perdido de
+// propósito e nenhum canvas sobra.
 // Também confere o noindex no HTML e lê o GLB de dist/: bytes, triângulos, texturas (tipo e
 // tamanho em pixels) e extensões, contra o orçamento (3 MB, cerca de 60 mil triângulos, 2048 px).
 // Saída: resumo JSON no stdout; capturas numa pasta do diretório temporário do sistema (caminhos
@@ -23,14 +30,19 @@ import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { dist } from './lib/navegador.mjs';
 
 const PAGINA = '/teste-3d/robo-rematricula/';
 const GLB = '/media/3d/robo-rematricula.glb';
 const TELAS = [
   { largura: 1440, altura: 900 },
+  { largura: 768, altura: 1024 },
   { largura: 375, altura: 812 },
 ];
+// Sondas de pixel: o raio da caixa é uma fração da distância viseira-arco na tela (escala do robô
+// no quadro, igual em qualquer tamanho de janela); os mínimos são frações de pixels na caixa.
+const SONDA = { raio: 0.4, viseiraMin: 0.015, arcoMin: 0.004, brancoMin: 0.1, telaMin: 0.006 };
 const CHUNK_CENA = /\/_astro\/robo-rematricula3d\.[\w-]+\.js(\?|$)/;
 const PEDIDO_GLB = /\/media\/3d\/robo-rematricula\.glb(\?|$)/;
 const ORCAMENTO = { bytes: 3 * 1024 * 1024, triangulos: 66000, pixels: 2048 };
@@ -110,6 +122,90 @@ function lerGlb(caminho) {
     emissiveFactor: mat.emissiveFactor ?? null,
     extensoes: json.extensionsUsed ?? [],
   };
+}
+
+// ---------- capturas: PNG decodificado aqui (8 bits, RGB ou RGBA) para as sondas de pixel ----------
+function lerPng(buf) {
+  let pos = 8;
+  let w = 0;
+  let h = 0;
+  let bpp = 0;
+  const idat = [];
+  while (pos < buf.length) {
+    const tam = buf.readUInt32BE(pos);
+    const nome = buf.toString('ascii', pos + 4, pos + 8);
+    const corpo = buf.subarray(pos + 8, pos + 8 + tam);
+    if (nome === 'IHDR') {
+      w = corpo.readUInt32BE(0);
+      h = corpo.readUInt32BE(4);
+      if (corpo[8] !== 8 || corpo[12] !== 0) throw new Error('PNG fora do formato esperado');
+      bpp = { 2: 3, 6: 4 }[corpo[9]];
+      if (!bpp) throw new Error(`PNG com tipo de cor ${corpo[9]}`);
+    } else if (nome === 'IDAT') idat.push(corpo);
+    else if (nome === 'IEND') break;
+    pos += 12 + tam;
+  }
+  const cru = inflateSync(Buffer.concat(idat));
+  const linha = w * bpp;
+  const px = Buffer.alloc(h * linha);
+  for (let y = 0; y < h; y++) {
+    const filtro = cru[y * (linha + 1)];
+    const ent = y * (linha + 1) + 1;
+    const sai = y * linha;
+    for (let i = 0; i < linha; i++) {
+      const a = i >= bpp ? px[sai + i - bpp] : 0;
+      const b = y ? px[sai - linha + i] : 0;
+      const c = i >= bpp && y ? px[sai - linha + i - bpp] : 0;
+      let pred = 0;
+      if (filtro === 1) pred = a;
+      else if (filtro === 2) pred = b;
+      else if (filtro === 3) pred = (a + b) >> 1;
+      else if (filtro === 4) {
+        const q = a + b - c;
+        const pa = Math.abs(q - a);
+        const pb = Math.abs(q - b);
+        const pc = Math.abs(q - c);
+        pred = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      px[sai + i] = (cru[ent + i] + pred) & 255;
+    }
+  }
+  return { w, h, bpp, px };
+}
+
+// Âmbar aceso (viseira, arco, tela): laranja saturado e claro. Branco: peitoral e ombreiras.
+const ehAmbar = (r, g, b) => r >= 150 && r - b >= 90 && g >= 0.4 * r && g <= 0.93 * r;
+const ehBranco = (r, g, b) => r >= 185 && g >= 180 && b >= 170 && Math.max(r, g, b) - Math.min(r, g, b) <= 30;
+
+/** Fração de pixels âmbar e brancos numa caixa de meio lado `r` px em volta de (fx, fy), sem os retângulos de texto. */
+function sondar(img, fx, fy, r, excluir) {
+  const cx = Math.round(fx * img.w);
+  const cy = Math.round(fy * img.h);
+  let total = 0;
+  let ambar = 0;
+  let branco = 0;
+  for (let y = Math.max(0, cy - r); y < Math.min(img.h, cy + r); y++)
+    for (let x = Math.max(0, cx - r); x < Math.min(img.w, cx + r); x++) {
+      if (excluir.some((e) => x >= e.x0 && x <= e.x1 && y >= e.y0 && y <= e.y1)) continue;
+      const i = (y * img.w + x) * img.bpp;
+      total++;
+      if (ehAmbar(img.px[i], img.px[i + 1], img.px[i + 2])) ambar++;
+      else if (ehBranco(img.px[i], img.px[i + 1], img.px[i + 2])) branco++;
+    }
+  const fr = (n) => (total ? Math.round((n / total) * 10000) / 10000 : 0);
+  return { ambar: fr(ambar), branco: fr(branco), pixels: total };
+}
+
+/** Hash só da cena: os pixels fora dos retângulos de texto (com o véu de degradê). */
+function hashCena(img, excluir) {
+  const h = createHash('sha1');
+  const linha = Buffer.alloc(img.w * img.bpp);
+  for (let y = 0; y < img.h; y++) {
+    img.px.copy(linha, 0, y * img.w * img.bpp, (y + 1) * img.w * img.bpp);
+    for (const e of excluir) if (y >= e.y0 && y <= e.y1) linha.fill(0, Math.max(0, e.x0) * img.bpp, Math.min(img.w, e.x1 + 1) * img.bpp);
+    h.update(linha);
+  }
+  return h.digest('hex').slice(0, 12);
 }
 
 // ---------- servidor estático de dist/ ----------
@@ -271,7 +367,7 @@ try {
     const arquivo = join(capturas, `${nome}.png`);
     const bytes = Buffer.from(data, 'base64');
     writeFileSync(arquivo, bytes);
-    return { arquivo, hash: createHash('sha1').update(bytes).digest('hex').slice(0, 12) };
+    return { arquivo, bytes, hash: createHash('sha1').update(bytes).digest('hex').slice(0, 12) };
   };
   const estado = () => avaliar(`(() => {
     const secao = document.querySelector('[data-robo-rematricula]');
@@ -283,6 +379,8 @@ try {
     const tela = secao.querySelector('canvas');
     const d = tela ? tela.dataset : {};
     const num = (v) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+    const pts = (v) => (v ? v.split(' ').map(Number) : null);
+    const doc = document.documentElement;
     return {
       estado: secao.dataset.roboRematricula,
       p: secao.style.getPropertyValue('--p'),
@@ -290,6 +388,21 @@ try {
       canvasAriaHidden: tela ? tela.getAttribute('aria-hidden') : null,
       chamadas: num(d.chamadas),
       triangulos: num(d.triangulos),
+      memoria: { geometrias: num(d.geometrias), texturas: num(d.texturas) },
+      quadro: { caixa: pts(d.caixa), viseira: pts(d.viseira), arco: pts(d.arco), tablet: pts(d.tablet) },
+      rolagemHorizontal: { scrollWidth: doc.scrollWidth, clientWidth: doc.clientWidth },
+      // Retângulos do texto (px da janela): as sondas de pixel não contam o que está sob eles.
+      texto: [...secao.querySelectorAll('.rematricula__texto > *')].map((el) => {
+        const b = el.getBoundingClientRect();
+        return { x0: Math.floor(b.left), y0: Math.floor(b.top), x1: Math.ceil(b.right), y1: Math.ceil(b.bottom) };
+      }),
+      // Bloco de texto inteiro com o véu de degradê (4rem acima): fora do hash da cena.
+      blocoTexto: (() => {
+        const el = secao.querySelector('.rematricula__texto');
+        const b = el.getBoundingClientRect();
+        const veu = getComputedStyle(el, '::before').display === 'none' ? 0 : 4 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return [{ x0: Math.floor(b.left), y0: Math.floor(b.top - veu), x1: Math.ceil(b.right), y1: Math.ceil(b.bottom) }];
+      })(),
       h1: {
         texto: h1.textContent.trim(),
         visivel: cs.display !== 'none' && cs.visibility === 'visible' && o > 0.99 && r.width > 2 && r.height > 2,
@@ -334,22 +447,50 @@ try {
       await espera(800); // troca do arco pela cena (0,6 s)
       conferir(onde, fim === 'pronto', `data-robo-rematricula = ${fim}`);
       const quadros = {};
+      const dentro = (pt, folga = 0) => Boolean(pt) && pt[0] >= -folga && pt[0] <= 1 + folga && pt[1] >= -folga && pt[1] <= 1 + folga;
       for (const p of [0, 0.5, 1]) {
         await rolarPara(p);
         const e = await estado();
         const f = await foto(`${largura}-3d-p${String(p).replace('.', '')}`);
         r.capturas[`p${p}`] = f.arquivo;
-        quadros[p] = { ...e, hash: f.hash };
         conferir(onde, e.canvas && e.canvasAriaHidden === 'true', `canvas ausente ou sem aria-hidden em p ${p}`);
         conferir(onde, Math.abs(Number(e.p) - p) < 0.002, `progresso ${e.p} em vez de ${p}`);
+        conferir(onde, h1Ok(e), `h1 invisível ou coberto em p ${p} (${JSON.stringify(e.h1)})`);
+        conferir(onde, e.rolagemHorizontal.scrollWidth <= e.rolagemHorizontal.clientWidth, `rolagem horizontal em p ${p} (${JSON.stringify(e.rolagemHorizontal)})`);
+        // Enquadramento: em p 0 o robô inteiro (cabeça aos pés) cabe no quadro e ocupa boa parte da
+        // altura; em p 0,5 e 1 (câmera mais perto) a viseira, o arco e o tablet ficam no quadro.
+        const { caixa, viseira, arco, tablet } = e.quadro;
+        if (p === 0) {
+          conferir(onde, caixa && dentro([caixa[0], caixa[1]]) && dentro([caixa[2], caixa[3]]), `robô fora do quadro em p 0 (caixa ${caixa})`);
+          conferir(onde, caixa && caixa[3] - caixa[1] >= 0.5, `robô pequeno demais em p 0 (altura ${caixa && (caixa[3] - caixa[1]).toFixed(2)})`);
+        }
+        for (const [nome, pt] of Object.entries({ viseira, arco, tablet }))
+          conferir(onde, dentro(pt, -0.02), `${nome} fora do quadro em p ${p} (${pt})`);
+        // Sondas de pixel na captura (sem o texto por cima).
+        const img = lerPng(f.bytes);
+        const escala = Math.hypot((viseira[0] - arco[0]) * img.w, (viseira[1] - arco[1]) * img.h);
+        const raio = Math.max(8, Math.round(SONDA.raio * escala));
+        const sondas = {
+          raioPx: raio,
+          viseira: sondar(img, viseira[0], viseira[1], raio, e.texto),
+          arco: sondar(img, arco[0], arco[1], Math.round(raio * 1.4), e.texto),
+          tablet: sondar(img, tablet[0], tablet[1], Math.round(raio * 1.4), e.texto),
+        };
+        conferir(onde, sondas.viseira.ambar >= SONDA.viseiraMin, `viseira sem âmbar em p ${p} (${sondas.viseira.ambar})`);
+        conferir(onde, sondas.arco.ambar >= SONDA.arcoMin, `arco do peito sem âmbar em p ${p} (${sondas.arco.ambar})`);
+        conferir(onde, sondas.arco.branco >= SONDA.brancoMin, `peitoral branco ausente em p ${p} (${sondas.arco.branco})`);
+        if (p === 1) conferir(onde, sondas.tablet.ambar >= SONDA.telaMin, `tela do tablet apagada em p 1 (${sondas.tablet.ambar})`);
+        quadros[p] = { ...e, hash: hashCena(img, e.blocoTexto), sondas };
       }
-      conferir(onde, h1Ok(quadros[0]), `h1 invisível ou coberto em p 0 (${JSON.stringify(quadros[0].h1)})`);
-      // Rolagem reversível: de volta a p 0,5, o quadro é o mesmo da ida.
+      // Rolagem reversível: de volta a p 0,5, a cena (pixels fora do texto e posições publicadas)
+      // é a mesma da ida. O texto fica de fora: a rolagem pode deixá-lo meio pixel deslocado.
       await rolarPara(0.5);
+      const eVolta = await estado();
       const volta = await foto(`${largura}-3d-p05-volta`);
       r.capturas['p0.5-volta'] = volta.arquivo;
-      const reversivel = volta.hash === quadros[0.5].hash;
-      conferir(onde, reversivel, 'o quadro em p 0,5 depois de voltar de p 1 difere do quadro da ida');
+      const hashVolta = hashCena(lerPng(volta.bytes), eVolta.blocoTexto);
+      const reversivel = hashVolta === quadros[0.5].hash && JSON.stringify(eVolta.quadro) === JSON.stringify(quadros[0.5].quadro);
+      conferir(onde, reversivel, `a cena em p 0,5 depois de voltar de p 1 difere da ida (${hashVolta} x ${quadros[0.5].hash})`);
       conferir(onde, quadros[0].hash !== quadros[1].hash, 'p 0 e p 1 renderizam o mesmo quadro');
       conferir(onde, pedidos.glb.length > 0, 'o GLB não foi pedido');
       conferir(onde, pedidos.cena.length > 0, 'o chunk da cena não foi pedido');
@@ -360,10 +501,65 @@ try {
         chunkCena: pedidos.cena.map((u) => u.replace(base, '')),
         chamadasDeDesenho: quadros[1].chamadas,
         triangulosNoQuadro: quadros[1].triangulos,
-        p: Object.fromEntries(Object.entries(quadros).map(([k, v]) => [k, { p: v.p, hash: v.hash, h1: v.h1 }])),
+        memoriaNaGpu: quadros[1].memoria,
+        p: Object.fromEntries(
+          Object.entries(quadros).map(([k, v]) => [k, { p: v.p, hash: v.hash, h1: v.h1, rolagemHorizontal: v.rolagemHorizontal, quadro: v.quadro, sondas: v.sondas }]),
+        ),
         reversivel,
         erros: [...erros, ...errosDeRede],
       };
+
+      // ---------- 4. montar, carregar e descartar três vezes (só no primeiro tamanho) ----------
+      if (largura === TELAS[0].largura && pedidos.cena.length) {
+        const ondeC = `${tela} ciclos`;
+        erros = [];
+        const ciclos = await avaliar(`(async () => {
+          const { montarRoboRematricula } = await import(${JSON.stringify(pedidos.cena[0])});
+          const palco = document.createElement('div');
+          palco.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:480px;z-index:50';
+          document.body.append(palco);
+          const quadro = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+          const lista = [];
+          for (let i = 0; i < 3; i++) {
+            const t0 = performance.now();
+            const cena = montarRoboRematricula(palco, { aoFalhar: (e) => console.error('aoFalhar no ciclo', String(e)) });
+            await cena.pronto;
+            await quadro();
+            const tela = palco.querySelector('canvas');
+            const gl = tela.getContext('webgl2');
+            const comModelo = { geometrias: Number(tela.dataset.geometrias), texturas: Number(tela.dataset.texturas), chamadas: Number(tela.dataset.chamadas) };
+            cena.descartar();
+            await quadro();
+            lista.push({
+              comModelo,
+              texturasDaCena: Number(tela.dataset.texturasProprias),
+              depoisDeDescartar: { geometrias: Number(tela.dataset.geometrias), texturas: Number(tela.dataset.texturas) },
+              contextoPerdido: gl.isContextLost(),
+              canvasNoPalco: palco.querySelectorAll('canvas').length,
+              ms: Math.round(performance.now() - t0),
+            });
+          }
+          palco.remove();
+          return {
+            linhaDeBase: { geometrias: 0, texturas: 1, nota: 'a textura é a LUT DFG interna do three.js (16x16, compartilhada entre renderers), que sai com o contexto' },
+            ciclos: lista,
+            canvasNoDocumento: document.querySelectorAll('canvas').length,
+          };
+        })()`);
+        ciclos.ciclos.forEach((cic, i) => {
+          conferir(ondeC, cic.comModelo.geometrias > 0 && cic.comModelo.texturas > 0, `ciclo ${i + 1} sem nada na GPU (${JSON.stringify(cic.comModelo)})`);
+          // Toda textura da cena sai; sobra no máximo a LUT DFG do three.js, liberada com o contexto.
+          conferir(ondeC, cic.depoisDeDescartar.geometrias === 0, `ciclo ${i + 1}: geometrias na GPU depois de descartar (${cic.depoisDeDescartar.geometrias})`);
+          conferir(ondeC, cic.depoisDeDescartar.texturas === cic.comModelo.texturas - cic.texturasDaCena && cic.depoisDeDescartar.texturas <= ciclos.linhaDeBase.texturas,
+            `ciclo ${i + 1}: texturas na GPU depois de descartar ${cic.depoisDeDescartar.texturas} (com modelo ${cic.comModelo.texturas}, da cena ${cic.texturasDaCena})`);
+          conferir(ondeC, cic.contextoPerdido, `ciclo ${i + 1}: contexto WebGL não foi liberado`);
+          conferir(ondeC, cic.canvasNoPalco === 0, `ciclo ${i + 1}: ${cic.canvasNoPalco} canvas sobrando`);
+          conferir(ondeC, JSON.stringify(cic.comModelo) === JSON.stringify(ciclos.ciclos[0].comModelo), `ciclo ${i + 1} com memória diferente do primeiro (acúmulo?)`);
+        });
+        conferir(ondeC, ciclos.canvasNoDocumento === 1, `${ciclos.canvasNoDocumento} canvas no documento (esperado: só o da página)`);
+        conferir(ondeC, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
+        resumo.ciclos = { ...ciclos, erros: [...erros] };
+      }
     }
 
     // ---------- 2. caminhos estáticos ----------
@@ -386,8 +582,9 @@ try {
       conferir(onde, !e.canvas, 'canvas presente no caminho estático');
       conferir(onde, e.estado === 'estatico', `data-robo-rematricula = ${e.estado}`);
       conferir(onde, h1Ok(e), `h1 invisível ou coberto (${JSON.stringify(e.h1)})`);
+      conferir(onde, e.rolagemHorizontal.scrollWidth <= e.rolagemHorizontal.clientWidth, `rolagem horizontal (${JSON.stringify(e.rolagemHorizontal)})`);
       conferir(onde, erros.length === 0 && errosDeRede.length === 0, `erros no console: ${[...erros, ...errosDeRede].join(' | ')}`);
-      r[semJs ? 'semJs' : 'reduzido'] = { estado: e.estado, glbPedido: pedidos.glb.length, chunkCena: pedidos.cena.length, h1NaPrimeiraTela: primeiraTela, h1: e.h1, alturaSecao: e.alturaSecao, erros: [...erros, ...errosDeRede] };
+      r[semJs ? 'semJs' : 'reduzido'] = { estado: e.estado, glbPedido: pedidos.glb.length, chunkCena: pedidos.cena.length, h1NaPrimeiraTela: primeiraTela, h1: e.h1, rolagemHorizontal: e.rolagemHorizontal, alturaSecao: e.alturaSecao, erros: [...erros, ...errosDeRede] };
       if (semJs) await c('Emulation.setScriptExecutionDisabled', { value: false });
       else await c('Emulation.setEmulatedMedia', { features: [] });
     }
@@ -405,9 +602,10 @@ try {
       conferir(onde, fim === 'falhou', `data-robo-rematricula = ${fim}`);
       conferir(onde, !e.canvas, 'canvas continua na página');
       conferir(onde, h1Ok(e), `h1 invisível ou coberto (${JSON.stringify(e.h1)})`);
+      conferir(onde, e.rolagemHorizontal.scrollWidth <= e.rolagemHorizontal.clientWidth, `rolagem horizontal (${JSON.stringify(e.rolagemHorizontal)})`);
       // O bloqueio gera um erro de rede esperado; exceção ou console.error não.
       conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
-      r.glbBloqueado = { estado: fim, h1: e.h1, errosDeRedeEsperados: errosDeRede.length, erros: [...erros] };
+      r.glbBloqueado = { estado: fim, h1: e.h1, rolagemHorizontal: e.rolagemHorizontal, errosDeRedeEsperados: errosDeRede.length, erros: [...erros] };
       await c('Network.setBlockedURLs', { urls: [] });
     }
   }
