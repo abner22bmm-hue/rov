@@ -1,0 +1,277 @@
+---
+// Página de teste do robô da Rematrícula em 3D (noindex; o filtro do sitemap tira /teste-3d).
+// Caminho 3D: seção alta com palco preso (sticky); a rolagem ergue o tablet e gira a câmera.
+// A cena (src/scripts/robo-rematricula3d.js, com o Three.js) só é baixada nesse caminho.
+// Caminho estático (sem JS, movimento reduzido, economia de dados, sem WebGL2 ou falha da cena):
+// palco grafite de uma tela com o texto e o arco desenhado, sem baixar o GLB nem o Three.js.
+// Estado em data-robo-rematricula: estatico | carregando | pronto | falhou. data-falhas conta os
+// avisos de aoFalhar da cena (perda de contexto), para a verificação.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base
+  title="Teste 3D: robô da Rematrícula"
+  description="Página de teste do robô em 3D que representa a Rematrícula da ROV."
+  noindex
+>
+  <section class="rematricula noite" data-robo-rematricula="estatico" aria-labelledby="rematricula-titulo">
+    <div class="rematricula__fixo">
+      <svg class="rematricula__arco" viewBox="0 0 120 150" aria-hidden="true" focusable="false">
+        <path d="M18 150V60a42 42 0 0 1 84 0v90" />
+      </svg>
+      <div class="rematricula__palco" aria-hidden="true"></div>
+      <div class="rematricula__texto container">
+        <p class="rematricula__rotulo">Teste 3D</p>
+        <h1 id="rematricula-titulo">Rematrícula</h1>
+        <p class="rematricula__linha">
+          Envia o link de rematrícula, lembra quem ainda não concluiu e mostra ao diretor, todo dia, quantas famílias faltam.
+        </p>
+        <p class="rematricula__linha rematricula__linha--suave">Para escolas e cursos que já são clientes da ROV.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Contrato do módulo da cena: montar lança se o WebGL não abrir; aoFalhar cobre a perda de
+  // contexto; pronto resolve depois do primeiro quadro com o modelo carregado, rejeita se a carga
+  // falhar e rejeita com CenaDescartada se descartar() chegar antes desse quadro.
+  type Cena = { progresso(p: number): void; descartar(): void; pronto: Promise<void> };
+
+  const secao = document.querySelector<HTMLElement>('[data-robo-rematricula]');
+  const fixo = secao?.querySelector<HTMLElement>('.rematricula__fixo');
+  const palco = secao?.querySelector<HTMLElement>('.rematricula__palco');
+
+  function temWebgl2() {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      return Boolean(gl);
+    } catch {
+      return false;
+    }
+  }
+
+  const movimento = matchMedia('(prefers-reduced-motion: reduce)');
+  const economia = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+
+  if (secao && fixo && palco && !movimento.matches && !economia && temWebgl2()) {
+    secao.dataset.roboRematricula = 'carregando';
+    let cena: Cena | null = null;
+    let ligado = true;
+    let p = -1;
+
+    // p = 0 no topo da seção e 1 quando o palco preso chega ao fim dela; volta ao rolar para cima.
+    const medir = () => {
+      const r = secao.getBoundingClientRect();
+      const curso = r.height - fixo.offsetHeight;
+      const novo = curso > 0 ? Math.min(1, Math.max(0, -r.top / curso)) : 0;
+      if (novo === p) return;
+      p = novo;
+      secao.style.setProperty('--p', p.toFixed(4));
+      cena?.progresso(p);
+    };
+    const remedir = () => {
+      p = -1;
+      medir();
+    };
+
+    // Carga agendada (ocioso ou timeout); desligar() a cancela se ainda não rodou.
+    let cancelarCarga = () => {};
+
+    // Falha de import, de carga, de WebGL ou de contexto ("falhou"), ou movimento reduzido ligado
+    // com a página aberta ("estatico"): cancela a carga pendente, descarta tudo e fica o palco estático.
+    const desligar = (erro?: unknown) => {
+      if (!ligado) return;
+      ligado = false;
+      cancelarCarga();
+      if (erro) console.warn('[rematricula3d] Cena 3D indisponível; fica o palco estático.', erro);
+      removeEventListener('scroll', medir);
+      removeEventListener('resize', remedir);
+      try {
+        cena?.descartar();
+      } catch {}
+      cena = null;
+      palco.replaceChildren();
+      const dentro = secao.getBoundingClientRect().top < 0;
+      secao.dataset.roboRematricula = erro ? 'falhou' : 'estatico';
+      secao.style.removeProperty('--p');
+      if (dentro) secao.scrollIntoView({ behavior: 'instant' });
+    };
+    // Aviso da cena (perda de contexto): conta em data-falhas e desliga como falha.
+    const falhou = (erro: unknown) => {
+      secao.dataset.falhas = String(Number(secao.dataset.falhas ?? 0) + 1);
+      desligar(erro);
+    };
+
+    addEventListener('scroll', medir, { passive: true });
+    addEventListener('resize', remedir, { passive: true });
+    movimento.addEventListener('change', (e) => {
+      if (e.matches) desligar();
+    });
+    remedir();
+
+    const carregar = async () => {
+      // Nada de baixar a cena se o movimento reduzido ligou antes da carga agendada.
+      if (!ligado) return;
+      try {
+        const { montarRoboRematricula } = await import('../../scripts/robo-rematricula3d.js');
+        if (!ligado) return;
+        const nova: Cena = montarRoboRematricula(palco, { aoFalhar: falhou });
+        cena = nova;
+        nova.progresso(Math.max(p, 0));
+        await nova.pronto;
+        if (ligado) secao.dataset.roboRematricula = 'pronto';
+      } catch (erro) {
+        // CenaDescartada: desligar() descartou a cena antes do primeiro quadro (movimento reduzido ou
+        // perda de contexto já tratados); não é falha nova. O resto cai no palco estático como falha.
+        if (erro instanceof Error && erro.name === 'CenaDescartada') desligar();
+        else desligar(erro);
+      }
+    };
+    if ('requestIdleCallback' in window) {
+      const id = requestIdleCallback(carregar, { timeout: 1500 });
+      cancelarCarga = () => cancelIdleCallback(id);
+    } else {
+      const id = setTimeout(carregar, 200);
+      cancelarCarga = () => clearTimeout(id);
+    }
+  }
+</script>
+
+<style>
+  .rematricula {
+    --p: 0;
+    position: relative;
+    background: var(--grafite);
+  }
+
+  /* Curso de rolagem só no caminho 3D; o palco estático ocupa uma tela. */
+  .rematricula[data-robo-rematricula='carregando'],
+  .rematricula[data-robo-rematricula='pronto'] {
+    height: 320svh;
+  }
+
+  /* min-height, nunca altura fixa no estático: zoom e texto ampliado não cortam nada. */
+  .rematricula__fixo {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    align-items: end;
+    overflow: hidden;
+  }
+
+  .rematricula[data-robo-rematricula='carregando'] .rematricula__fixo,
+  .rematricula[data-robo-rematricula='pronto'] .rematricula__fixo {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 32rem;
+  }
+
+  /* Arco da marca no palco estático, no lugar do robô. */
+  .rematricula__arco {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: min(14rem, 38vw);
+    translate: -50% -50%;
+    fill: none;
+    stroke: var(--ambar);
+    stroke-width: 7;
+    stroke-linecap: round;
+    opacity: 0.85;
+  }
+
+  .rematricula__palco {
+    position: absolute;
+    inset: 0;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  .rematricula[data-robo-rematricula='carregando'] .rematricula__palco,
+  .rematricula[data-robo-rematricula='pronto'] .rematricula__palco {
+    display: block;
+  }
+
+  .rematricula[data-robo-rematricula='pronto'] .rematricula__palco {
+    opacity: 1;
+  }
+
+  .rematricula[data-robo-rematricula='pronto'] .rematricula__arco {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  .rematricula__palco :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Camada própria acima do canvas (z-index e isolation): o véu fica entre o robô e o texto. */
+  .rematricula__texto {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    padding-block: 2rem clamp(2rem, 1rem + 4vw, 4rem);
+  }
+
+  /* Véu grafite sob o texto (celular e tablet), por cima das pernas do robô: some nos 4rem acima do
+     bloco e fica em 0,9 atrás de todo o texto (névoa sobre branco puro ainda passa de 4,5:1). */
+  .rematricula__texto::before {
+    content: '';
+    position: absolute;
+    inset: -4rem 0 0;
+    z-index: -1;
+    background: linear-gradient(to bottom, rgb(23 20 15 / 0), rgb(23 20 15 / 0.9) 4rem);
+  }
+
+  .rematricula__rotulo {
+    margin: 0 0 0.5rem;
+    color: var(--ambar);
+    font-size: var(--t-pequeno);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .rematricula h1 {
+    margin: 0;
+    font-size: var(--t-1);
+    line-height: 1.05;
+  }
+
+  .rematricula__linha {
+    margin: 0.75rem 0 0;
+    max-width: 30rem;
+    font-size: var(--t-lead);
+    color: var(--papel);
+  }
+
+  .rematricula__linha--suave {
+    font-size: var(--t-corpo);
+    color: var(--nevoa);
+  }
+
+  @media (min-width: 64rem) {
+    .rematricula__fixo {
+      align-items: center;
+    }
+
+    .rematricula__texto::before {
+      display: none;
+    }
+
+    .rematricula__texto > * {
+      max-width: 24rem;
+    }
+
+    .rematricula__arco {
+      left: 62%;
+      top: 50%;
+    }
+  }
+</style>
