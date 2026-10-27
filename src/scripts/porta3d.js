@@ -505,6 +505,10 @@ export function montarPorta(palco, { aoFalhar } = {}) {
     if (encerrado) return;
     posicionar();
     renderer.render(cena, camera);
+    // Números do último quadro no palco (data-chamadas, data-triangulos, data-razao-pixels) para a verificação.
+    palco.dataset.chamadas = renderer.info.render.calls;
+    palco.dataset.triangulos = renderer.info.render.triangles;
+    palco.dataset.razaoPixels = renderer.getPixelRatio();
     if (avisarPronto) {
       avisarPronto();
       avisarPronto = null;
@@ -577,6 +581,9 @@ export function montarPorta(palco, { aoFalhar } = {}) {
       alvoAmbiente.dispose();
       renderer.dispose();
       canvas.remove();
+      delete palco.dataset.chamadas;
+      delete palco.dataset.triangulos;
+      delete palco.dataset.razaoPixels;
     },
   };
 }
