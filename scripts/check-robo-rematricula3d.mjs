@@ -12,20 +12,32 @@
 //     quadro em p 0; viseira e tablet no quadro em p 0,5 e 1); sondas de pixel nas capturas
 //     (âmbar na viseira e no arco do peito, branco do peitoral, tela do tablet acesa em p 1), para
 //     um quadro quebrado (preto, sem textura, sem emissivo) reprovar;
-//  2. caminhos estáticos: movimento reduzido emulado e JavaScript desligado nunca pedem o GLB nem o
-//     chunk da cena (nem o Three.js), o h1 aparece e não há rolagem horizontal;
-//  3. GLB bloqueado: a seção cai em "falhou" (palco estático) sem exceção e o h1 aparece.
+//  2. caminhos estáticos: movimento reduzido emulado, JavaScript desligado e WebGL2 indisponível
+//     desde o início do documento (getContext('webgl2') devolve null por um script injetado) nunca
+//     pedem o GLB nem o chunk da cena (nem o Three.js), não deixam canvas, o h1 aparece e não há
+//     rolagem horizontal;
+//  3. GLB bloqueado: a seção cai em "falhou" (palco estático) sem exceção e o h1 aparece;
+//  4. perda de contexto com a cena viva: depois de "pronto", com o ouvinte de webglcontextlost da
+//     cena ainda ligado no canvas (DOMDebugger.getEventListeners; a fonte de cada handler vem de
+//     Debugger.getScriptSource na posição informada), WEBGL_lose_context.loseContext();
+//     aoFalhar é chamado uma vez só (data-falhas), a seção cai em "falhou", o canvas sai, o ouvinte
+//     é removido, o h1 aparece e não há exceção.
 // Em cada captura do caminho 3D (e na do movimento reduzido): contraste do texto contra o fundo
 // atrás dele. Uma segunda captura sai com o texto transparente (o véu fica); nas caixas de linha de
 // cada texto pega a luminância mais escura e a mais clara do fundo e calcula o pior contraste WCAG
 // com a cor do texto: >= 4,5:1 para o rótulo e as linhas, >= 3:1 para o título (texto grande).
 // Uma vez, a 1440x900: movimento reduzido ligado logo depois do DOMContentLoaded, antes da carga
-// agendada (requestIdleCallback atrasado 1 s por um script injetado, para a corrida ser
-// determinística): o chunk da cena e o GLB nunca são pedidos e a carga pendente é cancelada.
+// agendada (um script injetado segura o requestIdleCallback numa fila até o verificador soltar,
+// depois de a página voltar ao estático, para a corrida ser determinística): a carga pendente é
+// cancelada e, solta a fila, o chunk da cena e o GLB continuam sem ser pedidos.
 // Uma vez, a 1440x900: três ciclos de montar, carregar e descartar a cena num palco à parte; a
 // memória do renderer volta à linha de base depois de cada descarte (zero geometria; das texturas,
 // todas as da cena saem e sobra só a LUT DFG interna do three.js), o contexto WebGL é perdido de
 // propósito e nenhum canvas sobra.
+// Uma vez, a 1440x900: descartar() exatamente entre a carga do modelo e o quadro agendado (um
+// requestAnimationFrame injetado segura os quadros numa fila; quando o canvas publica data-modelo,
+// o modelo está na cena sem quadro desenhado): `pronto` rejeita com CenaDescartada e nunca
+// resolve, os quadros soltos depois não desenham nada, nenhum canvas sobra e não há erro.
 // Também confere o noindex no HTML e lê o GLB de dist/: bytes, triângulos, texturas (tipo e
 // tamanho em pixels) e extensões, contra o orçamento (3 MB, cerca de 60 mil triângulos, 2048 px).
 // Saída: resumo JSON no stdout; capturas numa pasta do diretório temporário do sistema (caminhos
@@ -52,28 +64,48 @@ const TELAS = [
 const SONDA = { raio: 0.4, viseiraMin: 0.015, arcoMin: 0.004, brancoMin: 0.1, telaMin: 0.006 };
 // Contraste mínimo (WCAG 2.2, 1.4.3): título grande 3:1; rótulo e linhas 4,5:1.
 const CONTRASTE = { titulo: 3, texto: 4.5 };
-// Atrasa a carga ociosa da página em 1 s (e mantém o cancelamento funcionando) para o cenário de
-// movimento reduzido ligado antes da carga.
-const ATRASAR_OCIOSO = `(() => {
+// Segura a carga ociosa da página numa fila (cancelamento continua funcionando) até o verificador
+// chamar window.__ocioso.soltar(), para o cenário de movimento reduzido ligado antes da carga.
+const SEGURAR_OCIOSO = `(() => {
   const ric = window.requestIdleCallback && window.requestIdleCallback.bind(window);
   const cic = window.cancelIdleCallback && window.cancelIdleCallback.bind(window);
   if (!ric) return;
   const fila = new Map();
   let seq = 0;
-  window.__ocioso = { agendados: 0, cancelados: 0, executados: 0 };
+  let solto = false;
+  const agendar = (id, e) => { e.real = ric((d) => { fila.delete(id); window.__ocioso.executados++; e.cb(d); }, e.op); };
+  window.__ocioso = {
+    agendados: 0, cancelados: 0, executados: 0,
+    // Solta a fila: o que não foi cancelado vai para o requestIdleCallback de verdade.
+    soltar() { solto = true; for (const [id, e] of fila) if (!e.real) agendar(id, e); },
+  };
   window.requestIdleCallback = (cb, op) => {
     const id = ++seq;
     window.__ocioso.agendados++;
-    fila.set(id, { t: setTimeout(() => { fila.set(id, { real: ric((d) => { fila.delete(id); window.__ocioso.executados++; cb(d); }, op) }); }, 1000) });
+    const e = { cb, op, real: null };
+    fila.set(id, e);
+    if (solto) agendar(id, e);
     return id;
   };
   window.cancelIdleCallback = (id) => {
     const e = fila.get(id);
     if (!e) return;
     window.__ocioso.cancelados++;
-    clearTimeout(e.t);
     if (e.real) cic(e.real);
     fila.delete(id);
+  };
+})();`;
+// WebGL2 indisponível desde o início do documento: getContext devolve null para webgl2 (e webgl),
+// contando as tentativas, para provar que a página testou o WebGL2 e ficou no palco estático.
+const SEM_WEBGL2 = `(() => {
+  const original = HTMLCanvasElement.prototype.getContext;
+  window.__semWebgl2 = { tentativas: 0 };
+  HTMLCanvasElement.prototype.getContext = function (tipo, ...resto) {
+    if (tipo === 'webgl2' || tipo === 'webgl' || tipo === 'experimental-webgl') {
+      window.__semWebgl2.tentativas++;
+      return null;
+    }
+    return original.call(this, tipo, ...resto);
   };
 })();`;
 const CHUNK_CENA = /\/_astro\/robo-rematricula3d\.[\w-]+\.js(\?|$)/;
@@ -392,8 +424,10 @@ try {
   let erros = [];
   let errosDeRede = [];
   let pedidos = { glb: [], cena: [] };
+  const scripts = new Map(); // scriptId -> URL (Debugger.scriptParsed), para situar os ouvintes
   ouvintes.add((m) => {
     if (m.sessionId !== s) return;
+    if (m.method === 'Debugger.scriptParsed') scripts.set(m.params.scriptId, m.params.url);
     if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'assert'))
       erros.push(`console.${m.params.type}: ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
     if (m.method === 'Runtime.exceptionThrown')
@@ -408,6 +442,7 @@ try {
   });
   await c('Page.enable');
   await c('Runtime.enable');
+  await c('Debugger.enable');
   await c('Log.enable');
   await c('Network.enable');
   await c('Network.setCacheDisabled', { cacheDisabled: true });
@@ -451,6 +486,7 @@ try {
     const doc = document.documentElement;
     return {
       estado: secao.dataset.roboRematricula,
+      falhas: num(secao.dataset.falhas),
       p: secao.style.getPropertyValue('--p'),
       canvas: Boolean(tela),
       canvasAriaHidden: tela ? tela.getAttribute('aria-hidden') : null,
@@ -482,6 +518,22 @@ try {
     };
   })()`);
   const h1Ok = (e) => e.h1.visivel && e.h1.naJanela && e.h1.descoberto && e.h1.texto === 'Rematrícula';
+  // Ouvintes de webglcontextlost no objeto que `expressao` devolve, cada um com a URL do script e o
+  // começo da fonte do handler (Debugger.getScriptSource na linha e coluna informadas): prova de que
+  // o ouvinte da cena está ligado antes da perda de contexto e sai depois.
+  const ouvintesDeContexto = async (expressao) => {
+    const { result } = await c('Runtime.evaluate', { expression: expressao });
+    if (!result.objectId) return null;
+    const { listeners } = await c('DOMDebugger.getEventListeners', { objectId: result.objectId });
+    await c('Runtime.releaseObject', { objectId: result.objectId });
+    const lista = [];
+    for (const l of listeners.filter((o) => o.type === 'webglcontextlost')) {
+      const { scriptSource } = await c('Debugger.getScriptSource', { scriptId: l.scriptId });
+      const linha = scriptSource.split('\n')[l.lineNumber] ?? '';
+      lista.push({ url: (scripts.get(l.scriptId) ?? '').replace(base, ''), fonte: linha.slice(l.columnNumber, l.columnNumber + 90) });
+    }
+    return lista;
+  };
   // Contraste: caixas de linha e cor de cada texto; captura com o texto transparente (o véu fica);
   // pior contraste contra o fundo de cada linha. Volta o texto ao normal no fim.
   const medirContraste = async (onde, nome) => {
@@ -612,7 +664,7 @@ try {
         erros: [...erros, ...errosDeRede],
       };
 
-      // ---------- 4. montar, carregar e descartar três vezes (só no primeiro tamanho) ----------
+      // ---------- ciclos de montar, carregar e descartar, três vezes (só no primeiro tamanho) ----------
       if (largura === TELAS[0].largura && pedidos.cena.length) {
         const ondeC = `${tela} ciclos`;
         erros = [];
@@ -663,24 +715,134 @@ try {
         conferir(ondeC, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
         resumo.ciclos = { ...ciclos, erros: [...erros] };
       }
+
+      // ---------- descartar() entre a carga do modelo e o quadro agendado (só no primeiro tamanho) ----------
+      if (largura === TELAS[0].largura && pedidos.cena.length) {
+        const ondeD = `${tela} descarte entre carga e quadro`;
+        erros = [];
+        const d = await avaliar(`(async () => {
+          const { montarRoboRematricula } = await import(${JSON.stringify(pedidos.cena[0])});
+          const palco = document.createElement('div');
+          palco.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:480px;z-index:50';
+          document.body.append(palco);
+          // Segura todo requestAnimationFrame numa fila: o quadro que montar() pede fica parado e,
+          // quando o canvas publica data-modelo, o modelo está na cena sem nenhum quadro desenhado.
+          const rafReal = window.requestAnimationFrame;
+          const fila = [];
+          window.requestAnimationFrame = (cb) => fila.push(cb);
+          const tempo = (ms) => new Promise((ok) => setTimeout(ok, ms));
+          let aoFalhar = 0;
+          try {
+            const cena = montarRoboRematricula(palco, { aoFalhar: () => aoFalhar++ });
+            const tela = palco.querySelector('canvas');
+            let pronto = 'pendente';
+            cena.pronto.then(() => { pronto = 'resolveu'; }, (e) => { pronto = 'rejeitou ' + e.name + ': ' + e.message; });
+            const t0 = performance.now();
+            while (tela.dataset.modelo !== 'na cena' && performance.now() - t0 < 60000) await tempo(50);
+            const entre = { modelo: tela.dataset.modelo ?? null, quadrosNaFila: fila.length, pronto, chamadas: tela.dataset.chamadas ?? null, ms: Math.round(performance.now() - t0) };
+            cena.descartar();
+            await tempo(0);
+            const aposDescartar = {
+              pronto,
+              texturasDaCena: Number(tela.dataset.texturasProprias),
+              memoria: { geometrias: Number(tela.dataset.geometrias), texturas: Number(tela.dataset.texturas) },
+              canvasNoPalco: palco.querySelectorAll('canvas').length,
+            };
+            // Solta os quadros segurados: desenhar() tem de sair sem renderizar e sem resolver pronto.
+            window.requestAnimationFrame = rafReal;
+            const segurados = fila.splice(0);
+            await new Promise((ok) => rafReal.call(window, (t) => { segurados.forEach((cb) => cb(t)); rafReal.call(window, ok); }));
+            await tempo(50);
+            return {
+              entre,
+              aposDescartar,
+              aposQuadros: { quadrosSoltos: segurados.length, pronto, chamadas: tela.dataset.chamadas ?? null, canvasNoPalco: palco.querySelectorAll('canvas').length },
+              aoFalhar,
+              canvasNoDocumento: document.querySelectorAll('canvas').length,
+            };
+          } finally {
+            window.requestAnimationFrame = rafReal;
+            palco.remove();
+          }
+        })()`);
+        conferir(ondeD, d.entre.modelo === 'na cena', `o modelo não entrou na cena (${JSON.stringify(d.entre)})`);
+        conferir(ondeD, d.entre.quadrosNaFila >= 1 && d.entre.chamadas === null && d.entre.pronto === 'pendente', `não estava entre a carga e o quadro (${JSON.stringify(d.entre)})`);
+        conferir(ondeD, d.aposDescartar.pronto.startsWith('rejeitou CenaDescartada'), `pronto depois de descartar: ${d.aposDescartar.pronto}`);
+        // As texturas da cena são as dos ciclos menos a dos ossos (skeleton.boneTexture), que só
+        // nasce no primeiro quadro desenhado: prova de que o modelo estava na cena ao descartar.
+        conferir(ondeD, resumo.ciclos && d.aposDescartar.texturasDaCena === resumo.ciclos.ciclos[0].texturasDaCena - 1, `a cena descartada não tinha as texturas do modelo (${d.aposDescartar.texturasDaCena}; nos ciclos ${resumo.ciclos?.ciclos[0].texturasDaCena})`);
+        conferir(ondeD, d.aposDescartar.memoria.geometrias === 0 && d.aposDescartar.memoria.texturas <= 1, `memória na GPU depois de descartar (${JSON.stringify(d.aposDescartar.memoria)})`);
+        conferir(ondeD, d.aposQuadros.quadrosSoltos >= 1 && d.aposQuadros.pronto === d.aposDescartar.pronto, `pronto mudou depois dos quadros soltos: ${d.aposQuadros.pronto}`);
+        conferir(ondeD, d.aposQuadros.chamadas === null, `desenhou depois de descartar (chamadas ${d.aposQuadros.chamadas})`);
+        conferir(ondeD, d.aposDescartar.canvasNoPalco === 0 && d.aposQuadros.canvasNoPalco === 0 && d.canvasNoDocumento === 1, `canvas sobrando (${d.aposQuadros.canvasNoPalco} no palco, ${d.canvasNoDocumento} no documento)`);
+        conferir(ondeD, d.aoFalhar === 0, `aoFalhar chamado ${d.aoFalhar} vez(es)`);
+        conferir(ondeD, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
+        resumo.descarteEntreCargaEQuadro = { ...d, erros: [...erros] };
+      }
+
+      // ---------- 4. perda de contexto com a cena viva e o ouvinte ligado ----------
+      {
+        const ondeP = `${tela} perda de contexto`;
+        erros = [];
+        errosDeRede = [];
+        const antes = await estado();
+        const ouvintesAntes = await ouvintesDeContexto(`(window.__telaRematricula = document.querySelector('[data-robo-rematricula] canvas'))`);
+        const perda = await avaliar(`(() => {
+          const gl = window.__telaRematricula?.getContext('webgl2');
+          const ext = gl?.getExtension('WEBGL_lose_context');
+          if (!ext) return false;
+          ext.loseContext();
+          return true;
+        })()`);
+        const fimP = await esperarEstado(['falhou', 'estatico'], 10000);
+        await espera(300);
+        const e = await estado();
+        const ouvintesDepois = await ouvintesDeContexto('window.__telaRematricula');
+        const contextoPerdido = await avaliar(`(() => {
+          const gl = window.__telaRematricula?.getContext('webgl2');
+          delete window.__telaRematricula;
+          return !gl || gl.isContextLost();
+        })()`);
+        const f = await foto(`${largura}-contexto-perdido`);
+        r.capturas.contextoPerdido = f.arquivo;
+        conferir(ondeP, antes.estado === 'pronto' && antes.canvas && antes.falhas === null, `cena não estava viva antes da perda (${antes.estado}, canvas ${antes.canvas}, falhas ${antes.falhas})`);
+        conferir(ondeP, ouvintesAntes?.some((o) => o.fonte.includes('contexto WebGL perdido') && CHUNK_CENA.test(o.url)), `ouvinte de webglcontextlost da cena não estava ligado (${JSON.stringify(ouvintesAntes)})`);
+        conferir(ondeP, perda, 'WEBGL_lose_context indisponível');
+        conferir(ondeP, fimP === 'falhou', `data-robo-rematricula = ${fimP}`);
+        conferir(ondeP, e.falhas === 1, `aoFalhar chamado ${e.falhas} vez(es)`);
+        conferir(ondeP, !e.canvas, 'canvas continua na página');
+        conferir(ondeP, ouvintesDepois?.length === 0, `ouvintes de webglcontextlost depois da perda: ${JSON.stringify(ouvintesDepois)}`);
+        conferir(ondeP, contextoPerdido, 'o contexto não consta como perdido');
+        conferir(ondeP, h1Ok(e), `h1 invisível ou coberto (${JSON.stringify(e.h1)})`);
+        conferir(ondeP, e.rolagemHorizontal.scrollWidth <= e.rolagemHorizontal.clientWidth, `rolagem horizontal (${JSON.stringify(e.rolagemHorizontal)})`);
+        conferir(ondeP, erros.length === 0 && errosDeRede.length === 0, `erros no console: ${[...erros, ...errosDeRede].join(' | ')}`);
+        r.perdaDeContexto = { antes: { estado: antes.estado, canvas: antes.canvas, falhas: antes.falhas }, ouvintesAntes, loseContext: perda, estado: fimP, aoFalhar: e.falhas, canvas: e.canvas, ouvintesDepois, contextoPerdido, h1: e.h1, rolagemHorizontal: e.rolagemHorizontal, erros: [...erros, ...errosDeRede] };
+      }
     }
 
-    // ---------- 2. caminhos estáticos ----------
-    for (const modo of ['movimento reduzido', 'sem JavaScript']) {
+    // ---------- 2. caminhos estáticos: movimento reduzido, sem JavaScript e sem WebGL2 ----------
+    for (const modo of ['movimento reduzido', 'sem JavaScript', 'sem WebGL2']) {
       const onde = `${tela} ${modo}`;
       const semJs = modo === 'sem JavaScript';
+      const semWebgl2 = modo === 'sem WebGL2';
+      const chave = semJs ? 'semJs' : semWebgl2 ? 'semWebgl2' : 'reduzido';
+      const arquivo = semJs ? 'sem-js' : semWebgl2 ? 'sem-webgl2' : 'reduzido';
+      let script = null;
       if (semJs) await c('Emulation.setScriptExecutionDisabled', { value: true });
+      else if (semWebgl2) script = (await c('Page.addScriptToEvaluateOnNewDocument', { source: SEM_WEBGL2 })).identifier;
       else await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
       await ir({ comJs: !semJs });
       await espera(2500); // passa do timeout de 1,5 s do carregamento ocioso: nada pode chegar
       const e = await estado();
-      const f = await foto(`${largura}-${semJs ? 'sem-js' : 'reduzido'}`);
-      r.capturas[semJs ? 'semJs' : 'reduzido'] = f.arquivo;
+      const tentativas = semWebgl2 ? await avaliar('window.__semWebgl2.tentativas') : null;
+      const f = await foto(`${largura}-${arquivo}`);
+      r.capturas[chave] = f.arquivo;
       // Sem JS o menu do celular fica aberto e empurra a seção: o h1 conta depois de rolado até ele.
       const primeiraTela = e.h1;
       await avaliar(`document.querySelector('[data-robo-rematricula] h1').scrollIntoView({ block: 'center', behavior: 'instant' })`);
       e.h1 = (await estado()).h1;
-      const contraste = semJs ? null : await medirContraste(onde, `${largura}-reduzido`);
+      const contraste = semJs ? null : await medirContraste(onde, `${largura}-${arquivo}`);
+      if (semWebgl2) conferir(onde, tentativas >= 1, `a página não tentou abrir o WebGL2 (${tentativas})`);
       conferir(onde, pedidos.glb.length === 0, `GLB pedido: ${pedidos.glb.join(', ')}`);
       conferir(onde, pedidos.cena.length === 0, `chunk da cena pedido: ${pedidos.cena.join(', ')}`);
       conferir(onde, !e.canvas, 'canvas presente no caminho estático');
@@ -688,15 +850,16 @@ try {
       conferir(onde, h1Ok(e), `h1 invisível ou coberto (${JSON.stringify(e.h1)})`);
       conferir(onde, e.rolagemHorizontal.scrollWidth <= e.rolagemHorizontal.clientWidth, `rolagem horizontal (${JSON.stringify(e.rolagemHorizontal)})`);
       conferir(onde, erros.length === 0 && errosDeRede.length === 0, `erros no console: ${[...erros, ...errosDeRede].join(' | ')}`);
-      r[semJs ? 'semJs' : 'reduzido'] = { estado: e.estado, glbPedido: pedidos.glb.length, chunkCena: pedidos.cena.length, h1NaPrimeiraTela: primeiraTela, h1: e.h1, rolagemHorizontal: e.rolagemHorizontal, alturaSecao: e.alturaSecao, ...(contraste ? { contraste } : {}), erros: [...erros, ...errosDeRede] };
+      r[chave] = { estado: e.estado, ...(semWebgl2 ? { tentativasDeContexto: tentativas } : {}), canvas: e.canvas, glbPedido: pedidos.glb.length, chunkCena: pedidos.cena.length, h1NaPrimeiraTela: primeiraTela, h1: e.h1, rolagemHorizontal: e.rolagemHorizontal, alturaSecao: e.alturaSecao, ...(contraste ? { contraste } : {}), erros: [...erros, ...errosDeRede] };
       if (semJs) await c('Emulation.setScriptExecutionDisabled', { value: false });
+      else if (semWebgl2) await c('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
       else await c('Emulation.setEmulatedMedia', { features: [] });
     }
 
     // ---------- 2b. movimento reduzido ligado antes da carga agendada (só no primeiro tamanho) ----------
     if (largura === TELAS[0].largura) {
       const onde = `${tela} movimento reduzido antes da carga`;
-      const { identifier } = await c('Page.addScriptToEvaluateOnNewDocument', { source: ATRASAR_OCIOSO });
+      const { identifier } = await c('Page.addScriptToEvaluateOnNewDocument', { source: SEGURAR_OCIOSO });
       erros = [];
       errosDeRede = [];
       pedidos = { glb: [], cena: [] };
@@ -705,24 +868,30 @@ try {
         const f = (m) => { if (m.sessionId === s && m.method === nome) { clearTimeout(t); ouvintes.delete(f); ok(); } };
         ouvintes.add(f);
       });
+      const contadores = '({ agendados: window.__ocioso.agendados, cancelados: window.__ocioso.cancelados, executados: window.__ocioso.executados })';
       const dcl = pronto('Page.domContentEventFired');
       const carregou = pronto('Page.loadEventFired');
       await c('Page.navigate', { url: base + PAGINA });
       await dcl;
-      const antes = await avaliar(`({ estado: document.querySelector('[data-robo-rematricula]').dataset.roboRematricula, ocioso: { ...window.__ocioso } })`);
+      const antes = await avaliar(`({ estado: document.querySelector('[data-robo-rematricula]').dataset.roboRematricula, ocioso: ${contadores} })`);
       await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
       await carregou;
-      await espera(3500); // passa do atraso de 1 s e do timeout de 1,5 s da carga ociosa
+      // A troca chega à página pelo evento change do matchMedia: desligar() cancela a carga segurada.
+      const trocou = await esperarEstado(['estatico', 'pronto', 'falhou'], 10000);
+      const aoSoltar = await avaliar(`(window.__ocioso.soltar(), ${contadores})`);
+      await espera(2500); // fila solta: passa do timeout de 1,5 s da carga ociosa, nada pode chegar
       const e = await estado();
-      const ocioso = await avaliar('({ ...window.__ocioso })');
+      const ocioso = await avaliar(contadores);
       conferir(onde, antes.estado === 'carregando' && antes.ocioso.agendados >= 1, `a carga não estava agendada no DOMContentLoaded (${JSON.stringify(antes)})`);
+      conferir(onde, trocou === 'estatico', `a página não voltou ao estático com o movimento reduzido (${trocou})`);
+      conferir(onde, aoSoltar.cancelados >= 1 && aoSoltar.executados === 0, `a carga agendada não foi cancelada antes de soltar a fila (${JSON.stringify(aoSoltar)})`);
       conferir(onde, pedidos.cena.length === 0, `chunk da cena pedido: ${pedidos.cena.join(', ')}`);
       conferir(onde, pedidos.glb.length === 0, `GLB pedido: ${pedidos.glb.join(', ')}`);
-      conferir(onde, ocioso.cancelados >= 1 && ocioso.executados === 0, `a carga agendada não foi cancelada (${JSON.stringify(ocioso)})`);
+      conferir(onde, ocioso.cancelados >= 1 && ocioso.executados === 0, `a carga agendada rodou depois de solta a fila (${JSON.stringify(ocioso)})`);
       conferir(onde, e.estado === 'estatico' && !e.canvas, `estado ${e.estado}, canvas ${e.canvas}`);
       conferir(onde, h1Ok(e), `h1 invisível ou coberto (${JSON.stringify(e.h1)})`);
       conferir(onde, erros.length === 0 && errosDeRede.length === 0, `erros no console: ${[...erros, ...errosDeRede].join(' | ')}`);
-      resumo.reduzidoAntesDaCarga = { antesDaTroca: antes, depois: { estado: e.estado, canvas: e.canvas, ocioso }, chunkCena: pedidos.cena.length, glbPedido: pedidos.glb.length, h1: e.h1, erros: [...erros, ...errosDeRede] };
+      resumo.reduzidoAntesDaCarga = { antesDaTroca: antes, depoisDaTroca: { estado: trocou, ocioso: aoSoltar }, depoisDeSoltar: { estado: e.estado, canvas: e.canvas, ocioso }, chunkCena: pedidos.cena.length, glbPedido: pedidos.glb.length, h1: e.h1, erros: [...erros, ...errosDeRede] };
       await c('Page.removeScriptToEvaluateOnNewDocument', { identifier });
       await c('Emulation.setEmulatedMedia', { features: [] });
     }

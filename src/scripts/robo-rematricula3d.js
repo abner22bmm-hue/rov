@@ -3,7 +3,9 @@
 // O modelo GLB tem esqueleto (sem ossos de dedo) e nenhuma animação: a pose sai em código, girando
 // os ossos a partir da pose de ligação. O progresso p (0 a 1) ergue o tablet da cintura até a
 // altura do peito, leva a mão direita à tela, baixa a cabeça e gira a câmera devagar.
-// Renderiza só quando p ou o tamanho mudam, sem loop contínuo.
+// Renderiza só quando p ou o tamanho mudam, sem loop contínuo. `pronto` resolve no primeiro quadro
+// desenhado com o modelo na cena; rejeita se a carga falhar ou se descartar() chegar antes desse
+// quadro (erro CenaDescartada, que a página trata como volta normal ao palco estático).
 // ponytail: um módulo por robô; a próxima tarefa junta os visualizadores num módulo compartilhado.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -148,6 +150,16 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
   const perdeuContexto = () => aoFalhar?.(new Error('contexto WebGL perdido'));
   tela.addEventListener('webglcontextlost', perdeuContexto);
 
+  // `pronto` só resolve em desenhar(), depois de renderizar um quadro com o modelo; descartar()
+  // antes disso rejeita (CenaDescartada) e o quadro agendado sai sem desenhar nem resolver.
+  let resolverPronto;
+  let rejeitarPronto;
+  const pronto = new Promise((ok, falha) => {
+    resolverPronto = ok;
+    rejeitarPronto = falha;
+  });
+  const erroDescartado = () => Object.assign(new Error('cena descartada antes do primeiro quadro com o modelo'), { name: 'CenaDescartada' });
+
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(GRAFITE);
 
@@ -253,7 +265,12 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
     tela.dataset.chamadas = String(renderer.info.render.calls);
     tela.dataset.triangulos = String(renderer.info.render.triangles);
     publicarMemoria();
-    if (poses) publicarQuadro();
+    if (poses) {
+      publicarQuadro();
+      // Primeiro quadro com o modelo: só aqui `pronto` resolve.
+      resolverPronto?.();
+      resolverPronto = null;
+    }
   }
   function pedir() {
     if (!pedido && !descartado) {
@@ -386,15 +403,8 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
     return { ossos, repouso, erguida, encaixe, raiz, pontos };
   }
 
-  const carregador = new GLTFLoader();
-  carregador.setMeshoptDecoder(MeshoptDecoder);
-
-  const pronto = carregador.loadAsync(MODELO).then((gltf) => {
-    if (descartado) {
-      liberar(gltf.scene);
-      throw new Error('cena descartada antes de carregar');
-    }
-    const modelo = gltf.scene;
+  /** Posa o modelo, põe na cena e pede o quadro que resolve `pronto`. */
+  function montarModelo(modelo) {
     modelo.traverse((o) => {
       if (o.isSkinnedMesh) {
         // A esfera de recorte do SkinnedMesh fica velha quando a pose muda; o robô está sempre no quadro.
@@ -406,14 +416,29 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
     altura = new THREE.Box3().setFromObject(modelo).getSize(new THREE.Vector3()).y || 1.9;
     poses = posar(modelo, (nome) => modelo.getObjectByName(nome));
     cena.add(modelo);
+    // Para a verificação: o modelo está na cena, ainda sem quadro desenhado com ele.
+    tela.dataset.modelo = 'na cena';
     redimensionar();
-    return new Promise((ok) => {
-      requestAnimationFrame(() => {
-        desenhar();
-        ok();
-      });
-    });
-  });
+  }
+
+  const carregador = new GLTFLoader();
+  carregador.setMeshoptDecoder(MeshoptDecoder);
+  carregador
+    .loadAsync(MODELO)
+    .then((gltf) => {
+      // Chegou depois de descartar() (que já rejeitou `pronto`): libera o modelo sem desenhar.
+      if (descartado) {
+        liberar(gltf.scene);
+        return;
+      }
+      try {
+        montarModelo(gltf.scene);
+      } catch (erro) {
+        liberar(gltf.scene);
+        throw erro;
+      }
+    })
+    .catch(rejeitarPronto);
   redimensionar();
 
   // Geometrias, materiais, texturas, esqueletos (textura dos ossos) e os ImageBitmap que o
@@ -441,6 +466,8 @@ export function montarRoboRematricula(palco, { aoFalhar } = {}) {
     descartar() {
       if (descartado) return;
       descartado = true;
+      // Sem efeito se `pronto` já resolveu; se ainda espera o quadro, rejeita e nunca resolve.
+      rejeitarPronto(erroDescartado());
       observador.disconnect();
       tela.removeEventListener('webglcontextlost', perdeuContexto);
       // Para a verificação: quantas texturas são da cena. Depois de liberar, só sobra na GPU a LUT

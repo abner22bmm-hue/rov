@@ -4,7 +4,8 @@
 // A cena (src/scripts/robo-rematricula3d.js, com o Three.js) só é baixada nesse caminho.
 // Caminho estático (sem JS, movimento reduzido, economia de dados, sem WebGL2 ou falha da cena):
 // palco grafite de uma tela com o texto e o arco desenhado, sem baixar o GLB nem o Three.js.
-// Estado em data-robo-rematricula: estatico | carregando | pronto | falhou.
+// Estado em data-robo-rematricula: estatico | carregando | pronto | falhou. data-falhas conta os
+// avisos de aoFalhar da cena (perda de contexto), para a verificação.
 import Base from '../../layouts/Base.astro';
 ---
 
@@ -33,7 +34,8 @@ import Base from '../../layouts/Base.astro';
 
 <script>
   // Contrato do módulo da cena: montar lança se o WebGL não abrir; aoFalhar cobre a perda de
-  // contexto; pronto resolve depois do primeiro quadro com o modelo carregado (ou rejeita).
+  // contexto; pronto resolve depois do primeiro quadro com o modelo carregado, rejeita se a carga
+  // falhar e rejeita com CenaDescartada se descartar() chegar antes desse quadro.
   type Cena = { progresso(p: number): void; descartar(): void; pronto: Promise<void> };
 
   const secao = document.querySelector<HTMLElement>('[data-robo-rematricula]');
@@ -96,6 +98,11 @@ import Base from '../../layouts/Base.astro';
       secao.style.removeProperty('--p');
       if (dentro) secao.scrollIntoView({ behavior: 'instant' });
     };
+    // Aviso da cena (perda de contexto): conta em data-falhas e desliga como falha.
+    const falhou = (erro: unknown) => {
+      secao.dataset.falhas = String(Number(secao.dataset.falhas ?? 0) + 1);
+      desligar(erro);
+    };
 
     addEventListener('scroll', medir, { passive: true });
     addEventListener('resize', remedir, { passive: true });
@@ -110,17 +117,16 @@ import Base from '../../layouts/Base.astro';
       try {
         const { montarRoboRematricula } = await import('../../scripts/robo-rematricula3d.js');
         if (!ligado) return;
-        const nova: Cena = montarRoboRematricula(palco, { aoFalhar: desligar });
-        if (!ligado) {
-          nova.descartar();
-          return;
-        }
+        const nova: Cena = montarRoboRematricula(palco, { aoFalhar: falhou });
         cena = nova;
         nova.progresso(Math.max(p, 0));
         await nova.pronto;
         if (ligado) secao.dataset.roboRematricula = 'pronto';
       } catch (erro) {
-        desligar(erro);
+        // CenaDescartada: desligar() descartou a cena antes do primeiro quadro (movimento reduzido ou
+        // perda de contexto já tratados); não é falha nova. O resto cai no palco estático como falha.
+        if (erro instanceof Error && erro.name === 'CenaDescartada') desligar();
+        else desligar(erro);
       }
     };
     if ('requestIdleCallback' in window) {
