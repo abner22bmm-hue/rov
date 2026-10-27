@@ -247,6 +247,7 @@ export function montarRoboPagamento(palco, { aoFalhar } = {}) {
   carregador.load(
     MODELO,
     (gltf) => {
+      // Chegou depois de descartar() (ou da perda de contexto): libera o modelo, bitmaps inclusive, sem desenhar.
       if (encerrado) {
         liberar(gltf.scene);
         return;
@@ -387,23 +388,41 @@ export function montarRoboPagamento(palco, { aoFalhar } = {}) {
     restaurar();
   }
 
+  // Libera tudo o que a subárvore possui, cada recurso uma única vez (materiais e texturas podem ser
+  // compartilhados). O GLTFLoader cria ImageBitmap para as texturas do GLB no Chrome; dispose() solta
+  // só a cópia na GPU, então cada bitmap também é fechado aqui, uma vez.
   function liberar(raiz) {
+    const geometrias = new Set();
+    const esqueletos = new Set();
+    const materiais = new Set();
     raiz.traverse((o) => {
-      o.geometry?.dispose();
-      o.skeleton?.dispose();
-      for (const m of [o.material ?? []].flat()) {
-        for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
-        m.dispose();
-      }
+      if (o.geometry) geometrias.add(o.geometry);
+      if (o.skeleton) esqueletos.add(o.skeleton);
+      for (const m of [o.material ?? []].flat()) materiais.add(m);
     });
+    const texturas = new Set();
+    for (const m of materiais) for (const v of Object.values(m)) if (v?.isTexture) texturas.add(v);
+    const bitmaps = new Set();
+    for (const t of texturas) {
+      const imagem = t.source?.data;
+      if (typeof ImageBitmap !== 'undefined' && imagem instanceof ImageBitmap) bitmaps.add(imagem);
+      t.dispose();
+    }
+    for (const g of geometrias) g.dispose();
+    for (const e of esqueletos) e.dispose();
+    for (const m of materiais) m.dispose();
+    for (const b of bitmaps) b.close();
   }
 
+  let descartado = false;
   return {
     progresso(valor) {
       p = Math.min(1, Math.max(0, valor));
       pedir();
     },
     descartar() {
+      if (descartado) return;
+      descartado = true;
       encerrado = true;
       cancelAnimationFrame(pedido);
       observador.disconnect();

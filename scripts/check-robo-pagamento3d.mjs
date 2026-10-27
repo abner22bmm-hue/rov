@@ -5,8 +5,9 @@
 // Cobre, a 1440x900, 768x1024 e 375x812: caminho 3D (sem erros no console, GLB e chunk da cena pedidos,
 // estado "pronto", canvas, título visível, sem rolagem horizontal, capturas em p = 0, 0,5 e 1 com
 // inspeção automática dos pixels, chamadas de desenho por quadro, render só sob demanda e perda de
-// contexto); caminhos estáticos (movimento reduzido e sem JavaScript: nada de GLB nem chunk) e GLB
-// bloqueado (cai no estático sem exceção). Lê o GLB de dist/ para bytes, triângulos e texturas.
+// contexto); caminhos estáticos (movimento reduzido e sem JavaScript: nada de GLB nem chunk), GLB
+// bloqueado (cai no estático sem exceção) e descartar() depois do pronto e com o GLB ainda na rede
+// (cada ImageBitmap do modelo fechado exatamente uma vez, nada desenhado depois). Lê o GLB de dist/ para bytes, triângulos e texturas.
 // Toda espera tem prazo; se o Chrome ou o socket caírem, a verificação falha, limpa tudo (Chrome,
 // perfil, servidor) e ainda imprime o resumo JSON. Capturas vão para a pasta temporária do sistema;
 // nada é escrito no repositório.
@@ -31,7 +32,7 @@ const MINIMO = { robo: 0.02, ambar: 0.0004 };
 const falhas = [];
 const exigir = (ok, msg) => { if (!ok) falhas.push(msg); return ok; };
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const resumo = { pagina: PAGINA, chrome: null, capturas: null, glb: null, telas: {}, reduzido: {}, semJs: {}, glbBloqueado: {}, inspecaoVisual: {} };
+const resumo = { pagina: PAGINA, chrome: null, capturas: null, glb: null, telas: {}, reduzido: {}, semJs: {}, glbBloqueado: {}, descarte: {}, inspecaoVisual: {} };
 
 // ---------- GLB: bytes, triângulos e texturas (WebP lido pelo cabeçalho) ----------
 function lerGlb(arquivo) {
@@ -206,7 +207,8 @@ async function limpar() {
   if (!limpeza.chromeEncerrado) falhas.push(`o Chrome (pid ${proc.pid}) não encerrou`);
 }
 
-// Conta chamadas de desenho do WebGL2 (instalado antes do script da página).
+// Instalado antes do script da página: conta chamadas de desenho do WebGL2 e, para cada ImageBitmap
+// criado (o GLTFLoader cria um por textura do GLB no Chrome), quantas vezes close() foi chamado.
 const CONTADOR = `(() => {
   window.__desenhos = 0;
   const p = WebGL2RenderingContext.prototype;
@@ -214,7 +216,33 @@ const CONTADOR = `(() => {
     const f = p[n];
     if (f) p[n] = function (...a) { window.__desenhos++; return f.apply(this, a); };
   }
+  const criados = [];
+  const fechamentos = new Map();
+  window.__bitmaps = { criados, fechamentos };
+  const criar = window.createImageBitmap;
+  window.createImageBitmap = function (...a) {
+    return criar.apply(this, a).then((b) => { criados.push(b); fechamentos.set(b, 0); return b; });
+  };
+  const fechar = ImageBitmap.prototype.close;
+  ImageBitmap.prototype.close = function () {
+    fechamentos.set(this, (fechamentos.get(this) ?? 0) + 1);
+    return fechar.call(this);
+  };
 })();`;
+// Contagem por bitmap: criados, fechados exatamente uma vez, nunca fechados e fechados mais de uma vez.
+const BITMAPS = `(() => {
+  const { criados, fechamentos } = window.__bitmaps;
+  const n = criados.map((b) => fechamentos.get(b));
+  return { criados: n.length, fechadosUmaVez: n.filter((v) => v === 1).length, abertos: n.filter((v) => v === 0).length,
+    fechadosMaisDeUmaVez: n.filter((v) => v > 1).length };
+})()`;
+
+/** Todo bitmap criado para o modelo (um por textura do GLB) fechado exatamente uma vez. */
+function exigirBitmaps(b, onde) {
+  const esperados = resumo.glb?.texturas.length ?? 1;
+  exigir(b.criados >= esperados && b.fechadosUmaVez === b.criados && b.abertos === 0 && b.fechadosMaisDeUmaVez === 0,
+    `${onde}: ImageBitmap não fechados exatamente uma vez (${JSON.stringify(b)})`);
+}
 
 async function principal() {
   if (!existsSync(join(dist, 'teste-3d/robo-pagamento/index.html'))) throw new Error('dist/teste-3d/robo-pagamento/ não existe. Rode "npm run build" antes.');
@@ -318,7 +346,7 @@ async function principal() {
   };
 
   /** Abre uma aba nova (estado limpo) com a página e devolve o que ela pediu e registrou. */
-  async function abrirPagina({ largura, altura, reduzido = false, semJs = false, bloquearGlb = false }) {
+  async function abrirPagina({ largura, altura, reduzido = false, semJs = false, bloquearGlb = false, segurarGlb = false }) {
     const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
     const { sessionId: s } = await cdp('Target.attachToTarget', { targetId, flatten: true });
     const pedidos = [];
@@ -337,6 +365,13 @@ async function principal() {
     };
     ouvintes.add(ouvinte);
     for (const d of ['Page', 'Network', 'Runtime', 'Log']) await cdp(`${d}.enable`, {}, s);
+    // Segura o pedido do GLB (Fetch) até a verificação soltá-lo: simula uma rede lenta.
+    let glbSegurado = null;
+    if (segurarGlb) {
+      glbSegurado = evento('Fetch.requestPaused', s, PRAZO.pronto, 'pedido do GLB segurado');
+      glbSegurado.catch(() => {});
+      await cdp('Fetch.enable', { patterns: [{ urlPattern: `*${GLB}`, requestStage: 'Request' }] }, s);
+    }
     await cdp('Emulation.setScrollbarsHidden', { hidden: true }, s);
     // Celular e tablet em pé emulam toque; a tela larga, não.
     await cdp('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 1, mobile: largura <= 1024 && altura > largura }, s);
@@ -359,7 +394,7 @@ async function principal() {
       return arquivo;
     };
     const fechar = async () => { ouvintes.delete(ouvinte); await cdp('Target.closeTarget', { targetId }); };
-    return { s, pedidos, erros, avisos, excecoes, avaliar, capturar, fechar };
+    return { s, pedidos, erros, avisos, excecoes, avaliar, capturar, fechar, glbSegurado };
   }
 
   const estado = `(document.querySelector('[data-robo-pagamento]')?.dataset.estado ?? null)`;
@@ -446,6 +481,7 @@ async function principal() {
       canvas: await pag.avaliar(`!!document.querySelector('[data-palco3d] canvas')`),
       novosErros: [...pag.erros, ...pag.excecoes].slice(antes),
       titulo: (await pag.avaliar(titulo)).visivel,
+      bitmaps: await pag.avaliar(BITMAPS),
     };
     resumo.telas[nome] = r;
     resumo.inspecaoVisual[nome] = {
@@ -469,6 +505,58 @@ async function principal() {
     exigir(resumo.inspecaoVisual[nome].automatica.ok, `${nome}: captura sem robô ou sem âmbar aceso (${JSON.stringify(pixels)})`);
     exigir(r.contextoPerdido.estado === 'estatico' && !r.contextoPerdido.canvas && r.contextoPerdido.titulo, `${nome}: perda de contexto não levou ao estático`);
     exigir(r.contextoPerdido.novosErros.length === 0, `${nome}: erros na perda de contexto (${r.contextoPerdido.novosErros.join(' | ')})`);
+    exigirBitmaps(r.contextoPerdido.bitmaps, `${nome} perda de contexto`);
+    await pag.fechar();
+  }
+
+  // ---------- descartar(): cada ImageBitmap do modelo fechado uma vez, nada desenhado depois ----------
+  // A página chama descartar() quando passa ao estático; aqui, pela troca para movimento reduzido.
+  const paraReduzido = (pag) => cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, pag.s);
+  {
+    const pag = await abrirPagina({ largura: 1440, altura: 900 });
+    const pronto = (await esperar(pag, `${estado} === 'pronto' || ${estado} === 'estatico'`, PRAZO.pronto)) && (await pag.avaliar(estado)) === 'pronto';
+    const r = { pronto, bitmapsAntes: await pag.avaliar(BITMAPS) };
+    await pag.avaliar('window.__desenhos = 0');
+    await paraReduzido(pag);
+    r.estado = await esperar(pag, `${estado} === 'estatico' && ${estado}`, 5000);
+    await comPrazo(dormir(800), 2000, 'espera depois do descarte');
+    r.bitmaps = await pag.avaliar(BITMAPS);
+    r.desenhosDepois = await pag.avaliar('window.__desenhos');
+    r.canvas = await pag.avaliar(`!!document.querySelector('[data-palco3d] canvas')`);
+    r.erros = [...pag.erros, ...pag.excecoes];
+    resumo.descarte.depoisDoPronto = r;
+    exigir(r.pronto && r.estado === 'estatico' && !r.canvas, `descarte depois do pronto: não ficou estático (${r.estado})`);
+    exigir(r.bitmapsAntes.criados >= glb.texturas.length && r.bitmapsAntes.abertos === r.bitmapsAntes.criados, `descarte depois do pronto: bitmaps antes do descarte ${JSON.stringify(r.bitmapsAntes)}`);
+    exigirBitmaps(r.bitmaps, 'descarte depois do pronto');
+    exigir(r.desenhosDepois === 0, `descarte depois do pronto: ${r.desenhosDepois} chamadas de desenho depois de descartar()`);
+    exigir(r.erros.length === 0, `descarte depois do pronto: erros (${r.erros.join(' | ')})`);
+    await pag.fechar();
+  }
+  {
+    // O GLB fica preso na rede; descartar() acontece antes de ele chegar; depois o pedido é solto.
+    const pag = await abrirPagina({ largura: 1440, altura: 900, segurarGlb: true });
+    const { requestId } = await pag.glbSegurado;
+    const r = { estadoComGlbPreso: await pag.avaliar(estado), canvasAntes: await pag.avaliar(`!!document.querySelector('[data-palco3d] canvas')`) };
+    await paraReduzido(pag);
+    r.estado = await esperar(pag, `${estado} === 'estatico' && ${estado}`, 5000);
+    await pag.avaliar('window.__desenhos = 0');
+    r.bitmapsAntesDoGlb = await pag.avaliar(BITMAPS);
+    await cdp('Fetch.continueRequest', { requestId }, pag.s);
+    // Espera o modelo atrasado ser lido (um bitmap por textura) e liberado (todos fechados).
+    await esperar(pag, `(() => { const b = ${BITMAPS}; return b.criados >= ${glb.texturas.length} && b.abertos === 0; })()`, 20000);
+    await comPrazo(dormir(1000), 3000, 'espera depois do GLB atrasado');
+    r.bitmaps = await pag.avaliar(BITMAPS);
+    r.desenhosDepois = await pag.avaliar('window.__desenhos');
+    r.canvas = await pag.avaliar(`!!document.querySelector('[data-palco3d] canvas')`);
+    r.glbPedido = pag.pedidos.some((u) => u.endsWith(GLB));
+    r.erros = [...pag.erros, ...pag.excecoes];
+    resumo.descarte.duranteCarga = r;
+    exigir(r.estadoComGlbPreso === 'carregando' && r.canvasAntes, `descarte durante a carga: a cena não estava esperando o GLB (${r.estadoComGlbPreso})`);
+    exigir(r.estado === 'estatico' && !r.canvas, `descarte durante a carga: não ficou estático (${r.estado})`);
+    exigir(r.bitmapsAntesDoGlb.criados === 0, `descarte durante a carga: bitmaps antes do GLB ${JSON.stringify(r.bitmapsAntesDoGlb)}`);
+    exigirBitmaps(r.bitmaps, 'descarte durante a carga (modelo atrasado)');
+    exigir(r.desenhosDepois === 0, `descarte durante a carga: ${r.desenhosDepois} chamadas de desenho depois que o GLB chegou`);
+    exigir(r.glbPedido && r.erros.length === 0, `descarte durante a carga: GLB não pedido ou erros (${r.erros.join(' | ')})`);
     await pag.fechar();
   }
 
