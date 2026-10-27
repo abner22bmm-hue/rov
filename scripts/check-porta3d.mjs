@@ -2,27 +2,40 @@
 // Verificação no navegador da página de teste /teste-3d/ (porta 3D guiada pela rolagem), a
 // 1440x900, 768x1024 e 375x812, em Chrome headless com perfil temporário criado e apagado aqui
 // (nunca o perfil do usuário), falando DevTools Protocol direto por WebSocket. Sem dependências.
-// O Chrome sobe com SwiftShader (WebGL por software) para a cena funcionar sem GPU; por isso o
+// Duas execuções do Chrome: a principal com SwiftShader (WebGL por software, funciona sem GPU) e
+// uma acelerada (ANGLE D3D11, sem SwiftShader) para medir a fluidez numa GPU de verdade; o
+// renderizador de cada uma é lido pelo WEBGL_debug_renderer_info e vai no resumo. Por isso o
 // lançador é próprio (o de scripts/lib/navegador.mjs usa --disable-gpu sem SwiftShader), e o
 // servidor estático de dist/ segue o de check-overflow.mjs.
-// Cenários, em cada tela:
+// Execução com SwiftShader, cenários em cada tela:
 //  1. caminho 3D: sem erro no console nem exceção; o chunk da cena é pedido; porta3d--pronta e
 //     canvas presentes; em p 0 o texto está aceso (opacidade > 0,9) e o h1 e os dois botões não
 //     ficam sob o cabeçalho (elementFromPoint); em p 0,5 o texto está apagado; em p 1 volta;
-//     o progresso chega a 1 no fim da seção;
+//     o progresso chega a 1 no fim da seção e fica em 1 depois dela;
 //     usabilidade: caixa do cabeçalho sem sobrepor as caixas do texto em p 0 e p 1, corpo e
 //     texto de apoio com 16 px ou mais, botões com 44x44 px ou mais;
+//     imagem: as capturas em p 0, 0,2, 0,5 e 1 (saltos de rolagem, um quadro desenhado cada) são
+//     decodificadas aqui (PNG com zlib, filtros desfeitos à mão) e medidas na área do palco: luma
+//     média, fração de pixels âmbar e diferença entre estados vizinhos. Estados vizinhos precisam
+//     diferir e o âmbar em p 0,5 precisa passar o de p 0,2 (a porta abriu e a luz cresceu);
+//     guarda de desempenho: numa rolagem roteirizada pela seção (um passo por quadro, intervalo
+//     entre quadros medido aqui, p50/p95 antes da troca e no total), a guarda da página (mediana
+//     de 30 quadros desenhados > 50 ms) precisa desligar a cena no SwiftShader e deixar a seção em
+//     porta3d--ativa + porta3d--estatica, sem canvas, texto aceso, sem erro e sem a rolagem pular;
 //     desempenho (números do SwiftShader, não de aparelho): Performance.getMetrics ao carregar e
-//     numa rolagem roteirizada pela seção, tarefas longas, LCP, CLS, tempo de quadro (p50/p95)
-//     na rolagem e bytes transferidos (chunk da cena e página inteira);
-//     imagem: as capturas em p 0, 0,2, 0,5 e 1 são decodificadas aqui (PNG com zlib, filtros
-//     desfeitos à mão) e medidas na área do palco: luma média, fração de pixels âmbar e diferença
-//     entre estados vizinhos. Estados vizinhos precisam diferir e o âmbar em p 0,5 precisa
-//     passar o de p 0,2 (a porta abriu e a luz cresceu);
+//     na rolagem roteirizada, tarefas longas, LCP, CLS e bytes transferidos (chunk da cena e
+//     página inteira);
 //     estatísticas da cena, se a cena publicar (data-chamadas, data-triangulos e
 //     data-razao-pixels em [data-palco3d]): no resumo em p 0 e p 1; ausentes viram null;
-//  2. caminhos estáticos: movimento reduzido emulado e JavaScript desligado não pedem o chunk
-//     da cena, e o h1 e os botões aparecem (com as mesmas medidas de usabilidade);
+//  2. caminhos estáticos: movimento reduzido emulado, JavaScript desligado e WebGL2 indisponível
+//     desde o começo do documento (getContext('webgl2') devolve null) não pedem o chunk da cena,
+//     e o h1 e os botões aparecem (com as mesmas medidas de usabilidade). No caso sem WebGL2 o
+//     módulo da página é segurado 1,5 s pela interceptação de rede (Fetch) e o layout estático
+//     precisa nascer no primeiro quadro pintado, antes de o módulo chegar; a altura do documento
+//     não muda do primeiro quadro ao load e a caixa do h1 não muda do primeiro quadro já com as
+//     fontes da marca ao instante antes do módulo, ao DOMContentLoaded e ao load (1 px de
+//     tolerância; a troca da fonte de reserva pela da marca é registrada, não cobrada: é do site
+//     inteiro);
 //  3. teclado: Tab desde o topo; todo foco dentro da seção fica visível (opacidade 1), dentro
 //     da janela e descoberto, também no meio da animação; "Pular animação" aparece com foco,
 //     Enter leva o foco na hora ao título depois da seção (#porta3d-depois), mantém o hash e a
@@ -33,6 +46,9 @@
 //     scrollY, a altura do documento e as caixas da seção, do palco, do h1 e dos dois botões não
 //     mudam (1 px de tolerância); o canvas sai, a ilustração volta, o texto acende e continua
 //     focável (foco num botão visível, sem rolar).
+// Execução acelerada, em cada tela: renderizador registrado; com renderizador de hardware, a
+// rolagem roteirizada precisa de p50 abaixo de 34 ms, a guarda precisa passar (cena segue ligada,
+// p chega a 1) e a rolagem não pula; sem hardware nesta máquina, o resumo diz isso e não exige.
 // Saída: resumo JSON no stdout; capturas de cada estado numa pasta do diretório temporário do
 // sistema (caminhos no JSON). Sai com código 1 em qualquer falha.
 // Pré-requisito: "npm run build". Uso: node scripts/check-porta3d.mjs
@@ -51,8 +67,16 @@ const TELAS = [
   { largura: 375, altura: 812 },
 ];
 const CHUNK_CENA = /\/_astro\/porta3d\.[\w-]+\.js(\?|$)/;
+const MODULO_PAGINA = /\/_astro\/teste-3d\.astro_astro_type_script[\w.-]*\.js(\?|$)/;
+const PADRAO_MODULO = '*teste-3d.astro_astro_type_script*'; // Fetch.enable (curingas do DevTools)
 const ESTADOS_IMAGEM = [0, 0.2, 0.5, 1];
 const DIFERENCA_MINIMA = 0.01; // diferença média por canal (0 a 1) entre estados vizinhos
+const LIMITE_GUARDA_MS = 50; // o mesmo da página (mediana de quadros desenhados acima disso desliga a cena)
+const P50_HARDWARE_MS = 34; // fluidez exigida numa GPU de verdade (30 qps ou mais)
+const FLAGS = {
+  swiftshader: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  acelerada: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'],
+};
 
 if (!existsSync(join(dist, 'teste-3d', 'index.html'))) {
   console.error('dist/teste-3d/index.html não existe. Rode "npm run build" antes.');
@@ -166,7 +190,7 @@ const servidor = createServer((req, res) => {
 await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${servidor.address().port}`;
 
-// ---------- Chrome headless com perfil temporário e SwiftShader ----------
+// ---------- Chrome headless com perfil temporário (uma execução por conjunto de flags) ----------
 const chrome = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -180,36 +204,70 @@ if (!chrome) {
   console.error('Chrome não encontrado. Defina CHROME_PATH.');
   process.exit(1);
 }
-const perfil = mkdtempSync(join(tmpdir(), 'rov-porta3d-perfil-'));
 const capturas = mkdtempSync(join(tmpdir(), 'rov-porta3d-capturas-'));
-const proc = spawn(
-  chrome,
-  ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run',
-    '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--hide-scrollbars',
-    '--enable-unsafe-swiftshader', '--use-angle=swiftshader', 'about:blank'],
-  { stdio: 'ignore' },
-);
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-let ws;
-const limpar = async () => {
+let proc = null;
+let perfil = null;
+let ws = null;
+let seq = 0;
+const pendentes = new Map();
+const ouvintes = new Set();
+const cdp = (method, params = {}, sessionId) =>
+  new Promise((ok, erro) => {
+    const id = ++seq;
+    pendentes.set(id, { ok, erro });
+    ws.send(JSON.stringify({ id, method, params, sessionId }));
+  });
+const lancar = async (flags) => {
+  perfil = mkdtempSync(join(tmpdir(), 'rov-porta3d-perfil-'));
+  proc = spawn(
+    chrome,
+    ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run',
+      '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--hide-scrollbars', ...flags, 'about:blank'],
+    { stdio: 'ignore' },
+  );
+  // O Chrome escreve a porta em DevToolsActivePort; o arquivo pode existir ainda travado ou vazio.
+  const arqPorta = join(perfil, 'DevToolsActivePort');
+  let porta, caminhoWs;
+  for (let i = 0; i < 150 && !caminhoWs; i++) {
+    await espera(100);
+    try { [porta, caminhoWs] = readFileSync(arqPorta, 'utf8').trim().split('\n'); } catch {}
+  }
+  if (!caminhoWs) throw new Error('Chrome não abriu a porta de depuração.');
+  ws = new WebSocket(`ws://127.0.0.1:${porta}${caminhoWs}`);
+  await new Promise((ok, erro) => { ws.onopen = ok; ws.onerror = erro; });
+  pendentes.clear();
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pendentes.has(msg.id)) {
+      const { ok, erro } = pendentes.get(msg.id);
+      pendentes.delete(msg.id);
+      msg.error ? erro(new Error(`${msg.error.message} (${msg.error.code})`)) : ok(msg.result);
+    } else for (const f of ouvintes) f(msg);
+  };
+  const { product } = await cdp('Browser.getVersion');
+  return { chrome, produto: product, flags };
+};
+const fechar = async () => {
+  if (!proc) return;
   try { ws?.close(); } catch {}
   // Espera o Chrome sair de verdade antes de apagar o perfil (no Windows ele segura os arquivos).
   const saiu = proc.exitCode !== null ? Promise.resolve() : new Promise((ok) => proc.once('exit', ok));
   proc.kill();
-  servidor.close();
-  await Promise.race([saiu, new Promise((ok) => setTimeout(ok, 5000))]);
-  await new Promise((ok) => setTimeout(ok, 300));
+  await Promise.race([saiu, espera(5000)]);
+  await espera(300);
   try { rmSync(perfil, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch {}
+  proc = perfil = ws = null;
 };
 
-const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const versao = { chrome };
 const resumo = {
   pagina: PAGINA,
-  navegador: versao,
-  nota: 'Desempenho medido em Chrome headless com SwiftShader (WebGL por software) e servidor local sem compressão: números do SwiftShader, não de aparelho.',
+  navegador: null,
+  nota: 'Execução principal em Chrome headless com SwiftShader (WebGL por software) e servidor local sem compressão: números do SwiftShader, não de aparelho. A execução acelerada (aceleracao) usa a GPU da máquina quando o Chrome a entrega.',
   capturas,
   telas: {},
+  aceleracao: null,
   falhas: [],
 };
 const falhar = (onde, msg) => resumo.falhas.push(`${onde}: ${msg}`);
@@ -237,51 +295,48 @@ const OBSERVADORES = `(() => {
     }).observe({ type: 'layout-shift', buffered: true });
   } catch {}
 })();`;
+// WebGL2 indisponível desde o começo do documento (antes do script inline da página) e registro
+// do layout da seção no primeiro quadro pintado, no DOMContentLoaded e no load.
+const SEM_WEBGL2 = `(() => {
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (tipo, ...resto) { return /^webgl2?$/i.test(tipo) ? null : original.call(this, tipo, ...resto); };
+  const m = (window.__porta3dLayout = {});
+  const medir = (nome) => {
+    const secao = document.querySelector('[data-porta3d]');
+    if (!secao) return false;
+    const h = secao.querySelector('h1').getBoundingClientRect();
+    m[nome] = { t: Math.round(performance.now()), classes: secao.className, alturaDocumento: document.documentElement.scrollHeight,
+      h1: { x: +h.left.toFixed(2), y: +h.top.toFixed(2), w: +h.width.toFixed(2), h: +h.height.toFixed(2) }, fontesProntas: document.fonts.status === 'loaded' };
+    return true;
+  };
+  const primeiro = () => { if (!medir('primeiroQuadro')) requestAnimationFrame(primeiro); };
+  requestAnimationFrame(primeiro);
+  document.fonts.ready.then(() => requestAnimationFrame(() => medir('primeiroQuadroComFontes')));
+  addEventListener('DOMContentLoaded', () => medir('domContentLoaded'));
+  addEventListener('load', () => medir('load'));
+  m.medir = medir;
+})();`;
 
 try {
-  // O Chrome escreve a porta em DevToolsActivePort; o arquivo pode existir ainda travado ou vazio.
-  const arqPorta = join(perfil, 'DevToolsActivePort');
-  let porta, caminhoWs;
-  for (let i = 0; i < 150 && !caminhoWs; i++) {
-    await espera(100);
-    try { [porta, caminhoWs] = readFileSync(arqPorta, 'utf8').trim().split('\n'); } catch {}
-  }
-  if (!caminhoWs) throw new Error('Chrome não abriu a porta de depuração.');
-  ws = new WebSocket(`ws://127.0.0.1:${porta}${caminhoWs}`);
-  await new Promise((ok, erro) => { ws.onopen = ok; ws.onerror = erro; });
-
-  let seq = 0;
-  const pendentes = new Map();
-  const ouvintes = new Set();
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data);
-    if (msg.id && pendentes.has(msg.id)) {
-      const { ok, erro } = pendentes.get(msg.id);
-      pendentes.delete(msg.id);
-      msg.error ? erro(new Error(`${msg.error.message} (${msg.error.code})`)) : ok(msg.result);
-    } else for (const f of ouvintes) f(msg);
-  };
-  const cdp = (method, params = {}, sessionId) =>
-    new Promise((ok, erro) => {
-      const id = ++seq;
-      pendentes.set(id, { ok, erro });
-      ws.send(JSON.stringify({ id, method, params, sessionId }));
-    });
-  Object.assign(versao, await cdp('Browser.getVersion').then((v) => ({ produto: v.product })));
-
   // Cada cenário roda numa aba de um contexto novo do navegador (processo de renderização novo):
   // sem cache, estado nem contadores de desempenho herdados do cenário anterior.
   let s = null;
   let contexto = null;
   const c = (m, p) => cdp(m, p, s);
 
-  // Registro por navegação: erros de console, exceções, pedidos e bytes transferidos.
+  // Registro por navegação: erros de console, exceções, avisos da própria página ([porta3d], em
+  // console.info ou console.warn: não são erros), pedidos e bytes transferidos.
   let erros = [];
+  let avisos = [];
   let pedidos = new Map();
   ouvintes.add((m) => {
     if (m.sessionId !== s) return;
     if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'assert'))
       erros.push(`console.${m.params.type}: ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+    if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'info' || m.params.type === 'warning')) {
+      const texto = m.params.args.map((a) => a.value ?? a.description).join(' ');
+      if (texto.includes('[porta3d]')) avisos.push(`console.${m.params.type}: ${texto}`);
+    }
     if (m.method === 'Runtime.exceptionThrown')
       erros.push(`exceção: ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`);
     if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') erros.push(`log: ${m.params.entry.text}`);
@@ -324,6 +379,7 @@ try {
   });
   const ir = async (caminho = PAGINA, { comJs = true } = {}) => {
     erros = [];
+    avisos = [];
     pedidos = new Map();
     const carregou = new Promise((ok, erro) => {
       const t = setTimeout(() => { ouvintes.delete(f); erro(new Error('tempo esgotado: Page.loadEventFired')); }, 20000);
@@ -386,7 +442,8 @@ try {
         fontePx: { corpo: px(document.body), lead: px(partes.lead), ctaWhatsapp: px(partes.ctaWhatsapp), ctaDiagnostico: px(partes.ctaDiagnostico) },
         ctaPx: { whatsapp: caixa(partes.ctaWhatsapp), diagnostico: caixa(partes.ctaDiagnostico) },
       };
-    };`;
+    };
+    const guarda = () => ({ resultado: secao.dataset.guarda ?? null, quadroMs: secao.dataset.quadroMs ? Number(secao.dataset.quadroMs) : null });`;
   const estado = () => avaliar(`(() => {${FUNCOES}
     const d = secao.querySelector('[data-palco3d]').dataset;
     const num = (v) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
@@ -396,6 +453,7 @@ try {
       p: secao.style.getPropertyValue('--p'),
       canvas: !!secao.querySelector('[data-palco3d] canvas'),
       estatisticas: { chamadas: num(d.chamadas), triangulos: num(d.triangulos), razaoPixels: num(d.razaoPixels) },
+      guarda: guarda(),
       opacidadeTexto: opac(texto),
       h1: ver(secao.querySelector('h1')),
       ctaWhatsapp: ver(texto.querySelector('.botao--ambar')),
@@ -414,9 +472,20 @@ try {
         ctaWhatsapp: exata(texto.querySelector('.botao--ambar')), ctaDiagnostico: exata(texto.querySelector('.botao--contorno')) } };
   })()`);
   const desvio = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h));
+  // Renderizador WebGL que a cena usa de fato (o contexto do canvas da cena) e se é hardware.
+  const renderizador = () => avaliar(`(() => {
+    const cv = document.querySelector('[data-palco3d] canvas');
+    const gl = cv && (cv.getContext('webgl2') || cv.getContext('webgl'));
+    if (!gl) return null;
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    return { renderizador: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+      fornecedor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR), versao: gl.getParameter(gl.VERSION) };
+  })()`);
+  const ehHardware = (g) => !!g && !/swiftshader|llvmpipe|softpipe|software|mesa offscreen|basic render/i.test(g.renderizador);
   // Rola até o progresso p da trilha (mesma conta da página: altura da seção menos a do palco).
   // A altura em svh pode ser fracionária e a rolagem anda em pixels inteiros: arredonda para cima,
-  // para p 1 cair no primeiro pixel do fim da trilha, não um antes.
+  // para p 1 cair no primeiro pixel do fim da trilha, não um antes. Um salto é um quadro desenhado
+  // só: não alimenta a guarda de desempenho da página (que mede quadros desenhados em sequência).
   const rolarPara = async (p) => {
     await avaliar(`(() => {
       const secao = document.querySelector('[data-porta3d]');
@@ -427,25 +496,31 @@ try {
     })()`);
     await espera(250);
   };
-  // Rolagem roteirizada do começo ao fim da trilha, um passo por quadro, medindo o tempo entre quadros.
-  const rolagemRoteirizada = (quadros = 150) => avaliar(`(async () => {
-    const secao = document.querySelector('[data-porta3d]');
-    const palco = secao.querySelector('.porta3d__palco');
+  // Rolagem roteirizada do começo ao fim da trilha, um passo por quadro, medindo o tempo entre
+  // quadros, se a rolagem pulou (scrollY diferente do pedido no quadro anterior), o quadro em que
+  // a guarda da página desligou a cena (se desligou) e o veredito dela (data-guarda).
+  const rolagemRoteirizada = (quadros = 150) => avaliar(`(async () => {${FUNCOES}
     const r = secao.getBoundingClientRect();
     const ini = Math.ceil(r.top + scrollY), fim = Math.ceil(r.top + scrollY + r.height - palco.offsetHeight);
     scrollTo({ top: ini, behavior: 'instant' });
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
     const tempos = [];
+    let saltos = 0, parouNoQuadro = null, alvo = ini;
     let antes = await new Promise((ok) => requestAnimationFrame(ok));
     for (let i = 1; i <= ${quadros}; i++) {
-      scrollTo({ top: ini + Math.round(((fim - ini) * i) / ${quadros}), behavior: 'instant' });
+      if (Math.abs(scrollY - alvo) > 1) saltos++;
+      alvo = ini + Math.round(((fim - ini) * i) / ${quadros});
+      scrollTo({ top: alvo, behavior: 'instant' });
       const agora = await new Promise((ok) => requestAnimationFrame(ok));
       tempos.push(agora - antes);
       antes = agora;
+      if (parouNoQuadro === null && secao.classList.contains('porta3d--estatica')) parouNoQuadro = i;
     }
-    tempos.sort((a, b) => a - b);
-    const q = (f) => +tempos[Math.min(tempos.length - 1, Math.floor(f * tempos.length))].toFixed(1);
-    return { quadros: tempos.length, p50Ms: q(0.5), p95Ms: q(0.95), maxMs: +tempos.at(-1).toFixed(1), pFinal: secao.style.getPropertyValue('--p') };
+    const q = (lista, f) => { const o = [...lista].sort((a, b) => a - b); return o.length ? +o[Math.min(o.length - 1, Math.floor(f * o.length))].toFixed(1) : null; };
+    const antesDaTroca = parouNoQuadro === null ? tempos : tempos.slice(0, parouNoQuadro);
+    return { quadros: tempos.length, p50Ms: q(tempos, 0.5), p95Ms: q(tempos, 0.95), maxMs: +Math.max(...tempos).toFixed(1), saltos,
+      pFinal: secao.style.getPropertyValue('--p'), parouNoQuadro,
+      antesDaTroca: { quadros: antesDaTroca.length, p50Ms: q(antesDaTroca, 0.5), p95Ms: q(antesDaTroca, 0.95) }, guarda: guarda() };
   })()`);
   const medidas = () => avaliar(`(() => {
     const m = window.__porta3dCheck;
@@ -475,6 +550,13 @@ try {
     for (const [k, v] of Object.entries(u.fontePx)) conferir(onde, v >= 16, `${momento}: fonte de ${k} com ${v}px (< 16px)`);
     for (const [k, b] of Object.entries(u.ctaPx)) conferir(onde, b.w >= 44 && b.h >= 44, `${momento}: botão ${k} com ${b.w}x${b.h}px (< 44x44)`);
   };
+  const visiveis = (onde, e, momento) => {
+    for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
+      conferir(onde, e[k]?.visivel && e[k].naJanela && e[k].descoberto, `${k} ${momento} fora da janela ou coberto (${e[k]?.cobertoPor ?? 'sem caixa'})`);
+  };
+
+  // ================= execução principal: SwiftShader =================
+  resumo.navegador = await lancar(FLAGS.swiftshader);
 
   for (const { largura, altura } of TELAS) {
     const tela = `${largura}x${altura}`;
@@ -487,26 +569,19 @@ try {
       await ir();
       const pronta = await esperarPronta();
       await espera(900); // troca da ilustração pela cena (0,7 s)
-      const m1 = await metricas();
+      const m0 = await metricas();
       const aoCarregar = await medidas();
+      const gpu = await renderizador();
       conferir(onde, aoCarregar !== null, 'observadores de desempenho ausentes');
       const e0 = await estado();
       conferir(onde, pronta, 'porta3d--pronta não apareceu');
       conferir(onde, e0.canvas, 'canvas ausente em [data-palco3d]');
-      conferir(onde, e0.classes.includes('porta3d--ativa'), `classes inesperadas: ${e0.classes}`);
+      conferir(onde, e0.classes.includes('porta3d--ativa') && !e0.classes.includes('porta3d--estatica'), `classes inesperadas: ${e0.classes}`);
       conferir(onde, e0.opacidadeTexto > 0.9, `texto apagado em p 0 (opacidade ${e0.opacidadeTexto})`);
-      for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
-        conferir(onde, e0[k]?.visivel && e0[k].naJanela && e0[k].descoberto, `${k} em p 0 fora da janela ou coberto (${e0[k]?.cobertoPor ?? 'sem caixa'})`);
+      visiveis(onde, e0, 'em p 0');
       conferirUsabilidade(onde, e0.usabilidade, 'p 0');
 
-      // Desempenho na rolagem roteirizada pela seção inteira.
-      const rolagem = await rolagemRoteirizada();
-      await espera(300);
-      const m2 = await metricas();
-      const depoisDaRolagem = await medidas();
-      conferir(onde, Number(rolagem.pFinal) === 1, `a rolagem roteirizada terminou em p ${rolagem.pFinal}`);
-
-      // Estados para a imagem e para o texto.
+      // Estados para a imagem e para o texto (saltos: a cena segue ligada, a guarda não entra).
       const imagens = {};
       const estados = {};
       for (const p of ESTADOS_IMAGEM) {
@@ -522,9 +597,9 @@ try {
       conferir(onde, eMeio.opacidadeTexto < 0.1, `texto aceso em p 0,5 (opacidade ${eMeio.opacidadeTexto})`);
       conferir(onde, Number(eFim.p) === 1, `progresso no fim da seção = ${eFim.p}`);
       conferir(onde, eFim.opacidadeTexto > 0.9, `texto apagado em p 1 (opacidade ${eFim.opacidadeTexto})`);
-      for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
-        conferir(onde, eFim[k]?.visivel && eFim[k].naJanela && eFim[k].descoberto, `${k} em p 1 fora da janela ou coberto (${eFim[k]?.cobertoPor ?? 'sem caixa'})`);
+      visiveis(onde, eFim, 'em p 1');
       conferirUsabilidade(onde, eFim.usabilidade, 'p 1');
+      conferir(onde, eFim.canvas && !eFim.classes.includes('porta3d--estatica'), `a cena desligou antes da rolagem roteirizada (classes ${eFim.classes}, guarda ${JSON.stringify(eFim.guarda)})`);
 
       // Imagem: área do palco, medida em cada estado e entre estados vizinhos.
       const area = eMeio.areaPalco;
@@ -544,6 +619,31 @@ try {
       const eDepois = await estado();
       conferir(onde, Number(eDepois.p) === 1, `progresso depois da seção = ${eDepois.p}`);
 
+      // Rolagem roteirizada pela seção inteira: desempenho e guarda da página. No SwiftShader
+      // a mediana dos quadros desenhados passa de 50 ms e a guarda precisa desligar a cena,
+      // mantendo a trilha no lugar (sem salto de rolagem) e o texto aceso.
+      const mAntes = await metricas();
+      const antesDaRolagem = await medidas();
+      const rolagem = await rolagemRoteirizada();
+      await espera(1000); // a ilustração volta pelo cross-fade de 0,7 s
+      const mDepois = await metricas();
+      const depoisDaRolagem = await medidas();
+      const eGuarda = await estado();
+      r.capturas.push((await foto(`${largura}-3d-depois-da-guarda`)).arquivo);
+      const software = !ehHardware(gpu);
+      conferir(onde, rolagem.saltos === 0, `a rolagem pulou ${rolagem.saltos} vez(es) na rolagem roteirizada`);
+      if (software) {
+        conferir(onde, rolagem.parouNoQuadro !== null && rolagem.guarda.resultado === 'parou' && eGuarda.guarda.resultado === 'parou',
+          `a guarda não desligou a cena no SwiftShader (guarda ${JSON.stringify(eGuarda.guarda)}, parou no quadro ${rolagem.parouNoQuadro}, p50 antes ${rolagem.antesDaTroca.p50Ms} ms)`);
+        conferir(onde, eGuarda.guarda.quadroMs > LIMITE_GUARDA_MS, `mediana da guarda ${eGuarda.guarda.quadroMs} ms não passa o limite de ${LIMITE_GUARDA_MS} ms`);
+        conferir(onde, eGuarda.classes.includes('porta3d--estatica') && eGuarda.classes.includes('porta3d--ativa') && !eGuarda.classes.includes('porta3d--pronta') && !eGuarda.canvas,
+          `depois da guarda: classes ${eGuarda.classes}, canvas ${eGuarda.canvas}`);
+        conferir(onde, eGuarda.opacidadeTexto > 0.9, `texto apagado depois da guarda (opacidade ${eGuarda.opacidadeTexto})`);
+        conferir(onde, avisos.some((a) => a.startsWith('console.info:') && a.includes('Quadro mediano')), `a guarda não avisou por console.info (avisos: ${avisos.join(' | ') || 'nenhum'})`);
+      } else {
+        falhar(onde, `a execução principal não está no SwiftShader (${gpu?.renderizador}); a guarda não foi exercitada`);
+      }
+
       const cena = pedidosCena();
       conferir(onde, cena.length > 0, 'o chunk da cena não foi pedido');
       conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
@@ -551,17 +651,20 @@ try {
       const fonteCena = arquivoCena && existsSync(arquivoCena) ? readFileSync(arquivoCena) : null;
       r['3d'] = {
         pronta,
+        renderizador: gpu,
         p0: e0,
         p02: { p: estados[0.2].p, opacidadeTexto: estados[0.2].opacidadeTexto },
         p05: { p: eMeio.p, opacidadeTexto: eMeio.opacidadeTexto },
         p1: { p: eFim.p, opacidadeTexto: eFim.opacidadeTexto, estatisticas: eFim.estatisticas, usabilidade: eFim.usabilidade },
         depoisDaSecao: { p: eDepois.p },
         imagem,
+        guarda: { limiteMs: LIMITE_GUARDA_MS, rolagem, depois: { classes: eGuarda.classes, canvas: eGuarda.canvas, guarda: eGuarda.guarda, opacidadeTexto: eGuarda.opacidadeTexto, scrollY: eGuarda.scrollY }, avisos: [...avisos] },
         desempenho: {
           origem: 'SwiftShader (headless), não aparelho',
-          aoCarregar: { ...emMs(m1), ...aoCarregar },
-          rolagem: { ...emMs(m2, m1), ...rolagem, tarefasLongas: (depoisDaRolagem?.tarefasLongas ?? 0) - (aoCarregar?.tarefasLongas ?? 0),
-            tarefasLongasMs: (depoisDaRolagem?.tarefasLongasMs ?? 0) - (aoCarregar?.tarefasLongasMs ?? 0), clsAcumulado: depoisDaRolagem?.cls ?? null },
+          aoCarregar: { ...emMs(m0), ...aoCarregar },
+          rolagem: { ...emMs(mDepois, mAntes), quadros: rolagem.quadros, p50Ms: rolagem.p50Ms, p95Ms: rolagem.p95Ms, maxMs: rolagem.maxMs, antesDaTroca: rolagem.antesDaTroca,
+            tarefasLongas: (depoisDaRolagem?.tarefasLongas ?? 0) - (antesDaRolagem?.tarefasLongas ?? 0),
+            tarefasLongasMs: (depoisDaRolagem?.tarefasLongasMs ?? 0) - (antesDaRolagem?.tarefasLongasMs ?? 0), clsAcumulado: depoisDaRolagem?.cls ?? null },
           bytes: {
             origem: 'encodedDataLength do DevTools; servidor local sem compressão',
             chunkCena: cena.map((p) => ({ url: new URL(p.url).pathname, transferidos: p.bytes })),
@@ -576,16 +679,44 @@ try {
     }
 
     // ---------- 2. caminhos estáticos ----------
-    for (const modo of ['movimento reduzido', 'sem JavaScript']) {
+    for (const modo of ['movimento reduzido', 'sem JavaScript', 'sem WebGL2']) {
       const onde = `${tela} ${modo}`;
       const semJs = modo === 'sem JavaScript';
+      const semWebgl2 = modo === 'sem WebGL2';
       await novaAba({ largura, altura });
-      if (semJs) await c('Emulation.setScriptExecutionDisabled', { value: true });
-      else await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-      await ir(PAGINA, { comJs: !semJs });
+      let layout = null;
+      let modulo = null;
+      let interceptado = false;
+      if (semJs) {
+        await c('Emulation.setScriptExecutionDisabled', { value: true });
+        await ir(PAGINA, { comJs: false });
+      } else if (semWebgl2) {
+        // WebGL2 some antes do script inline e o módulo da página é segurado 1,5 s: a primeira
+        // pintura (e as fontes) vêm antes dele, e o layout não pode mudar quando ele chega.
+        await c('Page.addScriptToEvaluateOnNewDocument', { source: SEM_WEBGL2 });
+        await c('Fetch.enable', { patterns: [{ urlPattern: PADRAO_MODULO, requestStage: 'Request' }] });
+        const pausa = new Promise((ok) => {
+          const f = (m) => { if (m.sessionId === s && m.method === 'Fetch.requestPaused') { ouvintes.delete(f); ok(m.params); } };
+          ouvintes.add(f);
+        });
+        const carregando = ir().catch((e) => e);
+        const pausado = await Promise.race([pausa, espera(8000).then(() => null)]);
+        if (pausado && MODULO_PAGINA.test(pausado.request.url)) {
+          interceptado = true;
+          await espera(1500);
+          await avaliar(`window.__porta3dLayout.medir('antesDoModulo')`);
+        }
+        if (pausado) await c('Fetch.continueRequest', { requestId: pausado.requestId });
+        const resultado = await carregando;
+        if (resultado instanceof Error) throw resultado;
+        await c('Fetch.disable');
+      } else {
+        await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+        await ir();
+      }
       await espera(2600); // passa do timeout de 2 s do carregamento ocioso: nada pode chegar
       const e = await estado();
-      r.capturas.push((await foto(`${largura}-${semJs ? 'sem-js' : 'reduzido'}`)).arquivo);
+      r.capturas.push((await foto(`${largura}-${semJs ? 'sem-js' : semWebgl2 ? 'sem-webgl2' : 'reduzido'}`)).arquivo);
       // Botões fora da primeira tela (celular sem JS: menu aberto em cima) contam depois de rolados até eles.
       const rolados = await avaliar(`(() => {${FUNCOES}
         const medir = (el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); return ver(el); };
@@ -594,13 +725,40 @@ try {
       const cena = pedidosCena();
       conferir(onde, cena.length === 0, `chunk da cena pedido: ${cena.map((p) => p.url).join(', ')}`);
       conferir(onde, !e.canvas, 'canvas presente no caminho estático');
-      conferir(onde, semJs ? !/porta3d--(ativa|estatica)/.test(e.classes) : e.classes.includes('porta3d--estatica'), `classes inesperadas: ${e.classes}`);
+      conferir(onde, semJs ? !/porta3d--(ativa|estatica)/.test(e.classes) : e.classes.includes('porta3d--estatica') && !e.classes.includes('porta3d--ativa'), `classes inesperadas: ${e.classes}`);
       for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
         conferir(onde, visivelDeVerdade(rolados[k]), `${k} invisível ou coberto (${rolados[k]?.cobertoPor ?? JSON.stringify(rolados[k])})`);
       conferirUsabilidade(onde, e.usabilidade, 'primeira tela');
       conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
-      r[semJs ? 'semJs' : 'reduzido'] = { classes: e.classes, chunkCena: cena.length, usabilidade: e.usabilidade,
+      const registro = { classes: e.classes, chunkCena: cena.length, usabilidade: e.usabilidade,
         primeiraTela: { h1: e.h1, ctaWhatsapp: e.ctaWhatsapp, ctaDiagnostico: e.ctaDiagnostico }, rolados, erros: [...erros] };
+      if (semWebgl2) {
+        layout = await avaliar(`(() => { const { medir, ...resto } = window.__porta3dLayout; return resto; })()`);
+        modulo = await avaliar(`performance.getEntriesByType('resource').filter((e) => /teste-3d\\.astro_astro_type_script/.test(e.name))
+          .map((e) => ({ url: new URL(e.name).pathname, inicioMs: Math.round(e.startTime), fimMs: Math.round(e.responseEnd) }))`);
+        const q = layout.primeiroQuadro;
+        conferir(onde, interceptado, 'o módulo da página não foi interceptado (padrão do Fetch sem correspondência)');
+        conferir(onde, q && q.classes.includes('porta3d--estatica') && !q.classes.includes('porta3d--ativa'), `o primeiro quadro não nasceu estático (classes ${q?.classes})`);
+        conferir(onde, q && modulo[0] && q.t < modulo[0].fimMs, `o módulo chegou (${modulo[0]?.fimMs} ms) antes do primeiro quadro (${q?.t} ms): a prova não vale`);
+        // Altura do documento: igual do primeiro quadro ao load. Caixa do h1: igual do primeiro quadro
+        // já com as fontes da marca até o load (o primeiro quadro cru entra na comparação quando as
+        // fontes já estavam prontas nele; se não, a troca de fonte, que é do site inteiro e não do
+        // caminho 3D, fica registrada em trocaDeFonte).
+        const pares = [['primeiroQuadroComFontes', 'antesDoModulo'], ['antesDoModulo', 'domContentLoaded'], ['domContentLoaded', 'load']];
+        if (q?.fontesProntas) pares.unshift(['primeiroQuadro', 'antesDoModulo']);
+        else registro.trocaDeFonte = { nota: 'fontes da marca ainda carregando no primeiro quadro: a caixa do h1 pode mudar com a fonte (comportamento do site inteiro, não do caminho 3D)',
+          primeiroQuadro: q?.h1 ?? null, comFontes: layout.primeiroQuadroComFontes?.h1 ?? null };
+        for (const [a, b] of [['primeiroQuadro', 'load'], ...pares]) {
+          if (!layout[a] || !layout[b]) { falhar(onde, `registro de layout ausente: ${!layout[a] ? a : b}`); continue; }
+          conferir(onde, Math.abs(layout[a].alturaDocumento - layout[b].alturaDocumento) <= 1, `altura do documento mudou de ${a} (${layout[a].alturaDocumento}) para ${b} (${layout[b].alturaDocumento})`);
+          if (a !== 'primeiroQuadro' || b !== 'load')
+            conferir(onde, desvio(layout[a].h1, layout[b].h1) <= 1, `caixa do h1 mudou de ${a} ${JSON.stringify(layout[a].h1)} para ${b} ${JSON.stringify(layout[b].h1)}`);
+        }
+        registro.layout = layout;
+        registro.moduloDaPagina = { interceptado, atrasoMs: 1500, recursos: modulo };
+        registro.cls = (await medidas())?.cls ?? null;
+      }
+      r[semJs ? 'semJs' : semWebgl2 ? 'semWebgl2' : 'reduzido'] = registro;
     }
 
     // ---------- 3. teclado ----------
@@ -720,8 +878,7 @@ try {
       for (const k of Object.keys(antes.caixas))
         conferir(onde, desvio(antes.caixas[k], depois.caixas[k]) <= 1, `caixa de ${k} se mexeu: ${JSON.stringify(antes.caixas[k])} -> ${JSON.stringify(depois.caixas[k])}`);
       conferir(onde, depois.opacidadeTexto > 0.9, `texto apagado depois da perda (opacidade ${depois.opacidadeTexto})`);
-      for (const k of ['h1', 'ctaWhatsapp', 'ctaDiagnostico'])
-        conferir(onde, depois[k]?.visivel && depois[k].naJanela && depois[k].descoberto, `${k} depois da perda fora da janela ou coberto (${depois[k]?.cobertoPor ?? 'sem caixa'})`);
+      visiveis(onde, depois, 'depois da perda');
       conferir(onde, depois.figura.visivel && depois.figura.opacidade > 0.9, `ilustração não voltou (opacidade ${depois.figura.opacidade})`);
       conferir(onde, !depois.dicaVisivel, 'a dica de rolagem reapareceu');
       conferir(onde, fFoco.dentro && visivelDeVerdade(fFoco), `botão com foco depois da perda invisível ou coberto (${JSON.stringify(fFoco)})`);
@@ -730,10 +887,54 @@ try {
       r.perdaDeContexto[`p${p}`] = { antes, depois, foco: fFoco, erros: [...erros] };
     }
   }
+
+  // ================= execução acelerada: GPU da máquina, sem SwiftShader =================
+  await fechar();
+  contexto = null;
+  s = null;
+  const acel = (resumo.aceleracao = { flags: FLAGS.acelerada, navegador: null, hardware: null, exigenciaP50Ms: P50_HARDWARE_MS, nota: null, telas: {} });
+  try {
+    acel.navegador = await lancar(FLAGS.acelerada);
+  } catch (e) {
+    acel.hardware = false;
+    acel.nota = `o Chrome acelerado não abriu (${e.message}); fluidez em hardware não medida`;
+  }
+  if (acel.navegador) {
+    for (const { largura, altura } of TELAS) {
+      const tela = `${largura}x${altura}`;
+      const onde = `${tela} acelerada`;
+      await novaAba({ largura, altura });
+      await ir();
+      const pronta = await esperarPronta();
+      await espera(900);
+      const gpu = await renderizador();
+      const hardware = ehHardware(gpu);
+      acel.hardware = acel.hardware === false ? false : hardware;
+      const e0 = await estado();
+      const rolagem = await rolagemRoteirizada();
+      await espera(300);
+      const eFim = await estado();
+      const captura = (await foto(`${largura}-acelerada-fim`)).arquivo;
+      conferir(onde, pronta && e0.canvas, 'cena não ficou pronta na execução acelerada');
+      conferir(onde, rolagem.saltos === 0, `a rolagem pulou ${rolagem.saltos} vez(es) na rolagem roteirizada`);
+      if (hardware) {
+        conferir(onde, rolagem.p50Ms < P50_HARDWARE_MS, `p50 de ${rolagem.p50Ms} ms entre quadros na rolagem (exigido < ${P50_HARDWARE_MS} ms) em ${gpu.renderizador}`);
+        conferir(onde, rolagem.parouNoQuadro === null && eFim.guarda.resultado === 'passou',
+          `a guarda não passou no hardware (guarda ${JSON.stringify(eFim.guarda)}, parou no quadro ${rolagem.parouNoQuadro})`);
+        conferir(onde, Number(rolagem.pFinal) === 1, `a rolagem roteirizada terminou em p ${rolagem.pFinal}`);
+        conferir(onde, eFim.classes.includes('porta3d--pronta') && !eFim.classes.includes('porta3d--estatica') && eFim.canvas, `cena desligada no hardware: classes ${eFim.classes}`);
+      } else {
+        acel.nota = `sem renderizador de hardware nesta máquina (${gpu?.renderizador ?? 'sem contexto WebGL'}); p50 e guarda em hardware não exigidos`;
+      }
+      conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
+      acel.telas[tela] = { pronta, renderizador: gpu, hardware, rolagem, guardaNoFim: eFim.guarda, classesNoFim: eFim.classes, captura, erros: [...erros] };
+    }
+  }
 } catch (e) {
   falhar('execução', e?.stack ?? String(e));
 } finally {
-  await limpar();
+  await fechar();
+  servidor.close();
 }
 
 resumo.ok = resumo.falhas.length === 0;

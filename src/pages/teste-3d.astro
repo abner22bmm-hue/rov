@@ -3,14 +3,18 @@
 // a câmera atravessa o vão e a seção termina no texto do hero da Home.
 // A oferta (h1, texto e botões) está no HTML e aparece na primeira tela, sobre a porta fechada;
 // some enquanto a porta abre e volta no fim.
+// O caminho é escolhido no script inline, antes da primeira pintura (movimento reduzido, economia
+// de dados e falta de WebGL2 caem no estático), para o layout nunca mudar depois.
 // Caminho 3D (porta3d--ativa): seção de 320svh com palco fixo (sticky); a cena Three.js
-// (src/scripts/porta3d.js) só é baixada depois da primeira pintura, em tempo ocioso.
+// (src/scripts/porta3d.js) só é baixada depois da primeira pintura, em tempo ocioso. Uma guarda
+// de desempenho mede o intervalo entre quadros desenhados na rolagem e, se a mediana passar de
+// 50 ms, desliga a cena.
 // Caminho estático (sem JS, movimento reduzido, economia de dados ou sem WebGL2): ilustração
 // chapada do arco e texto lado a lado, uma tela de altura, sem baixar o Three.js.
-// Falha no meio da visita (contexto WebGL perdido, import ou montagem falhando, "reduzir movimento"
-// ligado com a página aberta): porta3d--estatica entra sem tirar porta3d--ativa, ou seja, a trilha
-// alta e o palco preso ficam onde estão e só o conteúdo troca (a cena dá lugar à ilustração e o
-// texto acende); a rolagem não pula.
+// Parada no meio da visita (contexto WebGL perdido, import ou montagem falhando, guarda de
+// desempenho, "reduzir movimento" ligado com a página aberta): porta3d--estatica entra sem tirar
+// porta3d--ativa, ou seja, a trilha alta e o palco preso ficam onde estão e só o conteúdo troca
+// (a cena dá lugar à ilustração e o texto acende); a rolagem não pula.
 import Base from '../layouts/Base.astro';
 import Icone from '../components/Icone.astro';
 import { links } from '../lib/site';
@@ -79,14 +83,28 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
   </section>
 
   <script is:inline>
-    // Escolhe o caminho antes da primeira pintura: a trilha alta já nasce no lugar e a página não
-    // pula depois. A falta de WebGL2 é conferida no script da página e cai no caminho estático.
+    // Escolhe o caminho antes da primeira pintura, para o layout nunca mudar depois: movimento
+    // reduzido, economia de dados ou falta de WebGL2 (contexto de prova criado e devolvido na hora)
+    // caem no estático de uma tela; o resto já nasce com a trilha alta.
     (function () {
       var secao = document.querySelector('[data-porta3d]');
+      if (!secao) return;
       var leve =
         matchMedia('(prefers-reduced-motion: reduce)').matches ||
         Boolean(navigator.connection && navigator.connection.saveData);
-      if (secao) secao.classList.add(leve ? 'porta3d--estatica' : 'porta3d--ativa');
+      secao.classList.add(leve || !temWebgl2() ? 'porta3d--estatica' : 'porta3d--ativa');
+
+      function temWebgl2() {
+        try {
+          var gl = document.createElement('canvas').getContext('webgl2');
+          if (!gl) return false;
+          var solta = gl.getExtension('WEBGL_lose_context');
+          if (solta) solta.loseContext();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
     })();
   </script>
 </Base>
@@ -107,29 +125,17 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
   const destino = document.getElementById('porta3d-depois');
   secao?.querySelector('.porta3d__pular')?.addEventListener('click', () => destino?.focus({ preventScroll: true }));
 
-  function temWebgl2() {
-    try {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
-      return Boolean(gl);
-    } catch {
-      return false;
-    }
-  }
-
   const doisQuadros = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 
   /**
-   * Troca para o caminho estático sem a página pular. Antes de a visita entrar na trilha (sem WebGL2,
-   * logo no começo), a seção vira a versão de uma tela. Com `manterTrilha` (falha no meio da visita,
-   * ou rolagem já restaurada dentro da trilha), porta3d--ativa continua: a trilha alta e o palco
-   * preso ficam exatamente onde estão, `--p` fica no último valor e só o conteúdo troca pelo CSS de
-   * `.porta3d--ativa.porta3d--estatica`; a rolagem e as caixas não mudam.
+   * Para a cena no meio da visita sem a página pular: porta3d--estatica entra e porta3d--ativa
+   * continua, então a trilha alta e o palco preso ficam exatamente onde estão, `--p` fica no último
+   * valor e só o conteúdo troca pelo CSS de `.porta3d--ativa.porta3d--estatica`; a rolagem e as
+   * caixas não mudam. (O caminho estático de uma tela só nasce no script inline, antes da pintura.)
    */
-  function estatica(secao: HTMLElement, manterTrilha = secao.getBoundingClientRect().top < 0) {
+  function estatica(secao: HTMLElement) {
     secao.classList.remove('porta3d--pronta');
     secao.classList.add('porta3d--estatica');
-    if (!manterTrilha) secao.classList.remove('porta3d--ativa');
   }
 
   function iniciar(secao: HTMLElement, palco: HTMLElement, cena: HTMLElement, texto: HTMLElement) {
@@ -137,6 +143,56 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
     let tela: HTMLCanvasElement | null = null;
     let p = -1;
     let ligado = true;
+    let pronta = false;
+
+    // Guarda de desempenho: com a cena pronta, mede pelo rAF o intervalo entre quadros desenhados em
+    // sequência na rolagem (só conta quadro seguido de quadro com p novo; saltos e pausas não entram).
+    // Mediana dos primeiros 30 acima de 50 ms (20 qps): a porta trava a cada tique da roda, então a
+    // cena desliga e fica a ilustração, sem mexer na página. 30 qps (33 ms) ainda passa, e a mediana
+    // ignora soluços isolados (GC, compilação de shaders). Resultado em data-guarda ("passou" ou
+    // "parou") e data-quadro-ms na seção, para a verificação e para depurar.
+    const LIMITE_MS = 50;
+    const AMOSTRA = 30;
+    const intervalos: number[] = [];
+    let quadroAnterior = 0;
+    let desenhouDesde = false;
+    let medindo = false;
+    const decidir = () => {
+      const ordenados = [...intervalos].sort((a, b) => a - b);
+      const mediana = ordenados[Math.floor(ordenados.length / 2)];
+      secao.dataset.quadroMs = mediana.toFixed(1);
+      if (mediana <= LIMITE_MS) {
+        secao.dataset.guarda = 'passou';
+        return;
+      }
+      secao.dataset.guarda = 'parou';
+      console.info(`[porta3d] Quadro mediano de ${mediana.toFixed(0)} ms na rolagem (limite ${LIMITE_MS} ms); fica a ilustração estática.`);
+      desligar();
+    };
+    const quadro = (t: number) => {
+      medindo = false;
+      if (!ligado || !desenhouDesde) {
+        quadroAnterior = 0; // a sequência de quadros desenhados quebrou (sem p novo neste quadro)
+        return;
+      }
+      desenhouDesde = false;
+      if (quadroAnterior) intervalos.push(t - quadroAnterior);
+      quadroAnterior = t;
+      if (intervalos.length >= AMOSTRA) {
+        decidir();
+        return;
+      }
+      medindo = true;
+      requestAnimationFrame(quadro);
+    };
+    const vigiar = () => {
+      if (!pronta || secao.dataset.guarda) return;
+      desenhouDesde = true;
+      if (!medindo) {
+        medindo = true;
+        requestAnimationFrame(quadro);
+      }
+    };
 
     // Progresso: p = clamp(-rect.top / (rect.height - palco.offsetHeight), 0, 1); denominador zero ou
     // negativo dá 0. É 1 quando o palco preso chega ao fim da trilha (a altura real do palco pode
@@ -152,6 +208,7 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       // Clique só no texto aceso (opacidade de 0,5 para cima); o teclado sempre chega (:focus-within).
       texto.toggleAttribute('data-visivel', p < 0.13 || p > 0.9);
       porta?.progresso(p);
+      vigiar();
     };
     const remedir = () => {
       // Tela baixa (palco maior que a janela): a dica cairia cortada na borda de baixo.
@@ -177,7 +234,7 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
       porta = null;
       cena.replaceChildren();
       texto.removeAttribute('data-visivel');
-      estatica(secao, true);
+      estatica(secao);
     };
     const perdeuContexto = () => desligar(new Error('contexto WebGL perdido'));
 
@@ -208,7 +265,9 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
         tela?.addEventListener('webglcontextlost', perdeuContexto);
         nova.progresso(Math.max(p, 0));
         await (nova.pronto ?? doisQuadros());
-        if (ligado) secao.classList.add('porta3d--pronta');
+        if (!ligado) return;
+        secao.classList.add('porta3d--pronta');
+        pronta = true;
       } catch (erro) {
         desligar(erro);
       }
@@ -217,10 +276,8 @@ const arcoPath = (x: number, chao: number, w: number, h: number) =>
     else setTimeout(carregar, 300);
   }
 
-  if (secao && palco && cena && texto && secao.classList.contains('porta3d--ativa')) {
-    if (temWebgl2()) iniciar(secao, palco, cena, texto);
-    else estatica(secao);
-  }
+  // O script inline já escolheu o caminho (WebGL2 incluído); aqui só a cena entra.
+  if (secao && palco && cena && texto && secao.classList.contains('porta3d--ativa')) iniciar(secao, palco, cena, texto);
 </script>
 
 <style>
