@@ -4,7 +4,7 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 
 ## Resumo (topo: pronto, falta, próximo comando)
 
-**PAUSA pedida pelo usuário em 28/10 20:50 UTC. Ponto exato de retomada abaixo.**
+**Retomado em 28/10 21:03 UTC (novo /goal).** Nova ordem de construtores, pedida pelo usuário: 1) Gemini 4 Argon High pelo Antigravity CLI (`agy`); 2) Claude Opus 5.5 High pelo `agy`, até acabarem os tokens; 3) Codex, se já tiver voltado; senão, agentes Claude Code. Revisor continua Claude Opus 5.5 (Agent), novo a cada revisão. A correção 1 da `robos` já estava com um construtor Opus 5.5 (Agent) vivo: segue com ele, sem interromper.
 
 - Pronto: `tela` (merge `0ecb083`), `ambiente` (merge `8a3ec25`, PASS `8ec472e`) e `porta` (merge `ddec0bd`, PASS `ab8b890` na correção 1) integradas em `feat/porta-3d`, com prints em `docs/nuvem/prints/<t>/`.
 - Em andamento no momento da pausa: `robos`, **correção 1** (de no máximo 2), com um construtor Claude Opus 5.5 (Agent, esforço alto) em segundo plano no worktree `~/wt/robos`, a partir de `120f9ab`. O Codex está no limite de uso desde as 20:39 (volta ~00:32).
@@ -64,6 +64,11 @@ Diferenças em relação ao comando (uma por linha):
 - Capturas aprovadas ficaram no PC: o check de cada tarefa gera a referência abrindo a página aprovada no mesmo `dist/`.
 
 - `robos`: queda por "model at capacity" não é limite de uso nem login; Sol respondeu num teste logo depois, então relancei com Sol (sessão nova, não conta correção: ainda sem verificação). Se repetir, vale a regra do limite (Sol → Opus 5.5).
+
+## Antigravity CLI (`agy`)
+
+- `agy` 1.4.9 em `~/.local/bin`, login Google feito. Flags validadas (teste em worktree descartável: commit, Node, localhost e `node_modules` ok): `cd ~/wt/<t> && agy -p "$(cat ~/evid/<t>/prompt-<n>.md)" --model gemini-4-argon-high --dangerously-skip-permissions --print-timeout 0 > ~/evid/<t>/agy-<n>.log 2>&1`. Opus pelo `agy`: `--model claude-opus-5-5-high`.
+- Trailer do código do Gemini: `Co-Authored-By: Gemini 4 Argon <noreply@google.com>`.
 
 ## Limite do Codex
 
