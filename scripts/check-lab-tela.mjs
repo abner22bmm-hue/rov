@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dist } from './lib/navegador.mjs';
@@ -29,6 +29,9 @@ function medir(amostra) {
   const media = l.reduce((s, n) => s + n, 0) / l.length;
   return { media, variancia: l.reduce((s, n) => s + (n - media) ** 2, 0) / l.length };
 }
+// Bytes das texturas em dist/: o que info().bytes tem de somar em cada qualidade.
+const bytesDist = (largura) => ['inicio', 'solucoes', 'agentes', 'contato']
+  .reduce((soma, nome) => soma + statSync(join(dist, `media/viagem/site-${nome}-${largura}.webp`)).size, 0);
 const diferenca = (a, b) => a.reduce((s, n, i) => s + Math.abs(n - b[i]), 0) / a.length;
 const bitmapsOk = (b) => b.criados > 0 && b.umaVez === b.criados && b.abertos === 0 && b.repetidos === 0;
 async function abrirAba(navegador, largura = 1440, altura = 900, configuracao) {
@@ -72,6 +75,7 @@ try {
       exigir(diff === null || diff > 1, `${w}x${h} t=${t}: página não mudou nos pixels`);
       exigir(atual.chamadas <= 6, `${w}x${h}: mais de 6 draw calls`);
       exigir(atual.info.largura === (w < 600 ? 720 : 1440), `${w}x${h}: qualidade errada`);
+      exigir(atual.info.bytes === bytesDist(atual.info.largura), `${w}x${h}: bytes de textura não batem com dist/`);
       anterior = amostra;
     }
     exigir(new Set(registros.map(r => r.pagina)).size === 4, `${w}x${h}: não trocou as quatro páginas`);
@@ -97,7 +101,11 @@ try {
       await aba.avaliar('window.requestAnimationFrame = window.__rafOriginal');
       exigir(resumo.desempenho.lento.p50 >= 85 && resumo.desempenho.lento.guarda === 'reduzir', 'Atraso injetado não acionou guarda');
       resumo.descarte = await aba.avaliar('window.__telaLab.ciclos()');
-      for (const ciclo of resumo.descarte.ciclos) exigir(JSON.stringify(ciclo.depois) === JSON.stringify(resumo.descarte.base), 'Memória não voltou à base');
+      exigir(JSON.stringify(resumo.descarte.base) === JSON.stringify(resumo.descarte.inicial), 'Memória não voltou ao estado anterior à montagem');
+      for (const ciclo of resumo.descarte.ciclos) {
+        exigir(JSON.stringify(ciclo.depois) === JSON.stringify(resumo.descarte.base), 'Memória não voltou à base');
+        exigir(ciclo.carregado.textures >= ciclo.depois.textures + 4, 'Ciclo não carregou as quatro texturas');
+      }
       await aba.avaliar('window.__telaLab.descartar()');
       resumo.descarte.final = await aba.avaliar(estado);
       resumo.descarte.bitmaps = await aba.avaliar('window.__contarBitmaps()');
@@ -120,7 +128,8 @@ try {
     await aba.tamanho(1440, 900);
     await aba.cdp('Page.addScriptToEvaluateOnNewDocument', { source: contador });
     if (caso === 'semWebGL2') await aba.cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.WebGL2RenderingContext = undefined;' });
-    if (caso === 'assetBloqueado') { await aba.cdp('Network.enable'); await aba.cdp('Network.setBlockedURLs', { urls: ['*site-*.webp'] }); }
+    // Bloqueia só as texturas do telão (1440 px); a imagem estática de 720 px continua servindo de alternativa.
+    if (caso === 'assetBloqueado') { await aba.cdp('Network.enable'); await aba.cdp('Network.setBlockedURLs', { urls: ['*site-*-1440.webp'] }); }
     if (caso === 'reduzidoAntes') await aba.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     if (caso === 'semJs') await aba.cdp('Emulation.setScriptExecutionDisabled', { value: true });
     if (caso === 'descarteDuranteCarga') await aba.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `const original = window.createImageBitmap; window.createImageBitmap = async (...a) => { const b = await original(...a); await new Promise(r => setTimeout(r, 800)); return b; };` });
@@ -131,18 +140,27 @@ try {
     } else {
       await aba.esperar('!!window.__telaLab');
       if (caso === 'descarteDuranteCarga') {
-        await aba.esperar(`${estado}.estado === 'carregando'`);
+        // Descarta com o primeiro bitmap já decodificado e ainda preso no atraso de 800 ms: ele chega depois do descarte.
+        await aba.esperar('window.__contarBitmaps().criados > 0');
         await aba.avaliar('window.__telaLab.descartar()');
         await aba.esperar('window.__contarBitmaps().umaVez > 0');
+      } else if (['semWebGL2', 'assetBloqueado'].includes(caso)) {
+        // O estado inicial já é 'estatico': espera a falha acontecer de fato.
+        await aba.esperar(`${estado}.falhas > 0`);
       } else if (['reduzidoDepois', 'contextoPerdido'].includes(caso)) {
         await pronto(aba);
         if (caso === 'contextoPerdido') await aba.avaliar('window.__telaLab.perderContexto()');
         else await aba.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
       }
       await aba.esperar(`${estado}.estado === 'estatico'`);
-      const r = resumo.falhasDeCarga[caso] = { ...await aba.avaliar(estado), bitmaps: await aba.avaliar('window.__contarBitmaps()'), erros: await aba.avaliar('window.__errosTela') };
+      await aba.esperar('document.images[0].complete');
+      const r = resumo.falhasDeCarga[caso] = { ...await aba.avaliar(estado), bitmaps: await aba.avaliar('window.__contarBitmaps()'), erros: await aba.avaliar('window.__errosTela'),
+        alternativa: await aba.avaliar(`({ largura: document.images[0].naturalWidth, visivel: getComputedStyle(document.images[0]).visibility })`) };
       exigir(r.canvases === 0 && !r.erros.length, `${caso}: canvas ou exceção residual`);
-      if (caso === 'contextoPerdido') exigir(r.falhas === 1, 'Contexto perdido: aoFalhar não foi chamado uma vez');
+      exigir(r.alternativa.largura > 0 && r.alternativa.visivel === 'visible', `${caso}: imagem estática ausente`);
+      if (['semWebGL2', 'assetBloqueado', 'contextoPerdido'].includes(caso)) exigir(r.falhas === 1, `${caso}: aoFalhar não foi chamado uma vez`);
+      if (caso === 'reduzidoAntes') exigir(r.falhas === 0 && r.bitmaps.criados === 0, 'Movimento reduzido: carregou texturas');
+      if (caso === 'descarteDuranteCarga') exigir(r.bitmaps.criados === 1 && r.info.texturas === 0, 'Descarte na carga: bitmap atrasado virou textura ou carga seguiu');
       if (r.bitmaps.criados) exigir(bitmapsOk(r.bitmaps), `${caso}: bitmap sem fechar`);
     }
     await aba.fechar();
@@ -158,21 +176,43 @@ try {
   try {
     negativo = await abrirNavegador('swiftshader', copia);
     const aba = await abrirAba(negativo); await pronto(aba);
-    const pixels = medir(await aba.avaliar('window.__telaLab.amostra()'));
-    resumo.controleNegativo = { pixels, sondaRejeitou: pixels.variancia <= 100, ...await captura(aba, 'controle-negativo') };
-    exigir(resumo.controleNegativo.sondaRejeitou, 'Sonda aceitou telão preto');
+    const amostra = await aba.avaliar('window.__telaLab.amostra()');
+    const pixels = medir(amostra);
+    const foto = await captura(aba, 'controle-negativo');
+    await aba.avaliar('window.__telaLab.definir(0.33)');
+    const diff = diferenca(amostra, await aba.avaliar('window.__telaLab.amostra()'));
+    // As mesmas regras dos registros acima: variância > 100 e diferença entre t consecutivos > 1.
+    resumo.controleNegativo = { pixels, diferenca: diff, sondaVarianciaRejeitou: pixels.variancia <= 100, sondaDiferencaRejeitou: diff <= 1, ...foto };
+    exigir(resumo.controleNegativo.sondaVarianciaRejeitou, 'Sonda aceitou telão preto');
+    exigir(resumo.controleNegativo.sondaDiferencaRejeitou, 'Sonda de diferença aceitou telão preto');
   } finally { await negativo?.fechar(); rmSync(copia, { recursive: true, force: true }); }
   await navegador.fechar(); navegador = null;
   navegador = await abrirNavegador('hardware');
   const hardware = await abrirAba(navegador); await pronto(hardware);
   resumo.desempenho.hardware = await hardware.avaliar('window.__telaLab.desempenho()');
+  await hardware.avaliar('window.__telaLab.definir(0.5)');
+  resumo.desempenho.hardware.pixels = medir(await hardware.avaliar('window.__telaLab.amostra()'));
+  resumo.desempenho.hardware.captura = await captura(hardware, 'hardware-1440x900-t0.5');
+  resumo.desempenho.hardware.info = await hardware.avaliar(`${estado}.info`);
+  exigir(resumo.desempenho.hardware.pixels.variancia > 100, 'Hardware: região do telão vazia');
   exigir(!/swiftshader|llvmpipe/i.test(resumo.desempenho.hardware.renderer), 'Hardware usou software');
   exigir(resumo.desempenho.hardware.chamadas <= 6, 'Hardware excedeu draw calls');
 } catch (e) { falhas.push(e.stack || String(e)); }
 finally { try { await navegador?.fechar(); } catch (e) { falhas.push(String(e)); } }
 // Notas humanas opcionais, preenchidas somente após abrir as capturas.
 const indice = process.argv.indexOf('--inspecao');
-if (indice >= 0) resumo.inspecaoVisual = JSON.parse(readFileSync(process.argv[indice + 1], 'utf8'));
+if (indice >= 0) {
+  // Cada nota guarda o sha256 da captura que foi aberta; aqui se confere se esta rodada gerou a mesma imagem.
+  const notas = JSON.parse(readFileSync(process.argv[indice + 1], 'utf8'));
+  const atuais = new Map();
+  for (const [vp, tela] of Object.entries(resumo.telas)) for (const r of tela.registros) atuais.set(`${vp}-t${r.t}`, r.sha256);
+  if (resumo.controleNegativo?.sha256) atuais.set('controle-negativo', resumo.controleNegativo.sha256);
+  if (resumo.desempenho.hardware?.captura) atuais.set('hardware-1440x900-t0.5', resumo.desempenho.hardware.captura.sha256);
+  for (const [chave, nota] of Object.entries(notas)) {
+    resumo.inspecaoVisual[chave] = { ...nota, capturasIguais: Object.fromEntries(Object.entries(nota.capturas ?? {}).map(([c, sha]) => [c, atuais.get(c) === sha])) };
+    exigir(Object.values(resumo.inspecaoVisual[chave].capturasIguais).every(Boolean), `inspecaoVisual ${chave}: nota escrita para outra captura`);
+  }
+}
 resumo.falhas = falhas;
 resumo.ok = falhas.length === 0;
 writeFileSync(join(pasta, 'resumo.json'), JSON.stringify(resumo, null, 2));

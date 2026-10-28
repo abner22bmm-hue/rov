@@ -17,6 +17,8 @@ export function criarTela(cena, { renderer, qualidade }) {
   let pronto = false;
   let promessa;
   let bytes = 0;
+  let bytesGpu = 0;
+  const abortar = new AbortController();
   let progresso = 0;
   let pagina = 0;
   const largura = qualidade === 'baixo' ? 720 : 1440;
@@ -53,7 +55,12 @@ export function criarTela(cena, { renderer, qualidade }) {
       uniform sampler2D anterior, seguinte;
       uniform float mistura, janelaA, janelaB, rolagemA, rolagemB;
       void main() {
-        vec3 cor;
+        // Amostra fora de qualquer desvio: UV contínuo mantém as derivadas (e o mipmap) certas na borda da barra.
+        float y = min(vUv.y / 0.945, 1.0);
+        vec3 a = texture2D(anterior, vec2(vUv.x, 1.0 - (1.0 - y) * janelaA - rolagemA)).rgb;
+        vec3 b = texture2D(seguinte, vec2(vUv.x, 1.0 - (1.0 - y) * janelaB - rolagemB)).rgb;
+        // Emissão linear acima de 1: o bloom da cena pode recolher os claros.
+        vec3 cor = mix(a, b, mistura) * 1.12;
         if (vUv.y > 0.945) {
           cor = vec3(0.026, 0.022, 0.017);
           vec2 p = vec2(vUv.x, (vUv.y - 0.945) / 0.055);
@@ -64,12 +71,6 @@ export function criarTela(cena, { renderer, qualidade }) {
           cor = mix(cor, vec3(0.52, 0.29, 0.07), clamp(pontos, 0.0, 1.0));
           float pill = 1.0 - smoothstep(0.011, 0.014, length(vec2(max(abs(p.x - 0.5) - 0.19, 0.0), (p.y - 0.5) * 0.035)));
           cor = mix(cor, vec3(0.062, 0.051, 0.037), pill);
-        } else {
-          float y = vUv.y / 0.945;
-          vec3 a = texture2D(anterior, vec2(vUv.x, 1.0 - (1.0 - y) * janelaA - rolagemA)).rgb;
-          vec3 b = texture2D(seguinte, vec2(vUv.x, 1.0 - (1.0 - y) * janelaB - rolagemB)).rgb;
-          // Emissão linear acima de 1: o bloom da cena pode recolher os claros.
-          cor = mix(a, b, mistura) * 1.12;
         }
         gl_FragColor = vec4(cor, 1.0);
         #include <colorspace_fragment>
@@ -119,6 +120,7 @@ export function criarTela(cena, { renderer, qualidade }) {
     if (descartado) return;
     descartado = true;
     pronto = false;
+    abortar.abort();
     raiz.removeFromParent();
     for (const textura of texturas) {
       textura.dispose();
@@ -139,7 +141,7 @@ export function criarTela(cena, { renderer, qualidade }) {
         loader.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
         // Sequencial: uma carga em voo; descarte também cobre o bitmap que chegar atrasado.
         for (const nome of nomes) {
-          const resposta = await fetch(`/media/viagem/site-${nome}-${largura}.webp`, { signal: AbortSignal.timeout(20000) });
+          const resposta = await fetch(`/media/viagem/site-${nome}-${largura}.webp`, { signal: AbortSignal.any([abortar.signal, AbortSignal.timeout(20000)]) });
           if (!resposta.ok) throw new Error(`Textura ${nome}: HTTP ${resposta.status}`);
           const blob = await resposta.blob();
           const url = URL.createObjectURL(blob);
@@ -151,10 +153,14 @@ export function criarTela(cena, { renderer, qualidade }) {
           }
           bytes += blob.size;
           const textura = new THREE.Texture(bitmap);
+          // ImageBitmap já vem invertido por imageOrientation; o WebGL ignora flipY nele.
+          textura.flipY = false;
           textura.colorSpace = THREE.SRGBColorSpace;
           textura.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
           textura.needsUpdate = true;
           texturas.push(textura);
+          // Estimativa de VRAM: RGBA8 mais um terço da cadeia de mipmaps.
+          bytesGpu += Math.round(bitmap.width * bitmap.height * 4 * 4 / 3);
           renderer.initTexture(textura);
         }
         pronto = true;
@@ -170,7 +176,8 @@ export function criarTela(cena, { renderer, qualidade }) {
 
   return {
     raiz, carregar, atualizar, descartar,
-    info: () => ({ pronto, descartado, qualidade, largura, bytes, texturas: texturas.length,
-      pagina: PAGINAS_TELA[pagina], progresso, mistura: uniforms.mistura.value, chamadas: 3 }),
+    info: () => ({ pronto, descartado, qualidade, largura, bytes, bytesGpu, texturas: texturas.length,
+      pagina: PAGINAS_TELA[pagina], progresso, mistura: uniforms.mistura.value,
+      chamadas: raiz.children.filter((malha) => malha.visible).length }),
   };
 }

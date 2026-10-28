@@ -51,6 +51,7 @@ import { TEXTOS, PAGINAS_TELA } from '../../../scripts/viagem/roteiro.js';
 </style>
 <script>
   // @ts-nocheck
+  import { GUARDA_MS } from '../../../scripts/viagem/roteiro.js';
   const palco = document.querySelector('#palco');
   const controle = document.querySelector('#progresso');
   const movimento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -61,6 +62,8 @@ import { TEXTOS, PAGINAS_TELA } from '../../../scripts/viagem/roteiro.js';
   let falhas = 0;
   let encerrado = false;
   let erro = null;
+  // Memória do renderer antes de montar o telão: a base dos ciclos de descarte.
+  let memoriaInicial = null;
   const qualidade = parametro.get('qualidade') || (innerWidth < 600 ? 'baixo' : 'alto');
 
   function desenhar() {
@@ -107,6 +110,7 @@ import { TEXTOS, PAGINAS_TELA } from '../../../scripts/viagem/roteiro.js';
       const ciclos = [];
       tela.descartar(); renderer.render(cena, camera);
       const base = { ...renderer.info.memory };
+      const inicial = memoriaInicial;
       for (let i = 0; i < 3; i++) {
         tela = criarTela(cena, { renderer, qualidade });
         await tela.carregar(); desenhar();
@@ -114,7 +118,7 @@ import { TEXTOS, PAGINAS_TELA } from '../../../scripts/viagem/roteiro.js';
         tela.descartar(); renderer.render(cena, camera);
         ciclos.push({ carregado, depois: { ...renderer.info.memory } });
       }
-      return { base, ciclos };
+      return { inicial, base, ciclos };
     },
     async desempenho(atraso = 0) {
       const tempos = [];
@@ -129,7 +133,7 @@ import { TEXTOS, PAGINAS_TELA } from '../../../scripts/viagem/roteiro.js';
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       return { p50: tempos[18], p95: tempos[34], renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
         chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles,
-        guarda: tempos[18] > 50 ? 'reduzir' : 'manter', atraso };
+        guarda: tempos[18] > GUARDA_MS ? 'reduzir' : 'manter', limite: GUARDA_MS, atraso };
     },
     amostra() {
       desenhar();
@@ -162,6 +166,8 @@ import { TEXTOS, PAGINAS_TELA } from '../../../scripts/viagem/roteiro.js';
       palco.append(renderer.domElement);
       cena = new THREE.Scene(); cena.background = new THREE.Color('#17140f');
       camera = new THREE.PerspectiveCamera(38, 1, 0.1, 150);
+      renderer.render(cena, camera);
+      memoriaInicial = { ...renderer.info.memory };
       tela = criarTela(cena, { renderer, qualidade });
       palco.dataset.estado = 'carregando';
       movimento.addEventListener('change', aoMovimento);
