@@ -1,6 +1,46 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { THREE, AMBAR, criarEstacao, suave } from './base.js';
 
+/** Menor autovetor da matriz de covariância 3x3 (PCA): normal exata do plano do anel. */
+function normalPlanoAnel(atributoPosicao, cabeca) {
+  let mx = 0, my = 0, mz = 0;
+  for (let i = 0; i < atributoPosicao.count; i++) {
+    mx += atributoPosicao.getX(i); my += atributoPosicao.getY(i); mz += atributoPosicao.getZ(i);
+  }
+  mx /= atributoPosicao.count; my /= atributoPosicao.count; mz /= atributoPosicao.count;
+  let cxx = 0, cxy = 0, cxz = 0, cyy = 0, cyz = 0, czz = 0;
+  for (let i = 0; i < atributoPosicao.count; i++) {
+    const x = atributoPosicao.getX(i) - mx, y = atributoPosicao.getY(i) - my, z = atributoPosicao.getZ(i) - mz;
+    cxx += x * x; cxy += x * y; cxz += x * z;
+    cyy += y * y; cyz += y * z; czz += z * z;
+  }
+  const a = [[cxx, cxy, cxz], [cxy, cyy, cyz], [cxz, cyz, czz]];
+  const v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let passo = 0; passo < 16; passo++) {
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      if (Math.abs(a[p][q]) < 1e-10) continue;
+      const tau = (a[q][q] - a[p][p]) / (2 * a[p][q]);
+      const t = (tau < 0 ? -1 : 1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau));
+      const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+      const app = a[p][p] - t * a[p][q], aqq = a[q][q] + t * a[p][q];
+      a[p][p] = app; a[q][q] = aqq; a[p][q] = a[q][p] = 0;
+      for (let r = 0; r < 3; r++) if (r !== p && r !== q) {
+        const arp = c * a[r][p] - s * a[r][q], arq = s * a[r][p] + c * a[r][q];
+        a[r][p] = a[p][r] = arp; a[r][q] = a[q][r] = arq;
+      }
+      for (let r = 0; r < 3; r++) {
+        const vrp = c * v[r][p] - s * v[r][q], vrq = s * v[r][p] + c * v[r][q];
+        v[r][p] = vrp; v[r][q] = vrq;
+      }
+    }
+  }
+  const menor = [a[0][0], a[1][1], a[2][2]].indexOf(Math.min(a[0][0], a[1][1], a[2][2]));
+  const eixo = new THREE.Vector3(v[0][menor], v[1][menor], v[2][menor]).normalize();
+  const cimaCabeca = new THREE.Vector3(0, 1, 0).applyQuaternion(cabeca.getWorldQuaternion(new THREE.Quaternion()).invert());
+  if (eixo.dot(cimaCabeca) < 0) eixo.negate();
+  return eixo;
+}
+
 /** Componentes conexos com solda por posição: o anel original inclui costuras de UV. */
 function separarAnel(modelo, cabeca) {
   let corpo;
@@ -59,6 +99,7 @@ function separarAnel(modelo, cabeca) {
   geometria.computeBoundingBox();
   const centro = geometria.boundingBox.getCenter(new THREE.Vector3());
   geometria.translate(-centro.x, -centro.y, -centro.z);
+  const eixo = normalPlanoAnel(geometria.attributes.position, cabeca);
   const anel = new THREE.Mesh(geometria, corpo.material);
   anel.name = 'anel-original';
   anel.position.copy(centro); anel.castShadow = true; anel.frustumCulled = false;
@@ -66,67 +107,157 @@ function separarAnel(modelo, cabeca) {
   const restantes = [];
   for (let i = 0; i < indices.length; i += 3) if (!remover.has(indices[i])) restantes.push(indices[i], indices[i + 1], indices[i + 2]);
   geo.setIndex(restantes);
-  return { anel, triangulos: parte.indices.length / 3, largura: parte.caixa.max.x - parte.caixa.min.x };
+  return { anel, centro, eixo, triangulos: parte.indices.length / 3, largura: parte.caixa.max.x - parte.caixa.min.x };
+}
+
+function criarGeometriaMolduraVaga(largura, altura, raio, borda, profundidade) {
+  const contorno = (l, a, r) => {
+    const p = new THREE.Path();
+    const x = l / 2, y = a / 2;
+    p.moveTo(-x + r, -y);
+    p.lineTo(x - r, -y); p.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
+    p.lineTo(x, y - r); p.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+    p.lineTo(-x + r, y); p.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+    p.lineTo(-x, -y + r); p.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
+    return p;
+  };
+  const forma = new THREE.Shape(contorno(largura, altura, raio).getPoints(12));
+  forma.holes.push(contorno(largura - borda * 2, altura - borda * 2, Math.max(0.002, raio - borda)).toPath ? contorno(largura - borda * 2, altura - borda * 2, Math.max(0.002, raio - borda)) : new THREE.Path(contorno(largura - borda * 2, altura - borda * 2, Math.max(0.002, raio - borda)).getPoints(12)));
+  const geo = new THREE.ExtrudeGeometry(forma, { depth: profundidade, bevelEnabled: false, curveSegments: 8 });
+  geo.translate(0, 0, -profundidade / 2);
+  return geo;
 }
 
 export function criar(cena, opcoes) {
-  return criarEstacao('agenda', cena, opcoes, ({ b, raiz, modelo, ik }) => {
+  return criarEstacao('agenda', cena, opcoes, ({ b, raiz, modelo, ik, ancorar, focarCabeca }) => {
     const original = separarAnel(modelo, b.Head);
-    const eixoAnel = new THREE.Vector3(0, 1, 0).applyQuaternion(b.Head.getWorldQuaternion(new THREE.Quaternion()).invert());
-    const capsulas = new THREE.InstancedMesh(new RoundedBoxGeometry(0.095, 0.034, 0.018, 2, 0.012), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 12);
-    const pontos = new THREE.InstancedMesh(new THREE.SphereGeometry(0.012, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 5);
-    capsulas.frustumCulled = pontos.frustumCulled = false;
-    raiz.add(capsulas, pontos);
-    const objeto = new THREE.Object3D(), ambar = new THREE.Color(AMBAR), apagado = new THREE.Color(0x4c4234), cor = new THREE.Color();
+    // Cápsulas claras (areia/off-white #f6f1e7 com aro escuro quente #2b2015 para contraste sobre o peito claro)
+    // num arco curvo em profundidade à frente do peito, mais a moldura vazada da vaga vazia.
+    const geoCapsula = new RoundedBoxGeometry(0.058, 0.034, 0.014, 3, 0.010);
+    const normaisCapsula = geoCapsula.attributes.normal;
+    const coresVertices = new Float32Array(normaisCapsula.count * 3);
+    const corFrente = new THREE.Color(0xf6f1e7), corBorda = new THREE.Color(0x2b2015), corVertice = new THREE.Color();
+    for (let i = 0; i < normaisCapsula.count; i++) {
+      const nz = normaisCapsula.getZ(i);
+      corVertice.copy(corBorda).lerp(corFrente, suave(0.45, 0.82, nz));
+      coresVertices[i * 3] = corVertice.r;
+      coresVertices[i * 3 + 1] = corVertice.g;
+      coresVertices[i * 3 + 2] = corVertice.b;
+    }
+    geoCapsula.setAttribute('color', new THREE.BufferAttribute(coresVertices, 3));
+    const matPainel = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false });
+    const capsulas = new THREE.InstancedMesh(geoCapsula, matPainel, 12);
+    const geoMoldura = criarGeometriaMolduraVaga(0.064, 0.040, 0.011, 0.0055, 0.014);
+    const matMoldura = new THREE.MeshBasicMaterial({ color: 0x8f5a12, toneMapped: false });
+    const molduraVaga = new THREE.Mesh(geoMoldura, matMoldura);
+    const geoPonto = new THREE.SphereGeometry(0.015, 14, 10);
+    const matPonto = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    const pontos = new THREE.InstancedMesh(geoPonto, matPonto, 5);
+    capsulas.frustumCulled = molduraVaga.frustumCulled = pontos.frustumCulled = false;
+    raiz.add(capsulas, molduraVaga, pontos);
+
+    const objeto = new THREE.Object3D();
+    const ambar = new THREE.Color(AMBAR);
+    const bronze = new THREE.Color(0x8f5a12);
+    const ocupado = new THREE.Color(0xf6f1e7);
+    const pontoInativo = new THREE.Color(0x5c4628);
+    const cor = new THREE.Color();
+    // Arco compacto (46 cm de largura) e curvo em profundidade (z até 0,45 m) e altura à frente do peito, abaixo dos ombros.
     const slots = Array.from({ length: 12 }, (_, i) => {
-      const angulo = -1.1 + i * 0.2;
-      return new THREE.Vector3(Math.sin(angulo) * 0.62, 1.0 + Math.cos(angulo) * 0.34, 0.35 + Math.cos(angulo) * 0.08);
+      const u = (i - 5.5) / 5.5;
+      const angulo = u * 0.80;
+      return new THREE.Vector3(
+        Math.sin(angulo) * 0.32,
+        1.23 - Math.cos(angulo) * 0.10,
+        0.28 + Math.cos(angulo) * 0.17,
+      );
     });
-    const escolhido = 3, alvo = new THREE.Vector3(), pulso = new THREE.Vector3(), polo = new THREE.Vector3();
-    const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.06, -0.43, 0.12));
-    const controle = new THREE.Vector3(-0.40, 1.18, 0.30);
-    const fim = slots[escolhido].clone().add(new THREE.Vector3(-0.01, -0.11, -0.055));
+    const escolhido = 3;
+    const alvo = new THREE.Vector3(), pulso = new THREE.Vector3(), pInicio = new THREE.Vector3(), pControle = new THREE.Vector3(), pFim = new THREE.Vector3();
+    const polo = new THREE.Vector3(), capturado = new THREE.Vector3();
+    const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.02, -0.44, 0.14));
+    const controle = new THREE.Vector3(-0.18, 1.03, 0.32);
+    // A mão direita alcança à frente do peito, um pouco abaixo dos ombros, pairando junto à vaga escolhida.
+    const fim = slots[escolhido].clone().add(new THREE.Vector3(-0.015, -0.055, -0.065));
     const dedosLocal = new THREE.Vector3(0, 1, 0), palmaLocal = new THREE.Vector3(-0.56, 0, 0.83).normalize();
-    const dedos = new THREE.Vector3(0.1, 0.7, 0.7).normalize(), palma = new THREE.Vector3(0, 0.7, -0.7).normalize();
-    const qLocal = new THREE.Quaternion();
-    const informacao = { olhar: 0, chegada: 0, slot: escolhido, slots: 12, pontosAcesos: 0, anelTriangulos: original.triangulos, anelLargura: original.largura };
+    const dedos = new THREE.Vector3(0.08, 0.55, 0.83).normalize(), palma = new THREE.Vector3(0.12, 0.82, -0.56).normalize();
+    const qInicio = new THREE.Quaternion(), qFim = new THREE.Quaternion(), qMao = new THREE.Quaternion();
+    ik.dobrar(b.RightArm, b.RightForeArm, b.RightHand, raiz.localToWorld(pulso.copy(inicio)), new THREE.Vector3(-0.35, -0.9, -0.3));
+    b.RightHand.getWorldQuaternion(qInicio);
+    ik.orientarMao(b.RightHand, dedosLocal, palmaLocal, dedos, palma);
+    b.RightHand.getWorldQuaternion(qFim);
+    const informacao = {
+      olhar: 0, chegada: 0, slot: escolhido, slots: 12, pontosAcesos: 0,
+      anelTriangulos: original.triangulos, anelLargura: original.largura,
+      eixoAnel: original.eixo.toArray().map((n) => +n.toFixed(4)),
+    };
     return {
       posar(t) {
-        const chegada = suave(0.18, 0.85, t), olhar = suave(0.02, 0.44, t);
-        pulso.copy(inicio).multiplyScalar((1 - chegada) ** 2).addScaledVector(controle, 2 * chegada * (1 - chegada)).addScaledVector(fim, chegada * chegada);
-        raiz.localToWorld(pulso);
-        polo.set(-0.65, -0.7, -0.2).transformDirection(raiz.matrixWorld);
+        const chegada = suave(0.16, 0.84, t), olhar = suave(0.01, 0.36, t);
+        b.RightHand.getWorldPosition(capturado);
+        ancorar(inicio, pInicio, 0.85);
+        ancorar(controle, pControle, 0.65);
+        ancorar(fim, pFim, 0.35);
+        pulso.copy(pInicio).multiplyScalar((1 - chegada) ** 2)
+          .addScaledVector(pControle, 2 * chegada * (1 - chegada))
+          .addScaledVector(pFim, chegada * chegada);
+        pulso.lerp(capturado, Math.sin(Math.PI * chegada) * 0.18);
+        polo.set(-0.30, -0.92, -0.32).transformDirection(raiz.matrixWorld);
         ik.dobrar(b.RightArm, b.RightForeArm, b.RightHand, pulso, polo);
-        qLocal.copy(b.RightHand.quaternion);
-        ik.orientarMao(b.RightHand, dedosLocal, palmaLocal, dedos, palma);
-        b.RightHand.quaternion.slerp(qLocal, 1 - chegada);
-        raiz.localToWorld(alvo.copy(slots[escolhido]));
-        ik.olhar(b.Head, b.neck, alvo, olhar, 0.6);
+        qMao.slerpQuaternions(qInicio, qFim, chegada);
+        ik.orientar(b.RightHand, qMao);
+        focarCabeca(olhar);
+        ancorar(alvo.copy(slots[escolhido]).add(new THREE.Vector3(-0.02, -0.12, 0)), alvo, 1);
+        ik.olhar(b.Head, b.neck, alvo, olhar, 0.55);
+
+        const preenchimentoAmbar = suave(0.55, 0.85, t);
         for (let i = 0; i < slots.length; i++) {
+          const entrada = Math.max(0.001, suave(0.02 + i * 0.012, 0.28 + i * 0.012, t));
+          const angulo = ((i - 5.5) / 5.5) * 0.80;
           objeto.position.copy(slots[i]);
-          objeto.rotation.set(0, (i - 5.5) * -0.06, 0);
-          objeto.scale.setScalar(Math.max(0.001, suave(0.02 + i * 0.012, 0.30 + i * 0.012, t)));
-          objeto.updateMatrix(); capsulas.setMatrixAt(i, objeto.matrix);
-          cor.copy(apagado);
-          // Uma vaga vazia ganha âmbar entre 0,55 e 0,85; as demais ficam discretas.
-          if (i === escolhido) cor.lerp(ambar, suave(0.55, 0.85, t));
+          objeto.rotation.set(-0.26, angulo * 0.55, 0);
+          if (i === escolhido) {
+            molduraVaga.position.copy(objeto.position);
+            molduraVaga.rotation.copy(objeto.rotation);
+            molduraVaga.scale.setScalar(entrada);
+            molduraVaga.material.color.copy(bronze).lerp(ambar, preenchimentoAmbar);
+            // Enquanto vazia (t < 0,55) só aparece a moldura vazada; depois o núcleo âmbar preenche a vaga.
+            objeto.scale.setScalar(Math.max(0.001, entrada * preenchimentoAmbar));
+            cor.copy(ambar);
+          } else {
+            objeto.scale.setScalar(entrada);
+            cor.copy(ocupado);
+          }
+          objeto.updateMatrix();
+          capsulas.setMatrixAt(i, objeto.matrix);
           capsulas.setColorAt(i, cor);
         }
         let acesos = 0;
         for (let i = 0; i < 5; i++) {
-          const luz = suave(0.85 + i * 0.025, 0.89 + i * 0.025, t);
-          objeto.position.set(0.53, 1.29 - i * 0.05, 0.42); objeto.scale.setScalar(suave(0.45, 0.7, t)); objeto.rotation.set(0, 0, 0);
-          objeto.updateMatrix(); pontos.setMatrixAt(i, objeto.matrix);
-          cor.copy(apagado).lerp(ambar, luz); pontos.setColorAt(i, cor);
+          const luz = suave(0.84 + i * 0.025, 0.89 + i * 0.025, t);
+          objeto.position.set(-0.02 + i * 0.044, 1.00 - Math.abs(i - 2) * 0.006, 0.46);
+          objeto.scale.setScalar(Math.max(0.001, suave(0.40, 0.68, t)));
+          objeto.rotation.set(0, 0, 0);
+          objeto.updateMatrix();
+          pontos.setMatrixAt(i, objeto.matrix);
+          cor.copy(pontoInativo).lerp(ambar, luz);
+          pontos.setColorAt(i, cor);
           if (luz > 0.95) acesos++;
         }
         capsulas.instanceMatrix.needsUpdate = capsulas.instanceColor.needsUpdate = true;
         pontos.instanceMatrix.needsUpdate = pontos.instanceColor.needsUpdate = true;
         informacao.olhar = olhar; informacao.chegada = chegada; informacao.pontosAcesos = acesos;
       },
-      atualizar(tempo) { original.anel.quaternion.setFromAxisAngle(eixoAnel, tempo * 0.12); },
+      atualizar(tempo) {
+        original.anel.quaternion.setFromAxisAngle(original.eixo, tempo * 0.28);
+        original.anel.position.copy(original.centro).addScaledVector(original.eixo, Math.sin(tempo * 1.5) * 0.25);
+      },
       info: () => informacao,
-      descartar() { capsulas.dispose(); pontos.dispose(); },
+      descartar() {
+        capsulas.dispose(); geoCapsula.dispose(); matPainel.dispose();
+        geoMoldura.dispose(); matMoldura.dispose();
+        pontos.dispose(); geoPonto.dispose(); matPonto.dispose();
+      },
     };
   });
 }

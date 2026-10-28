@@ -2,7 +2,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { THREE, criarEstacao, suave } from './base.js';
 
 export function criar(cena, opcoes) {
-  return criarEstacao('rematricula', cena, opcoes, ({ b, raiz, ik, eixoX, eixoZ }) => {
+  return criarEstacao('rematricula', cena, opcoes, ({ b, raiz, ik, ancorar, focarCabeca, eixoX, eixoZ }) => {
     // Geometria, bases de palma e encaixe do tablet portados de robo-rematricula3d.js.
     const tablet = new THREE.Group();
     tablet.add(new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.33, 0.01, 3, 0.008), new THREE.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 0.32, metalness: 0.55 })));
@@ -14,7 +14,7 @@ export function criar(cena, opcoes) {
       desenho.beginPath(); desenho.roundRect(26, 30 + i * 42, largura, 12, 6); desenho.fill();
     });
     const textura = new THREE.CanvasTexture(c); textura.colorSpace = THREE.SRGBColorSpace;
-    const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.224, 0.314), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: textura, emissiveIntensity: 1.15, roughness: 0.12 }));
+    const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.224, 0.314), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: textura, emissiveIntensity: 1.0, roughness: 0.12 }));
     tela.position.z = 0.0056;
     tablet.add(tela);
     function eixos(mao, sinal) {
@@ -33,12 +33,12 @@ export function criar(cena, opcoes) {
     const normalInicio = new THREE.Vector3(0.15, 0.95, -0.2).normalize();
     const topoInicio = new THREE.Vector3(0.2, 0, 1).addScaledVector(normalInicio, -new THREE.Vector3(0.2, 0, 1).dot(normalInicio)).normalize();
     const qInicioTablet = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(topoInicio, normalInicio), topoInicio, normalInicio));
-    const centro = new THREE.Vector3(), normalMundo = new THREE.Vector3(), dedosMundo = new THREE.Vector3();
+    const centro = new THREE.Vector3(), pCentro = new THREE.Vector3(), normalMundo = new THREE.Vector3(), dedosMundo = new THREE.Vector3();
     const alvoE = new THREE.Vector3(), alvoD = new THREE.Vector3(), alvoOlhar = new THREE.Vector3();
     const inicio = new THREE.Vector3(0.17, b.Hips.getWorldPosition(new THREE.Vector3()).y + 0.12, 0.3);
-    const fim = new THREE.Vector3(0.08, b.Spine.getWorldPosition(new THREE.Vector3()).y - 0.15, 0.38);
-    const controle = new THREE.Vector3(0.25, inicio.y + 0.12, 0.51);
-    const polo = new THREE.Vector3(), livre = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.1, -0.54, 0.08));
+    const fim = new THREE.Vector3(0.08, b.Spine.getWorldPosition(new THREE.Vector3()).y - 0.15, 0.37);
+    const controle = new THREE.Vector3(0.24, inicio.y + 0.12, 0.48);
+    const polo = new THREE.Vector3(), livre = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.1, -0.52, 0.08));
     const qTablet = new THREE.Quaternion(), qRaiz = new THREE.Quaternion(), qMao = new THREE.Quaternion();
     const qDireitaInicio = new THREE.Quaternion(), qDireitaFim = new THREE.Quaternion(), qDireitaAlvo = new THREE.Quaternion();
     const dedosToque = new THREE.Vector3(-0.8, 0.15, -0.55).normalize();
@@ -68,17 +68,17 @@ export function criar(cena, opcoes) {
     const informacao = { olhar: 0, chegada: 0, referenciaSettle: [0, 0, 0, 1], acessorio: 'tablet apoiado na palma esquerda', sobreposicao: [0, 0.04, 0.10, 0.16] };
     return {
       posar(t) {
-        const tronco = suave(0.04, 0.55, t);
-        const ombro = suave(0.08, 0.68, t), punho = suave(0.14, 0.74, t);
-        const toque = suave(0.30, 0.96, t), olhar = suave(0.01, 0.35, t);
+        const tronco = suave(0.04, 0.58, t);
+        const ombro = suave(0.08, 0.70, t), punho = suave(0.14, 0.76, t);
+        const toque = suave(0.24, 0.94, t), olhar = suave(0.01, 0.35, t);
         // Antecipação de 8 mm, arco e settle de 1,4 grau, ambos reversíveis.
         const antes = Math.sin(Math.PI * suave(0, 0.18, t)) * (1 - suave(0.12, 0.20, t));
         const settle = Math.sin(Math.PI * suave(0.75, 1, t)) * THREE.MathUtils.degToRad(1.4);
         ik.girar(b.Spine, eixoX, tronco * 0.05);
         ik.girar(b.Spine, eixoZ, -tronco * 0.025);
-        centro.copy(inicio).multiplyScalar((1 - ombro) ** 2).addScaledVector(controle, 2 * ombro * (1 - ombro)).addScaledVector(fim, ombro * ombro);
-        centro.y -= antes * 0.008;
-        raiz.localToWorld(centro);
+        pCentro.copy(inicio).multiplyScalar((1 - ombro) ** 2).addScaledVector(controle, 2 * ombro * (1 - ombro)).addScaledVector(fim, ombro * ombro);
+        pCentro.y -= antes * 0.008;
+        ancorar(pCentro, centro, 0.45);
         raiz.getWorldQuaternion(qRaiz);
         qTablet.slerpQuaternions(qInicioTablet, qFimTablet, punho);
         qTablet.premultiply(qRaiz);
@@ -96,9 +96,9 @@ export function criar(cena, opcoes) {
         alvoD.set(0.24 * 0.08, 0.33 * 0.06, 0.0116).applyMatrix4(socket.matrixWorld);
         dedosMundo.copy(dedosToque).transformDirection(socket.matrixWorld);
         alvoD.addScaledVector(dedosMundo, -palmo);
-        raiz.localToWorld(antecipacao.copy(livre));
+        ancorar(livre, antecipacao, 0.35);
         alvoD.lerpVectors(antecipacao, alvoD, toque);
-        alvoD.z += Math.sin(Math.PI * toque) * 0.085;
+        alvoD.z += Math.sin(Math.PI * toque) * 0.075;
         polo.set(-0.5, -1, -0.2).transformDirection(raiz.matrixWorld);
         ik.dobrar(b.RightArm, b.RightForeArm, b.RightHand, alvoD, polo);
         normalMundo.set(0, 0, -1).transformDirection(socket.matrixWorld);
@@ -114,8 +114,9 @@ export function criar(cena, opcoes) {
           qDireitaInicio.w * (1 - toque) + qDireitaAlvo.w * toque * sinal,
         ).normalize();
         ik.orientar(b.RightHand, qMao);
-        raiz.localToWorld(alvoOlhar.copy(fim));
-        ik.olhar(b.Head, b.neck, alvoOlhar, olhar, 0.7);
+        focarCabeca(olhar);
+        ancorar(alvoOlhar.set(0.08, 1.02, 0.37), alvoOlhar, 1);
+        ik.olhar(b.Head, b.neck, alvoOlhar, olhar, 0.55);
         informacao.olhar = olhar; informacao.chegada = toque;
       },
       info: () => informacao,

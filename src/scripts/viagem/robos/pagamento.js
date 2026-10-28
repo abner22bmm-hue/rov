@@ -2,16 +2,17 @@ import { THREE, AMBAR, criarEstacao, encaixar, suave } from './base.js';
 
 export function criar(cena, opcoes) {
   return criarEstacao('pagamento', cena, opcoes, (ctx) => {
-    const { b, raiz, ik } = ctx;
+    const { b, raiz, ik, ancorar, focarCabeca } = ctx;
     // COTOVELO/PULSO_ALVO e dimensões do relógio vêm do viewer aprovado.
     const inicio = raiz.worldToLocal(b.LeftArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0.08, -0.44, 0.10));
-    const fim = new THREE.Vector3(0.1, 1.36, 0.42);
-    const controle = new THREE.Vector3(0.38, 1.10, 0.48);
+    const fim = new THREE.Vector3(0.10, 1.35, 0.39);
+    const controle = new THREE.Vector3(0.35, 1.11, 0.44);
     const dedosLocal = new THREE.Vector3(0, 1, 0);
     const palmaLocal = new THREE.Vector3(-1, 0, 0);
     const dedos = new THREE.Vector3(-0.2, 0.16, 0.25).normalize();
     const palma = new THREE.Vector3(0, -1, -0.35).normalize();
-    const pulso = new THREE.Vector3(), alvo = new THREE.Vector3(), polo = new THREE.Vector3();
+    const pulso = new THREE.Vector3(), pInicio = new THREE.Vector3(), pControle = new THREE.Vector3(), pFim = new THREE.Vector3();
+    const alvo = new THREE.Vector3(), polo = new THREE.Vector3(), capturado = new THREE.Vector3();
     const qInicio = new THREE.Quaternion(), qFim = new THREE.Quaternion(), qAtual = new THREE.Quaternion();
     ik.dobrar(b.LeftArm, b.LeftForeArm, b.LeftHand, raiz.localToWorld(pulso.copy(inicio)), new THREE.Vector3(0.7, -0.65, -0.2));
     b.LeftHand.getWorldQuaternion(qInicio);
@@ -54,16 +55,23 @@ export function criar(cena, opcoes) {
     const informacao = { olhar: 0, chegada: 0, acessorio: 'relógio no pulso esquerdo' };
     return {
       posar(t) {
-        const chegada = suave(0.14, 0.80, t), olhar = suave(0.02, 0.46, t);
-        pulso.copy(inicio).multiplyScalar((1 - chegada) ** 2).addScaledVector(controle, 2 * chegada * (1 - chegada)).addScaledVector(fim, chegada * chegada);
-        raiz.localToWorld(pulso);
-        polo.set(0.7, -0.65, -0.2).transformDirection(raiz.matrixWorld);
+        const chegada = suave(0.10, 0.88, t), olhar = suave(0.01, 0.36, t);
+        b.LeftHand.getWorldPosition(capturado);
+        ancorar(inicio, pInicio, 0.65);
+        ancorar(controle, pControle, 0.65);
+        ancorar(fim, pFim, 0.55);
+        pulso.copy(pInicio).multiplyScalar((1 - chegada) ** 2)
+          .addScaledVector(pControle, 2 * chegada * (1 - chegada))
+          .addScaledVector(pFim, chegada * chegada);
+        pulso.lerp(capturado, Math.sin(Math.PI * chegada) * 0.25);
+        polo.set(0.65, -0.68, -0.22).transformDirection(raiz.matrixWorld);
         ik.dobrar(b.LeftArm, b.LeftForeArm, b.LeftHand, pulso, polo);
         qAtual.slerpQuaternions(qInicio, qFim, chegada);
         ik.orientar(b.LeftHand, qAtual);
-        // A cabeça já mira o destino quando o antebraço ainda está subindo.
-        raiz.localToWorld(alvo.copy(fim));
-        ik.olhar(b.Head, b.neck, alvo, olhar, 0.85);
+        // A cabeça estabiliza e mira o destino quando o antebraço ainda está subindo.
+        focarCabeca(olhar);
+        ancorar(alvo.set(0.10, 1.18, 0.39), alvo, 1);
+        ik.olhar(b.Head, b.neck, alvo, olhar, 0.55);
         face.material.color.setScalar(0.75 + chegada * 0.25);
         informacao.olhar = olhar; informacao.chegada = chegada;
       },

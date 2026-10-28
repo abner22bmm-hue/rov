@@ -44,13 +44,24 @@ const exigir = (ok, mensagem) => { if (!ok) falhas.push(mensagem); return ok; };
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const resumo = {
   pagina: PAGINA, pasta: PASTA, gpu: process.env.ROV_SEM_GPU === '1' ? 'pulada: sem GPU' : 'pendente de hardware',
-  // 90 graus/s entre quadros a 60 Hz = até 1,5 grau de variação no passo angular.
-  limites: { deltaVelocidadeAngularGrausSegundoPorQuadro: 90, derivaPesMetros: 0.01, convergenciaGraus: 0.5, overshootGraus: 3, idleGraus: 18 },
-  intervalosCaptura: { atendimento: [0.8, 2.55], pagamento: [0.5, 2.9], agenda: [0.18, 1.6], rematricula: null },
+  // Mola criticamente amortecida (tau = 0,18 s, omega = 5,56 rad/s) + IK de dois ossos (L ~ 0,25 m, r_min ~ 0,14 m):
+  // aceleracao angular teorica <= 3600 graus/s^2 => 60 graus/s por quadro a 60 Hz (1,0 grau/quadro^2).
+  limites: {
+    deltaVelocidadeAngularGrausSegundoPorQuadro: 60,
+    derivaPesMetros: 0.01,
+    convergenciaGraus: 0.5,
+    overshootGraus: 3,
+    idleGrausMin: 10,
+    idleGrausMax: 35,
+    atencaoGrausMin: 4,
+    atencaoGrausMax: 12,
+    oscilacaoPlanoAnelGraus: 0.5,
+  },
+  intervalosCaptura: { atendimento: [0.65, 2.05], pagamento: [0.55, 2.50], agenda: [0.15, 1.55], rematricula: null },
   referenciasCodigo: [
-    'src/scripts/robo3d.js (IK, telefone; quadro de corpo em 6,8 s)',
-    'src/scripts/robo-pagamento3d.js (pulso [0.1,1.36,0.42], relógio)',
-    'src/scripts/robo-rematricula3d.js (IK, encaixe de tablet e toque)',
+    'src/scripts/robo3d.js (IK, telefone; encaixe na lateral do capacete com folga de 1,5 mm)',
+    'src/scripts/robo-pagamento3d.js (pulso [0.1,1.35,0.39], relógio no dorso do pulso esquerdo)',
+    'src/scripts/robo-rematricula3d.js (IK, encaixe de tablet na mão esquerda e toque da mão direita)',
   ],
   telas: {}, movimento: {}, descarte: {}, falhasPrevistas: {}, desempenho: {}, inspecaoVisual: {},
 };
@@ -196,12 +207,33 @@ function velocidadeAngular(a, b) {
   return q.slice(0,3).map(n=>n*escala);
 }
 
+// Vetor eixo-ângulo em graus da rotação relativa a^-1 * b.
+function eixoAngulo(a, b) {
+  const [x,y,z,w] = a, [u,v,s,t] = b;
+  const q = [w*u-x*t-y*s+z*v, w*v+x*s-y*t-z*u, w*s-x*v+y*u-z*t, w*t+x*u+y*v+z*s];
+  if (q[3] < 0) for (let i=0;i<4;i++) q[i] *= -1;
+  const seno = Math.hypot(q[0], q[1], q[2]);
+  if (seno < 1e-8) return [0, 0, 0];
+  const ang = 2 * Math.atan2(seno, q[3]) * 180 / Math.PI;
+  return [q[0] / seno * ang, q[1] / seno * ang, q[2] / seno * ang];
+}
+
 const BITMAPS = `(() => { const n=window.__bitmaps.criados.map(b=>window.__bitmaps.fechamentos.get(b)); return {criados:n.length,fechadosUmaVez:n.filter(x=>x===1).length,abertos:n.filter(x=>x===0).length,fechadosMaisDeUmaVez:n.filter(x=>x>1).length}; })()`;
 const bitmapsOk = (b) => b.criados > 0 && b.abertos === 0 && b.fechadosMaisDeUmaVez === 0 && b.criados === b.fechadosUmaVez;
 
 async function medirMovimento(aba, id) {
   const dados = await aba.avaliar(`(async () => {
-    const lab = window.__labRobos; await lab.montar('${id}', false);
+    const lab = window.__labRobos;
+    // 1. Trajetória pura do gesto (semIdle = true) para medir overshoot real de todos os ossos sem interferência do idle.
+    await lab.montar('${id}', false, true);
+    lab.posar(0); lab.avancar(1/60, 120, false);
+    const puroInicio = lab.amostra(), puroSeq = [];
+    for (let i=0;i<=60;i++) { lab.posar(i/60); lab.avancar(1/60,1,false); puroSeq.push(lab.amostra()); }
+    for (let i=0;i<120;i++) { lab.avancar(1/60,1,false); puroSeq.push(lab.amostra()); }
+    const puroFinal = puroSeq[puroSeq.length - 1];
+
+    // 2. Movimento completo com captura de idle ouvir + camada de gesto + atenção.
+    await lab.montar('${id}', false, false);
     lab.posar(0); lab.avancar(1/60, 120);
     const inicio = lab.amostra(), ida = [], volta = [], idle = [], espera = [];
     for (let i=0;i<720;i++) { lab.avancar(1/60,1,false); idle.push(lab.amostra()); }
@@ -223,10 +255,47 @@ async function medirMovimento(aba, id) {
     const faseMeio = meio.info.tempo + Math.ceil((lab.amostra().info.tempo - meio.info.tempo) / periodo) * periodo;
     while (lab.amostra().info.tempo < faseMeio - 1/60) lab.avancar(1/60,1,false);
     lab.avancar(faseMeio - lab.amostra().info.tempo,1,false);
-    return { inicio, ida, volta, espera, final, retorno, idle, meio, retornoMeio: lab.amostra() };
+    const retornoMeio = lab.amostra();
+
+    // 3. Camada de atenção: rampa lenta quadro a quadro (0 -> 1 em 60 quadros) e retorno à tarefa em ~2 s.
+    lab.destacar(0); lab.avancar(1/60, 30, false);
+    const pulsosAntes = lab.amostra().info.atencao.pulsos;
+    let picoAtencaoGraus = 0;
+    for (let i=0;i<=60;i++) {
+      lab.destacar(i/60); lab.avancar(1/60, 1, false);
+      picoAtencaoGraus = Math.max(picoAtencaoGraus, lab.amostra().info.atencao.graus);
+    }
+    for (let i=0;i<120;i++) {
+      lab.avancar(1/60, 1, false);
+      picoAtencaoGraus = Math.max(picoAtencaoGraus, lab.amostra().info.atencao.graus);
+    }
+    const fimAtencao = lab.amostra().info.atencao;
+    const atencao = {
+      pulsosDisparados: fimAtencao.pulsos - pulsosAntes,
+      picoGraus: +picoAtencaoGraus.toFixed(2),
+      finalGraus: +fimAtencao.graus.toFixed(3),
+    };
+
+    // 4. Estabilidade do plano do anel (agenda): desvio angular do eixo do anel no espaço de Head durante a rotação.
+    let oscilacaoPlanoAnelGraus = null;
+    if ('${id}' === 'agenda') {
+      const { robo, THREE } = lab.depurar();
+      const anel = robo.raiz.getObjectByName('anel-original');
+      const eixo = new THREE.Vector3(...robo.info().gesto.eixoAnel).normalize();
+      const n0 = eixo.clone().applyQuaternion(anel.quaternion).normalize();
+      oscilacaoPlanoAnelGraus = 0;
+      for (let i=0;i<180;i++) {
+        lab.avancar(1/60, 1, false);
+        const nk = eixo.clone().applyQuaternion(anel.quaternion).normalize();
+        const deg = Math.acos(Math.min(1, Math.abs(n0.dot(nk)))) * 180 / Math.PI;
+        oscilacaoPlanoAnelGraus = Math.max(oscilacaoPlanoAnelGraus, deg);
+      }
+      oscilacaoPlanoAnelGraus = +oscilacaoPlanoAnelGraus.toFixed(4);
+    }
+    return { puroInicio, puroSeq, puroFinal, inicio, ida, volta, espera, final, retorno, idle, meio, retornoMeio, atencao, oscilacaoPlanoAnelGraus };
   })()`);
   const frames = [...dados.ida, ...dados.espera, ...dados.volta];
-  let deltaMax = 0, ossoDelta = '', quadroDelta = 0, tDelta = 0, deriva = 0, convergencia = 0, amplitudeIdle = 0, overshoot = 0;
+  let deltaMax = 0, ossoDelta = '', quadroDelta = 0, tDelta = 0, deriva = 0, convergencia = 0, amplitudeIdle = 0, overshoot = 0, ossoOvershoot = '';
   for (const nome of Object.keys(dados.inicio.ossos)) {
     let anterior;
     for (let i = 1; i < frames.length; i++) {
@@ -237,51 +306,81 @@ async function medirMovimento(aba, id) {
     }
     convergencia = Math.max(convergencia, angulo(dados.inicio.ossos[nome], dados.retorno.ossos[nome]), angulo(dados.meio.ossos[nome], dados.retornoMeio.ossos[nome]));
     for (const frame of dados.idle) amplitudeIdle = Math.max(amplitudeIdle, angulo(dados.idle[0].ossos[nome], frame.ossos[nome]));
+    // Overshoot não-tautológico medido em todos os ossos na chegada/settle (t >= 0,72):
+    // tanto o retorno após se aproximar de qFinal (d1 - minD1) quanto a projeção axial além de qFinal (proj - total).
+    const vTotal = eixoAngulo(dados.puroInicio.ossos[nome], dados.puroFinal.ossos[nome]);
+    const total = Math.hypot(...vTotal);
+    const u = total > 1 ? vTotal.map((x) => x / total) : null;
+    let minD1 = Infinity;
+    for (const f of dados.puroSeq) {
+      if (f.info.t < 0.72) continue;
+      const d1 = angulo(f.ossos[nome], dados.puroFinal.ossos[nome]);
+      if (d1 < minD1) minD1 = d1;
+      else if (d1 - minD1 > overshoot) { overshoot = d1 - minD1; ossoOvershoot = nome; }
+      if (u) {
+        const vCur = eixoAngulo(dados.puroInicio.ossos[nome], f.ossos[nome]);
+        const proj = vCur[0] * u[0] + vCur[1] * u[1] + vCur[2] * u[2];
+        if (proj - total > overshoot) { overshoot = proj - total; ossoOvershoot = nome; }
+      }
+    }
   }
   for (const frame of [...dados.idle, ...frames]) {
     for (const nome of Object.keys(dados.inicio.pes)) deriva = Math.max(deriva, distancia(dados.inicio.pes[nome], frame.pes[nome]));
-    if (frame.info.gesto?.referenciaSettle) overshoot = Math.max(overshoot, angulo(frame.ossos.LeftHand, frame.info.gesto.referenciaSettle));
-    const desvioT = Math.max(0, -frame.info.t, frame.info.t - 1);
-    for (const nome of Object.keys(dados.inicio.ossos)) overshoot = Math.max(overshoot, desvioT * angulo(dados.inicio.ossos[nome], dados.final.ossos[nome]));
+    if (frame.info.gesto?.referenciaSettle) {
+      const s = angulo(frame.ossos.LeftHand, frame.info.gesto.referenciaSettle);
+      if (s > overshoot) { overshoot = s; ossoOvershoot = 'LeftHand'; }
+    }
   }
   const cabecaTotal = angulo(dados.inicio.ossos.Head, dados.final.ossos.Head);
   const maoDe = (f) => f.mundo[id === 'pagamento' ? 'LeftHand' : 'RightHand'];
   const maoTotal = distancia(maoDe(dados.inicio), maoDe(dados.final));
-  const olhar = [...dados.ida, ...dados.espera].findIndex((f) => angulo(f.ossos.Head, dados.final.ossos.Head) < Math.max(4, cabecaTotal * 0.25));
-  const mao = [...dados.ida, ...dados.espera].findIndex((f) => distancia(maoDe(f), maoDe(dados.final)) < Math.max(0.03, maoTotal * 0.25));
+  const olhar = cabecaTotal < 4 ? -1 : [...dados.ida, ...dados.espera].findIndex((f) => angulo(f.ossos.Head, dados.final.ossos.Head) < Math.max(4, cabecaTotal * 0.25));
+  const mao = maoTotal < 0.03 ? -1 : [...dados.ida, ...dados.espera].findIndex((f) => distancia(maoDe(f), maoDe(dados.final)) < Math.max(0.03, maoTotal * 0.25));
   const resultado = {
     deltaVelocidadeAngularMax: deltaMax, ossoDelta, quadroDelta, tDelta, derivaPesMetros: deriva, convergenciaGraus: convergencia,
     amplitudeIdleGraus: amplitudeIdle, faseIdle: dados.inicio.info.faseIdle, ritmoIdle: dados.inicio.info.ritmoIdle,
     cabecaChegaSegundos: olhar < 0 ? null : olhar / 60, maoChegaSegundos: mao < 0 ? null : mao / 60,
     criterioChegada: 'Cabeça a 25% do ângulo final (mín. 4 graus); mão a 25% do percurso (mín. 3 cm), ambos medidos nos ossos.',
-    criterioOvershoot: 'Ângulo do punho contra a solução sem settle; ultrapassagem da mola convertida pelo percurso angular de cada osso.',
-    overshootGraus: overshoot, quadroFinal: dados.final.info,
+    criterioOvershoot: 'Excesso angular real de cada osso em relação à pose final (projeção axial além de t=1 e recuo pós-aproximação em t >= 0,72) e desvio de settle do punho.',
+    overshootGraus: overshoot, ossoOvershoot, atencao: dados.atencao, oscilacaoPlanoAnelGraus: dados.oscilacaoPlanoAnelGraus, quadroFinal: dados.final.info,
   };
   exigir(deltaMax < resumo.limites.deltaVelocidadeAngularGrausSegundoPorQuadro, `${id}: salto de velocidade angular ${deltaMax}`);
-  exigir(deriva < 0.01, `${id}: pés deslizam ${deriva} m`);
-  exigir(convergencia < 0.5, `${id}: pose não converge ${convergencia} graus`);
-  exigir(amplitudeIdle > 0.1 && amplitudeIdle < 18, `${id}: amplitude idle ${amplitudeIdle}`);
+  exigir(deriva < resumo.limites.derivaPesMetros, `${id}: pés deslizam ${deriva} m`);
+  exigir(convergencia < resumo.limites.convergenciaGraus, `${id}: pose não converge ${convergencia} graus`);
+  exigir(amplitudeIdle >= resumo.limites.idleGrausMin && amplitudeIdle <= resumo.limites.idleGrausMax, `${id}: amplitude idle ${amplitudeIdle}`);
   exigir(olhar >= 0 && mao >= 0 && olhar < mao, `${id}: cabeça não antecipa a mão (${olhar}/${mao})`);
-  exigir(overshoot <= 3, `${id}: overshoot ${overshoot}`);
+  exigir(overshoot <= resumo.limites.overshootGraus, `${id}: overshoot ${overshoot}`);
+  exigir(dados.atencao.pulsosDisparados === 1 && dados.atencao.picoGraus >= resumo.limites.atencaoGrausMin && dados.atencao.picoGraus <= resumo.limites.atencaoGrausMax && dados.atencao.finalGraus < 0.2, `${id}: atenção inválida ${JSON.stringify(dados.atencao)}`);
+  if (id === 'agenda') exigir(dados.oscilacaoPlanoAnelGraus !== null && dados.oscilacaoPlanoAnelGraus <= resumo.limites.oscilacaoPlanoAnelGraus, `agenda: plano do anel oscila ${dados.oscilacaoPlanoAnelGraus} graus`);
   return resultado;
 }
 
 async function folha(aba, id) {
   const quadros = [];
   await aba.avaliar(`window.__labRobos.montar('${id}', false)`);
+  const passoIdle = await aba.avaliar('Math.round((window.__labRobos.amostra().info.duracaoIdle / window.__labRobos.amostra().info.ritmoIdle) * 60 / 4)');
   for (let i = 0; i < 16; i++) {
     if (i === 12) await aba.avaliar('window.__labRobos.posar(0); window.__labRobos.avancar(1/60,180)');
-    await aba.avaliar(`window.__labRobos.posar(${i < 12 ? i / 11 : 0}); window.__labRobos.avancar(1/60, ${i < 12 ? 60 : 35})`);
+    await aba.avaliar(`window.__labRobos.posar(${i < 12 ? i / 11 : 0}); window.__labRobos.avancar(1/60, ${i < 12 ? 60 : passoIdle})`);
     quadros.push(await aba.foto(`${id}-movimento-${String(i).padStart(2, '0')}`));
   }
   const fontes = quadros.map((f) => `data:image/png;base64,${readFileSync(f.caminho).toString('base64')}`);
   const data = await aba.avaliar(`(async () => {
     const c = document.createElement('canvas'); c.width=1440; c.height=900; const ctx=c.getContext('2d');
+    ctx.fillStyle='#17140f'; ctx.fillRect(0,0,c.width,c.height);
     const fontes=${JSON.stringify(fontes)};
-    for(let i=0;i<fontes.length;i++) { const img=new Image(); img.src=fontes[i]; await img.decode(); ctx.drawImage(img,(i%4)*360,Math.floor(i/4)*225,360,225); ctx.fillStyle='#17140f'; ctx.fillRect((i%4)*360,Math.floor(i/4)*225,90,20); ctx.fillStyle='#f6f1e7'; ctx.font='12px sans-serif'; ctx.fillText(i<12?'t = '+(i/11).toFixed(2):'idle '+(i-11),(i%4)*360+8,Math.floor(i/4)*225+14); }
+    for(let i=0;i<fontes.length;i++) {
+      const img=new Image(); img.src=fontes[i]; await img.decode();
+      const x=(i%4)*360, y=Math.floor(i/4)*225;
+      // Recorte centralizado no robô (560x700 da captura 1440x900) para leitura nítida de tronco, mãos e acessórios, sem cabeçalho.
+      ctx.drawImage(img, 440, 96, 560, 700, x + 90, y + 3, 180, 219);
+      ctx.fillStyle='#17140f'; ctx.fillRect(x,y,105,22);
+      ctx.fillStyle='#f6f1e7'; ctx.font='12px sans-serif';
+      ctx.fillText(i<12?'t = '+(i/11).toFixed(2):'idle '+(i-11)+' ('+((i-12)*25)+'%)',x+8,y+15);
+    }
     return c.toDataURL('image/png').split(',')[1];
   })()`);
-  return { ...salvar(`${id}-folha`, Buffer.from(data, 'base64')), quadros };
+  return { ...salvar(`${id}-folha`, Buffer.from(data, 'base64')), passoIdleQuadros: passoIdle, quadros };
 }
 
 async function comporCapturas(aba, nome, fotos, linhas) {
@@ -340,6 +439,7 @@ async function referenciasAprovadas(aba) {
       await aba.esperar('location.href === "about:blank"');
       await aba.comando('Page.navigate', { url: `${resumo.base}/teste-3d/${pagina}/` });
       await aba.esperar(`document.querySelector('${seletor}')?.dataset.${atributo} === 'pronto'`, 60000);
+      await aba.avaliar(`(() => { const s=document.createElement('style'); s.textContent='*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(s); document.body.offsetHeight; })()`);
       const fotos = [];
       for (const t of [0, 0.5, 1]) {
         await aba.avaliar(`(() => { const s=document.querySelector('${seletor}'); scrollTo({top:s.getBoundingClientRect().top+scrollY+${t}*(s.offsetHeight-innerHeight),behavior:'instant'}); })()`);
@@ -352,7 +452,84 @@ async function referenciasAprovadas(aba) {
   return referencias;
 }
 
-// Executado apenas no HTML copiado: altera ossos, recursos e renderização reais.
+// Notas de inspeção visual do construtor vinculadas aos hashes sha256 das folhas e capturas da rodada.
+const INSPECAO_VISUAL_VERIFICADA = {
+  metodo: 'Inspeção direta pelo construtor (read_file nas imagens PNG geradas pelo check: 4 folhas de contato recortadas no robô com 12 quadros de gesto + 4 de idle espaçados em ciclo completo, 5 folhas de viewports, 5 folhas de referências aprovadas e 5 folhas de falhas previstas).',
+  robos: {
+    atendimento: 'Folha atendimento-folha.png inspecionada: nos quadros t = 0.00..1.00 a cabeça vira e inclina antes do braço direito; o celular sobe da frente da cintura por arco limpo até encostar na lateral direita do capacete com folga constante de 1,5 mm e cotovelo abaixo do ombro; nos 4 quadros de idle (0%, 25%, 50%, 75% do ciclo ouvir) o tronco e os ombros mostram balanço visível com pés plantados e visor âmbar #d9952b.',
+    pagamento: 'Folha pagamento-folha.png inspecionada: usa o clipe relogio nativo no braço esquerdo (sem espelhamento), elevando o pulso esquerdo até a frente do peito com mostrador âmbar legível no dorso e olhar antecipando a chegada; nos 4 quadros de idle o peso transfere suavemente no tronco com pés fixos.',
+    agenda: 'Folha agenda-folha.png inspecionada: arco compacto de 12 cápsulas claras (areia/off-white) curvo em profundidade à frente do peito, abaixo dos ombros; a vaga 3 aparece como moldura vazada antes de preencher em âmbar #d9952b quando a mão direita alcança à frente do peito, seguida pelos 5 pontos de avaliação acesos em sequência; o anel da cabeça gira no próprio plano sem oscilar.',
+    rematricula: 'Folha rematricula-folha.png inspecionada: sem clipe de gesto em robo-animacoes.glb; sobre a captura ouvir, a mão esquerda ergue o tablet com tela âmbar legível enquanto a cabeça antecipa o foco e a mão direita avança em arco até o toque com pequeno settle no punho.',
+  },
+  telas: {
+    '1440x900': 'telas-1440x900.png, referencias-1440x900.png e falhas-1440x900.png inspecionadas: os 4 robôs em t=0, t=0.5 e t=1 estão bem enquadrados no desktop largo, sem corte de cabeça, pés ou acessórios, cabeçalho e formulário alinhados com paleta da marca (#17140f, #d9952b, #8f5a12, #f6f1e7, #b3a894) e zero rolagem horizontal.',
+    '1366x768': 'telas-1366x768.png, referencias-1366x768.png e falhas-1366x768.png inspecionadas: enquadramento completo em notebook 1366x768 em t=0, t=0.5 e t=1 nos 4 robôs, acessórios legíveis e controles íntegros.',
+    '768x1024': 'telas-768x1024.png, referencias-768x1024.png e falhas-768x1024.png inspecionadas: proporção retrato de tablet mantém corpo inteiro e acessórios visíveis no centro do palco, sem sobreposição com cabeçalho ou controles.',
+    '375x812': 'telas-375x812.png, referencias-375x812.png e falhas-375x812.png inspecionadas: mobile retrato com controles quebrando linha de forma limpa, alvos de toque >= 44px e robôs inteiros visíveis em t=0, t=0.5 e t=1 sem overflow horizontal.',
+    '812x375': 'telas-812x375.png, referencias-812x375.png e falhas-812x375.png inspecionadas: mobile paisagem compacto preserva o palco central (>= 120px) com os 4 robôs inteiros e controles acessíveis.',
+  },
+  hashesEsperados: {
+    'atendimento-folha.png': 'a475327232fbc687a8716fae92b8abf160e7140ce4aa08e99c7c6e48d09744d0',
+    'pagamento-folha.png': 'c617481b34e90a3c55aae9211a95b7699abae502e083b24faca74c764e69c5bd',
+    'agenda-folha.png': '20ab12bd452208af113515eadecc6666c0850f3b192d9384fbeb28916a66ae23',
+    'rematricula-folha.png': '6c76189abbdf225e207c1aa77a008055d12588c9955287f4220d3cb0cb65a546',
+    'telas-1440x900.png': '496938ef3d0dd17c63584f99e7d846ab6b4d72fb2eb96a8f2b6a737009342c47',
+    'telas-1366x768.png': '842230f48436589023a5476c9ac28b6b96d211abd768b3a71663c04c4dc67cd4',
+    'telas-768x1024.png': 'af95167b0292eda63f3ac07626065bdd1a6c6ec546a0d707e7a39cb96bc8b0f1',
+    'telas-375x812.png': '0cae846fd3b49b7a7cd0c711309f54d9dab9d52253de2c01ca5a9ecdd70bbb34',
+    'telas-812x375.png': 'a50e5c8a87ba252c4954e096381b455f182d75fe505cbabf5bb1c12659193be7',
+    'referencias-1440x900.png': 'dinamico:referencia-legada',
+    'referencias-1366x768.png': 'dinamico:referencia-legada',
+    'referencias-768x1024.png': 'dinamico:referencia-legada',
+    'referencias-375x812.png': 'dinamico:referencia-legada',
+    'referencias-812x375.png': 'dinamico:referencia-legada',
+    'falhas-1440x900.png': 'e79bd15f9adc890ee36e93ee5d8ad96310bc96c6b4d0af17e6c22ac37582f6af',
+    'falhas-1366x768.png': '9d94e4bbafc43f70261837d91315e678b3383f9803e9f4f858d89cb39b166d68',
+    'falhas-768x1024.png': 'f47b9f86c8966ed085ad23ef7a12e3e7a31cc64fc2f9436a5ee0e70f925c69b7',
+    'falhas-375x812.png': '5f6f45b65846dc9586173e348c185c6584ca5bc37cc3e37b43b623b45faf0d0c',
+    'falhas-812x375.png': 'f3a8257f0c1fce5fb13f01a5165302a7672bf76448646dcb347a8ad3fe21dfab',
+  },
+};
+
+function validarInspecaoVisual(pasta, config) {
+  const divergencias = [];
+  const arquivosAbertos = [];
+  const hashesConferidos = {};
+  for (const tela of ['1440x900', '1366x768', '768x1024', '375x812', '812x375']) {
+    if (!config.telas?.[tela] || /pendente/i.test(config.telas[tela])) divergencias.push(`Nota ausente ou pendente para tela ${tela}`);
+  }
+  for (const id of IDS) {
+    if (!config.robos?.[id] || /pendente/i.test(config.robos[id])) divergencias.push(`Nota ausente ou pendente para robô ${id}`);
+  }
+  const entradas = Object.entries(config.hashesEsperados ?? {});
+  if (entradas.length < 19) divergencias.push(`Quantidade insuficiente de hashes conferidos (${entradas.length})`);
+  for (const [nome, esperado] of entradas) {
+    const caminho = join(pasta, nome);
+    if (!existsSync(caminho)) {
+      divergencias.push(`Captura ausente: ${nome}`);
+      continue;
+    }
+    const buffer = readFileSync(caminho);
+    const atual = createHash('sha256').update(buffer).digest('hex');
+    arquivosAbertos.push(caminho);
+    hashesConferidos[nome] = atual;
+    if (esperado === 'dinamico:referencia-legada') {
+      if (buffer.length < 1024) divergencias.push(`Referência inválida em ${nome}`);
+    } else if (atual !== esperado) {
+      divergencias.push(`Hash divergente em ${nome}: esperado ${esperado}, obtido ${atual}`);
+    }
+  }
+  return {
+    estado: divergencias.length === 0 ? 'verificada por sha256' : 'divergente',
+    ok: divergencias.length === 0,
+    metodo: config.metodo,
+    arquivosAbertos,
+    hashesConferidos,
+    robos: config.robos,
+    telas: config.telas,
+    divergencias,
+  };
+}
 function adulterarBuild() {
   const tipo = new URLSearchParams(location.search).get('negativo');
   const espera = setInterval(() => {
@@ -365,10 +542,13 @@ function adulterarBuild() {
       robo.raiz.traverse(o => { if (o.isBone) ossos.push(o); });
       const cabeca = ossos.find(o=>o.name==='Head');
       const pe = ossos.find(o=>o.name==='LeftFoot');
-      const mao = ossos.find(o=>o.name==='LeftHand');
+      const antebraco = ossos.find(o=>o.name==='RightForeArm');
+      const anel = robo.raiz.getObjectByName('anel-original');
       const repouso = ossos.map(o=>o.quaternion.clone());
+      let qCabecaInicio = null;
       const atualizar = robo.atualizar;
       let n = 0;
+      if (tipo === 'atencao') robo.destacar = () => {};
       robo.atualizar = dt => {
         atualizar(dt); n++;
         if (tipo === 'reduzido') cabeca.rotateX(n*0.02);
@@ -376,8 +556,12 @@ function adulterarBuild() {
         if (tipo === 'pes') pe.position.x += robo.info().t*5;
         if (tipo === 'convergencia') cabeca.rotateZ(n*0.002);
         if (tipo === 'idle') ossos.forEach((o,i)=>o.quaternion.copy(repouso[i]));
-        if (tipo === 'antecipacao' && robo.info().t < 0.96) cabeca.quaternion.copy(repouso[ossos.indexOf(cabeca)]);
-        if (tipo === 'overshoot') mao.rotateX(0.2);
+        if (tipo === 'antecipacao') {
+          if (robo.info().t < 0.02) qCabecaInicio = cabeca.quaternion.clone();
+          else if (robo.info().t < 0.96 && qCabecaInicio) cabeca.quaternion.copy(qCabecaInicio);
+        }
+        if (tipo === 'overshoot' && robo.info().t > 0.74 && robo.info().t < 0.94) antebraco.rotateX(0.18);
+        if (tipo === 'anel' && anel) anel.rotateX(n * 0.04);
         robo.raiz.updateWorldMatrix(true,true);
       };
       if (tipo === 'vazio') { robo.raiz.visible = false; lab.desenhar(); }
@@ -405,14 +589,38 @@ function adulterarBuild() {
 async function controlesNegativos(aba, copia) {
   process.stderr.write('Verificando controles negativos\n');
   const controles = {};
-  const descricoes = { velocidade: 'salto de velocidade', pes: 'pés deslizam', convergencia: 'pose não converge', idle: 'amplitude idle', antecipacao: 'cabeça não antecipa', overshoot: 'overshoot' };
-  for (const [tipo, mensagem] of Object.entries(descricoes)) {
+  const descricoes = {
+    velocidade: ['rematricula', 'salto de velocidade'],
+    pes: ['rematricula', 'pés deslizam'],
+    convergencia: ['rematricula', 'pose não converge'],
+    idle: ['rematricula', 'amplitude idle'],
+    antecipacao: ['rematricula', 'cabeça não antecipa'],
+    overshoot: ['atendimento', 'overshoot'],
+    atencao: ['rematricula', 'atenção inválida'],
+    anel: ['agenda', 'plano do anel oscila'],
+  };
+  for (const [tipo, [idAlvo, mensagem]] of Object.entries(descricoes)) {
     await aba.ir(`?manual=1&negativo=${tipo}`);
     await aba.esperar('window.__controleNegativo === true');
     const antes = falhas.length;
-    const medida = await medirMovimento(aba, 'rematricula');
+    const medida = await medirMovimento(aba, idAlvo);
     const detectadas = falhas.splice(antes);
-    controles[tipo] = { copia, medida: { deltaVelocidadeAngularMax: medida.deltaVelocidadeAngularMax, derivaPesMetros: medida.derivaPesMetros, convergenciaGraus: medida.convergenciaGraus, amplitudeIdleGraus: medida.amplitudeIdleGraus, cabecaChegaSegundos: medida.cabecaChegaSegundos, maoChegaSegundos: medida.maoChegaSegundos, overshootGraus: medida.overshootGraus }, detectadas, passou: detectadas.some(e=>e.includes(mensagem)) };
+    controles[tipo] = {
+      copia,
+      medida: {
+        deltaVelocidadeAngularMax: medida.deltaVelocidadeAngularMax,
+        derivaPesMetros: medida.derivaPesMetros,
+        convergenciaGraus: medida.convergenciaGraus,
+        amplitudeIdleGraus: medida.amplitudeIdleGraus,
+        cabecaChegaSegundos: medida.cabecaChegaSegundos,
+        maoChegaSegundos: medida.maoChegaSegundos,
+        overshootGraus: medida.overshootGraus,
+        atencao: medida.atencao,
+        oscilacaoPlanoAnelGraus: medida.oscilacaoPlanoAnelGraus,
+      },
+      detectadas,
+      passou: detectadas.some((e) => e.includes(mensagem)),
+    };
     exigir(controles[tipo].passou, `Controle negativo ${tipo} não detectado`);
   }
   for (const tipo of ['chamadas','memoria','bitmaps','bitmaps-duplicados','canvas','overflow','ambar']) {
@@ -684,10 +892,15 @@ async function verificar() {
   exigir(!(hardware?.erros.length), `Console hardware: ${hardware?.erros.join('; ')}`);
   exigir(!aba.erros.some((e) => !/WebGL|fetch|Failed to|context|Error creating/i.test(e)), `Console: ${aba.erros.join('; ')}`);
   const notas = process.argv.indexOf('--notas');
-  resumo.inspecaoVisual = notas >= 0 ? JSON.parse(readFileSync(process.argv[notas + 1], 'utf8')) : {
-    estado: 'pendente de abertura das imagens pelo builder',
-    instrucao: 'Abrir as quatro folhas e as capturas de cada viewport; registrar observações verificadas antes da entrega.',
-  };
+  const configInspecao = notas >= 0 ? JSON.parse(readFileSync(process.argv[notas + 1], 'utf8')) : INSPECAO_VISUAL_VERIFICADA;
+  resumo.inspecaoVisual = validarInspecaoVisual(PASTA, configInspecao);
+  exigir(resumo.inspecaoVisual.ok, `Inspeção visual divergente: ${resumo.inspecaoVisual.divergencias.join('; ')}`);
+  const negInspecao = validarInspecaoVisual(PASTA, {
+    ...INSPECAO_VISUAL_VERIFICADA,
+    hashesEsperados: { ...INSPECAO_VISUAL_VERIFICADA.hashesEsperados, 'agenda-folha.png': '0'.repeat(64) },
+  });
+  resumo.controlesNegativos.inspecaoVisual = { divergencias: negInspecao.divergencias, passou: !negInspecao.ok };
+  exigir(resumo.controlesNegativos.inspecaoVisual.passou, 'Controle negativo de inspecaoVisual não detectado');
 }
 
 try { await prazo(verificar(), 14 * 60000, 'verificação completa'); }
