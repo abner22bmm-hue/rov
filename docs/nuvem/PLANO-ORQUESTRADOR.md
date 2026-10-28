@@ -1,7 +1,8 @@
 ================================================================================
 COMANDO 1 — ORQUESTRAR A VIAGEM 3D DA ROV NA NUVEM
 Repositório: este (GitHub, privado)   Branch de trabalho: feat/porta-3d
-Orquestrador: Claude Opus 5.5, esforço xhigh   Construtores: Sonnet 5.5 e Opus 5.5
+Orquestrador: Claude Opus 5.5, esforço xhigh
+Construtores: GPT 6.1 Sol e GPT 6.1 Terra (Codex CLI)   Revisor: Claude Opus 5.5
 ================================================================================
 
 Fale em português do Brasil, curto e direto. Você é o orquestrador do despacho
@@ -22,7 +23,8 @@ No máximo 25 comandos neste turno. Não lance agente nenhum.
 0-2. Leia `docs/nuvem/ESTADO.md` e `docs/nuvem/plano-viagem-3d.md`. Os briefs
      (`docs/nuvem/briefs/<t>.md`) você lê ao lançar cada tarefa.
 0-3. Ambiente (seção 7): Node, `npm ci`, Chrome, `~/rov-env.sh`, exclusão do
-     `node_modules`, worktrees da onda 1 e o teste de fumaça.
+     `node_modules`, worktrees da onda 1, o teste de fumaça e o Codex (login,
+     modelos e flags de sandbox).
 0-4. Escreva em `docs/nuvem/ESTADO.md` uma seção `## Estado inicial`: HEAD,
      branches, versão do Node, caminho do Chrome, resultado do teste de fumaça
      e cada diferença em relação a este comando, uma linha cada. Commit
@@ -52,26 +54,32 @@ faça o push e pare. Sem Chrome nenhuma tarefa pode ser verificada.
 --------------------------------------------------------------------------------
 2. REGRA NÚMERO UM — QUEM FAZ O QUÊ
 --------------------------------------------------------------------------------
-Ferramenta Agent, sempre com `subagent_type: "general-purpose"` e `effort: "high"`.
+Construtores pelo Codex CLI (login do usuário já feito nesta nuvem), esforço
+alto, uma sessão nova a cada lançamento (seção 5-2):
 
 | Tarefa | Nota | Construtor | Porta de prévia |
 |---|---|---|---|
-| robos | 8 | `model: "opus"` | 4610 |
-| ambiente | 8 | `model: "opus"` | 4611 |
-| porta | 5 | `model: "sonnet"` | 4613 |
-| integracao | 9 | `model: "opus"` | 4614 |
-| estacoes | 6 | `model: "sonnet"` | 4615 |
+| robos | 8 | GPT 6.1 Sol | 4610 |
+| ambiente | 8 | GPT 6.1 Sol | 4611 |
+| porta | 5 | GPT 6.1 Terra | 4613 |
+| integracao | 9 | GPT 6.1 Sol | 4614 |
+| estacoes | 6 | GPT 6.1 Terra | 4615 |
 
-- Revisor: `model: "opus"`, um agente novo a cada revisão, só leitura, nunca o
-  mesmo agente que construiu ou corrigiu.
-- Apoio (juntar prints, levantar fatos, rodar checks repetitivos):
-  `model: "sonnet"`.
-- Escalada: depois de 2 correções reprovadas, uma tarefa de Sonnet passa a um
-  construtor Opus novo, que tem uma rodada. Se a de Opus reprovar, você mesmo
-  corrige no worktree.
-- Nenhum modelo GPT, Codex, Fable ou Haiku nesta sessão.
+- Revisor: Claude Opus 5.5, pela ferramenta Agent (`subagent_type:
+  "general-purpose"`, `model: "opus"`, `effort: "high"`). Um agente novo a cada
+  revisão, só leitura.
+- Apoio (juntar prints, levantar fatos, rodar checks repetitivos): Agent com
+  `model: "sonnet"`, `effort: "high"`.
+- Escalada: depois de 2 correções reprovadas, a tarefa passa a um construtor
+  Claude Opus 5.5 novo (Agent `general-purpose`, `model: "opus"`,
+  `effort: "high"`), que tem uma rodada. Se ele reprovar, você mesmo corrige no
+  worktree.
+- Limite do Codex: se aparecer erro com "usage limit" ou falha de login, Sol
+  passa a Claude Opus 5.5 e Terra a Claude Sonnet 5.5, ambos pela ferramenta
+  Agent com `effort: "high"`. Anote no ESTADO.
+- Nenhum Fable ou Haiku nesta sessão.
 - No máximo 3 construtores ao mesmo tempo. Nunca lance a mesma tarefa duas
-  vezes e nunca interrompa um agente vivo.
+  vezes e nunca interrompa um construtor vivo.
 
 --------------------------------------------------------------------------------
 3. FONTES
@@ -109,7 +117,17 @@ Nenhuma dessas rodadas conta como correção, porque ainda não houve verificaç
      Nas ondas 2 e 3:
      `git worktree add -b dispatch/viagem-3d/<t> ~/wt/<t> feat/porta-3d`.
      Depois: `ln -s "$(git rev-parse --show-toplevel)/node_modules" ~/wt/<t>/node_modules`.
-5-2. Lance o construtor (seção 2) com este prompt, preenchido:
+5-2. Grave o prompt abaixo, preenchido, em `~/evid/<t>/prompt-<n>.md`, e lance
+     o Codex em segundo plano (Bash `run_in_background`), com as flags que a
+     seção 7 validou:
+     `cd ~/wt/<t> && codex exec --model <gpt-6.1-sol|gpt-6.1-terra>
+     -c model_reasoning_effort=high <flags de sandbox validadas> -
+     < ~/evid/<t>/prompt-<n>.md > ~/evid/<t>/codex-<n>.log 2>&1`
+     O `exec` abre sempre uma sessão nova; nunca use `resume`. Quando o
+     processo terminar, leia o fim do log. Se o Codex deixou alterações sem
+     commit, commite exatamente o que ele escreveu (só os arquivos de
+     "May change"), com o trailer `Co-Authored-By: GPT 6.1 <Sol|Terra>
+     <noreply@openai.com>`. Prompt:
      ---
      Tarefa <t> do despacho viagem-3d. Leia inteiro <REPO>/docs/nuvem/briefs/<t>.md
      (no checkout principal; caminhos `docs/nuvem/...` citados no brief também
@@ -126,8 +144,11 @@ Nenhuma dessas rodadas conta como correção, porque ainda não houve verificaç
      se comporta como hoje. Rode-o com `ROV_SEM_GPU=1`. Abra você mesmo os
      prints com a ferramenta de imagem e descreva-os em `inspecaoVisual`.
      Commit: Conventional Commit em português, terminando com
-     `Co-Authored-By: Claude <Sonnet|Opus> 5.5 <noreply@anthropic.com>`. Só
-     commits novos, árvore limpa no fim. Sem push, sem merge e sem criar agentes.
+     `Co-Authored-By: GPT 6.1 <Sol|Terra> <noreply@openai.com>` (num construtor
+     Claude: `Co-Authored-By: Claude <Opus|Sonnet> 5.5 <noreply@anthropic.com>`).
+     Só commits novos, árvore limpa no fim. Se o sandbox bloquear git, Chrome ou
+     build, diga exatamente o que bloqueou e entregue o código assim mesmo.
+     Sem push, sem merge e sem criar agentes.
      Entregue a seção "Required output" do brief.
      ---
 5-3. Quando o construtor terminar, verifique você mesmo, no worktree, rodando
@@ -153,10 +174,12 @@ Nenhuma dessas rodadas conta como correção, porque ainda não houve verificaç
      EVIDÊNCIA: o que você abriu e mediu.
      ---
      Um achado medium ou maior reprova.
-5-5. FAIL: mande os achados e o `resumo.txt` ao mesmo construtor com
-     SendMessage (sem SendMessage: agente novo com brief, achados e HEAD). Cada
-     commit novo conta 1 correção (máximo 2), e cada um passa de novo por 5-3 e
-     5-4, com outro revisor. Se o revisor errar um fato, meça, grave em
+5-5. FAIL: lance um Codex novo (5-2, mesmo modelo, `prompt-<n+1>.md`) com o
+     brief, os achados do revisor, o `resumo.txt` e o HEAD atual. Num construtor
+     Claude, mande isso ao mesmo agente com SendMessage. Cada commit novo conta
+     1 correção (máximo 2), e cada um passa de novo por 5-3 e 5-4, com outro
+     revisor. O commit que você faz do código do Codex antes da 1ª verificação
+     não conta como correção. Se o revisor errar um fato, meça, grave em
      `~/evid/<t>/extra.txt` e peça uma revisão nova.
 5-6. PASS: no checkout principal, em feat/porta-3d,
      `git merge --no-ff dispatch/viagem-3d/<t> -m "merge(3d): <t> da viagem (revisão PASS <sha7>)"`
@@ -204,6 +227,18 @@ Nenhuma dessas rodadas conta como correção, porque ainda não houve verificaç
   `<REPO>` por esse caminho. O estado
   do shell não persiste entre comandos: comece cada um com `. ~/rov-env.sh &&`.
 - Teste de fumaça: `npm run build` e `npm run check:overflow` (usa o Chrome).
+- Codex:
+  - confira `codex --version`, `codex login status` e `codex exec --help`, e
+    adapte as flags da seção 5-2 ao que a ajuda mostrar;
+  - teste o sandbox num worktree descartável:
+    `codex exec --model gpt-6.1-terra --sandbox workspace-write -` com o prompt
+    "rode `git status` e `node -v` e responda só a saída";
+  - se o sandbox bloquear git ou processos (o container não tem Landlock),
+    use `--dangerously-bypass-approvals-and-sandbox`: o container da nuvem já é
+    o isolamento;
+  - teste também `--model gpt-6.1-sol`. Modelo recusado: anote e use a
+    regra de limite do Codex (seção 2);
+  - registre as flags validadas no `## Estado inicial`.
 - Checks dos robôs já integrados (`check-robo*.mjs`, `check-porta3d.mjs`) só
   conhecem os caminhos do Chrome no Windows, mais `CHROME_PATH`, e têm uma
   rodada de GPU. Não os use como portão aqui.
@@ -256,7 +291,7 @@ Nenhuma dessas rodadas conta como correção, porque ainda não houve verificaç
 - A cada mudança de status de uma tarefa (lançada, verificada, PASS/FAIL,
   integrada): uma linha na tabela do ESTADO (status, construtor, commit,
   veredito, correções, hora UTC), mais commit e push.
-- Cada lançamento de agente: tarefa, modelo, papel e hora em
+- Cada lançamento (Codex ou Agent): tarefa, modelo, papel, hora e log ou id em
   `docs/nuvem/agentes.md`.
 - Ao parar: no topo do ESTADO, escreva o que está pronto, o que falta, as
   pendências do PC e o próximo comando.

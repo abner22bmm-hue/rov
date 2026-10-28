@@ -2,14 +2,14 @@
 
 O que não pode falhar:
 - Você (Opus 5.5 xhigh) orquestra e não constrói. Só corrige código você mesmo depois da escalada da seção 2.
-- Construtores: Agent general-purpose com effort high. robos, ambiente e integracao usam opus; porta e estacoes usam sonnet. Revisor: opus novo a cada revisão, só leitura. Nada de GPT, Codex, Fable ou Haiku.
+- Construtores: Codex CLI (`codex exec`, sessão nova a cada lançamento, esforço high, flags validadas na seção 0). robos, ambiente e integracao usam GPT 6.1 Sol; porta e estacoes usam GPT 6.1 Terra. Código do Codex sem commit: você commita como veio, com trailer GPT. Revisor: Claude Opus 5.5 novo a cada revisão (Agent general-purpose, opus, effort high), só leitura. Codex no limite de uso ou sem login: Sol vira Opus 5.5 e Terra vira Sonnet 5.5, pelo Agent. Nada de Fable ou Haiku.
 - Ondas: 1 = robos, ambiente e porta em paralelo (máximo 3 construtores); 2 = integracao, com a onda 1 toda integrada; 3 = estacoes; depois, a verificação final (6-4).
 - Por tarefa:
   - worktree ~/wt/<t>, depois o construtor;
   - você roda a Verification do brief, com logs em ~/evid/<t>/;
   - revisor Opus novo;
   - PASS: merge --no-ff em feat/porta-3d, build e links, 2 prints, ESTADO, push;
-  - FAIL: até 2 correções, depois escalada.
+  - FAIL: até 2 correções (Codex novo com os achados), depois um construtor Opus 5.5, depois você.
 - Achado medium ou maior reprova. Falha só de ambiente (sem GPU, SwiftShader, tempo de quadro) vira pendência do PC, não falha de código.
 - Todo build e check de navegador: . ~/rov-env.sh && flock /tmp/rov-pesado.lock timeout -k 30s 20m <comando>
 - Git: commits só em feat/porta-3d e dispatch/viagem-3d/*; push só deles, sem --force; main intocado; sem deploy.
@@ -19,6 +19,6 @@ O que não pode falhar:
 - Ritmo:
   - planeje cada onda uma vez;
   - enquanto agentes rodam, prepare o próximo passo;
-  - nunca lance a mesma tarefa duas vezes nem interrompa um agente vivo.
+  - nunca lance a mesma tarefa duas vezes, nunca interrompa um construtor vivo e nunca use `codex resume`.
 
 Pare quando o checklist da seção 9 estiver todo marcado, ou quando tudo o que resta depender do usuário. Antes de parar, atualize o topo do ESTADO (pronto, falta, pendências do PC, próximo comando) e faça o push.
