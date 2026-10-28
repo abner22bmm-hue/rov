@@ -1,0 +1,7 @@
+VEREDITO: PASS (revisor Opus 5.5, rodada 1, sobre 8ec472e)
+low | src/scripts/viagem/ambiente.js:62 (pos.js:9, lab/ambiente.astro:227) | sem antialiasing (renderer antialias false, composer sem samples): barras âmbar de 6 cm em degraus/tracejadas ao fundo | samples: 4 no render target do composer quando há pós, ou ajustar barras; rever na placa com dpr 1
+low | src/pages/teste-3d/lab/ambiente.astro:21 | h1/title do laboratório usam TEXTOS.tela.titulo; textos de estado/controles do lab escritos na página | não reaproveitar o título do telão; aceitar como texto de laboratório
+low | src/scripts/viagem/ambiente.js:174 | no baixo, sem pós, faixas de quantização de 8 bits no fundo quase preto (só com ganho 12x) | dither barato no caminho sem composer, se incomodar
+low | src/scripts/viagem/pos.js:24 | grão de filme ~1/255 na saída: imperceptível e sem sonda | ajustar amplitude ou registrar que é deliberado
+low | scripts/check-lab-ambiente.mjs:30 | inspecaoVisual fixa no script, sem ligação aos sha256 da rodada (as capturas desta rodada batem com as notas) | gravar a nota junto com os hashes
+low | scripts/check-lab-ambiente.mjs:486 | troca ao vivo sem captura provando que sombra e bloom voltam após baixo→alto | capturar e sondar

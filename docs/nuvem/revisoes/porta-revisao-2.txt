@@ -1,0 +1,9 @@
+VEREDITO: PASS (revisor Opus 5.5, rodada 2, sobre ab8b890 — correção 1)
+low | scripts/check-lab-porta.mjs:528-530 | controle do near dentro da página só reprova pela paridade; o controle folhaNoCaminho (cópia do build, folga 0,0153 < 0,0577) não registra cortadoPeloNear | registrar cortes e exigir cortadoPeloNear nesse controle
+low | scripts/check-lab-porta.mjs:75-79 | inspecaoVisual é texto-modelo igual nas 5 telas, sem sha256; nota do limiar falsa em 768x1024 e 375x812 | nota por tela com sha256
+low | src/scripts/viagem/porta.js:478 | luzVao sobe a 25 (~3x a aprovada) e não recua com a câmera; sem captura em c 0,4–0,55 | capturar e medir pixels estourados
+low | src/pages/teste-3d/lab/porta.astro:210-217 | após perda de contexto não define data-erro; alternativa fica oculta (tela grafite vazia) | definir data-erro em aoPerder e exigir alternativa no check
+low | src/scripts/viagem/porta.js:233-243,318-333 | t=0 passa no limite (fração ≤0,0039) mas máx. 220 nos filetes de luz da folha (véu no lugar do corredor) | registrar na nota ou aproximar o véu fechado
+low | scripts/check-lab-porta.mjs:586-594 | controles atrasoIgnorado/ambarCongelado reimplementam o critério em vez de usar o mesmo comparador | extrair critérios em funções
+low | scripts/check-lab-porta.mjs:24 | comentário "nenhum createImageBitmap" desatualizado | atualizar
+low | src/pages/teste-3d/lab/porta.astro:19 | <title> fixo fora do roteiro.js (rótulo de laboratório) | aceitar
