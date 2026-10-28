@@ -23,7 +23,7 @@ import { ESTACOES } from '../../../scripts/viagem/roteiro.js';
         <label class="progresso">Gesto <input id="t" type="range" min="0" max="1" step="0.01" value="0" /><output for="t" id="valor">0%</output></label>
         <button type="button" id="pausa" aria-pressed="false">Pausar movimento</button>
       </form>
-      <noscript><style is:inline>#palco, form, #estado { display: none; } main { display: block; height: auto; } noscript ul { padding: 24px 48px; } noscript li { margin-bottom: 20px; }</style><p class="sem-js">Ative o JavaScript para examinar os gestos. </p><ul>{ESTACOES.map(({ nome, frase }) => <li><strong>{nome}</strong> — {frase}</li>)}</ul></noscript>
+      <noscript><style is:inline>#palco, form, #estado { display: none !important; } main { display: block !important; height: auto !important; } noscript ul { padding: 24px 48px; } noscript li { margin-bottom: 20px; }</style><p class="sem-js">Ative o JavaScript para examinar os gestos. </p><ul>{ESTACOES.map(({ nome, frase }) => <li><strong>{nome}</strong> — {frase}</li>)}</ul></noscript>
     </main>
   </body>
 </html>
@@ -32,7 +32,7 @@ import { ESTACOES } from '../../../scripts/viagem/roteiro.js';
   :global(html) { color-scheme: dark; background: #17140f; color: #f6f1e7; font-family: 'Instrument Sans Variable', sans-serif; }
   :global(body) { margin: 0; }
   :global(::selection) { background: #d9952b; color: #17140f; }
-  main { min-height: 100svh; display: grid; grid-template-rows: auto minmax(200px, 1fr) auto; height: 100svh; }
+  main { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(200px, 1fr) auto; height: 100svh; }
   header { padding: 20px 28px 0; display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
   h1 { margin: 0; font-size: clamp(1.15rem, 2.5vw, 1.7rem); font-weight: 550; letter-spacing: -0.025em; }
   p { margin: 0; color: #b3a894; font-size: 0.875rem; }

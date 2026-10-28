@@ -310,6 +310,15 @@ async function medirEstatico(aba) {
   })()`);
 }
 
+async function medirSemJs(aba) {
+  return aba.avaliar(`(() => ({
+    controlesOcultos: getComputedStyle(document.querySelector('form')).display === 'none',
+    palcoOculto: getComputedStyle(document.querySelector('#palco')).display === 'none',
+    textoVisivel: document.querySelector('noscript ul').getBoundingClientRect().height > 0,
+    semRolagemHorizontal: document.documentElement.scrollWidth <= innerWidth,
+  }))()`);
+}
+
 async function capturarEstado(aba, nome) {
   const fotos = {};
   for (const [w, h] of TELAS) {
@@ -333,7 +342,7 @@ async function referenciasAprovadas(aba) {
       await aba.esperar(`document.querySelector('${seletor}')?.dataset.${atributo} === 'pronto'`, 60000);
       const fotos = [];
       for (const t of [0, 0.5, 1]) {
-        await aba.avaliar(`(() => { const s=document.querySelector('${seletor}'); scrollTo(0,s.getBoundingClientRect().top+scrollY+${t}*(s.offsetHeight-innerHeight)); })()`);
+        await aba.avaliar(`(() => { const s=document.querySelector('${seletor}'); scrollTo({top:s.getBoundingClientRect().top+scrollY+${t}*(s.offsetHeight-innerHeight),behavior:'instant'}); })()`);
         await aba.avaliar('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))');
         fotos.push({ t, ...await aba.foto(`referencia-${id}-${w}x${h}-t${t}`) });
       }
@@ -460,6 +469,7 @@ async function verificar() {
     if (caminho === PAGINA && url.searchParams.has('negativo')) {
       let pagina = readFileSync(copiaNegativa,'utf8');
       if (url.searchParams.get('negativo') === 'sincronia') pagina = pagina.replace(chunk,`${chunk}?sincronia=1`);
+      if (url.searchParams.get('negativo') === 'sem-js') pagina = pagina.replace(/(<noscript>)<style[\s\S]*?<\/style>/, '$1');
       res.writeHead(200, { 'content-type': mime['.html'] }); res.end(pagina); return;
     }
     if (caminho.endsWith('/')) caminho += 'index.html';
@@ -536,6 +546,8 @@ async function verificar() {
   await aba.avaliar('window.__labRobos.descartar()');
   resumo.bitmaps = await aba.avaliar(`(() => { const n=window.__bitmaps.criados.map(b=>window.__bitmaps.fechamentos.get(b)); return {criados:n.length,fechadosUmaVez:n.filter(x=>x===1).length,abertos:n.filter(x=>x===0).length,fechadosMaisDeUmaVez:n.filter(x=>x>1).length}; })()`);
   exigir(resumo.bitmaps.abertos === 0 && resumo.bitmaps.fechadosMaisDeUmaVez === 0, 'ImageBitmaps não fechados exatamente uma vez.');
+  resumo.consoleNormal = [...aba.erros];
+  exigir(resumo.consoleNormal.length === 0, `Console no caminho normal: ${resumo.consoleNormal.join('; ')}`);
   resumo.controlesNegativos = await controlesNegativos(aba, copiaNegativa);
   await aba.ir('?manual=1&negativo=sincronia');
   await aba.esperar('window.__controleNegativo === true');
@@ -599,7 +611,17 @@ async function verificar() {
   await aba.comando('Page.navigate', { url: resumo.base + PAGINA }); await dormir(500);
   await aba.esperar('document.readyState === "complete" && Boolean(document.querySelector("noscript ul"))');
   resumo.falhasPrevistas.semJs = {};
-  for (const [w,h] of TELAS) { await aba.tamanho(w,h); resumo.falhasPrevistas.semJs[`${w}x${h}`] = await aba.foto(`sem-javascript-${w}x${h}`); }
+  for (const [w,h] of TELAS) {
+    await aba.tamanho(w,h);
+    const prova = await medirSemJs(aba);
+    exigir(Object.values(prova).every(Boolean), `Sem JavaScript ${w}x${h}: ${JSON.stringify(prova)}`);
+    resumo.falhasPrevistas.semJs[`${w}x${h}`] = { ...await aba.foto(`sem-javascript-${w}x${h}`), prova };
+  }
+  await aba.comando('Page.navigate', { url: resumo.base + PAGINA + '?negativo=sem-js' });
+  await aba.esperar('document.readyState === "complete" && Boolean(document.querySelector("noscript ul"))');
+  const semJsNegativo = await medirSemJs(aba);
+  resumo.controlesNegativos.semJs = { copia: copiaNegativa, ...semJsNegativo, passou: !semJsNegativo.controlesOcultos && !semJsNegativo.palcoOculto };
+  exigir(resumo.controlesNegativos.semJs.passou, 'Controle negativo sem JavaScript não detectado');
   await aba.comando('Emulation.setScriptExecutionDisabled', { value: false });
   const { identifier } = await aba.comando('Page.addScriptToEvaluateOnNewDocument', { source: `HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext,{ apply(fn,self,args) { return /webgl/.test(args[0]) ? null : Reflect.apply(fn,self,args); } });` });
   await aba.ir('',true);
@@ -607,6 +629,14 @@ async function verificar() {
   resumo.falhasPrevistas.semWebGL.fotos = await capturarEstado(aba, 'sem-webgl2');
   exigir(resumo.falhasPrevistas.semWebGL.canvases === 0, 'Sem WebGL2 deixa canvas.');
   await aba.comando('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  resumo.folhasFalhas = {};
+  for (const [w, h] of TELAS) {
+    const tela = `${w}x${h}`;
+    const fotos = Object.entries(resumo.falhasPrevistas).map(([nome, prova]) => ({
+      ...(nome === 'semJs' ? prova[tela] : prova.fotos?.[tela]), legenda: nome,
+    })).filter(f => f.caminho);
+    resumo.folhasFalhas[tela] = await comporCapturas(aba, `falhas-${tela}`, fotos, Math.ceil(fotos.length / 3));
+  }
   await aba.comando('Emulation.setEmulatedMedia', { features: [] });
   await aba.tamanho(1440,900);
   await aba.ir();
