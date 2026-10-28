@@ -40,7 +40,7 @@ Diferenças em relação ao comando (uma por linha):
 | Tarefa | Status | Construtor | Último commit | Veredito | Correções | Hora | Nota |
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
-| robos | lançada (rodada 1) | GPT 6.1 Sol (Codex) | `dcadc6e` | — | 0 | 28/10 18:51 | revisar, completar e verificar no navegador |
+| robos | relançada (rodada 1b) | GPT 6.1 Sol (Codex) | `66b3687` | — | 0 | 28/10 19:40 | rodada 1 caiu às 19:39 com "Selected model is at capacity"; código commitado como veio; overflow a 320 px no lab falhava |
 | ambiente | em verificação | GPT 6.1 Sol (Codex) | `8ec472e` | — | 0 | 28/10 19:37 | construtor terminou 19:35 (exit 0, árvore limpa) |
 | porta | verificada, em revisão | GPT 6.1 Terra (Codex) | `c07358b` | — | 0 | 28/10 19:39 | Verification 6/6 exit 0, escopo ok; `inspecaoVisual` só com `--inspecao`; construtor aponta falta de controle negativo por medida |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
@@ -50,6 +50,8 @@ Diferenças em relação ao comando (uma por linha):
 
 - Codex roda destacado (`setsid nohup`), para o limite de 2 h do Bash não matar um construtor vivo; vigia em segundo plano avisa o fim.
 - Capturas aprovadas ficaram no PC: o check de cada tarefa gera a referência abrindo a página aprovada no mesmo `dist/`.
+
+- `robos`: queda por "model at capacity" não é limite de uso nem login; Sol respondeu num teste logo depois, então relancei com Sol (sessão nova, não conta correção: ainda sem verificação). Se repetir, vale a regra do limite (Sol → Opus 5.5).
 
 ## Notas herdadas
 
