@@ -7,3 +7,6 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 28/10 18:45 | teste de ambiente | GPT 6.1 Terra | teste do sandbox `workspace-write` (git status, node -v) | `~/evid/inicial/codex-terra-ws.log` |
 | 28/10 18:46 | teste de ambiente | GPT 6.1 Sol | teste do sandbox `workspace-write` (commit, Chrome, localhost, node_modules: bloqueados) | `~/evid/inicial/codex-sol-ws.log` |
 | 28/10 18:48 | teste de ambiente | GPT 6.1 Terra | teste do `--dangerously-bypass-approvals-and-sandbox` (tudo ok) | `~/evid/inicial/codex-terra-bypass.log` |
+| 28/10 18:51 | robos | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, rodada 1 | `~/evid/robos/codex-1.log` |
+| 28/10 18:51 | ambiente | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, rodada 1 | `~/evid/ambiente/codex-1.log` |
+| 28/10 18:51 | porta | GPT 6.1 Terra (`gpt-6.1-terra`, high) | construtor, rodada 1 | `~/evid/porta/codex-1.log` |

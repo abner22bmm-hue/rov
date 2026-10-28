@@ -4,7 +4,8 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 
 ## Resumo (topo: pronto, falta, próximo comando)
 
-- Pronto: `tela` integrada em `feat/porta-3d` (merge `0ecb083`, revisão PASS).
+- Pronto: `tela` integrada em `feat/porta-3d` (merge `0ecb083`, revisão PASS); ambiente da nuvem pronto.
+- Em andamento: onda 1 (`robos`, `ambiente`, `porta`) lançada às 18:51 no Codex.
 - Falta: `robos`, `ambiente`, `porta` (onda 1), `integracao` (onda 2), `estacoes` (onda 3), verificação final.
 - Próximo comando: `/goal` (ver `docs/nuvem/PLANO-ORQUESTRADOR.md`, seção 11).
 
@@ -39,11 +40,16 @@ Diferenças em relação ao comando (uma por linha):
 | Tarefa | Status | Construtor | Último commit | Veredito | Correções | Hora | Nota |
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
-| robos | código sem verificação | GPT 6.1 Sol (local) | topo do branch | — | 0 | — | 7 arquivos commitados como o GPT entregou |
-| ambiente | código parcial | GPT 6.1 Sol + Opus 5.5 parcial | topo do branch | — | 0 | — | continuação Opus interrompida (+502/−201 em 4 arquivos) |
-| porta | código sem relatório | Opus 5.5 (local) | topo do branch | — | 0 | — | `8fa4cc2` + ajuste do check; verificação não confirmada |
+| robos | lançada (rodada 1) | GPT 6.1 Sol (Codex) | `dcadc6e` | — | 0 | 28/10 18:51 | revisar, completar e verificar no navegador |
+| ambiente | lançada (rodada 1) | GPT 6.1 Sol (Codex) | `cc57e72` | — | 0 | 28/10 18:51 | terminar a continuação interrompida e verificar |
+| porta | lançada (rodada 1) | GPT 6.1 Terra (Codex) | `6e9901b` | — | 0 | 28/10 18:51 | rodar a Verification inteira e relatar |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
+
+## Decisões do orquestrador
+
+- Codex roda destacado (`setsid nohup`), para o limite de 2 h do Bash não matar um construtor vivo; vigia em segundo plano avisa o fim.
+- Capturas aprovadas ficaram no PC: o check de cada tarefa gera a referência abrindo a página aprovada no mesmo `dist/`.
 
 ## Notas herdadas
 
