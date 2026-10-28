@@ -42,7 +42,7 @@ Diferenças em relação ao comando (uma por linha):
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
 | robos | lançada (rodada 1) | GPT 6.1 Sol (Codex) | `dcadc6e` | — | 0 | 28/10 18:51 | revisar, completar e verificar no navegador |
 | ambiente | lançada (rodada 1) | GPT 6.1 Sol (Codex) | `cc57e72` | — | 0 | 28/10 18:51 | terminar a continuação interrompida e verificar |
-| porta | lançada (rodada 1) | GPT 6.1 Terra (Codex) | `6e9901b` | — | 0 | 28/10 18:51 | rodar a Verification inteira e relatar |
+| porta | em verificação | GPT 6.1 Terra (Codex) | `c07358b` | — | 0 | 28/10 19:27 | construtor terminou 19:26 (exit 0, árvore limpa); ele mesmo aponta falta de controle negativo por medida |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
