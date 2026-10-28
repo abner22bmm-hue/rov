@@ -40,7 +40,7 @@ Diferenças em relação ao comando (uma por linha):
 | Tarefa | Status | Construtor | Último commit | Veredito | Correções | Hora | Nota |
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
-| robos | relançada (rodada 1b) | GPT 6.1 Sol (Codex) | `66b3687` | — | 0 | 28/10 19:40 | rodada 1 caiu às 19:39 com "Selected model is at capacity"; código commitado como veio; overflow a 320 px no lab falhava |
+| robos | em verificação | GPT 6.1 Sol (Codex) | `120f9ab` | — | 0 | 28/10 20:18 | rodada 1b terminou 20:17 (exit 0, árvore limpa); overflow a 320 px corrigido |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | correção 1 em verificação | GPT 6.1 Terra (Codex) | `ab8b890` | FAIL na rodada 1 | 1 | 28/10 20:07 | construtor terminou 20:05 (exit 0, árvore limpa); ele ainda declara controles near/vazamento dentro da página |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
