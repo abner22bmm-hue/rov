@@ -41,8 +41,8 @@ Diferenças em relação ao comando (uma por linha):
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
 | robos | relançada (rodada 1b) | GPT 6.1 Sol (Codex) | `66b3687` | — | 0 | 28/10 19:40 | rodada 1 caiu às 19:39 com "Selected model is at capacity"; código commitado como veio; overflow a 320 px no lab falhava |
-| ambiente | em verificação | GPT 6.1 Sol (Codex) | `8ec472e` | — | 0 | 28/10 19:37 | construtor terminou 19:35 (exit 0, árvore limpa) |
-| porta | verificada, em revisão | GPT 6.1 Terra (Codex) | `c07358b` | — | 0 | 28/10 19:39 | Verification 6/6 exit 0, escopo ok; `inspecaoVisual` só com `--inspecao`; construtor aponta falta de controle negativo por medida |
+| ambiente | verificada, em revisão | GPT 6.1 Sol (Codex) | `8ec472e` | — | 0 | 28/10 19:45 | Verification 6/6 exit 0, escopo ok, árvore limpa |
+| porta | FAIL → correção 1 lançada | GPT 6.1 Terra (Codex) | `c07358b` | FAIL (3 medium, 3 low) | 1 | 28/10 19:44 | faltam controles negativos por medida, caminho "arquivo não chega" e política de movimento reduzido (`~/evid/porta/revisao-1.txt`) |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
