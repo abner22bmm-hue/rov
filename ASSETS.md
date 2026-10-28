@@ -156,3 +156,16 @@ Salve o arquivo final como ig-atelie.png no diretório de trabalho atual e depoi
 - Publicado: `public/media/3d/robo-atendimento.glb`, 1.640.104 bytes, 46.373 triângulos, 4 texturas de 1024 px, 5 chamadas de desenho na cena (robô, celular em 2 partes, chão, sombra).
 - Pose: o corpo usa um quadro do clipe (peso numa perna, braço esquerdo solto, cabeça levemente inclinada); o braço direito é posto em código (IK de dois ossos) e o scroll leva o celular, modelado em código, da mão à lateral do capacete. Sem ossos de dedos, os dedos da mão direita são dobrados uma vez na carga (deformação dos vértices além dos nós): o celular fica deitado sobre a palma, sob os dedos curvados, sobra para a frente rumo ao visor e encosta a tela na lateral do capacete sem atravessar a mão (medido por `check-robo3d.mjs`, com o encaixe antigo como controle).
 - Visualizador de teste: `/teste-3d/robo/` (noindex), conferido por `node scripts/check-robo3d.mjs`.
+
+### robo-agenda (Agenda Sem Falta + Pós-venda)
+
+- Referência: 4 opções geradas com Nano Banana Pro (4 × 2 = **8 créditos**, 2026-10-27 ~17:53 UTC); o dono escolheu a opção 4. Salva sem alteração em `midia-originais/3d/robo-agenda-referencia.png` (2048x2048).
+- Geração: 2026-10-27, uma chamada `meshy_v7_image_to_3d` com esqueleto humanoide (job `37715daf-290e-4564-ba3c-a64ec5b9cf1a`, 18:20 UTC), **44 créditos** (prévia com `get_cost` antes). Total do robô: **52 créditos**. Nenhum vídeo gerado.
+- Publicado: `public/media/3d/robo-agenda.glb`, 1.855.644 bytes, 51.125 triângulos, 24 ossos (sem ossos de dedos), meshopt + WebP, máscara emissiva âmbar (`emissiveFactor` [0,6939, 0,3002, 0,0243]). O anel flutuante da cabeça é uma peça própria presa ao osso da cabeça; a Meshy acrescentou uma pequena lente âmbar na nuca.
+- Pose: feita na viagem 3D (`src/scripts/viagem/robos/agenda.js`).
+
+### robo-animacoes (clipes de captura de movimento)
+
+- Biblioteca de animações da Meshy: 3 clipes a 8 créditos cada (**24 créditos**, 2026-10-27 19:50 UTC, ids 47, 34 e 314) + `Phone_Call_Gesture` sem custo adicional. Nenhum vídeo gerado.
+- Publicado: `public/media/3d/robo-animacoes.glb`, 144.608 bytes, só esqueleto (as mesmas 24 juntas dos 4 robôs), meshopt (precisa de `setMeshoptDecoder`). Clipes: `ouvir` (Listening_Gesture, 9,37 s), `telefone` (Phone_Call_Gesture, 10,07 s), `relogio` (Checkout_Gesture, 6,5 s) e `mao-aberta` (Talk_with_Right_Hand_Open, 3,77 s).
+- Uso: camadas de movimento dos robôs da viagem 3D (`src/scripts/viagem/robos/`).
