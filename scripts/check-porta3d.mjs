@@ -312,20 +312,22 @@ const esperarComPrazo = async (pronto, { inicio, minimoMs, prazoMs, passoMs = 10
   }
 };
 
-// Autoteste da espera com relógio falso (cada conferência custa 5 ms): volta entre o mínimo e o prazo, volta antes do
-// mínimo, nunca volta e volta logo depois do prazo.
+// Autoteste da espera com relógio falso (cada conferência custa `custo` ms): volta entre o mínimo e o prazo, volta antes
+// do mínimo, nunca volta, volta logo depois do prazo e volta durante uma conferência lenta que termina depois do prazo.
 {
-  const caso = (voltaEm) => {
+  const caso = (voltaEm, custo = 5) => {
     let t = 0;
-    return esperarComPrazo(async () => { t += 5; return t >= voltaEm; },
+    return esperarComPrazo(async () => { t += custo; return t >= voltaEm; },
       { inicio: 0, minimoMs: 900, prazoMs: 4000, relogio: () => t, dormir: async (ms) => { t += ms; } });
   };
-  const casos = { volta1500: await caso(1500), volta300: await caso(300), nuncaVolta: await caso(Infinity), volta4050: await caso(4050) };
+  const casos = { volta1500: await caso(1500), volta300: await caso(300), nuncaVolta: await caso(Infinity), volta4050: await caso(4050),
+    volta4020Lenta: await caso(4020, 70) };
   resumo.autotesteEspera = casos;
   conferir('autoteste da espera', casos.volta1500.ok && casos.volta1500.ms >= 1500 && casos.volta1500.ms < 1610, `volta em 1,5 s: ${JSON.stringify(casos.volta1500)}`);
   conferir('autoteste da espera', casos.volta300.ok && casos.volta300.ms >= 900 && casos.volta300.ms < 910, `volta antes do mínimo: ${JSON.stringify(casos.volta300)}`);
   conferir('autoteste da espera', !casos.nuncaVolta.ok && casos.nuncaVolta.ms >= 4000 && casos.nuncaVolta.ms <= 4005, `nunca volta: ${JSON.stringify(casos.nuncaVolta)}`);
   conferir('autoteste da espera', !casos.volta4050.ok && casos.volta4050.ms <= 4005, `volta depois do prazo: ${JSON.stringify(casos.volta4050)}`);
+  conferir('autoteste da espera', !casos.volta4020Lenta.ok && casos.volta4020Lenta.ms === 4030, `volta vista só depois do prazo: ${JSON.stringify(casos.volta4020Lenta)}`);
 }
 
 // Observadores de desempenho instalados antes de qualquer script da página.
