@@ -1,0 +1,204 @@
+---
+import '@fontsource-variable/instrument-sans';
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Laboratório dos robôs — ROV</title>
+    <link rel="icon" href="/media/brand/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Laboratório dos robôs</h1>
+        <p id="estado" role="status">Preparando a estação 3D…</p>
+      </header>
+      <div id="palco" role="img" aria-label="Robô ROV em uma cena de iluminação neutra"></div>
+      <form aria-label="Controles da estação">
+        <label>Robô <select id="robo" name="robo"><option value="atendimento">Atendimento</option><option value="pagamento">Pagamento</option><option value="agenda">Agenda</option><option value="rematricula">Rematrícula</option></select></label>
+        <label class="progresso">Gesto <input id="t" type="range" min="0" max="1" step="0.01" value="0" /><output for="t" id="valor">0%</output></label>
+        <button type="button" id="pausa" aria-pressed="false">Pausar movimento</button>
+      </form>
+      <noscript><p class="sem-js">Ative o JavaScript para examinar os gestos. Os agentes ROV oferecem atendimento, pagamentos, agenda e rematrícula.</p></noscript>
+    </main>
+  </body>
+</html>
+<style>
+  :global(*) { box-sizing: border-box; }
+  :global(html) { color-scheme: dark; background: #17140f; color: #f6f1e7; font-family: 'Instrument Sans Variable', sans-serif; }
+  :global(body) { margin: 0; }
+  :global(::selection) { background: #d9952b; color: #17140f; }
+  main { min-height: 100svh; display: grid; grid-template-rows: auto minmax(200px, 1fr) auto; height: 100svh; }
+  header { padding: 20px 28px 0; display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: clamp(1.15rem, 2.5vw, 1.7rem); font-weight: 550; letter-spacing: -0.025em; }
+  p { margin: 0; color: #b3a894; font-size: 0.875rem; }
+  #palco { min-height: 0; position: relative; }
+  #palco :global(canvas) { display: block; width: 100%; height: 100%; }
+  form { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 24px; padding: 18px 28px 24px; }
+  label { display: flex; gap: 10px; align-items: center; font-size: 0.875rem; }
+  select, button { min-height: 44px; border: 1px solid #716552; border-radius: 6px; background: #211c14; color: #f6f1e7; padding: 8px 12px; font: inherit; }
+  button { cursor: pointer; }
+  button:hover { background: #382b17; }
+  :is(button, select, input):focus-visible { outline: 2px solid #d9952b; outline-offset: 4px; }
+  input { accent-color: #d9952b; min-width: 0; width: clamp(90px, 22vw, 280px); min-height: 44px; }
+  output { min-width: 4ch; font-variant-numeric: tabular-nums; }
+  .sem-js { padding: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 18px 0; gap: 6px; } form { padding: 10px 18px 18px; gap: 8px 16px; } label { flex: 1; } .progresso { flex: 1 1 100%; order: 3; } input { flex: 1; width: auto; } button { font-size: 0.8rem; } }
+  @media (max-height: 450px) { header { padding-top: 8px; } form { padding-block: 4px; } main { grid-template-rows: auto minmax(120px, 1fr) auto; } }
+</style>
+<script>
+  import * as THREE from 'three';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+  import { criar as atendimento } from '../../../scripts/viagem/robos/atendimento.js';
+  import { criar as pagamento } from '../../../scripts/viagem/robos/pagamento.js';
+  import { criar as agenda } from '../../../scripts/viagem/robos/agenda.js';
+  import { criar as rematricula } from '../../../scripts/viagem/robos/rematricula.js';
+  import { liberar } from '../../../scripts/viagem/robos/base.js';
+
+  const palco = document.querySelector('#palco');
+  const estado = document.querySelector('#estado');
+  const selecao = document.querySelector('#robo');
+  const slider = document.querySelector('#t');
+  const valor = document.querySelector('#valor');
+  const pausa = document.querySelector('#pausa');
+  const modulos = { atendimento, pagamento, agenda, rematricula };
+  const parametros = new URLSearchParams(location.search);
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let renderer, robo, ambiente, observador, pedido = 0, encerrado = false, manual = parametros.has('manual');
+  let falhas = 0, versao = 0, pausado = false;
+  const cena = new THREE.Scene(); cena.background = new THREE.Color(0x17140f);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
+  const timer = new THREE.Timer(); timer.connect(document);
+  const amostra = new THREE.Vector3();
+  const frames = [];
+  function falhar(erro) {
+    if (encerrado) return;
+    falhas++;
+    estado.textContent = 'A cena 3D ficou indisponível. Recarregue para tentar novamente.';
+    document.body.dataset.estado = 'falha';
+    document.body.dataset.erro = erro?.message ?? String(erro);
+    destruir();
+  }
+  function desenhar() { if (renderer && !encerrado) renderer.render(cena, camera); }
+  function tamanho() {
+    if (!renderer || encerrado) return;
+    const w = palco.clientWidth, h = palco.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    const d = Math.max(4.4, 1.6 / Math.max(0.25, camera.aspect));
+    const id = selecao.value;
+    const angulo = id === 'atendimento' ? -0.45 : id === 'rematricula' ? 1.05 : 0.28;
+    camera.position.set(Math.sin(angulo) * d, id === 'rematricula' ? 2.5 : 1.8, Math.cos(angulo) * d);
+    camera.lookAt(0, 1.0, 0.1);
+    desenhar();
+  }
+  function quadro(agora) {
+    if (encerrado) return;
+    timer.update(agora);
+    const dt = timer.getDelta();
+    if (!manual && !pausado) robo?.atualizar(dt);
+    if (!manual) desenhar();
+    if (frames.length < 600 && dt > 0) frames.push(dt * 1000);
+    pedido = requestAnimationFrame(quadro);
+  }
+  async function montar(id, reduzido = media.matches) {
+    const atual = ++versao;
+    robo?.descartar();
+    selecao.value = id in modulos ? id : 'atendimento';
+    const instancia = modulos[selecao.value](cena, { renderer, qualidade: 'medio', movimentoReduzido: reduzido });
+    robo = instancia;
+    document.body.dataset.estado = 'carregando';
+    estado.textContent = 'Carregando o modelo…';
+    try {
+      await instancia.carregar();
+      if (atual !== versao || encerrado) return;
+      instancia.posar(Number(slider.value)); instancia.destacar(1);
+      // Na conferência o tempo é avançado explicitamente, sem depender da GPU.
+      if (manual) for (let i = 0; i < 120; i++) instancia.atualizar(1 / 60);
+      instancia.raiz.visible = true;
+      tamanho(); desenhar();
+      document.body.dataset.estado = 'pronto';
+      estado.textContent = media.matches ? 'Movimento reduzido · pose estática' : 'Modelo pronto';
+    } catch (erro) { if (atual === versao && !encerrado) falhar(erro); }
+  }
+  function destruir() {
+    if (encerrado) return;
+    encerrado = true; versao++; cancelAnimationFrame(pedido);
+    observador?.disconnect(); media.removeEventListener('change', mudancaMovimento);
+    robo?.descartar(); liberar(cena); ambiente?.dispose(); timer.dispose();
+    renderer?.dispose();
+    if (renderer && !renderer.getContext().isContextLost()) renderer.forceContextLoss();
+    renderer?.domElement.remove();
+  }
+  const mudancaMovimento = () => montar(selecao.value, media.matches);
+  slider.value = String(Math.max(0, Math.min(1, Number(parametros.get('t')) || 0)));
+  valor.textContent = `${Math.round(Number(slider.value) * 100)}%`;
+  selecao.value = parametros.get('robo') in modulos ? parametros.get('robo') : 'atendimento';
+  slider.addEventListener('input', () => { valor.textContent = `${Math.round(Number(slider.value) * 100)}%`; robo?.posar(Number(slider.value)); desenhar(); });
+  selecao.addEventListener('change', () => montar(selecao.value));
+  pausa.addEventListener('click', () => { pausado = !pausado; pausa.setAttribute('aria-pressed', String(pausado)); pausa.textContent = pausado ? 'Continuar movimento' : 'Pausar movimento'; });
+  media.addEventListener('change', mudancaMovimento);
+  window.addEventListener('pagehide', destruir, { once: true });
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.domElement.setAttribute('aria-hidden', 'true'); palco.append(renderer.domElement);
+    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); falhar(new Error('Contexto WebGL perdido.')); });
+    const pmrem = new THREE.PMREMGenerator(renderer), sala = new RoomEnvironment();
+    ambiente = pmrem.fromScene(sala, 0.04); sala.dispose(); pmrem.dispose();
+    cena.environment = ambiente.texture; cena.environmentIntensity = 0.5;
+    const chave = new THREE.DirectionalLight(0xfff1dc, 2.2); chave.position.set(-2.5, 4, 4);
+    const recorte = new THREE.DirectionalLight(0xf6f1e7, 3); recorte.position.set(3, 3, -3.5);
+    const ambar = new THREE.DirectionalLight(0xd9952b, 1.6); ambar.position.set(-3.5, 2, -3);
+    cena.add(chave, recorte, ambar, new THREE.HemisphereLight(0xf6f1e7, 0x17140f, 0.35));
+    observador = new ResizeObserver(tamanho); observador.observe(palco);
+    tamanho(); pedido = requestAnimationFrame(quadro);
+    montar(selecao.value);
+  } catch (erro) { falhar(erro); }
+
+  // API somente do laboratório; a integração usa diretamente o contrato dos módulos.
+  window.__labRobos = {
+    pronto: () => document.body.dataset.estado === 'pronto',
+    montar,
+    avancar(dt, passos = 1, renderizar = true) { manual = true; for (let i = 0; i < passos; i++) robo?.atualizar(dt); if (renderizar) desenhar(); },
+    posar(t) { robo?.posar(t); },
+    destacar(t) { robo?.destacar(t); },
+    desenhar,
+    amostra() {
+      const ossos = {}, pes = {};
+      robo?.raiz.traverse((o) => {
+        if (o.isBone) ossos[o.name] = o.quaternion.toArray();
+        if (/^(Left|Right)(Foot|ToeBase)$/.test(o.name)) pes[o.name] = o.getWorldPosition(new THREE.Vector3()).toArray();
+      });
+      const pontos = robo?.pontos();
+      return { info: robo?.info(), ossos, pes, cabeca: pontos?.cabeca.toArray(), mao: pontos?.mao.toArray(), render: { ...renderer.info.render }, memoria: { ...renderer.info.memory } };
+    },
+    async ciclos(id) {
+      manual = true; robo?.descartar(); desenhar(); renderer.renderLists.dispose();
+      const base = { ...renderer.info.memory }, ciclos = [];
+      for (let i = 0; i < 3; i++) {
+        await montar(id); desenhar(); const carregado = { ...renderer.info.memory };
+        robo.descartar(); robo.descartar(); desenhar(); renderer.renderLists.dispose();
+        const depois = { ...renderer.info.memory };
+        const rejeitou = await robo.carregar().then(() => false, () => true);
+        ciclos.push({ carregado, depois, rejeitou });
+      }
+      return { base, ciclos };
+    },
+    async cancelar(id) {
+      const instancia = modulos[id](cena, { renderer });
+      const promessa = instancia.carregar(); instancia.descartar();
+      return promessa.then(() => false, (e) => e.name === 'CenaDescartada');
+    },
+    ocultar() { robo.raiz.visible = false; desenhar(); },
+    descartar: destruir,
+    contexto() { renderer.forceContextLoss(); },
+    info() {
+      const gl = renderer?.getContext(); const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      return { falhas, canvases: palco.querySelectorAll('canvas').length, frames, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER) };
+    },
+  };
+</script>
