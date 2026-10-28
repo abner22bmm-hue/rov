@@ -16,3 +16,4 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 28/10 19:45 | ambiente | Claude Opus 5.5 (Agent, high) | revisor 1 de `8ec472e` | prompt `~/evid/ambiente/revisor-1.md` |
 | 28/10 19:41 | robos | (teste) GPT 6.1 Sol | teste de capacidade antes de relançar (respondeu "ok") | — |
 | 28/10 20:19 | porta | Claude Opus 5.5 (Agent, high) | revisor 2 de `ab8b890` (correção 1) | prompt `~/evid/porta/revisor-2.md` |
+| 28/10 20:27 | robos | Claude Opus 5.5 (Agent, high) | revisor 1 de `120f9ab` | prompt no transcript do orquestrador (modelo `~/bin/prompt-revisor.sh` + nota de movimento) |
