@@ -298,12 +298,14 @@ const conferir = (onde, cond, msg) => {
   return Boolean(cond);
 };
 
-// Espera com prazo, contado de `inicio`: confere `pronto()` a partir de `minimoMs` e a cada `passoMs`, sem dormir além
-// do prazo. Só aprova se `pronto()` deu verdadeiro e terminou dentro do prazo; o que voltar depois reprova.
+// Espera com prazo: o prazo conta de `inicio` (antes da ação) e o mínimo de `inicioMinimo` (quando a ação terminou;
+// padrão `inicio`). Confere `pronto()` a partir do mínimo e a cada `passoMs`, sem dormir além do prazo. Só aprova se
+// `pronto()` deu verdadeiro e terminou dentro do prazo; o que voltar depois reprova.
 // `relogio` e `dormir` são injetáveis para o autoteste abaixo.
-const esperarComPrazo = async (pronto, { inicio, minimoMs, prazoMs, passoMs = 100, relogio = Date.now, dormir = espera }) => {
+const esperarComPrazo = async (pronto, { inicio, inicioMinimo = inicio, minimoMs, prazoMs, passoMs = 100, relogio = Date.now, dormir = espera }) => {
   const falta = (ms) => inicio + ms - relogio();
-  if (falta(minimoMs) > 0) await dormir(falta(minimoMs));
+  const faltaMinimo = inicioMinimo + minimoMs - relogio();
+  if (faltaMinimo > 0) await dormir(faltaMinimo);
   for (;;) {
     const viu = await pronto();
     const ms = relogio() - inicio;
@@ -312,22 +314,24 @@ const esperarComPrazo = async (pronto, { inicio, minimoMs, prazoMs, passoMs = 10
   }
 };
 
-// Autoteste da espera com relógio falso (cada conferência custa `custo` ms): volta entre o mínimo e o prazo, volta antes
-// do mínimo, nunca volta, volta logo depois do prazo e volta durante uma conferência lenta que termina depois do prazo.
+// Autoteste da espera com relógio falso (cada conferência custa `custo` ms; a ação que perde o contexto leva `acao` ms):
+// volta entre o mínimo e o prazo, volta antes do mínimo, nunca volta, volta logo depois do prazo, volta durante uma
+// conferência lenta que termina depois do prazo e ação lenta (o mínimo de 900 ms conta do fim dela).
 {
-  const caso = (voltaEm, custo = 5) => {
-    let t = 0;
+  const caso = (voltaEm, custo = 5, acao = 0) => {
+    let t = acao;
     return esperarComPrazo(async () => { t += custo; return t >= voltaEm; },
-      { inicio: 0, minimoMs: 900, prazoMs: 4000, relogio: () => t, dormir: async (ms) => { t += ms; } });
+      { inicio: 0, inicioMinimo: acao, minimoMs: 900, prazoMs: 4000, relogio: () => t, dormir: async (ms) => { t += ms; } });
   };
   const casos = { volta1500: await caso(1500), volta300: await caso(300), nuncaVolta: await caso(Infinity), volta4050: await caso(4050),
-    volta4020Lenta: await caso(4020, 70) };
+    volta4020Lenta: await caso(4020, 70), acaoLenta500: await caso(300, 5, 500) };
   resumo.autotesteEspera = casos;
   conferir('autoteste da espera', casos.volta1500.ok && casos.volta1500.ms >= 1500 && casos.volta1500.ms < 1610, `volta em 1,5 s: ${JSON.stringify(casos.volta1500)}`);
   conferir('autoteste da espera', casos.volta300.ok && casos.volta300.ms >= 900 && casos.volta300.ms < 910, `volta antes do mínimo: ${JSON.stringify(casos.volta300)}`);
   conferir('autoteste da espera', !casos.nuncaVolta.ok && casos.nuncaVolta.ms >= 4000 && casos.nuncaVolta.ms <= 4005, `nunca volta: ${JSON.stringify(casos.nuncaVolta)}`);
   conferir('autoteste da espera', !casos.volta4050.ok && casos.volta4050.ms <= 4005, `volta depois do prazo: ${JSON.stringify(casos.volta4050)}`);
   conferir('autoteste da espera', !casos.volta4020Lenta.ok && casos.volta4020Lenta.ms === 4030, `volta vista só depois do prazo: ${JSON.stringify(casos.volta4020Lenta)}`);
+  conferir('autoteste da espera', casos.acaoLenta500.ok && casos.acaoLenta500.ms >= 1400 && casos.acaoLenta500.ms < 1410, `mínimo depois de uma ação lenta: ${JSON.stringify(casos.acaoLenta500)}`);
 }
 
 // Observadores de desempenho instalados antes de qualquer script da página.
@@ -975,12 +979,15 @@ try {
         ext.loseContext();
         return true;
       })()`);
-      // A ilustração volta pelo cross-fade de 0,7 s; sob carga ele atrasa, então espera com prazo
-      // (mínimo 900 ms, como antes, e no máximo 4 s), conferindo a cada 100 ms.
+      // A ilustração volta pelo cross-fade de 0,7 s; sob carga ele atrasa, então espera com prazo:
+      // mínimo de 900 ms depois do loseContext ter voltado (como antes) e no máximo 4 s desde antes dele,
+      // conferindo a cada 100 ms.
+      const fimDaPerda = Date.now();
       const volta = await esperarComPrazo(() => avaliar(`(() => {${FUNCOES}
         const fig = secao.querySelector('.porta3d__figura');
         return getComputedStyle(fig).display !== 'none' && opac(fig) > 0.9;
-      })()`), { inicio: inicioVolta, minimoMs: 900, prazoMs: 4000 });
+      })()`), { inicio: inicioVolta, inicioMinimo: fimDaPerda, minimoMs: 900, prazoMs: 4000 });
+      volta.perdaMs = fimDaPerda - inicioVolta;
       const voltaMs = volta.ms;
       const e = await estado();
       const depois = {
