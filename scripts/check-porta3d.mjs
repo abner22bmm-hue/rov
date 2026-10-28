@@ -299,39 +299,50 @@ const conferir = (onde, cond, msg) => {
 };
 
 // Espera com prazo: o prazo conta de `inicio` (antes da ação) e o mínimo de `inicioMinimo` (quando a ação terminou;
-// padrão `inicio`). Confere `pronto()` a partir do mínimo e a cada `passoMs`, sem dormir além do prazo. Só aprova se
-// `pronto()` deu verdadeiro e terminou dentro do prazo; o que voltar depois reprova.
-// `relogio` e `dormir` são injetáveis para o autoteste abaixo.
+// padrão `inicio`). Nenhum sono e nenhuma conferência passam do prazo: `pronto(restaMs)` recebe o tempo que resta e
+// precisa terminar nele (`comLimite`). Confere a partir do mínimo e a cada `passoMs`; se o mínimo não cabe no prazo,
+// reprova no prazo. Só aprova se `pronto` deu verdadeiro dentro do prazo. `relogio` e `dormir` são injetáveis para o
+// autoteste abaixo.
+const ESGOTOU = Symbol('esgotou');
+const comLimite = (promessa, ms) => { let id; return Promise.race([promessa, new Promise((ok) => { id = setTimeout(() => ok(ESGOTOU), ms); })]).finally(() => clearTimeout(id)); };
 const esperarComPrazo = async (pronto, { inicio, inicioMinimo = inicio, minimoMs, prazoMs, passoMs = 100, relogio = Date.now, dormir = espera }) => {
-  const falta = (ms) => inicio + ms - relogio();
+  const falta = () => inicio + prazoMs - relogio();
+  const resultado = (viu) => ({ ok: viu === true && relogio() - inicio <= prazoMs, ms: relogio() - inicio, viu: viu === true });
   const faltaMinimo = inicioMinimo + minimoMs - relogio();
-  if (faltaMinimo > 0) await dormir(faltaMinimo);
+  if (faltaMinimo > 0) await dormir(Math.min(faltaMinimo, Math.max(0, falta())));
+  if (relogio() < inicioMinimo + minimoMs) return resultado(false);
   for (;;) {
-    const viu = await pronto();
-    const ms = relogio() - inicio;
-    if (viu || falta(prazoMs) <= 0) return { ok: viu && ms <= prazoMs, ms };
-    await dormir(Math.min(passoMs, falta(prazoMs)));
+    if (falta() <= 0) return resultado(false);
+    const viu = await pronto(falta());
+    if (viu === true || falta() <= 0) return resultado(viu);
+    await dormir(Math.min(passoMs, falta()));
   }
 };
 
-// Autoteste da espera com relógio falso (cada conferência custa `custo` ms; a ação que perde o contexto leva `acao` ms):
-// volta entre o mínimo e o prazo, volta antes do mínimo, nunca volta, volta logo depois do prazo, volta durante uma
-// conferência lenta que termina depois do prazo e ação lenta (o mínimo de 900 ms conta do fim dela).
+// Autoteste da espera com relógio falso. Cada conferência custa `custo` ms e, como `comLimite`, devolve ESGOTOU no fim
+// do tempo que resta se custar mais; a ação que perde o contexto leva `acao` ms. Casos: volta entre o mínimo e o prazo,
+// antes do mínimo, nunca, logo depois do prazo, conferência lenta que cruzaria o prazo, ação lenta (o mínimo conta do
+// fim dela), ação que come quase todo o prazo, conferência que nunca responde; e `comLimite` com relógio de verdade.
 {
   const caso = (voltaEm, custo = 5, acao = 0) => {
     let t = acao;
-    return esperarComPrazo(async () => { t += custo; return t >= voltaEm; },
+    return esperarComPrazo(async (resta) => { if (custo > resta) { t += resta; return ESGOTOU; } t += custo; return t >= voltaEm; },
       { inicio: 0, inicioMinimo: acao, minimoMs: 900, prazoMs: 4000, relogio: () => t, dormir: async (ms) => { t += ms; } });
   };
   const casos = { volta1500: await caso(1500), volta300: await caso(300), nuncaVolta: await caso(Infinity), volta4050: await caso(4050),
-    volta4020Lenta: await caso(4020, 70), acaoLenta500: await caso(300, 5, 500) };
+    conferenciaLenta: await caso(4020, 70), acaoLenta500: await caso(300, 5, 500), acaoLenta3500: await caso(300, 5, 3500),
+    conferenciaParada: await caso(300, Infinity) };
+  const t0 = Date.now();
+  const lenta = await comLimite(espera(400).then(() => true), 40);
+  casos.comLimite = { esgotou: lenta === ESGOTOU, ms: Date.now() - t0, rapida: await comLimite(Promise.resolve(true), 1000) };
   resumo.autotesteEspera = casos;
-  conferir('autoteste da espera', casos.volta1500.ok && casos.volta1500.ms >= 1500 && casos.volta1500.ms < 1610, `volta em 1,5 s: ${JSON.stringify(casos.volta1500)}`);
-  conferir('autoteste da espera', casos.volta300.ok && casos.volta300.ms >= 900 && casos.volta300.ms < 910, `volta antes do mínimo: ${JSON.stringify(casos.volta300)}`);
-  conferir('autoteste da espera', !casos.nuncaVolta.ok && casos.nuncaVolta.ms >= 4000 && casos.nuncaVolta.ms <= 4005, `nunca volta: ${JSON.stringify(casos.nuncaVolta)}`);
-  conferir('autoteste da espera', !casos.volta4050.ok && casos.volta4050.ms <= 4005, `volta depois do prazo: ${JSON.stringify(casos.volta4050)}`);
-  conferir('autoteste da espera', !casos.volta4020Lenta.ok && casos.volta4020Lenta.ms === 4030, `volta vista só depois do prazo: ${JSON.stringify(casos.volta4020Lenta)}`);
-  conferir('autoteste da espera', casos.acaoLenta500.ok && casos.acaoLenta500.ms >= 1400 && casos.acaoLenta500.ms < 1410, `mínimo depois de uma ação lenta: ${JSON.stringify(casos.acaoLenta500)}`);
+  const no = (c) => JSON.stringify(casos[c]);
+  conferir('autoteste da espera', casos.volta1500.ok && casos.volta1500.ms >= 1500 && casos.volta1500.ms < 1610, `volta em 1,5 s: ${no('volta1500')}`);
+  conferir('autoteste da espera', casos.volta300.ok && casos.volta300.ms >= 900 && casos.volta300.ms < 910, `volta antes do mínimo: ${no('volta300')}`);
+  for (const c of ['nuncaVolta', 'volta4050', 'conferenciaLenta', 'acaoLenta3500', 'conferenciaParada'])
+    conferir('autoteste da espera', !casos[c].ok && casos[c].ms === 4000, `${c} devia reprovar exatamente no prazo: ${no(c)}`);
+  conferir('autoteste da espera', casos.acaoLenta500.ok && casos.acaoLenta500.ms >= 1400 && casos.acaoLenta500.ms < 1410, `mínimo depois de uma ação lenta: ${no('acaoLenta500')}`);
+  conferir('autoteste da espera', casos.comLimite.esgotou && casos.comLimite.ms >= 35 && casos.comLimite.ms < 300 && casos.comLimite.rapida === true, `comLimite: ${no('comLimite')}`);
 }
 
 // Observadores de desempenho instalados antes de qualquer script da página.
@@ -983,10 +994,10 @@ try {
       // mínimo de 900 ms depois do loseContext ter voltado (como antes) e no máximo 4 s desde antes dele,
       // conferindo a cada 100 ms.
       const fimDaPerda = Date.now();
-      const volta = await esperarComPrazo(() => avaliar(`(() => {${FUNCOES}
+      const volta = await esperarComPrazo((resta) => comLimite(avaliar(`(() => {${FUNCOES}
         const fig = secao.querySelector('.porta3d__figura');
         return getComputedStyle(fig).display !== 'none' && opac(fig) > 0.9;
-      })()`), { inicio: inicioVolta, inicioMinimo: fimDaPerda, minimoMs: 900, prazoMs: 4000 });
+      })()`), resta), { inicio: inicioVolta, inicioMinimo: fimDaPerda, minimoMs: 900, prazoMs: 4000 });
       volta.perdaMs = fimDaPerda - inicioVolta;
       const voltaMs = volta.ms;
       const e = await estado();
