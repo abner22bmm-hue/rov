@@ -24,17 +24,20 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const guardarGeometria = (g) => { geometrias.push(g); return g; };
   const guardarMaterial = (m) => { materiais.push(m); return m; };
   const { largura, altura, profundidade } = MUNDO.sala;
+  // Piso grafite um pouco mais claro que as paredes: precisa de albedo para mostrar a poça da chave e a sombra.
   const piso = new THREE.Mesh(
     guardarGeometria(new THREE.PlaneGeometry(largura, profundidade)),
-    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0x17140f, roughness: 0.34, metalness: 0.32 })),
+    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0x3a342b, roughness: 0.4, metalness: 0.2 })),
   );
   piso.rotation.x = -Math.PI / 2;
   piso.position.z = -profundidade / 2;
   piso.receiveShadow = true;
   grupo.add(piso);
+  // Paredes e teto sem iluminação: as luzes das estações não chegam a 15 m e a névoa as apaga; poupa o
+  // laço de luzes em quase todos os pixels da tela.
   const paredes = new THREE.Mesh(
     guardarGeometria(new THREE.BoxGeometry(largura, altura, profundidade)),
-    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0x17140f, roughness: 0.92, side: THREE.BackSide })),
+    guardarMaterial(new THREE.MeshBasicMaterial({ color: 0x0d0b08, side: THREE.BackSide })),
   );
   paredes.position.set(0, altura / 2 - 0.03, -profundidade / 2);
   grupo.add(paredes);
@@ -54,9 +57,10 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
       }`,
     })), ESTACOES.length,
   );
+  // Barras de luz das estações: 6 cm, a largura mínima que não vira tracejado sem MSAA a 10 m.
   const barras = new THREE.InstancedMesh(
-    guardarGeometria(new THREE.BoxGeometry(0.035, 2.9, 0.035)),
-    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: 3.8, roughness: 0.4 })),
+    guardarGeometria(new THREE.BoxGeometry(0.06, 2.9, 0.06)),
+    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: 3.3, roughness: 0.4 })),
     ESTACOES.length * 2,
   );
   const matriz = new THREE.Object3D();
@@ -87,9 +91,13 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   chave.shadow.camera.near = 0.2;
   chave.shadow.camera.far = 20;
   chave.shadow.focus = 1;
-  // O contraluz é branco neutro, frio em relação ao âmbar; sem matiz azul.
-  const recorte = new THREE.PointLight(0xf6f1e7, 0, 9, 2);
-  grupo.add(preenchimento, chave, chave.target, recorte);
+  // O contraluz é branco neutro, frio em relação ao âmbar; sem matiz azul. Spot de alcance curto (4,8 m):
+  // o cone se apaga antes de chegar ao piso à frente do robô, sem reflexo branco entre ele e a câmera.
+  const recorte = new THREE.SpotLight(0xf6f1e7, 0, 4.8, 0.42, 0.7, 2);
+  // Luz difusa do telão: a atmosfera clareia de leve e esfria para off-white no último trecho.
+  const luzTela = new THREE.PointLight(0xf6f1e7, 0, 26, 1.6);
+  luzTela.position.set(MUNDO.tela.posicao[0], MUNDO.tela.posicao[1], MUNDO.tela.posicao[2] + 4);
+  grupo.add(preenchimento, chave, chave.target, recorte, recorte.target, luzTela);
   const particulas = criarParticulas();
   grupo.add(particulas.pontos);
   const pos = criarPos({ renderer, cena, camera });
@@ -131,9 +139,12 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     if (descartado) return;
     forcaAlvo = alvo ? THREE.MathUtils.clamp(Number.isFinite(forca) ? forca : 0, 0, 1) : 0;
     if (!alvo) return;
-    chave.position.set(alvo.x - 2.7, alvo.y + 5.2, alvo.z + 2.2);
-    chave.target.position.set(alvo.x, alvo.y + 0.8, alvo.z);
-    recorte.position.set(alvo.x + 1.4, alvo.y + 2.6, alvo.z - 1.2);
+    // Chave de lado e um pouco à frente: a sombra cai de lado no piso, à vista da câmera que chega por +z.
+    chave.position.set(alvo.x + 3.2, alvo.y + 5.4, alvo.z + 0.8);
+    chave.target.position.set(alvo.x - 0.5, alvo.y + 0.4, alvo.z);
+    // Contraluz de trás e do outro lado, mirando o tronco.
+    recorte.position.set(alvo.x - 1.2, alvo.y + 3.6, alvo.z - 2);
+    recorte.target.position.set(alvo.x, alvo.y + 1.4, alvo.z);
   }
   function atualizar(tempoS, p) {
     if (descartado) return;
@@ -144,8 +155,9 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     entrada = suave(local(ultimoP, [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.05]));
     tela = suave(local(ultimoP, TRECHOS.tela));
     forcaAtual += (forcaAlvo - forcaAtual) * (1 - Math.exp(-delta * 7));
-    chave.intensity = forcaAtual * (15 + entrada * 36);
-    recorte.intensity = forcaAtual * 13;
+    chave.intensity = forcaAtual * (30 + entrada * 70);
+    recorte.intensity = forcaAtual * 24;
+    luzTela.intensity = tela * 16;
     preenchimento.intensity = 0.07 + entrada * 0.18 + tela * 0.035;
     for (const luz of luzes) luz.intensity = (1.5 + entrada * 11) * (1 - tela * 0.2);
     nevoa.density = 0.034 - entrada * 0.008 + tela * 0.003;
@@ -174,6 +186,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
       particulas.descartar();
       pos.descartar();
       chave.dispose();
+      recorte.dispose();
       barras.dispose();
       reflexos.dispose();
       for (const g of geometrias) g.dispose();

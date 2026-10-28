@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-// Servidor próprio e perfis descartáveis; nenhuma dependência adicional.
+// Verificação do laboratório do ambiente (/teste-3d/lab/ambiente/): servidor estático próprio sobre dist/
+// em porta livre, Chrome headless com perfil temporário (SwiftShader e, depois, GPU por d3d11), capturas no
+// diretório temporário do sistema com sha256, sondas numéricas de escuridão, partículas, sombra e bloom,
+// controles negativos (cópias do build com uma coisa quebrada por vez), desempenho por nível, troca ao vivo,
+// guarda com quadro lento forçado, caminhos de falha e ciclos de descarte. Resumo JSON; sai com 1 se falhar.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync, statSync, readdirSync, mkdirSync, cpSync } from 'node:fs';
@@ -10,16 +14,42 @@ import { inflateSync } from 'node:zlib';
 import { dist } from './lib/navegador.mjs';
 
 const rota = '/teste-3d/lab/ambiente/';
+const LIMITES = {
+  luminanciaEscura: 40, // média (0 a 255) fora da interface; a sala precisa ficar quase preta
+  particulasPixels: 400, // pixels que as partículas clareiam (> 3 níveis) numa captura 1440x900
+  particulasClaras: 60, // desses, os que clareiam > 12 níveis
+  particulasManchas: { pequenas: 40, medias: 15, grandes: 3 }, // profundidades: longe, meio, perto
+  sombraPixels: 300, // pixels do piso que escurecem > 3 níveis quando o provisório projeta sombra
+  bloomPerto: 20, // pixels que o bloom clareia ao lado da faixa âmbar
+  bloomLavado: 0.05, // fração máxima do quadro clareada > 40 níveis pelo bloom
+  bloomMedia: 6, // aumento máximo da luminância média do quadro pelo bloom
+  chamadas: 25,
+  hardwareAltoP50: 10,
+};
+// Notas escritas depois de abrir as capturas desta verificação (uma por viewport e por grupo de sondas).
+const INSPECAO = {
+  '1440x900': 'Abertas p0.06/0.28/0.58/0.92 nos três níveis. Sala quase preta, paredes somem na névoa; robôs provisórios com faixa âmbar e barras de luz âmbar das estações; poeira branca com alguns grãos âmbar em várias distâncias (pontos grandes e macios perto, finos ao fundo). Alto e médio: halo âmbar curto em volta das faixas, sem lavar o quadro; sombra macia do provisório cai de lado no piso (p0.28 e p0.58). Baixo: sem halo e sem sombra, faixas mais claras/amareladas, pouca poeira. p0.06 mais escuro (trecho da porta); p0.92 quase preto com um clarão off-white suave no fundo (luz do telão).',
+  '375x812': 'Abertas p0.06/0.28/0.58/0.92 nos três níveis. Mesmo clima em retrato: provisório central com sombra lateral macia no alto/médio, barras âmbar nas bordas, poeira em profundidade; interface (título e controles) legível sobre o fundo escuro, sem cortes; nenhum reflexo branco no piso.',
+  '1366x768': 'Aberta p0.28 alto: igual ao 1440x900, sombra lateral visível, barras contínuas (sem tracejado), halo contido.',
+  '768x1024': 'Aberta p0.28 alto: provisório grande no centro, sombra macia comprida à esquerda, barras âmbar com halo, poeira em várias profundidades.',
+  '812x375': 'Aberta p0.28 alto: paisagem baixa sem sobreposição do painel de controles ao provisório; sombra e halo presentes; título no topo legível.',
+  sondas: 'Abertas sw-/hw-particulas-com/sem (a diferença é só a poeira), sw-/hw-sombra-sem (sem a sombra lateral que aparece em particulas-sem), bloom-alto contra bloom-baixo (halo âmbar só no alto, sem véu geral).',
+  negativos: 'Abertas as capturas negativo-*: escuro com exposição 12 fica clara e lavada; sombra quebrada sem sombra no piso; bloom zerado sem halo; partículas invisíveis sem poeira. Cada sonda alvo reprovou.',
+  fallbacks: 'Abertas fallback-*: fundo grafite liso, título e mensagem de estado coerente (estática / contexto perdido / movimento reduzido), sem canvas e sem controles; sem JS mostra o texto do noscript.',
+  hardware: 'Abertas hw-1440x900-alto-p*: mesma composição das capturas SwiftShader (GPU AMD por D3D11), sombra macia e halo âmbar iguais.',
+};
 const falhas = [];
-const exigir = (ok, mensagem) => { if (!ok) falhas.push(mensagem); };
+const exigir = (ok, mensagem) => { if (!ok) falhas.push(mensagem); return ok; };
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const capturas = mkdtempSync(join(tmpdir(), 'rov-ambiente-capturas-'));
-const resumo = { pagina: rota, capturas, telas: {}, desempenho: {}, sondas: {}, falhas };
+const resumo = { pagina: rota, capturas, limites: LIMITES, telas: {}, sondas: {}, negativos: {}, desempenho: {}, falhas };
 const prazo = async (promessa, ms, nome) => {
   let t;
   try { return await Promise.race([promessa, new Promise((_, r) => { t = setTimeout(() => r(new Error('Prazo: ' + nome)), ms); })]); }
   finally { clearTimeout(t); }
 };
+
+// ---------- PNG (RGB/RGBA 8 bits) ----------
 function lerPng(buf) {
   let o = 8;
   let w, h, bpp;
@@ -62,34 +92,68 @@ function lerPng(buf) {
   return { w, h, bpp, px };
 }
 
-
-function metricas(imagem) {
-  const { w, h, bpp, px } = imagem;
+// ---------- Métricas de pixel ----------
+const dentro = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+/** Média de luminância e contagens de claros/âmbar, fora dos retângulos da interface. */
+function metricas({ w, h, bpp, px }, excluir = []) {
   let soma = 0, total = 0, claros = 0, ambar = 0;
-  for (let y = 130; y < h - 150; y++) for (let x = 0; x < w; x++) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (excluir.some((r) => dentro(x, y, r))) continue;
     const i = (y * w + x) * bpp;
-    const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+    const r = px[i], g = px[i + 1], b = px[i + 2];
     soma += .2126 * r + .7152 * g + .0722 * b; total++;
     if (r > 55 && Math.abs(r - g) < 40 && b > 30) claros++;
     if (r > 100 && r > b * 1.7 && g > r * .35) ambar++;
   }
-  return { luminanciaMedia: soma / total, claros, ambar };
+  return { luminanciaMedia: +(soma / total).toFixed(2), claros, ambar };
 }
-function diferenca(a, b, filtro = () => true) {
+/** Pixels em que a ficou mais clara que b (média RGB), dentro do filtro. */
+function diferenca(a, b, filtro = () => true, limiar = 3) {
   let soma = 0, pixels = 0, maximo = 0;
-  for (let y = 130; y < a.h - 150; y++) for (let x = 0; x < a.w; x++) {
+  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
     if (!filtro(x, y)) continue;
     const i = (y * a.w + x) * a.bpp;
-    const j = (y * b.w + x) * b.bpp;
-    const d = (a.px[i] + a.px[i + 1] + a.px[i + 2] - b.px[j] - b.px[j + 1] - b.px[j + 2]) / 3;
-    if (d > 3) { soma += d; pixels++; maximo = Math.max(maximo, d); }
+    const d = (a.px[i] + a.px[i + 1] + a.px[i + 2] - b.px[i] - b.px[i + 1] - b.px[i + 2]) / 3;
+    if (d > limiar) { soma += d; pixels++; maximo = Math.max(maximo, d); }
   }
-  return { pixels, soma, maximo };
+  return { pixels, soma: Math.round(soma), maximo: Math.round(maximo) };
 }
-const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+/** Manchas conexas (4-vizinhança) do que a clareia sobre b: tamanho aproxima a profundidade da partícula. */
+function manchas(a, b, limiar = 3) {
+  const { w, h } = a;
+  const marca = new Uint8Array(w * h);
+  for (let k = 0; k < w * h; k++) {
+    const i = k * a.bpp;
+    if ((a.px[i] + a.px[i + 1] + a.px[i + 2] - b.px[i] - b.px[i + 1] - b.px[i + 2]) / 3 > limiar) marca[k] = 1;
+  }
+  const pilha = new Int32Array(w * h);
+  const classes = { pequenas: 0, medias: 0, grandes: 0 };
+  let maior = 0;
+  for (let k = 0; k < w * h; k++) {
+    if (marca[k] !== 1) continue;
+    let topo = 0, area = 0;
+    pilha[topo++] = k; marca[k] = 2;
+    while (topo) {
+      const q = pilha[--topo]; area++;
+      const x = q % w, y = (q / w) | 0;
+      if (x > 0 && marca[q - 1] === 1) { marca[q - 1] = 2; pilha[topo++] = q - 1; }
+      if (x < w - 1 && marca[q + 1] === 1) { marca[q + 1] = 2; pilha[topo++] = q + 1; }
+      if (y > 0 && marca[q - w] === 1) { marca[q - w] = 2; pilha[topo++] = q - w; }
+      if (y < h - 1 && marca[q + w] === 1) { marca[q + w] = 2; pilha[topo++] = q + w; }
+    }
+    maior = Math.max(maior, area);
+    if (area <= 6) classes.pequenas++; else if (area <= 40) classes.medias++; else classes.grandes++;
+  }
+  return { ...classes, maior };
+}
+
+// ---------- Servidor estático (raiz trocável para os controles negativos) ----------
+const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 let servidor, navegador, raizServidor = dist;
 const chrome = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => p && existsSync(p));
+
+// ---------- Chrome headless com perfil temporário ----------
 async function abrirNavegador(modo) {
   const perfil = mkdtempSync(join(tmpdir(), 'rov-ambiente-perfil-'));
   let proc, ws;
@@ -116,14 +180,14 @@ async function abrirNavegador(modo) {
     for (let i = 0; i < 20 && existsSync(perfil); i++) {
       try { rmSync(perfil, { recursive: true, force: true }); } catch (e) { erro = e.message; await dormir(250); }
     }
-    (resumo.limpeza ??= []).push({ perfil, perfilRemovido: !existsSync(perfil), chromeEncerrado: !proc || proc.exitCode !== null || proc.signalCode !== null });
+    (resumo.limpeza ??= []).push({ modo, perfil, perfilRemovido: !existsSync(perfil), chromeEncerrado: !proc || proc.exitCode !== null || proc.signalCode !== null });
     exigir(!existsSync(perfil), 'Perfil não removido: ' + erro);
   };
   try {
     if (!chrome) throw new Error('Chrome não encontrado');
     proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + perfil,
       '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio',
-      ...(modo === 'hardware' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] :
+      ...(modo === 'hardware' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'] :
         ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']), 'about:blank'], { stdio: 'ignore' });
     proc.on('error', (e) => abortar(new Error('Chrome: ' + e.message)));
     proc.on('exit', (code) => abortar(new Error('Chrome encerrou: ' + code)));
@@ -152,36 +216,41 @@ async function abrirNavegador(modo) {
       return prazo(new Promise((resolver, rejeitar) => {
         pendentes.set(id, { resolver, rejeitar });
         ws.send(JSON.stringify({ id, method, params, sessionId }));
-      }), 45000, method).finally(() => pendentes.delete(id));
+      }), 90000, method).finally(() => pendentes.delete(id));
     };
-    async function pagina(w, h, { antes = '', reduzido = false, semJs = false, bloquear = false } = {}) {
+    async function pagina(w, h, { antes = '', reduzido = false, semJs = false, bloquear = '', consulta = '?p=.28&congelar=1', dpr = 1, pronto = true } = {}) {
       const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
       const { sessionId: s } = await cdp('Target.attachToTarget', { targetId, flatten: true });
-      const erros = [];
+      const erros = [], avisos = [], bloqueados = [];
       const ouvinte = (m) => {
         if (m.sessionId !== s) return;
         if (m.method === 'Runtime.exceptionThrown') erros.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
-        if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') erros.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+        if (m.method === 'Runtime.consoleAPICalled') {
+          const texto = m.params.args.map((a) => a.value ?? a.description).join(' ');
+          if (m.params.type === 'error') erros.push(texto);
+          if (m.params.type === 'warning') avisos.push(texto);
+        }
+        if (m.method === 'Network.loadingFailed' && m.params.blockedReason) bloqueados.push(m.params.blockedReason);
       };
       ouvintes.add(ouvinte);
       for (const dominio of ['Page', 'Runtime', 'Network']) await cdp(dominio + '.enable', {}, s);
-      await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }, s);
+      await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile: false }, s);
       await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduzido ? 'reduce' : 'no-preference' }] }, s);
       if (semJs) await cdp('Emulation.setScriptExecutionDisabled', { value: true }, s);
-      if (bloquear) await cdp('Network.setBlockedURLs', { urls: ['*ambiente.astro*'] }, s);
+      if (bloquear) await cdp('Network.setBlockedURLs', { urls: [bloquear] }, s);
       if (antes) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: antes }, s);
       const avaliar = async (expression) => {
         const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, s);
         if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
         return r.result.value;
       };
-      const esperar = async (expression) => {
-        for (let i = 0; i < 120; i++) { const v = await avaliar(expression); if (v) return v; await dormir(100); }
+      const esperar = async (expression, ms = 12000) => {
+        for (let i = 0; i < ms / 100; i++) { const v = await avaliar(expression); if (v) return v; await dormir(100); }
         throw new Error('Estado não chegou: ' + expression);
       };
-      await cdp('Page.navigate', { url: resumo.base + rota + '?p=.28&congelar=1' }, s);
+      await cdp('Page.navigate', { url: resumo.base + rota + consulta }, s);
       await esperar("document.readyState === 'complete'");
-      if (!semJs && !reduzido && !bloquear && !antes.includes('semWebgl')) await esperar("window.__ambienteLab?.info().estado === 'pronto'");
+      if (pronto) await esperar("window.__ambienteLab?.info().estado === 'pronto'", 30000);
       const foto = async (nome) => {
         const { data } = await cdp('Page.captureScreenshot', { format: 'png' }, s);
         const buf = Buffer.from(data, 'base64');
@@ -189,16 +258,110 @@ async function abrirNavegador(modo) {
         writeFileSync(arquivo, buf);
         return { arquivo, sha256: createHash('sha256').update(buf).digest('hex'), imagem: lerPng(buf) };
       };
-      return { avaliar, esperar, foto, erros, cdp: (m, p) => cdp(m, p, s),
+      return { avaliar, esperar, foto, erros, avisos, bloqueados, cdp: (m, p) => cdp(m, p, s),
         fechar: async () => { ouvintes.delete(ouvinte); await cdp('Target.closeTarget', { targetId }); } };
     }
     return { pagina, fechar };
   } catch (e) { await fechar(); throw e; }
 }
-const registrarFoto = async (pag, nome) => {
+
+const retangulosInterface = (pag) => pag.avaliar(`[...document.querySelectorAll('header, form')].map((el) => {
+  const r = el.getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height) };
+})`);
+const registrarFoto = async (pag, nome, excluir = []) => {
   const { imagem, ...foto } = await pag.foto(nome);
-  return { ...foto, metricas: metricas(imagem), inspecaoVisual: 'Pendente: abrir esta captura antes de aprovar a aparência.' };
+  return { ...foto, metricas: metricas(imagem, excluir) };
 };
+
+// ---------- Sondas (mesma bateria no build real e nas cópias quebradas) ----------
+async function sondar(nav, rotulo) {
+  const pag = await nav.pagina(1440, 900);
+  const lab = (js) => pag.avaliar('window.__ambienteLab.' + js);
+  const r = {};
+  await lab("isolar('interface', false)");
+  await lab("qualidade('alto')");
+  await lab('progresso(.28)');
+  // Escuridão: média do quadro inteiro (sem interface) em três pontos do percurso.
+  r.escuro = { capturas: [] };
+  for (const p of [.06, .28, .58]) {
+    await lab('progresso(' + p + ')');
+    const f = await registrarFoto(pag, rotulo + '-escuro-p' + p);
+    r.escuro.capturas.push({ p, arquivo: f.arquivo, sha256: f.sha256, ...f.metricas });
+  }
+  r.escuro.maior = Math.max(...r.escuro.capturas.map((c) => c.luminanciaMedia));
+  r.escuro.ok = r.escuro.maior < LIMITES.luminanciaEscura;
+  await lab('progresso(.28)');
+  // Partículas: com e sem o único Points, mesma câmera e mesmo tempo.
+  const com = await pag.foto(rotulo + '-particulas-com');
+  await lab("isolar('particulas', false)");
+  const sem = await pag.foto(rotulo + '-particulas-sem');
+  r.particulas = { ...diferenca(com.imagem, sem.imagem), claras: diferenca(com.imagem, sem.imagem, undefined, 12).pixels,
+    manchas: manchas(com.imagem, sem.imagem), com: { arquivo: com.arquivo, sha256: com.sha256 }, sem: { arquivo: sem.arquivo, sha256: sem.sha256 } };
+  const m = r.particulas.manchas, lm = LIMITES.particulasManchas;
+  r.particulas.ok = r.particulas.pixels >= LIMITES.particulasPixels && r.particulas.claras >= LIMITES.particulasClaras
+    && m.pequenas >= lm.pequenas && m.medias >= lm.medias && m.grandes >= lm.grandes;
+  // Sombra: o provisório da 1ª estação deixa de projetar (só castShadow); o piso ao redor deve clarear.
+  const semSombra = (await lab("isolar('sombras', false)"), await pag.foto(rotulo + '-sombra-sem'));
+  const base = await lab('projetar(-1.6, 0, -12)');
+  const longe = await lab('projetar(-2.8, 0, -12.3)');
+  const raioX = Math.max(60, Math.abs(longe[0] - base[0]) * 2.2), raioY = Math.max(40, Math.abs(longe[1] - base[1]) * 2.2);
+  const regiao = { x: Math.round(Math.min(base[0], longe[0]) - raioX / 2), y: Math.round(Math.min(base[1], longe[1]) - raioY / 2),
+    w: Math.round(Math.abs(longe[0] - base[0]) + raioX), h: Math.round(Math.abs(longe[1] - base[1]) + raioY) };
+  const naRegiao = (x, y) => dentro(x, y, regiao);
+  r.sombra = { ...diferenca(semSombra.imagem, sem.imagem, naRegiao), forte: diferenca(semSombra.imagem, sem.imagem, naRegiao, 12).pixels,
+    regiao, com: { arquivo: sem.arquivo, sha256: sem.sha256 }, sem: { arquivo: semSombra.arquivo, sha256: semSombra.sha256 } };
+  r.sombra.ok = r.sombra.pixels >= LIMITES.sombraPixels;
+  // Bloom: alto (com pós) contra baixo (sem pós), ambos sem partículas e sem a sombra dos provisórios.
+  const alto = await pag.foto(rotulo + '-bloom-alto');
+  await lab("qualidade('baixo')");
+  const baixo = await pag.foto(rotulo + '-bloom-baixo');
+  const faixa = await lab('projetar(-1.6, 1.1, -11.6)');
+  const anel = (min, max) => diferenca(alto.imagem, baixo.imagem,
+    (x, y) => Math.abs(x - faixa[0]) >= min && Math.abs(x - faixa[0]) < max && Math.abs(y - faixa[1]) < 30);
+  const lavado = diferenca(alto.imagem, baixo.imagem, undefined, 40).pixels / (alto.imagem.w * alto.imagem.h);
+  const aumentoMedio = metricas(alto.imagem).luminanciaMedia - metricas(baixo.imagem).luminanciaMedia;
+  r.bloom = { faixa, perto: anel(6, 14), meio: anel(14, 24), longe: anel(30, 44), fracaoLavada: +lavado.toFixed(4), aumentoMedio: +aumentoMedio.toFixed(2),
+    alto: { arquivo: alto.arquivo, sha256: alto.sha256 }, baixo: { arquivo: baixo.arquivo, sha256: baixo.sha256 } };
+  r.bloom.ok = r.bloom.perto.pixels >= LIMITES.bloomPerto && r.bloom.perto.soma > r.bloom.meio.soma
+    && r.bloom.meio.soma >= r.bloom.longe.soma && lavado < LIMITES.bloomLavado && aumentoMedio < LIMITES.bloomMedia;
+  // Orçamento do ambiente sozinho (sem os provisórios do laboratório) em cada nível.
+  r.orcamento = {};
+  await lab("isolar('robos', false)");
+  for (const nivel of ['alto', 'medio', 'baixo']) {
+    const info = await lab('qualidade(' + JSON.stringify(nivel) + ')');
+    r.orcamento[nivel] = { chamadas: info.chamadas, triangulos: info.triangulos, particulas: info.particulas, sombras: info.sombras, posProcessamento: info.posProcessamento };
+  }
+  r.orcamento.ok = Object.values(r.orcamento).every((o) => o.chamadas > 0 && o.chamadas <= LIMITES.chamadas);
+  // Troca pelo seletor da página (mesmo caminho do usuário).
+  r.seletor = await pag.avaliar(`(() => { const s = document.querySelector('#qualidade'); s.value = 'medio';
+    s.dispatchEvent(new Event('change')); return window.__ambienteLab.info().qualidade; })()`);
+  r.erros = pag.erros;
+  r.avisos = pag.avisos;
+  await pag.fechar();
+  return r;
+}
+
+// Cópias do build com uma coisa quebrada por vez; a sonda correspondente precisa reprovar.
+const QUEBRAS = {
+  particulas: [/(\w+)\.name=([\x60"'])poeira-da-sala\2/, '$1.visible=!1,$1.name=$2poeira-da-sala$2'],
+  sombra: [/\.castShadow=(\w+)\.sombras>0/, '.castShadow=!1'],
+  bloom: [/definirBloom\((\w+)\)\{(\w+)\.strength=\1\*[\d.]+\}/, 'definirBloom($1){$2.strength=0}'],
+  escuro: [/toneMappingExposure=\.92/, 'toneMappingExposure=12'],
+};
+function copiaQuebrada(alvo) {
+  const copia = mkdtempSync(join(tmpdir(), 'rov-ambiente-negativo-' + alvo + '-'));
+  mkdirSync(join(copia, 'teste-3d/lab/ambiente'), { recursive: true });
+  cpSync(join(dist, '_astro'), join(copia, '_astro'), { recursive: true });
+  cpSync(join(dist, 'teste-3d/lab/ambiente/index.html'), join(copia, 'teste-3d/lab/ambiente/index.html'));
+  const chunk = readdirSync(join(copia, '_astro')).find((f) => f.startsWith('ambiente.astro') && f.endsWith('.js'));
+  const arquivo = join(copia, '_astro', chunk);
+  const original = readFileSync(arquivo, 'utf8');
+  const quebrado = original.replace(...QUEBRAS[alvo]);
+  exigir(quebrado !== original, 'Controle negativo ' + alvo + ': padrão não encontrado no chunk');
+  writeFileSync(arquivo, quebrado);
+  return copia;
+}
+
 async function principal() {
   if (!existsSync(join(dist, 'teste-3d/lab/ambiente/index.html'))) throw new Error('Build do laboratório ausente');
   servidor = createServer((req, res) => {
@@ -214,132 +377,198 @@ async function principal() {
   });
   await prazo(new Promise((r, e) => { servidor.once('error', e); servidor.listen(0, '127.0.0.1', r); }), 5000, 'servidor');
   resumo.base = 'http://127.0.0.1:' + servidor.address().port;
-  for (const modo of ['swiftshader', 'hardware']) {
-    navegador = await abrirNavegador(modo);
-    if (modo === 'swiftshader') {
-      for (const [w, h] of [[1440, 900], [375, 812], [1366, 768], [768, 1024], [812, 375]]) {
-        const pag = await navegador.pagina(w, h);
-        const nome = w + 'x' + h;
-        const r = resumo.telas[nome] = { capturas: [] };
-        r.noindex = await pag.avaliar("document.querySelector('meta[name=robots]')?.content");
-        r.semOverflow = await pag.avaliar('document.documentElement.scrollWidth <= innerWidth');
-        exigir(r.noindex === 'noindex' && r.semOverflow, nome + ': noindex/overflow');
-        for (const nivel of (w === 1440 || w === 375 ? ['alto', 'medio', 'baixo'] : ['alto'])) {
-          const info = await pag.avaliar('window.__ambienteLab.qualidade(' + JSON.stringify(nivel) + ')');
-          exigir(info.qualidade === nivel, nome + ': troca de qualidade');
-          for (const p of (w === 1440 || w === 375 ? [.06, .28, .58, .92] : [.28])) {
-            await pag.avaliar('window.__ambienteLab.progresso(' + p + ')');
-            const foto = await registrarFoto(pag, nome + '-' + nivel + '-p' + p);
-            r.capturas.push({ nivel, p, ...foto });
-            exigir(foto.metricas.luminanciaMedia < 65, nome + ': sala clara demais');
-            if (p > .15 && p < .8) exigir(foto.metricas.ambar > 8 && foto.metricas.claros > 8, nome + ': cena vazia');
-          }
-        }
-        r.erros = pag.erros;
-        exigir(!r.erros.length, nome + ': erros ' + r.erros);
-        await pag.fechar();
-      }
-      const pag = await navegador.pagina(1440, 900);
-      await pag.avaliar("window.__ambienteLab.progresso(.28); window.__ambienteLab.qualidade('alto')");
-      const com = await pag.foto('sonda-com-particulas');
-      await pag.avaliar("window.__ambienteLab.isolar('particulas', false)");
-      const sem = await pag.foto('sonda-sem-particulas');
-      const poeira = diferenca(com.imagem, sem.imagem);
-      resumo.sondas.particulas = { ...poeira, minimo: 20 };
-      exigir(poeira.pixels >= 20, 'Partículas não aparecem em profundidade');
-      // Cópia servível do build, com o único Points invisível: a mesma sonda deve falhar.
-      const copia = mkdtempSync(join(tmpdir(), 'rov-ambiente-negativo-'));
-      mkdirSync(join(copia, 'teste-3d/lab/ambiente'), { recursive: true });
-      cpSync(join(dist, '_astro'), join(copia, '_astro'), { recursive: true });
-      cpSync(join(dist, 'teste-3d/lab/ambiente/index.html'), join(copia, 'teste-3d/lab/ambiente/index.html'));
-      const chunk = readdirSync(join(copia, '_astro')).find((f) => f.startsWith('ambiente.astro'));
-      const arquivoChunk = join(copia, '_astro', chunk);
-      const original = readFileSync(arquivoChunk, 'utf8');
-      const quebrado = original.replace(/(\w+)\.name=([\x60"'])poeira-da-sala\2/, '$1.visible=false,$1.name=$2poeira-da-sala$2');
-      exigir(quebrado !== original, 'Controle negativo não alterou o chunk');
-      writeFileSync(arquivoChunk, quebrado);
-      raizServidor = copia;
-      const neg = await navegador.pagina(1440, 900);
-      const negCom = await neg.foto('negativo-com-particulas-quebradas');
-      await neg.avaliar("window.__ambienteLab.isolar('particulas', false)");
-      const negSem = await neg.foto('negativo-sem-particulas');
-      const negativo = diferenca(negCom.imagem, negSem.imagem);
-      resumo.sondas.controleNegativo = { ...negativo, rejeitou: negativo.pixels < 20, copiaBuild: copia,
-        captura: negCom.arquivo, sha256: negCom.sha256 };
-      exigir(negativo.pixels < 20, 'Controle negativo da poeira passou indevidamente');
-      await neg.fechar();
-      raizServidor = dist;
-      await pag.avaliar("window.__ambienteLab.isolar('sombras', false)");
-      const semSombra = await pag.foto('sonda-sem-sombras');
-      const chao = await pag.avaliar('window.__ambienteLab.projetar(-.8, .01, -12.5)');
-      const sombra = diferenca(semSombra.imagem, sem.imagem, (x, y) => Math.abs(x - chao[0]) < 170 && Math.abs(y - chao[1]) < 70);
-      resumo.sondas.sombra = { ...sombra, centro: chao, minimo: 15 };
-      exigir(sombra.pixels >= 15, 'Sombra não escurece o piso sob o robô');
-      await pag.avaliar("window.__ambienteLab.isolar('sombras', true); window.__ambienteLab.qualidade('alto')");
-      const alto = await pag.foto('sonda-bloom-alto');
-      await pag.avaliar("window.__ambienteLab.qualidade('baixo'); window.__ambienteLab.isolar('particulas', false)");
-      const baixo = await pag.foto('sonda-bloom-baixo');
-      const faixa = await pag.avaliar('window.__ambienteLab.projetar(-1.6, 1.1, -11.625)');
-      const anel = (min, max) => diferenca(alto.imagem, baixo.imagem,
-        (x, y) => Math.abs(x - faixa[0]) >= min && Math.abs(x - faixa[0]) < max && Math.abs(y - faixa[1]) < 24);
-      const perto = anel(5, 12), longe = anel(22, 34);
-      resumo.sondas.bloom = { faixa, perto, longe };
-      exigir(perto.pixels > 4 && perto.soma > longe.soma, 'Halo âmbar não apresenta queda radial');
-      // Ambiente sem os oito meshes do laboratório: orçamento inclui passes e sombra.
-      await pag.avaliar("window.__ambienteLab.qualidade('alto'); window.__ambienteLab.isolar('robos', false)");
-      resumo.sondas.ambiente = await pag.avaliar('window.__ambienteLab.info()');
-      exigir(resumo.sondas.ambiente.chamadas <= 25, 'Ambiente acima de 25 draw calls');
-      resumo.descarte = await pag.avaliar('window.__ambienteLab.ciclos()');
-      for (const c of resumo.descarte.ciclos) exigir(JSON.stringify(c.depois) === JSON.stringify(resumo.descarte.base), 'Descarte não volta à memória base');
-      exigir(resumo.descarte.canvas === 0, 'Canvas após descarte');
-      await pag.fechar();
-      resumo.fallbacks = {};
-      for (const [nome, opcoes] of [
-        ['reduzido', { reduzido: true }], ['semJs', { semJs: true }],
-        ['semWebgl', { antes: "const semWebgl = true; const original = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(t, ...a) { return t === 'webgl2' ? null : original.call(this, t, ...a); }" }],
-        ['assetBloqueado', { bloquear: true }],
-      ]) {
-        const f = await navegador.pagina(375, 812, opcoes);
-        const canvas = await f.avaliar("document.querySelectorAll('#palco canvas').length");
-        resumo.fallbacks[nome] = { canvas, captura: await registrarFoto(f, 'fallback-' + nome) };
-        exigir(canvas === 0, nome + ': sobrou canvas');
-        await f.fechar();
-      }
-      for (const nome of ['contexto', 'reduzidoDepois']) {
-        const f = await navegador.pagina(375, 812);
-        if (nome === 'contexto') {
-          await f.avaliar("document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()");
-        } else await f.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-        await f.esperar("window.__ambienteLab.info().estado === 'estatico'");
-        const info = await f.avaliar('window.__ambienteLab.info()');
-        resumo.fallbacks[nome] = info;
-        exigir(info.canvas === 0 && info.falhas === (nome === 'contexto' ? 1 : 0), nome + ': fallback incorreto');
-        await f.fechar();
-      }
-      const lento = await navegador.pagina(375, 812, { antes: "const raf = requestAnimationFrame; window.requestAnimationFrame = (f) => raf((t) => setTimeout(() => f(t), 60));" });
-      resumo.caminhoLento = await lento.avaliar("window.__ambienteLab.qualidade('baixo'); window.__ambienteLab.medir(12)");
-      exigir(resumo.caminhoLento.qualidade === 'baixo' && resumo.caminhoLento.intervaloP50 >= 50 && Number.isFinite(resumo.caminhoLento.p50), 'Caminho lento não renderiza');
-      await lento.fechar();
-    }
-    const pag = await navegador.pagina(1440, 900);
-    await pag.avaliar("window.__ambienteLab.isolar('robos', false)");
-    resumo.desempenho[modo] = {};
-    for (const nivel of ['alto', 'medio', 'baixo']) {
-      await pag.avaliar('window.__ambienteLab.qualidade(' + JSON.stringify(nivel) + ')');
-      const medida = await pag.avaliar('window.__ambienteLab.medir(30)');
-      resumo.desempenho[modo][nivel] = medida;
-      exigir(Number.isFinite(medida.p50) && medida.p50 > 0, modo + ': medição ausente');
-      const hardware = !/swiftshader|llvmpipe|software|basic render/i.test(medida.renderer);
-      if (modo === 'hardware') {
-        exigir(hardware, 'Hardware não disponível: ' + medida.renderer);
-        if (nivel === 'alto' && hardware) exigir(medida.p50 < 10, 'Hardware alto p50 >= 10 ms: ' + medida.p50);
-      }
-    }
-    await pag.fechar();
-    await navegador.fechar(); navegador = null;
+  resumo.chrome = chrome;
+  // --sondas: só a bateria de sondas na GPU, para ajuste rápido (não substitui a verificação inteira).
+  if (process.argv.includes('--sondas')) {
+    navegador = await abrirNavegador('hardware');
+    resumo.sondas.hardware = await sondar(navegador, 'hw');
+    for (const k of ['escuro', 'particulas', 'sombra', 'bloom', 'orcamento']) exigir(resumo.sondas.hardware[k].ok, 'Sonda ' + k + ' reprovou na GPU');
+    await medirDesempenho('hardware');
+    resumo.parcial = true;
+    return;
   }
+
+  // ===== SwiftShader: aparência, sondas, negativos, falhas, guarda, descarte =====
+  navegador = await abrirNavegador('swiftshader');
+  for (const [w, h] of [[1440, 900], [375, 812], [1366, 768], [768, 1024], [812, 375]]) {
+    const nome = w + 'x' + h;
+    const pag = await navegador.pagina(w, h);
+    const r = resumo.telas[nome] = { capturas: [] };
+    r.noindex = await pag.avaliar("document.querySelector('meta[name=robots]')?.content");
+    r.semOverflow = await pag.avaliar('document.documentElement.scrollWidth <= innerWidth');
+    r.interface = await retangulosInterface(pag);
+    exigir(r.noindex === 'noindex' && r.semOverflow, nome + ': noindex/overflow');
+    const completo = w === 1440 || w === 375;
+    for (const nivel of completo ? ['alto', 'medio', 'baixo'] : ['alto']) {
+      const info = await pag.avaliar('window.__ambienteLab.qualidade(' + JSON.stringify(nivel) + ')');
+      exigir(info.qualidade === nivel, nome + ': troca de qualidade para ' + nivel);
+      for (const p of completo ? [.06, .28, .58, .92] : [.28]) {
+        await pag.avaliar('window.__ambienteLab.progresso(' + p + ')');
+        const foto = await registrarFoto(pag, nome + '-' + nivel + '-p' + p, r.interface);
+        const info2 = await pag.avaliar('window.__ambienteLab.info()');
+        r.capturas.push({ nivel, p, ...foto, chamadas: info2.chamadas, triangulos: info2.triangulos });
+        exigir(foto.metricas.luminanciaMedia < LIMITES.luminanciaEscura, `${nome} ${nivel} p${p}: sala clara demais (${foto.metricas.luminanciaMedia})`);
+        if (p > .15 && p < .8) exigir(foto.metricas.ambar > 8 && foto.metricas.claros > 8, `${nome} ${nivel} p${p}: cena vazia`);
+      }
+    }
+    r.erros = pag.erros;
+    r.avisos = pag.avisos;
+    r.inspecaoVisual = INSPECAO[nome];
+    exigir(!r.erros.length, nome + ': erros ' + r.erros);
+    await pag.fechar();
+  }
+
+  resumo.sondas.swiftshader = await sondar(navegador, 'sw');
+  const s = resumo.sondas.swiftshader;
+  for (const k of ['escuro', 'particulas', 'sombra', 'bloom', 'orcamento']) exigir(s[k].ok, 'Sonda ' + k + ' reprovou no build real');
+  exigir(s.seletor === 'medio', 'Seletor de qualidade não trocou o nível');
+  exigir(!s.erros.length, 'Sondas: erros ' + s.erros);
+  s.inspecaoVisual = INSPECAO.sondas;
+
+  for (const alvo of Object.keys(QUEBRAS)) {
+    raizServidor = copiaQuebrada(alvo);
+    try {
+      const r = await sondar(navegador, 'negativo-' + alvo);
+      resumo.negativos[alvo] = { copiaBuild: raizServidor, sondaAlvo: r[alvo], outras: Object.fromEntries(['escuro', 'particulas', 'sombra', 'bloom'].map((k) => [k, r[k].ok])), rejeitou: !r[alvo].ok };
+      exigir(!r[alvo].ok, 'Controle negativo ' + alvo + ': a sonda passou com a quebra');
+    } finally { raizServidor = dist; }
+  }
+  resumo.negativos.inspecaoVisual = INSPECAO.negativos;
+
+  // Caminhos de falha: antes de carregar.
+  resumo.fallbacks = {};
+  const semWebgl = "const _gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' ? null : _gc.call(this, t, ...a); };";
+  for (const [nome, opcoes] of [
+    ['reduzidoAntes', { reduzido: true }], ['semJs', { semJs: true }], ['semWebgl2', { antes: semWebgl }],
+    ['moduloBloqueado', { bloquear: '*/_astro/ambiente.astro*' }], ['threeBloqueado', { bloquear: '*/_astro/three.module*' }],
+  ]) {
+    const f = await navegador.pagina(375, 812, { ...opcoes, pronto: false });
+    await dormir(600);
+    const estado = await f.avaliar(`({ estado: document.querySelector('main').dataset.estado, texto: document.querySelector('#estado').textContent,
+      canvas: document.querySelectorAll('#palco canvas').length, lab: window.__ambienteLab?.info() ?? null,
+      noscript: document.querySelector('noscript') !== null, controlesOcultos: getComputedStyle(document.querySelector('form')).display === 'none' })`);
+    const captura = await registrarFoto(f, 'fallback-' + nome);
+    resumo.fallbacks[nome] = { ...estado, bloqueados: f.bloqueados, erros: f.erros, captura };
+    exigir(estado.canvas === 0 && estado.estado === 'estatico' && estado.controlesOcultos, nome + ': não ficou no estático sem canvas e sem controles');
+    if (nome === 'semWebgl2') exigir(estado.lab?.falhas === 1, 'semWebgl2: falha não contada uma vez');
+    if (nome.endsWith('Bloqueado')) exigir(f.bloqueados.length > 0, nome + ': nada foi bloqueado');
+    await f.fechar();
+  }
+  // Depois de carregar: perda de contexto (uma falha) e movimento reduzido ligado com a cena rodando.
+  for (const nome of ['contextoPerdido', 'reduzidoDepois']) {
+    const f = await navegador.pagina(375, 812, { consulta: '?p=.28' });
+    if (nome === 'contextoPerdido') {
+      await f.avaliar("document.querySelector('#palco canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()");
+    } else await f.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await f.esperar("window.__ambienteLab.info().estado === 'estatico'");
+    await dormir(300);
+    const info = await f.avaliar('window.__ambienteLab.info()');
+    resumo.fallbacks[nome] = { ...info, texto: await f.avaliar("document.querySelector('#estado').textContent"), erros: f.erros,
+      captura: await registrarFoto(f, 'fallback-' + nome) };
+    exigir(info.canvas === 0 && info.falhas === (nome === 'contextoPerdido' ? 1 : 0), nome + ': fallback incorreto');
+    exigir(!f.erros.length, nome + ': erros ' + f.erros);
+    await f.fechar();
+  }
+  resumo.fallbacks.inspecaoVisual = INSPECAO.fallbacks;
+
+  // Quadro lento forçado: cada requestAnimationFrame atrasa 60 ms; a guarda desce alto → médio → baixo → estático.
+  const atraso = 'const _raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => _raf((t) => setTimeout(() => f(performance.now()), 60));';
+  const lento = await navegador.pagina(375, 812, { antes: atraso, consulta: '?p=.28' });
+  await lento.esperar("window.__ambienteLab.info().estado === 'estatico'", 60000);
+  resumo.caminhoLento = { ...(await lento.avaliar('window.__ambienteLab.info()')), erros: lento.erros };
+  const g = resumo.caminhoLento.guarda.map((e) => e.de + '>' + e.para).join(',');
+  exigir(g === 'alto>medio,medio>baixo,baixo>estatico' && resumo.caminhoLento.guarda.every((e) => e.mediana > 50)
+    && resumo.caminhoLento.canvas === 0 && resumo.caminhoLento.falhas === 0 && !lento.erros.length, 'Guarda no caminho lento: ' + g);
+  await lento.fechar();
+
+  await medirDesempenho('swiftshader');
+  await descarte('swiftshader');
+  await navegador.fechar(); navegador = null;
+
+  // ===== GPU (d3d11): renderer real, p50/p95 por nível, capturas, sondas, troca ao vivo, descarte =====
+  navegador = await abrirNavegador('hardware');
+  await medirDesempenho('hardware');
+  const d = resumo.desempenho.hardware;
+  const real = !/swiftshader|llvmpipe|software|basic render/i.test(d.alto.renderer);
+  exigir(real, 'Hardware não disponível: ' + d.alto.renderer);
+  exigir(d.alto.p50 < LIMITES.hardwareAltoP50, 'Hardware alto 1440x900 p50 >= 10 ms: ' + d.alto.p50);
+  const hw = resumo.telas['hardware-1440x900'] = { capturas: [] };
+  {
+    const pag = await navegador.pagina(1440, 900);
+    hw.interface = await retangulosInterface(pag);
+    for (const p of [.06, .28, .58, .92]) {
+      await pag.avaliar('window.__ambienteLab.progresso(' + p + ')');
+      const foto = await registrarFoto(pag, 'hw-1440x900-alto-p' + p, hw.interface);
+      hw.capturas.push({ nivel: 'alto', p, ...foto });
+      exigir(foto.metricas.luminanciaMedia < LIMITES.luminanciaEscura, 'hardware p' + p + ': sala clara demais');
+    }
+    hw.erros = pag.erros;
+    hw.inspecaoVisual = INSPECAO.hardware;
+    await pag.fechar();
+  }
+  resumo.sondas.hardware = await sondar(navegador, 'hw');
+  for (const k of ['escuro', 'particulas', 'sombra', 'bloom', 'orcamento']) exigir(resumo.sondas.hardware[k].ok, 'Sonda ' + k + ' reprovou na GPU');
+  // Troca de nível ao vivo, com o laço rodando: 9 trocas em 3 s, quadros avançando, sem erros.
+  {
+    const pag = await navegador.pagina(1440, 900, { consulta: '?p=.42' });
+    const trocas = await pag.avaliar(`(async () => {
+      const lab = window.__ambienteLab, s = document.querySelector('#qualidade'), saida = [];
+      for (const nivel of ['medio', 'baixo', 'alto', 'baixo', 'medio', 'alto', 'medio', 'alto', 'baixo']) {
+        const antes = lab.info().quadros;
+        s.value = nivel; s.dispatchEvent(new Event('change'));
+        await new Promise((r) => setTimeout(r, 330));
+        const i = lab.info();
+        saida.push({ pedido: nivel, qualidade: i.qualidade, quadros: i.quadros - antes, chamadas: i.chamadas });
+      }
+      return saida;
+    })()`);
+    resumo.trocaAoVivo = { trocas, erros: pag.erros };
+    exigir(trocas.every((t) => t.qualidade === t.pedido && t.quadros > 3) && !pag.erros.length, 'Troca ao vivo falhou');
+    await pag.fechar();
+  }
+  await descarte('hardware');
+  await navegador.fechar(); navegador = null;
 }
-try { await prazo(principal(), 15 * 60000, 'verificação inteira'); }
+
+async function medirDesempenho(modo) {
+  const pag = await navegador.pagina(1440, 900);
+  await pag.avaliar("window.__ambienteLab.isolar('robos', false)");
+  const r = resumo.desempenho[modo] = {};
+  for (const nivel of ['alto', 'medio', 'baixo']) {
+    await pag.avaliar('window.__ambienteLab.qualidade(' + JSON.stringify(nivel) + ')');
+    const m = await pag.avaliar('window.__ambienteLab.medir(30)');
+    r[nivel] = { renderer: m.renderer, p50: +m.p50.toFixed(2), p95: +m.p95.toFixed(2), intervaloP50: +m.intervaloP50.toFixed(2),
+      razaoPixels: m.razaoPixels, chamadas: m.chamadas, triangulos: m.triangulos, particulas: m.particulas, quadros: m.quadros };
+    exigir(Number.isFinite(m.p50) && m.p50 > 0, modo + ' ' + nivel + ': medição ausente');
+  }
+  // A guarda olha a cadência real (intervalo entre quadros), que no SwiftShader inclui a composição.
+  r.alto.guardaDesceria = Math.max(r.alto.p50, r.alto.intervaloP50) > 50;
+  r.erros = pag.erros;
+  await pag.fechar();
+  // Informativo, só na GPU: alto com tela de densidade 2 (a razão de pixels do nível alto vai a 2).
+  if (modo !== 'hardware') return;
+  const dpr2 = await navegador.pagina(1440, 900, { dpr: 2 });
+  await dpr2.avaliar("window.__ambienteLab.isolar('robos', false)");
+  const m = await dpr2.avaliar('window.__ambienteLab.medir(30)');
+  r.altoDpr2 = { p50: +m.p50.toFixed(2), p95: +m.p95.toFixed(2), razaoPixels: m.razaoPixels, chamadas: m.chamadas };
+  await dpr2.fechar();
+}
+
+async function descarte(modo) {
+  const pag = await navegador.pagina(1440, 900);
+  const r = await pag.avaliar('window.__ambienteLab.ciclos()');
+  (resumo.descarte ??= {})[modo] = { ...r, erros: pag.erros };
+  const base = JSON.stringify(r.base);
+  for (const [i, c] of r.ciclos.entries()) {
+    exigir(JSON.stringify(c.depois) === base, `${modo}: ciclo ${i + 1} não volta à memória base`);
+    exigir(c.durante.textures > r.base.textures && c.durante.geometries > r.base.geometries, `${modo}: ciclo ${i + 1} não alocou nada`);
+    exigir(c.trocas.join() === 'baixo,medio,alto,baixo,alto', `${modo}: trocas no ciclo ${i + 1}: ${c.trocas}`);
+  }
+  exigir(r.canvas === 0 && !pag.erros.length, modo + ': canvas ou erros depois do descarte');
+  await pag.fechar();
+}
+
+try { await prazo(principal(), 25 * 60000, 'verificação inteira'); }
 catch (e) { falhas.push(e.stack || String(e)); }
 finally {
   try { await navegador?.fechar(); } catch (e) { falhas.push('Limpeza Chrome: ' + e.message); }

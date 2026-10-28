@@ -8,8 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 export function criarPos({ renderer, cena, camera }) {
   const composer = new EffectComposer(renderer);
   const render = new RenderPass(cena, camera);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.48, 1.15);
-  const filme = new ShaderPass({
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.24, 0.2, 1.15);  const filme = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, tempo: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
@@ -28,7 +27,7 @@ export function criarPos({ renderer, cena, camera }) {
   for (const passe of [render, bloom, filme, saida]) composer.addPass(passe);
   return {
     atualizar(tempo) { filme.uniforms.tempo.value = tempo; },
-    definirBloom(forca) { bloom.strength = forca * 0.34; },
+    definirBloom(forca) { bloom.strength = forca * 0.24; },
     redimensionar(largura, altura, razao) { composer.setPixelRatio(razao); composer.setSize(largura, altura); },
     renderizar() { composer.render(0); },
     descartar() {
