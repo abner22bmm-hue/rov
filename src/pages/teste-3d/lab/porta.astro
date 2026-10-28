@@ -1,0 +1,592 @@
+---
+// Laboratório (noindex) da porta da viagem: monta src/scripts/viagem/porta.js numa cena de ensaio que faz o
+// papel do ambiente (renderer, câmera, fundo, chão, luz principal e reflexos iguais aos da porta aprovada em
+// src/scripts/porta3d.js), em tela cheia. ?t= (0 a 1) abre a porta; ?c= (0 a 1) leva a câmera de fora
+// (o enquadramento da porta aprovada) até 3 m depois da linha da folha; ?q= escolhe o nível (alto, medio, baixo).
+// Serve ao scripts/check-lab-porta.mjs; window.__lab dirige a cena. Fora do sitemap pelo filtro de /teste-3d/.
+import { icones } from '../../../lib/media';
+
+const ic = icones();
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Laboratório da porta da viagem</title>
+    {ic.svg && <link rel="icon" href={ic.svg} type="image/svg+xml" />}
+    <style is:global>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #17140f;
+        overflow: hidden;
+      }
+      .lab-titulo {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .lab-palco {
+        position: fixed;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 class="lab-titulo">Laboratório da porta da viagem</h1>
+      <div class="lab-palco" data-palco3d data-quadros="0" data-falhas="0" aria-hidden="true"></div>
+    </main>
+    <script>
+      import * as THREE from 'three';
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+      import { criarPorta } from '../../../scripts/viagem/porta.js';
+
+      type Porta = ReturnType<typeof criarPorta>;
+      const palco = document.querySelector<HTMLElement>('[data-palco3d]')!;
+      const busca = new URLSearchParams(location.search);
+      const limitar = (x: number) => Math.min(1, Math.max(0, Number(x) || 0));
+      const nivel = ['alto', 'medio', 'baixo'].includes(busca.get('q') ?? '') ? (busca.get('q') as 'alto') : 'alto';
+
+      const GRAFITE = '#17140f';
+      const PAPEL = '#f6f1e7';
+      const FOLHA_Z = -0.15; // linha da folha (fundo da faixa interna), o limiar da travessia
+      const ALEM_M = 3; // a câmera termina 3 m depois do limiar
+
+      // ---------- ambiente de ensaio: cópia do que src/scripts/porta3d.js monta em volta da porta ----------
+      function textura(largura: number, altura: number, pintar: (ctx: CanvasRenderingContext2D, w: number, h: number) => void) {
+        const c = document.createElement('canvas');
+        c.width = largura;
+        c.height = altura;
+        pintar(c.getContext('2d')!, largura, altura);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+      function radial(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, paradas: [number, string][]) {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        for (const [o, cor] of paradas) g.addColorStop(o, cor);
+        return g;
+      }
+      function sorteio(semente: number) {
+        let s = semente;
+        return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+      }
+      function pontilhar(ctx: CanvasRenderingContext2D, w: number, h: number, aleatorio: () => number) {
+        const img = ctx.getImageData(0, 0, w, h);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const n = (aleatorio() - 0.5) * 3;
+          img.data[i] += n;
+          img.data[i + 1] += n;
+          img.data[i + 2] += n;
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      const lab: any = {
+        renderer: null,
+        rendererDescartado: null,
+        cena: null,
+        camera: null,
+        porta: null as Porta | null,
+        t: limitar(Number(busca.get('t'))),
+        c: limitar(Number(busca.get('c'))),
+        quadros: 0,
+        falhas: 0,
+        montagens: 0,
+        portas: 0,
+        vazamento: null,
+        ultimoRenderMs: 0,
+      };
+      let ambiente: any = null;
+      let encerrado = true;
+      let quadro = 0;
+      let observador: ResizeObserver | null = null;
+      let canvas: HTMLCanvasElement | null = null;
+      let pecasDoLab: any[] = [];
+      const posInicial = new THREE.Vector3();
+      const alvoInicial = new THREE.Vector3(0, 2.1, -0.2);
+      const posMeio = new THREE.Vector3(0, 1.5, -0.55); // fim do caminho da porta aprovada
+      const alvoMeio = new THREE.Vector3(0, 1.42, -3.2);
+      const posFim = new THREE.Vector3(0, 1.5, FOLHA_Z - ALEM_M);
+      const alvo = new THREE.Vector3();
+      const meioDoCaminho = 0.75;
+
+      /** Câmera no caminho: até c 0,75 a mesma aproximação da porta aprovada; depois segue reto para -z, olhando um pouco para o chão. */
+      function posicionarCamera(c: number) {
+        const camera = lab.camera;
+        if (c <= meioDoCaminho) {
+          const u = c / meioDoCaminho;
+          const e = 1 - (1 - u) ** 3 * (1 + 3 * u);
+          camera.position.lerpVectors(posInicial, posMeio, e);
+          alvo.lerpVectors(alvoInicial, alvoMeio, e);
+        } else {
+          const s = (c - meioDoCaminho) / (1 - meioDoCaminho);
+          const e = s * s * (3 - 2 * s);
+          camera.position.lerpVectors(posMeio, posFim, e);
+          alvo.copy(camera.position).add(alvoMeio).sub(posMeio);
+          alvo.y -= 1.0 * e;
+        }
+        camera.lookAt(alvo);
+        camera.updateMatrixWorld();
+      }
+
+      function desenhar() {
+        quadro = 0;
+        if (encerrado) return;
+        posicionarCamera(lab.c);
+        const r = lab.renderer;
+        const ini = performance.now();
+        r.render(lab.cena, lab.camera);
+        lab.ultimoRenderMs = performance.now() - ini;
+        lab.quadros++;
+        palco.dataset.quadros = String(lab.quadros);
+        palco.dataset.chamadas = String(r.info.render.calls);
+        palco.dataset.triangulos = String(r.info.render.triangles);
+        palco.dataset.razaoPixels = String(r.getPixelRatio());
+        if (lab.avisarPronto) {
+          lab.avisarPronto();
+          lab.avisarPronto = null;
+        }
+      }
+      function pedir() {
+        if (!quadro && !encerrado) quadro = requestAnimationFrame(desenhar);
+      }
+
+      let largura = 0;
+      let altura = 0;
+      function redimensionar() {
+        const { clientWidth: w, clientHeight: h } = palco;
+        if (!w || !h || encerrado) return;
+        const estreito = matchMedia('(max-width: 47.99rem)').matches;
+        const modesto = ((navigator as any).deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4;
+        const r = Math.min(devicePixelRatio || 1, estreito ? (modesto ? 1.25 : 1.5) : modesto ? 1.5 : 2);
+        if (w === largura && h === altura && r === lab.renderer.getPixelRatio()) return;
+        [largura, altura] = [w, h];
+        lab.renderer.setPixelRatio(r);
+        lab.renderer.setSize(w, h, false);
+        const camera = lab.camera;
+        const aspecto = w / h;
+        // Mesmo enquadramento da porta aprovada: em retrato o campo vertical abre para o horizontal caber.
+        camera.fov = Math.max(34, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(12.5)) / aspecto)));
+        camera.aspect = aspecto;
+        camera.updateProjectionMatrix();
+        const meiaTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const distancia = Math.max(2.9 / meiaTan, 2.5 / (meiaTan * aspecto));
+        posInicial.set(-0.22 * distancia, 2.2, distancia);
+        pedir();
+      }
+
+      function aoPerder() {
+        if (encerrado) return;
+        encerrado = true;
+        cancelAnimationFrame(quadro);
+        observador?.disconnect();
+        lab.falhas++;
+        palco.dataset.falhas = String(lab.falhas);
+      }
+
+      /** Ambiente de ensaio + porta. Lança erro sem WebGL 2 (antes de criar o renderer: nada no console). */
+      function montar() {
+        if (!encerrado) throw new Error('lab: já montado');
+        const n = ++lab.montagens;
+        delete palco.dataset.pronto;
+        canvas = document.createElement('canvas');
+        const atributos = { alpha: false, antialias: true, powerPreference: 'high-performance' as const };
+        const gl = canvas.getContext('webgl2', atributos);
+        if (!gl) throw new Error('lab: WebGL 2 indisponível');
+        const renderer = new THREE.WebGLRenderer({ canvas, context: gl, ...atributos });
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1;
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.style.cssText = 'display:block;width:100%;height:100%';
+        palco.appendChild(canvas);
+        canvas.addEventListener('webglcontextlost', aoPerder);
+        lab.renderer = renderer;
+
+        const cena = new THREE.Scene();
+        const fundo = textura(256, 256, (ctx, w, h) => {
+          const vertical = ctx.createLinearGradient(0, 0, 0, h);
+          vertical.addColorStop(0, '#1c1914');
+          vertical.addColorStop(0.5, GRAFITE);
+          vertical.addColorStop(1, '#0d0b08');
+          ctx.fillStyle = vertical;
+          ctx.fillRect(0, 0, w, h);
+          ctx.save();
+          ctx.translate(w * 0.06, h * 0.3);
+          ctx.rotate(-0.45);
+          ctx.scale(1.7, 0.75);
+          ctx.fillStyle = radial(ctx, 0, 0, w * 0.6, [
+            [0, 'rgba(98,86,68,0.62)'],
+            [0.45, 'rgba(70,61,48,0.3)'],
+            [1, 'rgba(23,20,15,0)'],
+          ]);
+          ctx.fillRect(-w * 2, -h * 2, w * 4, h * 4);
+          ctx.restore();
+          pontilhar(ctx, w, h, sorteio(3));
+        });
+        cena.background = fundo;
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const sala = new RoomEnvironment();
+        // Avisos X4122 do HLSL (ANGLE D3D11) no shader PMREM do próprio three.js: log desligado só aqui.
+        renderer.debug.checkShaderErrors = false;
+        ambiente = pmrem.fromScene(sala as any, 0.04, 0.1, 100, { size: 128 } as any);
+        renderer.debug.checkShaderErrors = true;
+        sala.dispose();
+        pmrem.dispose();
+        cena.environment = ambiente.texture;
+
+        const apagar = textura(128, 128, (ctx, w, h) => {
+          ctx.fillStyle = radial(ctx, w / 2, h / 2, w / 2, [
+            [0, '#fff'],
+            [0.35, '#fff'],
+            [1, '#000'],
+          ]);
+          ctx.fillRect(0, 0, w, h);
+        });
+        // O chão da porta aprovada não refletia: com o ambiente na cena, intensidade 0.
+        const chao = new THREE.Mesh(
+          new THREE.PlaneGeometry(26, 26).rotateX(-Math.PI / 2),
+          new THREE.MeshStandardMaterial({ color: '#27221c', roughness: 0.42, metalness: 0, alphaMap: apagar, transparent: true, envMap: ambiente.texture, envMapIntensity: 0 }),
+        );
+        chao.position.z = 1.5;
+        chao.receiveShadow = true;
+        const chave = new THREE.DirectionalLight('#fff1dc', 2.4);
+        chave.position.set(-6, 7, 6);
+        const recorte = new THREE.DirectionalLight(PAPEL, 0.7);
+        recorte.position.set(3, 8, -4);
+        cena.add(chao, chave, recorte);
+        pecasDoLab = [chao, chave, recorte];
+        lab.fundo = fundo;
+        lab.cena = cena;
+        lab.camera = new THREE.PerspectiveCamera(34, 1, 0.05, 80);
+
+        encerrado = false;
+        largura = altura = 0;
+        observador = new ResizeObserver(redimensionar);
+        observador.observe(palco);
+        redimensionar();
+        criar();
+        new Promise<void>((ok) => (lab.avisarPronto = ok)).then(() => {
+          palco.dataset.pronto = String(n);
+        });
+        pedir();
+        return n;
+      }
+
+      /** Só a porta, na cena de ensaio já montada. */
+      function criar() {
+        if (lab.porta || encerrado) return null;
+        lab.porta = criarPorta(lab.cena, { qualidade: nivel });
+        lab.porta.atualizar(lab.t);
+        lab.portas++;
+        pedir();
+        return lab.portas;
+      }
+      function descartarPorta() {
+        lab.porta?.descartar();
+        lab.porta = null;
+        pedir();
+      }
+
+      /** Tudo: porta, ambiente de ensaio, renderer e canvas. */
+      function descartar() {
+        const renderer = lab.renderer;
+        lab.rendererDescartado = renderer;
+        encerrado = true;
+        cancelAnimationFrame(quadro);
+        quadro = 0;
+        observador?.disconnect();
+        observador = null;
+        lab.porta?.descartar();
+        lab.porta = null;
+        limparVazamento();
+        for (const o of pecasDoLab) {
+          o.geometry?.dispose();
+          if (o.material) {
+            for (const v of Object.values(o.material)) if ((v as any)?.isTexture && v !== ambiente?.texture) (v as any).dispose();
+            o.material.dispose();
+          }
+          o.dispose?.();
+        }
+        pecasDoLab = [];
+        lab.fundo?.dispose();
+        ambiente?.dispose();
+        ambiente = null;
+        renderer?.dispose();
+        canvas?.removeEventListener('webglcontextlost', aoPerder);
+        canvas?.remove();
+        canvas = null;
+        lab.renderer = lab.cena = lab.camera = null;
+        delete palco.dataset.chamadas;
+        delete palco.dataset.triangulos;
+        delete palco.dataset.razaoPixels;
+      }
+
+      // Controle negativo do descarte: uma malha fora da porta que ninguém descarta.
+      function vazar() {
+        if (!lab.cena || lab.vazamento) return;
+        lab.vazamento = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial({ color: '#8f5a12' }));
+        lab.vazamento.position.set(3, 0.1, 2);
+        lab.cena.add(lab.vazamento);
+        pedir();
+      }
+      function limparVazamento() {
+        if (!lab.vazamento) return;
+        lab.vazamento.removeFromParent();
+        lab.vazamento.geometry.dispose();
+        lab.vazamento.material.dispose();
+        lab.vazamento = null;
+        pedir();
+      }
+
+      function desenharAgora() {
+        if (encerrado) return false;
+        cancelAnimationFrame(quadro);
+        desenhar();
+        return true;
+      }
+
+      const memoria = (r: any) => r && { geometrias: r.info.memory.geometries, texturas: r.info.memory.textures, programas: r.info.programs?.length ?? null };
+
+      /** Piso de memória de um renderer descartado (o r186 deixa contada a DFG_LUT dos materiais PBR). */
+      function linhaDeBase() {
+        const r = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') });
+        const geo = new THREE.BoxGeometry();
+        const mat = new THREE.MeshStandardMaterial();
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 10);
+        camera.position.z = 3;
+        r.render(new THREE.Mesh(geo, mat), camera);
+        const montada = memoria(r);
+        geo.dispose();
+        mat.dispose();
+        r.dispose();
+        const descartada = memoria(r);
+        r.forceContextLoss();
+        return { montada, descartada };
+      }
+
+      // ---------- sondas geométricas (sem desenhar) ----------
+      const _a = new THREE.Vector3();
+      const _b = new THREE.Vector3();
+      const _c = new THREE.Vector3();
+      const _q = new THREE.Vector3();
+      const _tri = new THREE.Triangle();
+      const _seg = new THREE.Line3();
+      const _m = new THREE.Matrix4();
+
+      /** Menor distância de p a cada malha da porta (triângulos no mundo; esferas pelo raio; fios pelos segmentos). */
+      function distancias(p: THREE.Vector3) {
+        const saida: Record<string, number> = {};
+        lab.porta.raiz.updateMatrixWorld(true);
+        lab.porta.raiz.traverse((o: any) => {
+          if (!o.isMesh) return;
+          let min = Infinity;
+          const g = o.geometry;
+          if (o.isInstancedMesh) {
+            g.computeBoundingSphere();
+            for (let i = 0; i < o.count; i++) {
+              o.getMatrixAt(i, _m);
+              _m.premultiply(o.matrixWorld);
+              _a.setFromMatrixPosition(_m);
+              const escala = Math.cbrt(Math.abs(_m.determinant()));
+              min = Math.min(min, _a.distanceTo(p) - g.boundingSphere.radius * escala);
+            }
+          } else if (g.attributes.instanceStart) {
+            const ini = g.attributes.instanceStart;
+            const fim = g.attributes.instanceEnd;
+            for (let i = 0; i < ini.count; i++) {
+              _seg.set(_a.fromBufferAttribute(ini, i).applyMatrix4(o.matrixWorld), _b.fromBufferAttribute(fim, i).applyMatrix4(o.matrixWorld));
+              _seg.closestPointToPoint(p, true, _q);
+              min = Math.min(min, _q.distanceTo(p));
+            }
+          } else {
+            const pos = g.attributes.position;
+            const idx = g.index;
+            const n = idx ? idx.count : pos.count;
+            for (let k = 0; k < n; k += 3) {
+              const [ia, ib, ic] = idx ? [idx.getX(k), idx.getX(k + 1), idx.getX(k + 2)] : [k, k + 1, k + 2];
+              _tri.set(
+                _a.fromBufferAttribute(pos, ia).applyMatrix4(o.matrixWorld),
+                _b.fromBufferAttribute(pos, ib).applyMatrix4(o.matrixWorld),
+                _c.fromBufferAttribute(pos, ic).applyMatrix4(o.matrixWorld),
+              );
+              _tri.closestPointToPoint(p, _q);
+              min = Math.min(min, _q.distanceTo(p));
+            }
+          }
+          saida[o.name || o.type] = +min.toFixed(4);
+        });
+        return saida;
+      }
+
+      /**
+       * Sondas da câmera atual. Corte pelo near: a geometria mais próxima precisa ficar além do canto do
+       * plano near (near / cos do canto), então nada visível entra entre a câmera e o near em ponto nenhum da tela.
+       * O véu sai da conta: o shader zera o brilho abaixo de `perto.x` de profundidade, maior que o near.
+       */
+      function sondas() {
+        const camera = lab.camera;
+        if (!camera || !lab.porta) return null;
+        camera.updateMatrixWorld();
+        const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const tanH = tanV * camera.aspect;
+        const raioNear = camera.near * Math.sqrt(1 + tanV * tanV + tanH * tanH);
+        const d = distancias(camera.position);
+        const veuApaga = lab.porta.raiz.getObjectByName('veu')?.userData.desvaneceDePerto?.x ?? 0;
+        const opacas = Object.entries(d).filter(([k]) => k !== 'veu');
+        const [maisPerto, distanciaMinima] = opacas.reduce((m, e) => (e[1] < m[1] ? e : m), ['', Infinity] as [string, number]);
+        // Dentro de um sólido (distância à superfície grande, mas a câmera está no miolo): paridade de um raio
+        // horizontal contra as faces dos dois lados.
+        const dentroDe = (nome: string) => {
+          const o: any = lab.porta.raiz.getObjectByName(nome);
+          if (!o) return false;
+          const lado = o.material.side;
+          o.material.side = THREE.DoubleSide;
+          const n = new THREE.Raycaster(camera.position, new THREE.Vector3(1, 0, 0)).intersectObject(o, false).length;
+          o.material.side = lado;
+          return n % 2 === 1;
+        };
+        const dentro = ['faixas', 'folha'].filter(dentroDe);
+        const lateral = (sinal: number) => {
+          const raio = new THREE.Raycaster(camera.position, new THREE.Vector3(sinal, 0, 0), 0, 5);
+          const malhas: any[] = [];
+          lab.porta.raiz.traverse((o: any) => o.isMesh && !o.isInstancedMesh && o.name !== 'veu' && !o.geometry.attributes.instanceStart && malhas.push(o));
+          const h = raio.intersectObjects(malhas, false)[0];
+          return h ? +h.distance.toFixed(3) : null;
+        };
+        const [esquerda, direita] = [lateral(-1), lateral(1)];
+        const info = lab.porta.info();
+        return {
+          camera: { x: +camera.position.x.toFixed(3), y: +camera.position.y.toFixed(3), z: +camera.position.z.toFixed(3), near: camera.near, fov: +camera.fov.toFixed(2) },
+          near: { raioDoCanto: +raioNear.toFixed(4), distanciaMinima, maisPerto, dentro, cortadoPeloNear: distanciaMinima < raioNear || dentro.length > 0, veu: d.veu ?? null, veuApagaAbaixoDe: veuApaga, veuSeguro: veuApaga > raioNear },
+          distancias: d,
+          batentes: { esquerda, direita, entreOsBatentes: esquerda !== null && direita !== null && esquerda < 1.2 && direita < 1.2 },
+          folha: { folgaMinima: d.folha ?? null, anguloGraus: info.anguloFolhaGraus, passouLinhaDaFolha: camera.position.z < FOLHA_Z, alemDoLimiarM: +(FOLHA_Z - camera.position.z).toFixed(3) },
+        };
+      }
+
+      /** Sondas em n + 1 pontos do caminho da câmera (c de 0 a 1) com a porta no t atual, sem desenhar. */
+      function caminho(n = 40) {
+        const c0 = lab.c;
+        const amostras = [];
+        for (let i = 0; i <= n; i++) {
+          posicionarCamera(i / n);
+          amostras.push({ c: +(i / n).toFixed(4), ...sondas() });
+        }
+        posicionarCamera(c0);
+        return amostras;
+      }
+
+      /** Só as posições da câmera em n + 1 pontos do caminho (barato: sem sondas). */
+      function posicoes(n = 400) {
+        const saida = [];
+        for (let i = 0; i <= n; i++) {
+          posicionarCamera(i / n);
+          saida.push([+(i / n).toFixed(4), +lab.camera.position.z.toFixed(4)]);
+        }
+        posicionarCamera(lab.c);
+        return saida;
+      }
+
+      /** Sondas com a câmera num ponto dado (controle negativo), olhando para -z. */
+      function sondasEm(x: number, y: number, z: number) {
+        const camera = lab.camera;
+        camera.position.set(x, y, z);
+        camera.lookAt(x, y, z - 1);
+        const r = sondas();
+        posicionarCamera(lab.c);
+        return r;
+      }
+
+      /** Desenha n quadros seguidos com a câmera atravessando (t = 1) e mede intervalos e o tempo de render(). */
+      function desempenho(n = 120) {
+        return new Promise((ok) => {
+          const intervalos: number[] = [];
+          const renders: number[] = [];
+          let i = 0;
+          let antes = 0;
+          const t0 = lab.t;
+          const c0 = lab.c;
+          lab.porta?.atualizar(1);
+          const passo = (agora: number) => {
+            if (encerrado) return ok(null);
+            if (antes) intervalos.push(agora - antes);
+            antes = agora;
+            lab.c = i / n;
+            cancelAnimationFrame(quadro);
+            desenhar();
+            renders.push(lab.ultimoRenderMs);
+            if (++i <= n) return requestAnimationFrame(passo);
+            const q = (v: number[], f: number) => {
+              const s = [...v].sort((a, b) => a - b);
+              return +s[Math.min(s.length - 1, Math.floor(f * s.length))].toFixed(2);
+            };
+            lab.t = t0;
+            lab.c = c0;
+            lab.porta?.atualizar(t0);
+            pedir();
+            ok({ quadros: intervalos.length, intervaloP50Ms: q(intervalos, 0.5), intervaloP95Ms: q(intervalos, 0.95), renderP50Ms: q(renders, 0.5), renderP95Ms: q(renders, 0.95) });
+          };
+          requestAnimationFrame(passo);
+        });
+      }
+
+      (window as any).__lab = {
+        montar,
+        descartar,
+        criar,
+        descartarPorta,
+        vazar,
+        limparVazamento,
+        desenharAgora,
+        t: (v: number) => {
+          lab.t = limitar(v);
+          lab.porta?.atualizar(lab.t);
+          pedir();
+        },
+        c: (v: number) => {
+          lab.c = limitar(v);
+          pedir();
+        },
+        perderContexto: () => lab.renderer?.getContext().getExtension('WEBGL_lose_context')?.loseContext(),
+        memoria: () => memoria(lab.renderer),
+        memoriaDescartado: () => memoria(lab.rendererDescartado),
+        linhaDeBase,
+        sondas,
+        sondasEm,
+        caminho,
+        posicoes,
+        desempenho,
+        info: () => lab.porta?.info() ?? null,
+        luzes: () => lab.porta?.luzes().map((l: any) => ({ tipo: l.type, intensidade: +l.intensity.toFixed(3), sombra: l.castShadow, mapa: l.shadow?.mapSize.x ?? null })) ?? null,
+        estado: () => ({
+          t: lab.t,
+          c: lab.c,
+          quadros: lab.quadros,
+          falhas: lab.falhas,
+          montagens: lab.montagens,
+          portas: lab.portas,
+          pronto: palco.dataset.pronto ?? null,
+          canvasNaPagina: document.querySelectorAll('canvas').length,
+          canvasNoPalco: palco.querySelectorAll('canvas').length,
+          estatisticas: { chamadas: palco.dataset.chamadas ?? null, triangulos: palco.dataset.triangulos ?? null, razaoPixels: palco.dataset.razaoPixels ?? null },
+        }),
+      };
+
+      try {
+        montar();
+      } catch (e) {
+        palco.dataset.erro = (e as Error).message;
+      }
+    </script>
+  </body>
+</html>
