@@ -5,6 +5,7 @@
 // (o enquadramento da porta aprovada) até 3 m depois da linha da folha; ?q= escolhe o nível (alto, medio, baixo).
 // Serve ao scripts/check-lab-porta.mjs; window.__lab dirige a cena. Fora do sitemap pelo filtro de /teste-3d/.
 import { icones } from '../../../lib/media';
+import { TEXTOS } from '../../../scripts/viagem/roteiro.js';
 
 const ic = icones();
 ---
@@ -37,12 +38,24 @@ const ic = icones();
         position: fixed;
         inset: 0;
       }
+      .lab-alternativa {
+        display: none;
+        position: relative;
+        margin: 2rem;
+        color: #f6f1e7;
+        font-family: sans-serif;
+      }
+      .lab-palco[data-erro] + .lab-alternativa {
+        display: block;
+      }
     </style>
   </head>
   <body>
     <main>
-      <h1 class="lab-titulo">Laboratório da porta da viagem</h1>
+      <h1 class="lab-titulo">{TEXTOS.porta.titulo}</h1>
       <div class="lab-palco" data-palco3d data-quadros="0" data-falhas="0" aria-hidden="true"></div>
+      <div class="lab-alternativa"><p>{TEXTOS.porta.titulo}</p><p>{TEXTOS.porta.texto}</p></div>
+      <noscript><style>.lab-alternativa { display: block; }</style></noscript>
     </main>
     <script>
       import * as THREE from 'three';

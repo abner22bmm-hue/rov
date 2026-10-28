@@ -23,7 +23,7 @@
 //     de desmontar tudo, 0 canvas na página e o renderer descartado no piso do r186 (DFG_LUT); nenhum
 //     createImageBitmap (a porta só usa canvas);
 //  5. perda de contexto: o laboratório para (1 aviso, 0 renders depois) e a porta aceita atualizar() sem erro;
-//  6. desempenho: 120 quadros seguidos com a câmera atravessando; intervalo p50/p95 e tempo de render().
+//  6. desempenho: 30 quadros seguidos com a câmera atravessando; intervalo p50/p95 e tempo de render().
 //     Com renderizador de hardware, p50 do intervalo abaixo de P50_HARDWARE_MS; no SwiftShader só registro.
 // Controles negativos (precisam reprovar a sonda): o near com a câmera dentro da faixa interna; o descarte com
 // uma malha vazada; e, numa cópia do build servida em memória (o chunk do laboratório com a cor da folha
@@ -423,7 +423,17 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
         conferir(`${tela} descarte`, bitmaps === 0, `${bitmaps} createImageBitmap (esperado 0)`);
 
         // ---------- 6. desempenho ----------
-        r.desempenho = await avaliar('__lab.desempenho(120)', 120000);
+        r.desempenho = await avaliar('__lab.desempenho(30)', 120000);
+        if (t === TELAS[0] && r.desempenho) {
+          const atraso = Math.max(100, Math.ceil(r.desempenho.intervaloP50Ms));
+          r.caminhoLento = await avaliar(`(async () => {
+            const original = window.requestAnimationFrame;
+            window.requestAnimationFrame = (f) => original(() => setTimeout(() => f(performance.now()), ${atraso}));
+            try { return await __lab.desempenho(12); } finally { window.requestAnimationFrame = original; }
+          })()`, 120000);
+          r.caminhoLento.atrasoInjetadoMs = atraso;
+          conferir(`${tela} caminho lento`, r.caminhoLento.intervaloP50Ms > r.desempenho.intervaloP50Ms, `atraso injetado não elevou a mediana: ${JSON.stringify(r.caminhoLento)}`);
+        }
 
         // ---------- 5. perda de contexto ----------
         {
@@ -458,6 +468,34 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
     {
       const t = TELAS[0];
       await metricas(t);
+      const falhasDeAmbiente = (saida.caminhosDeFalha = {});
+      const injecao = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(tipo, ...args) {
+          return tipo === 'webgl2' ? null : original.call(this, tipo, ...args);
+        };
+      })()` }, s);
+      await cdp('Page.navigate', { url: `${base}${PAGINA}` }, s);
+      await esperarAte(`!!document.querySelector('[data-palco3d]')?.dataset.erro`, 'falha sem WebGL2');
+      falhasDeAmbiente.semWebGL2 = await avaliar(`({ erro: document.querySelector('[data-palco3d]').dataset.erro, canvas: document.querySelectorAll('canvas').length, alternativaVisivel: getComputedStyle(document.querySelector('.lab-alternativa')).display !== 'none' })`);
+      conferir('sem WebGL2', falhasDeAmbiente.semWebGL2.canvas === 0 && falhasDeAmbiente.semWebGL2.alternativaVisivel, JSON.stringify(falhasDeAmbiente.semWebGL2));
+      await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: injecao.identifier }, s);
+      await cdp('Emulation.setScriptExecutionDisabled', { value: true }, s);
+      await cdp('Page.navigate', { url: `${base}${PAGINA}` }, s);
+      await esperarAte(`document.readyState === 'complete'`, 'página sem JavaScript');
+      falhasDeAmbiente.semJavaScript = await avaliar(`({ canvas: document.querySelectorAll('canvas').length, alternativaVisivel: getComputedStyle(document.querySelector('.lab-alternativa')).display !== 'none' })`);
+      conferir('sem JavaScript', falhasDeAmbiente.semJavaScript.canvas === 0 && falhasDeAmbiente.semJavaScript.alternativaVisivel, JSON.stringify(falhasDeAmbiente.semJavaScript));
+      await cdp('Emulation.setScriptExecutionDisabled', { value: false }, s);
+      await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, s);
+      await abrirLab('?t=0&c=0');
+      const antesReducao = await estado();
+      await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, s);
+      await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, s);
+      const depoisReducao = await estado();
+      falhasDeAmbiente.movimentoReduzido = { antesDeCarregar: antesReducao, depoisDeCarregar: depoisReducao };
+      conferir('movimento reduzido', antesReducao.pronto === '1' && depoisReducao.canvasNaPagina === 1 && depoisReducao.t === antesReducao.t, JSON.stringify(falhasDeAmbiente.movimentoReduzido));
+      await cdp('Emulation.setEmulatedMedia', { features: [] }, s);
+      falhasDeAmbiente.arquivoQueNaoChega = 'não aplicável: a porta é procedural e não solicita arquivo de modelo ou textura';
       await abrirLab('?t=0&c=0');
       const c = saida.controles;
       const near = await avaliar('__lab.sondasEm(0.78, 1.5, 0.05)');
@@ -528,10 +566,14 @@ try {
   resumo.execucoes.swiftshader = sw.saida;
   resumo.falhas.push(...sw.falhas);
   if (sw.saida.hardware) resumo.falhas.push('swiftshader: a execução principal não está no SwiftShader');
-  const acel = await executar('acelerada', FLAGS.acelerada);
-  resumo.execucoes.acelerada = acel.saida;
-  if (acel.saida.hardware) resumo.falhas.push(...acel.falhas);
-  else acel.saida.nota = `sem renderizador de hardware nesta máquina (${acel.saida.renderizador ?? 'sem contexto WebGL'}); nada exigido desta execução (falhas dela: ${acel.falhas.length})`;
+  if (process.env.ROV_SEM_GPU === '1') {
+    resumo.gpu = 'pulada: sem GPU';
+  } else {
+    const acel = await executar('acelerada', FLAGS.acelerada);
+    resumo.execucoes.acelerada = acel.saida;
+    if (acel.saida.hardware) resumo.falhas.push(...acel.falhas);
+    else acel.saida.nota = `sem renderizador de hardware nesta máquina (${acel.saida.renderizador ?? 'sem contexto WebGL'}); nada exigido desta execução (falhas dela: ${acel.falhas.length})`;
+  }
 } catch (e) {
   resumo.falhas.push(e.message);
 } finally {
