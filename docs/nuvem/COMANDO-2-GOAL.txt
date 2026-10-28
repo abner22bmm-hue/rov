@@ -1,0 +1,24 @@
+/goal Execute docs/nuvem/PLANO-ORQUESTRADOR.md (o comando 1 desta sessão) do primeiro passo pendente até o critério de parada da seção 11, sem pedir confirmação. Se a seção 0 terminou com ambiente impossível, só relate e pare. Releia o plano sempre que o contexto for compactado; o estado vivo está em docs/nuvem/ESTADO.md.
+
+O que não pode falhar:
+- Você (Opus 5.5 xhigh) orquestra e não constrói. Só corrige código você mesmo depois da escalada da seção 2.
+- Construtores: Agent general-purpose com effort high. robos, ambiente e integracao usam opus; porta e estacoes usam sonnet. Revisor: opus novo a cada revisão, só leitura. Nada de GPT, Codex, Fable ou Haiku.
+- Ondas: 1 = robos, ambiente e porta em paralelo (máximo 3 construtores); 2 = integracao, com a onda 1 toda integrada; 3 = estacoes; depois, a verificação final (6-4).
+- Por tarefa:
+  - worktree ~/wt/<t>, depois o construtor;
+  - você roda a Verification do brief, com logs em ~/evid/<t>/;
+  - revisor Opus novo;
+  - PASS: merge --no-ff em feat/porta-3d, build e links, 2 prints, ESTADO, push;
+  - FAIL: até 2 correções, depois escalada.
+- Achado medium ou maior reprova. Falha só de ambiente (sem GPU, SwiftShader, tempo de quadro) vira pendência do PC, não falha de código.
+- Todo build e check de navegador: . ~/rov-env.sh && flock /tmp/rov-pesado.lock timeout -k 30s 20m <comando>
+- Git: commits só em feat/porta-3d e dispatch/viagem-3d/*; push só deles, sem --force; main intocado; sem deploy.
+- Conteúdo: textos só do roteiro.js. Sem percentual ou número de resultado, case, nem nada que sugira cobrança de atraso. Paleta ROV; robôs só em preto, branco e âmbar #D9952B.
+- Sem dependência npm nova, sem gasto, sem geração paga.
+- Dúvida: padrão sensato e uma linha no ESTADO. Pergunta que muda plano ou escopo: vai em "## Perguntas ao usuário", e você segue com o resto.
+- Ritmo:
+  - planeje cada onda uma vez;
+  - enquanto agentes rodam, prepare o próximo passo;
+  - nunca lance a mesma tarefa duas vezes nem interrompa um agente vivo.
+
+Pare quando o checklist da seção 9 estiver todo marcado, ou quando tudo o que resta depender do usuário. Antes de parar, atualize o topo do ESTADO (pronto, falta, pendências do PC, próximo comando) e faça o push.
