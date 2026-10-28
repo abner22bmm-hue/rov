@@ -304,7 +304,7 @@ const conferir = (onde, cond, msg) => {
 // reprova no prazo. Só aprova se `pronto` deu verdadeiro dentro do prazo. `relogio` e `dormir` são injetáveis para o
 // autoteste abaixo.
 const ESGOTOU = Symbol('esgotou');
-const comLimite = (promessa, ms) => { let id; return Promise.race([promessa, new Promise((ok) => { id = setTimeout(() => ok(ESGOTOU), ms); })]).finally(() => clearTimeout(id)); };
+const comLimite = (promessa, ms, { agendar = setTimeout, cancelar = clearTimeout } = {}) => { let id; return Promise.race([promessa, new Promise((ok) => { id = agendar(() => ok(ESGOTOU), ms); })]).finally(() => cancelar(id)); };
 const esperarComPrazo = async (pronto, { inicio, inicioMinimo = inicio, minimoMs, prazoMs, passoMs = 100, relogio = Date.now, dormir = espera }) => {
   const falta = () => inicio + prazoMs - relogio();
   const resultado = (viu) => ({ ok: viu === true && relogio() - inicio <= prazoMs, ms: relogio() - inicio, viu: viu === true });
@@ -322,7 +322,8 @@ const esperarComPrazo = async (pronto, { inicio, inicioMinimo = inicio, minimoMs
 // Autoteste da espera com relógio falso. Cada conferência custa `custo` ms e, como `comLimite`, devolve ESGOTOU no fim
 // do tempo que resta se custar mais; a ação que perde o contexto leva `acao` ms. Casos: volta entre o mínimo e o prazo,
 // antes do mínimo, nunca, logo depois do prazo, conferência lenta que cruzaria o prazo, ação lenta (o mínimo conta do
-// fim dela), ação que come quase todo o prazo, conferência que nunca responde; e `comLimite` com relógio de verdade.
+// fim dela), ação que come quase todo o prazo, conferência que nunca responde; e `comLimite` com timers controlados
+// (o limite dispara antes de uma promessa que só terminaria depois; uma promessa pronta vence e o timer é cancelado).
 {
   const caso = (voltaEm, custo = 5, acao = 0) => {
     let t = acao;
@@ -332,9 +333,12 @@ const esperarComPrazo = async (pronto, { inicio, inicioMinimo = inicio, minimoMs
   const casos = { volta1500: await caso(1500), volta300: await caso(300), nuncaVolta: await caso(Infinity), volta4050: await caso(4050),
     conferenciaLenta: await caso(4020, 70), acaoLenta500: await caso(300, 5, 500), acaoLenta3500: await caso(300, 5, 3500),
     conferenciaParada: await caso(300, Infinity) };
-  const t0 = Date.now();
-  const lenta = await comLimite(espera(400).then(() => true), 40);
-  casos.comLimite = { esgotou: lenta === ESGOTOU, ms: Date.now() - t0, rapida: await comLimite(Promise.resolve(true), 1000) };
+  const cancelados = [];
+  const cancelar = (id) => cancelados.push(id);
+  // O timer controlado dispara na hora; a promessa lenta só terminaria numa tarefa seguinte do event loop.
+  const lenta = await comLimite(espera(0).then(() => true), 40, { agendar: (f) => { f(); return 'lenta'; }, cancelar });
+  const rapida = await comLimite(Promise.resolve(true), 40, { agendar: () => 'rapida', cancelar });
+  casos.comLimite = { esgotou: lenta === ESGOTOU, rapida, cancelados };
   resumo.autotesteEspera = casos;
   const no = (c) => JSON.stringify(casos[c]);
   conferir('autoteste da espera', casos.volta1500.ok && casos.volta1500.ms >= 1500 && casos.volta1500.ms < 1610, `volta em 1,5 s: ${no('volta1500')}`);
@@ -342,7 +346,7 @@ const esperarComPrazo = async (pronto, { inicio, inicioMinimo = inicio, minimoMs
   for (const c of ['nuncaVolta', 'volta4050', 'conferenciaLenta', 'acaoLenta3500', 'conferenciaParada'])
     conferir('autoteste da espera', !casos[c].ok && casos[c].ms === 4000, `${c} devia reprovar exatamente no prazo: ${no(c)}`);
   conferir('autoteste da espera', casos.acaoLenta500.ok && casos.acaoLenta500.ms >= 1400 && casos.acaoLenta500.ms < 1410, `mínimo depois de uma ação lenta: ${no('acaoLenta500')}`);
-  conferir('autoteste da espera', casos.comLimite.esgotou && casos.comLimite.ms >= 35 && casos.comLimite.ms < 300 && casos.comLimite.rapida === true, `comLimite: ${no('comLimite')}`);
+  conferir('autoteste da espera', casos.comLimite.esgotou && casos.comLimite.rapida === true && cancelados.join() === 'lenta,rapida', `comLimite: ${no('comLimite')}`);
 }
 
 // Observadores de desempenho instalados antes de qualquer script da página.
@@ -999,7 +1003,6 @@ try {
         return getComputedStyle(fig).display !== 'none' && opac(fig) > 0.9;
       })()`), resta), { inicio: inicioVolta, inicioMinimo: fimDaPerda, minimoMs: 900, prazoMs: 4000 });
       volta.perdaMs = fimDaPerda - inicioVolta;
-      const voltaMs = volta.ms;
       const e = await estado();
       const depois = {
         ...(await posicao()),
@@ -1034,7 +1037,7 @@ try {
         conferir(onde, desvio(antes.caixas[k], depois.caixas[k]) <= 1, `caixa de ${k} se mexeu: ${JSON.stringify(antes.caixas[k])} -> ${JSON.stringify(depois.caixas[k])}`);
       conferir(onde, depois.opacidadeTexto > 0.9, `texto apagado depois da perda (opacidade ${depois.opacidadeTexto})`);
       visiveis(onde, depois, 'depois da perda');
-      conferir(onde, volta.ok && depois.figura.visivel && depois.figura.opacidade > 0.9, `ilustração não voltou em 4 s (opacidade ${depois.figura.opacidade} depois de ${voltaMs} ms)`);
+      conferir(onde, volta.ok && depois.figura.visivel && depois.figura.opacidade > 0.9, `ilustração não voltou (opacidade ${depois.figura.opacidade})`);
       conferir(onde, !depois.dicaVisivel, 'a dica de rolagem reapareceu');
       conferir(onde, fFoco.dentro && visivelDeVerdade(fFoco), `botão com foco depois da perda invisível ou coberto (${JSON.stringify(fFoco)})`);
       conferir(onde, Math.abs(fFoco.scrollY - antes.scrollY) <= 1, `o foco depois da perda rolou a página de ${antes.scrollY} para ${fFoco.scrollY}`);
