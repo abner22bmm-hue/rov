@@ -942,7 +942,15 @@ try {
         ext.loseContext();
         return true;
       })()`);
-      await espera(900); // a ilustração volta pelo cross-fade de 0,7 s
+      // A ilustração volta pelo cross-fade de 0,7 s; sob carga ele atrasa, então espera com prazo
+      // (mínimo 900 ms, como antes, e no máximo 4 s), conferindo a cada 100 ms.
+      const inicioVolta = Date.now();
+      await espera(900);
+      while (Date.now() - inicioVolta < 4000 && !(await avaliar(`(() => {${FUNCOES}
+        const fig = secao.querySelector('.porta3d__figura');
+        return getComputedStyle(fig).display !== 'none' && opac(fig) > 0.9;
+      })()`))) await espera(100);
+      const voltaMs = Date.now() - inicioVolta;
       const e = await estado();
       const depois = {
         ...(await posicao()),
@@ -977,12 +985,12 @@ try {
         conferir(onde, desvio(antes.caixas[k], depois.caixas[k]) <= 1, `caixa de ${k} se mexeu: ${JSON.stringify(antes.caixas[k])} -> ${JSON.stringify(depois.caixas[k])}`);
       conferir(onde, depois.opacidadeTexto > 0.9, `texto apagado depois da perda (opacidade ${depois.opacidadeTexto})`);
       visiveis(onde, depois, 'depois da perda');
-      conferir(onde, depois.figura.visivel && depois.figura.opacidade > 0.9, `ilustração não voltou (opacidade ${depois.figura.opacidade})`);
+      conferir(onde, depois.figura.visivel && depois.figura.opacidade > 0.9, `ilustração não voltou (opacidade ${depois.figura.opacidade} depois de ${voltaMs} ms)`);
       conferir(onde, !depois.dicaVisivel, 'a dica de rolagem reapareceu');
       conferir(onde, fFoco.dentro && visivelDeVerdade(fFoco), `botão com foco depois da perda invisível ou coberto (${JSON.stringify(fFoco)})`);
       conferir(onde, Math.abs(fFoco.scrollY - antes.scrollY) <= 1, `o foco depois da perda rolou a página de ${antes.scrollY} para ${fFoco.scrollY}`);
       conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
-      r.perdaDeContexto[`p${p}`] = { antes, depois, foco: fFoco, erros: [...erros] };
+      r.perdaDeContexto[`p${p}`] = { antes, depois, voltaDaIlustracaoMs: voltaMs, foco: fFoco, erros: [...erros] };
     }
 
     // ---------- 5. guarda forçada ----------
