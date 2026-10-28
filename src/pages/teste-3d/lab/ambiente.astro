@@ -1,0 +1,244 @@
+---
+import '@fontsource-variable/instrument-sans';
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex" />
+    <title>Ambiente da viagem — ROV</title>
+  </head>
+  <body>
+    <main data-estado="estatico">
+      <div id="palco" aria-hidden="true"></div>
+      <header>
+        <h1>Ambiente da viagem</h1>
+        <p id="estado" role="status">Cena estática. A sala 3D requer JavaScript, WebGL2 e movimento permitido.</p>
+      </header>
+      <form aria-label="Explorar a sala" onsubmit="return false">
+        <label for="progresso">Percurso <output id="valor">0%</output></label>
+        <input id="progresso" type="range" min="0" max="1" step="0.001" value="0" />
+        <label for="qualidade">Qualidade</label>
+        <select id="qualidade">
+          <option value="alto">Alto</option><option value="medio">Médio</option><option value="baixo">Baixo</option>
+        </select>
+      </form>
+      <noscript><p class="sem-js">Luzes âmbar, piso grafite e partículas em suspensão.</p></noscript>
+    </main>
+  </body>
+</html>
+<style>
+  :global(*) { box-sizing: border-box; }
+  :global(html) { color-scheme: dark; background: #070604; color: #f6f1e7; font-family: 'Instrument Sans Variable', sans-serif; }
+  :global(body) { margin: 0; }
+  :global(::selection) { background: #d9952b; color: #17140f; }
+  main { min-height: 100svh; }
+  #palco { position: fixed; inset: 0; }
+  #palco :global(canvas) { display: block; width: 100%; height: 100%; }
+  header { position: relative; padding: 24px; pointer-events: none; max-width: 40rem; }
+  h1 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.75rem); font-weight: 500; }
+  p { color: #b3a894; line-height: 1.5; font-size: .875rem; }
+  form { position: fixed; bottom: 24px; left: 24px; right: 24px; max-width: 460px; padding: 16px; background: #17140f; display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; }
+  label { font-size: .875rem; }
+  output { color: #d9952b; margin-left: 8px; font-variant-numeric: tabular-nums; }
+  input { grid-row: 2; width: 100%; accent-color: #d9952b; cursor: pointer; }
+  label[for='qualidade'] { grid-column: 2; grid-row: 1; }
+  select { grid-column: 2; grid-row: 2; min-height: 32px; background: #17140f; color: #f6f1e7; border: 1px solid #b3a894; font: inherit; }
+  select:hover { border-color: #d9952b; }
+  :focus-visible { outline: 2px solid #d9952b; outline-offset: 4px; }
+  .sem-js { position: relative; padding: 24px; }
+  @media (max-height: 450px) { header { padding: 12px; } form { bottom: 12px; left: auto; right: 12px; width: 300px; padding: 10px; } }
+  @media (max-width: 500px) { header { padding: 16px; } form { bottom: 16px; left: 16px; right: 16px; } }
+</style>
+<script>
+  import * as THREE from 'three';
+  import { criarAmbiente } from '../../../scripts/viagem/ambiente.js';
+  import { ESTACOES, TRECHOS, suave } from '../../../scripts/viagem/roteiro.js';
+
+  const palco = document.querySelector<HTMLElement>('#palco')!;
+  const principal = document.querySelector('main')!;
+  const estado = document.querySelector('#estado')!;
+  const controle = document.querySelector<HTMLInputElement>('#progresso')!;
+  const seletor = document.querySelector<HTMLSelectElement>('#qualidade')!;
+  const valor = document.querySelector('#valor')!;
+  const movimento = matchMedia('(prefers-reduced-motion: reduce)');
+  const parametros = new URLSearchParams(location.search);
+  const congelado = parametros.has('congelar');
+  let p = THREE.MathUtils.clamp(Number(parametros.get('p') || 0), 0, 1);
+  let ambiente: ReturnType<typeof criarAmbiente> | null = null;
+  let renderer: THREE.WebGLRenderer | null = null;
+  let quadro = 0, falhas = 0, parado = false;
+  const cena = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 110);
+  const alvo = new THREE.Vector3();
+  const olhar = new THREE.Vector3();
+  const placeholders = new THREE.Group();
+  const corpoGeo = new THREE.CapsuleGeometry(.38, 1.25, 5, 12);
+  const faixaGeo = new THREE.BoxGeometry(.055, .9, .07);
+  const corpoMat = new THREE.MeshStandardMaterial({ color: 0x17140f, roughness: .35, metalness: .45 });
+  const faixaMat = new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: 4 });
+  for (const estacao of ESTACOES) {
+    const [x, , z] = estacao.posicao;
+    const corpo = new THREE.Mesh(corpoGeo, corpoMat);
+    corpo.position.set(x, 1.01, z);
+    corpo.castShadow = true;
+    corpo.receiveShadow = true;
+    const faixa = new THREE.Mesh(faixaGeo, faixaMat);
+    faixa.position.set(x, 1.1, z + .375);
+    placeholders.add(corpo, faixa);
+  }
+  cena.add(placeholders);
+
+  function posicionar() {
+    const indice = ESTACOES.findIndex((e) => p < TRECHOS[e.id][1]);
+    const i = indice < 0 ? ESTACOES.length - 1 : indice;
+    const estacao = ESTACOES[i];
+    const [x, y, z] = estacao.posicao;
+    if (p < .16) {
+      camera.position.set(0, 2.2, 6 - suave(p / .16) * 12);
+      olhar.set(-.8, 1.5, -12);
+    } else if (p < .8) {
+      const t = suave((p - TRECHOS[estacao.id][0]) / (TRECHOS[estacao.id][1] - TRECHOS[estacao.id][0]));
+      const anterior = i ? ESTACOES[i - 1].posicao : [0, 0, -6];
+      camera.position.set(THREE.MathUtils.lerp(anterior[0], x + 1.3, t), 2.15,
+        THREE.MathUtils.lerp(anterior[2] + 5, z + 5.6, t));
+      olhar.set(x, 1.15, z);
+    } else {
+      camera.position.set(2.9 * (1 - suave((p - .8) / .2)), 2.4, -36.4 - suave((p - .8) / .2) * 15);
+      olhar.set(0, 3, -58);
+    }
+    camera.lookAt(olhar);
+    alvo.set(x, y, z);
+    ambiente?.destacar(p < .8 ? alvo : null, 1);
+    controle.value = String(p);
+    valor.textContent = Math.round(p * 100) + '%';
+  }
+  function desenhar(tempo = 4) {
+    if (!ambiente || !renderer) return;
+    posicionar();
+    ambiente.atualizar(tempo, p);
+    ambiente.renderizar();
+  }
+  function redimensionar() {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    ambiente?.redimensionar(innerWidth, innerHeight);
+    desenhar();
+  }
+  const timer = new THREE.Timer();
+  function animar(agora: number) {
+    if (parado || !ambiente) return;
+    timer.update(agora);
+    desenhar(timer.getElapsed());
+    quadro = requestAnimationFrame(animar);
+  }
+  function estatico(motivo: string, falhou = false) {
+    if (parado) return;
+    parado = true;
+    if (falhou) falhas++;
+    cancelAnimationFrame(quadro);
+    ambiente?.descartar();
+    ambiente = null;
+    renderer?.dispose();
+    renderer?.domElement.remove();
+    principal.dataset.estado = 'estatico';
+    estado.textContent = motivo;
+  }
+  controle.addEventListener('input', () => { p = Number(controle.value); desenhar(); });
+  seletor.addEventListener('change', () => { ambiente?.definirQualidade(seletor.value); desenhar(); });
+  movimento.addEventListener('change', () => {
+    if (movimento.matches) estatico('Movimento reduzido: a cena foi pausada.');
+  });
+  addEventListener('resize', redimensionar);
+  addEventListener('pagehide', () => { estatico('Cena encerrada.'); timer.dispose(); }, { once: true });
+
+  if (!movimento.matches) {
+    try {
+      const canvas = document.createElement('canvas');
+      const contexto = canvas.getContext('webgl2', { antialias: false, alpha: false });
+      if (!contexto) throw new Error('WebGL2 indisponível');
+      renderer = new THREE.WebGLRenderer({ canvas, context: contexto, antialias: false });
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        estatico('Contexto gráfico perdido. Recarregue a página para retomar.', true);
+      });
+      palco.append(canvas);
+      const nivel = parametros.get('qualidade') || 'alto';
+      ambiente = criarAmbiente({ renderer, cena, camera, qualidade: nivel });
+      seletor.value = ambiente.info().qualidade;
+      redimensionar();
+      // Estabiliza a transição da luz para capturas determinísticas.
+      for (let i = 0; i < 45; i++) ambiente.atualizar(i / 60, p);
+      desenhar();
+      principal.dataset.estado = 'pronto';
+      estado.textContent = 'Explore a luz, a profundidade e as partículas.';
+      if (!congelado) quadro = requestAnimationFrame(animar);
+    } catch (erro) {
+      estatico('Cena indisponível. Recarregue para tentar novamente.', true);
+      console.warn('[ambiente]', String(erro));
+    }
+  }
+
+  // Gancho apenas deste laboratório; o módulo de produção não depende dele.
+  Object.assign(window, { __ambienteLab: {
+    info: () => ({ ...ambiente?.info(), estado: principal.dataset.estado, falhas, canvas: palco.querySelectorAll('canvas').length }),
+    progresso(n: number) { p = THREE.MathUtils.clamp(n, 0, 1); desenhar(); },
+    qualidade(n: string) { ambiente?.definirQualidade(n); desenhar(); return ambiente?.info(); },
+    renderizar: desenhar,
+    projetar(x: number, y: number, z: number) {
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      return [(v.x + 1) * innerWidth / 2, (1 - v.y) * innerHeight / 2];
+    },
+    isolar(tipo: string, visivel: boolean) {
+      if (tipo === 'particulas') cena.getObjectByName('poeira-da-sala')!.visible = visivel;
+      if (tipo === 'sombras') { renderer!.shadowMap.enabled = visivel; corpoMat.needsUpdate = true; }
+      if (tipo === 'robos') placeholders.visible = visivel;
+      desenhar();
+    },
+    async medir(n = 40) {
+      const tempos: number[] = [];
+      const intervalos: number[] = [];
+      let ultimo = performance.now();
+      for (let i = 0; i < n + 8; i++) {
+        await new Promise(requestAnimationFrame);
+        const inicio = performance.now();
+        if (i >= 8) intervalos.push(inicio - ultimo);
+        ultimo = inicio;
+        desenhar(4 + i / 60);
+        // Inclui o trabalho da GPU, sem confundir a cadência do monitor com custo do quadro.
+        renderer!.getContext().finish();
+        if (i >= 8) tempos.push(performance.now() - inicio);
+      }
+      tempos.sort((a, b) => a - b);
+      intervalos.sort((a, b) => a - b);
+      const gl = renderer!.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return { intervaloP50: intervalos[Math.floor(n * .5)], p50: tempos[Math.floor(n * .5)], p95: tempos[Math.floor(n * .95)],
+        renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+        ...ambiente?.info() };
+    },
+    ciclos() {
+      ambiente?.descartar(); ambiente = null;
+      placeholders.visible = false;
+      renderer!.render(cena, camera);
+      const memoria = () => ({ ...renderer!.info.memory });
+      const base = memoria();
+      const ciclos = [];
+      for (let i = 0; i < 3; i++) {
+        const novo = criarAmbiente({ renderer: renderer!, cena, camera, qualidade: 'alto' });
+        novo.redimensionar(innerWidth, innerHeight);
+        novo.renderizar();
+        const durante = memoria();
+        for (const nivel of ['baixo', 'medio', 'alto']) { novo.definirQualidade(nivel); novo.renderizar(); }
+        novo.descartar(); novo.descartar();
+        renderer!.render(cena, camera);
+        ciclos.push({ durante, depois: memoria() });
+      }
+      renderer!.dispose(); renderer!.domElement.remove(); parado = true;
+      return { base, ciclos, canvas: palco.querySelectorAll('canvas').length, imageBitmaps: 0 };
+    },
+    descartar() { estatico('Cena encerrada.'); },
+  } });
+</script>
