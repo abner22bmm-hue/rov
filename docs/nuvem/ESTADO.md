@@ -5,7 +5,7 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 ## Resumo (topo: pronto, falta, próximo comando)
 
 - Pronto: `tela` (merge `0ecb083`), `ambiente` (merge `8a3ec25`) e `porta` (merge `ddec0bd`) integradas em `feat/porta-3d`, todas com revisão PASS; ambiente da nuvem pronto.
-- Em andamento: `robos` verificada (6/6 exit 0), em revisão.
+- Em andamento: `robos` correção 1 no Codex (revisão 1 reprovou a qualidade de movimento). Onda 2 (`integracao`) espera a `robos`.
 - Falta: `robos`, `ambiente`, `porta` (onda 1), `integracao` (onda 2), `estacoes` (onda 3), verificação final.
 - Próximo comando: `/goal` (ver `docs/nuvem/PLANO-ORQUESTRADOR.md`, seção 11).
 
@@ -40,7 +40,7 @@ Diferenças em relação ao comando (uma por linha):
 | Tarefa | Status | Construtor | Último commit | Veredito | Correções | Hora | Nota |
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
-| robos | verificada, em revisão | GPT 6.1 Sol (Codex) | `120f9ab` | — | 0 | 28/10 20:27 | Verification 6/6 exit 0, escopo ok (7 arquivos), árvore limpa |
+| robos | FAIL → correção 1 lançada | GPT 6.1 Sol (Codex) | `120f9ab` | FAIL (3 high, 4 medium, 4 low) | 1 | 28/10 20:39 | captura de movimento quase invisível no corpo, atenção não dispara com `destacar` gradual, gesto da Agenda pouco claro (`~/evid/robos/revisao-1.txt`) |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
