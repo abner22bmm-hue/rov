@@ -14,3 +14,5 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 28/10 19:40 | robos | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, rodada 1b (a 1 caiu: "model at capacity") | `~/evid/robos/codex-2.log` |
 | 28/10 19:44 | porta | GPT 6.1 Terra (`gpt-6.1-terra`, high) | construtor, correção 1 | `~/evid/porta/codex-2.log` |
 | 28/10 19:45 | ambiente | Claude Opus 5.5 (Agent, high) | revisor 1 de `8ec472e` | prompt `~/evid/ambiente/revisor-1.md` |
+| 28/10 19:41 | robos | (teste) GPT 6.1 Sol | teste de capacidade antes de relançar (respondeu "ok") | — |
+| 28/10 20:19 | porta | Claude Opus 5.5 (Agent, high) | revisor 2 de `ab8b890` (correção 1) | prompt `~/evid/porta/revisor-2.md` |

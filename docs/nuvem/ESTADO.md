@@ -42,7 +42,7 @@ Diferenças em relação ao comando (uma por linha):
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
 | robos | em verificação | GPT 6.1 Sol (Codex) | `120f9ab` | — | 0 | 28/10 20:18 | rodada 1b terminou 20:17 (exit 0, árvore limpa); overflow a 320 px corrigido |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
-| porta | correção 1 em verificação | GPT 6.1 Terra (Codex) | `ab8b890` | FAIL na rodada 1 | 1 | 28/10 20:07 | construtor terminou 20:05 (exit 0, árvore limpa); ele ainda declara controles near/vazamento dentro da página |
+| porta | correção 1 verificada, em revisão | GPT 6.1 Terra (Codex) | `ab8b890` | FAIL na rodada 1 | 1 | 28/10 20:19 | Verification 6/6 exit 0, escopo ok, árvore limpa |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
