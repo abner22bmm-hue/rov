@@ -504,14 +504,19 @@ export function criarPorta(cena, { qualidade = 'alto' } = {}) {
       if (descartado) return;
       descartado = true;
       raiz.removeFromParent();
+      const bitmaps = new Set();
       raiz.traverse((o) => {
         o.geometry?.dispose();
         for (const m of [o.material ?? []].flat()) {
-          for (const v of Object.values(m)) if (v?.isTexture && v !== ambiente) v.dispose();
+          for (const v of Object.values(m)) if (v?.isTexture && v !== ambiente) {
+            if (typeof ImageBitmap !== 'undefined' && v.image instanceof ImageBitmap) bitmaps.add(v.image);
+            v.dispose();
+          }
           m.dispose();
         }
         o.dispose?.();
       });
+      for (const bitmap of bitmaps) bitmap.close();
     },
   };
 }

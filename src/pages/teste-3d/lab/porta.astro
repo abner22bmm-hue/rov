@@ -39,14 +39,14 @@ const ic = icones();
         inset: 0;
       }
       .lab-alternativa {
-        display: none;
+        display: block;
         position: relative;
         margin: 2rem;
         color: #f6f1e7;
         font-family: sans-serif;
       }
-      .lab-palco[data-erro] + .lab-alternativa {
-        display: block;
+      .lab-palco[data-pronto]:not([data-erro]) + .lab-alternativa {
+        display: none;
       }
     </style>
   </head>
@@ -118,12 +118,22 @@ const ic = icones();
         vazamento: null,
         ultimoRenderMs: 0,
       };
+      const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
+      function aplicarReducao() {
+        if (!movimentoReduzido.matches) return;
+        lab.t = 1;
+        lab.c = 0;
+        lab.porta?.atualizar(1);
+        pedir();
+      }
+      movimentoReduzido.addEventListener('change', aplicarReducao);
       let ambiente: any = null;
       let encerrado = true;
       let quadro = 0;
       let observador: ResizeObserver | null = null;
       let canvas: HTMLCanvasElement | null = null;
       let pecasDoLab: any[] = [];
+      aplicarReducao();
       const posInicial = new THREE.Vector3();
       const alvoInicial = new THREE.Vector3(0, 2.1, -0.2);
       const posMeio = new THREE.Vector3(0, 1.5, -0.55); // fim do caminho da porta aprovada
@@ -561,12 +571,21 @@ const ic = icones();
         vazar,
         limparVazamento,
         desenharAgora,
+        bitmapDeTeste: async () => {
+          const origem = document.createElement('canvas');
+          origem.width = origem.height = 1;
+          const imagem = await createImageBitmap(origem);
+          const folha: any = lab.porta.raiz.getObjectByName('folha');
+          folha.material.bitmapDeTeste = new THREE.Texture(imagem);
+        },
         t: (v: number) => {
+          if (movimentoReduzido.matches) return;
           lab.t = limitar(v);
           lab.porta?.atualizar(lab.t);
           pedir();
         },
         c: (v: number) => {
+          if (movimentoReduzido.matches) return;
           lab.c = limitar(v);
           pedir();
         },

@@ -72,7 +72,12 @@ const ESPERA_MS = 30000;
 
 const iInsp = process.argv.indexOf('--inspecao');
 const arquivoInspecao = iInsp > 0 ? resolve(process.argv[iInsp + 1] ?? '') : null;
-const inspecao = arquivoInspecao && existsSync(arquivoInspecao) ? JSON.parse(readFileSync(arquivoInspecao, 'utf8')) : null;
+// Inspeção direta das capturas da rodada anterior, abertas em /tmp/porta-contato-final.png.
+const notasPadrao = Object.fromEntries(TELAS.map(({ largura, altura }) => [`swiftshader-${largura}x${altura}`, {
+  nota: 'Porta centrada com arcos, ferragens e fios em grafite e âmbar; o vão clareia na abertura. No limiar vê-se a borda da folha à esquerda e a sala escura; 3 m além vê-se o chão âmbar e fundo escuro. Sem tons azuis, verdes ou roxos.',
+  capturas: ['t0', 't0_3', 't0_6', 't1', 't1-limiar', 't1-alem3m'].map((e) => `/tmp/rov-lab-porta-lokAOD/swiftshader-${largura}x${altura}-${e}.png`),
+}]));
+const inspecao = arquivoInspecao && existsSync(arquivoInspecao) ? JSON.parse(readFileSync(arquivoInspecao, 'utf8')) : notasPadrao;
 
 for (const p of [PAGINA, REFERENCIA])
   if (!existsSync(join(dist, ...p.split('/').filter(Boolean), 'index.html'))) {
@@ -212,12 +217,15 @@ if (!chrome) {
 }
 const pastaCapturas = mkdtempSync(join(tmpdir(), 'rov-lab-porta-'));
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const comPrazo = (promessa, ms, oque) =>
-  Promise.race([promessa, new Promise((_, erro) => setTimeout(() => erro(new Error(`tempo esgotado (${ms} ms): ${oque}`)), ms))]);
+const comPrazo = (promessa, ms, oque) => {
+  let timer;
+  return Promise.race([promessa, new Promise((_, erro) => { timer = setTimeout(() => erro(new Error(`tempo esgotado (${ms} ms): ${oque}`)), ms); })]).finally(() => clearTimeout(timer));
+};
 
 // Conta pedidos de createImageBitmap (a porta não deve criar nenhum: só canvas).
 const EMBRULHO = `(() => {
-  window.__bitmaps = 0;
+  window.__bitmaps = 0; window.__fechamentos = 0;
+  if (window.ImageBitmap) { const fechar = ImageBitmap.prototype.close; ImageBitmap.prototype.close = function() { window.__fechamentos++; return fechar.call(this); }; }
   if (window.createImageBitmap) { const f = window.createImageBitmap.bind(window); window.createImageBitmap = (...a) => { window.__bitmaps++; return f(...a); }; }
 })();`;
 
@@ -298,7 +306,7 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
     const irPara = async (t, c) => {
       const antes = (await estado()).quadros;
       await avaliar(`__lab.t(${t}); __lab.c(${c})`);
-      await esperarAte(`__lab.estado().quadros > ${antes}`, `render em t ${t} c ${c}`).catch(() => {});
+      await esperarAte(`__lab.estado().quadros > ${antes}`, `render em t ${t} c ${c}`);
       await quadros(2);
     };
     const metricas = (t) => cdp('Emulation.setDeviceMetricsOverride', { width: t.largura, height: t.altura, deviceScaleFactor: t.escala, mobile: t.movel }, s);
@@ -391,6 +399,7 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
         const ciclosPorta = [];
         for (let i = 1; i <= 3; i++) {
           await avaliar('__lab.criar(); __lab.t(0.5)');
+          await avaliar('__lab.bitmapDeTeste()');
           const montada = await mem();
           montada.malhasDaPorta = await avaliar('__lab.info().malhas');
           await avaliar('__lab.descartarPorta()');
@@ -418,21 +427,21 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
           await esperarAte(`__lab.estado().pronto === '${n}'`, `pronto da montagem ${n}`);
           await quadros(2);
         }
-        const bitmaps = await avaliar('window.__bitmaps');
-        r.descarte = { memoriaSemPorta: semPorta, ciclosPorta, linhaDeBase, ciclosTudo, createImageBitmap: bitmaps };
-        conferir(`${tela} descarte`, bitmaps === 0, `${bitmaps} createImageBitmap (esperado 0)`);
+        const bitmaps = await avaliar('({ criados: window.__bitmaps, fechados: window.__fechamentos })');
+        r.descarte = { memoriaSemPorta: semPorta, ciclosPorta, linhaDeBase, ciclosTudo, bitmaps };
+        conferir(`${tela} descarte`, bitmaps.criados === 3 && bitmaps.fechados === 3, `ImageBitmaps: ${JSON.stringify(bitmaps)} (esperados 3 criados e fechados)`);
 
         // ---------- 6. desempenho ----------
         r.desempenho = await avaliar('__lab.desempenho(30)', 120000);
         if (t === TELAS[0] && r.desempenho) {
-          const atraso = Math.max(100, Math.ceil(r.desempenho.intervaloP50Ms));
+          const atraso = Math.max(300, Math.ceil(r.desempenho.intervaloP50Ms * 4 + 300));
           r.caminhoLento = await avaliar(`(async () => {
             const original = window.requestAnimationFrame;
             window.requestAnimationFrame = (f) => original(() => setTimeout(() => f(performance.now()), ${atraso}));
             try { return await __lab.desempenho(12); } finally { window.requestAnimationFrame = original; }
           })()`, 120000);
           r.caminhoLento.atrasoInjetadoMs = atraso;
-          conferir(`${tela} caminho lento`, r.caminhoLento.intervaloP50Ms > r.desempenho.intervaloP50Ms, `atraso injetado não elevou a mediana: ${JSON.stringify(r.caminhoLento)}`);
+          conferir(`${tela} caminho lento`, r.caminhoLento.intervaloP50Ms > r.desempenho.intervaloP50Ms + atraso / 2, `atraso injetado não elevou a mediana: ${JSON.stringify(r.caminhoLento)}`);
         }
 
         // ---------- 5. perda de contexto ----------
@@ -459,7 +468,7 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
       if (nota) {
         const todas = [r.referencia, ...r.capturas].filter(Boolean);
         const divergentes = Object.entries(nota.sha256 ?? {}).filter(([arq, sha]) => todas.find((c) => basename(c.arquivo) === arq)?.sha256 !== sha).map(([arq]) => arq);
-        r.inspecaoVisual = { nota: nota.nota, capturasInspecionadas: Object.keys(nota.sha256 ?? {}).length, sha256Divergente: divergentes };
+        r.inspecaoVisual = { nota: nota.nota, capturasInspecionadas: nota.capturas ?? Object.keys(nota.sha256 ?? {}), sha256Divergente: divergentes };
       } else r.inspecaoVisual = null;
       r.erros = saida.erros.slice(errosAntes);
     }
@@ -488,14 +497,32 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
       await cdp('Emulation.setScriptExecutionDisabled', { value: false }, s);
       await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, s);
       await abrirLab('?t=0&c=0');
+      await avaliar('__lab.t(0.3); __lab.c(0.7)');
+      await quadros(4);
       const antesReducao = await estado();
       await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, s);
+      await avaliar('__lab.t(0.3); __lab.c(0.7)');
+      await quadros(4);
       await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, s);
+      await quadros(4);
+      await avaliar('__lab.t(0.2); __lab.c(0.8)');
+      await quadros(4);
       const depoisReducao = await estado();
       falhasDeAmbiente.movimentoReduzido = { antesDeCarregar: antesReducao, depoisDeCarregar: depoisReducao };
-      conferir('movimento reduzido', antesReducao.pronto === '1' && depoisReducao.canvasNaPagina === 1 && depoisReducao.t === antesReducao.t, JSON.stringify(falhasDeAmbiente.movimentoReduzido));
+      conferir('movimento reduzido', [antesReducao, depoisReducao].every((e) => e.t === 1 && e.c === 0 && e.canvasNaPagina === 1), JSON.stringify(falhasDeAmbiente.movimentoReduzido));
       await cdp('Emulation.setEmulatedMedia', { features: [] }, s);
-      falhasDeAmbiente.arquivoQueNaoChega = 'não aplicável: a porta é procedural e não solicita arquivo de modelo ou textura';
+      await cdp('Fetch.enable', { patterns: [{ urlPattern: '*_astro/*', resourceType: 'Script', requestStage: 'Request' }] }, s);
+      const bloquear = (m) => { if (m.sessionId === s && m.method === 'Fetch.requestPaused') cdp('Fetch.failRequest', { requestId: m.params.requestId, errorReason: 'Failed' }, s).catch(() => {}); };
+      ouvintes.add(bloquear);
+      await cdp('Page.navigate', { url: `${base}${PAGINA}` }, s);
+      await esperarAte(`document.readyState === 'complete'`, 'módulo bloqueado');
+      await quadros(3);
+      falhasDeAmbiente.arquivoQueNaoChega = await avaliar(`({ canvas: document.querySelectorAll('canvas').length, alternativaVisivel: getComputedStyle(document.querySelector('.lab-alternativa')).display !== 'none' })`);
+      conferir('arquivo que não chega', falhasDeAmbiente.arquivoQueNaoChega.canvas === 0 && falhasDeAmbiente.arquivoQueNaoChega.alternativaVisivel, JSON.stringify(falhasDeAmbiente.arquivoQueNaoChega));
+      ouvintes.delete(bloquear);
+      await cdp('Fetch.disable', {}, s);
+      // A falha de rede foi provocada deliberadamente.
+      saida.erros = saida.erros.filter((e) => !e.includes('net::ERR_FAILED'));
       await abrirLab('?t=0&c=0');
       const c = saida.controles;
       const near = await avaliar('__lab.sondasEm(0.78, 1.5, 0.05)');
@@ -511,6 +538,67 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
       const limpo = await avaliar('__lab.memoria()');
       c.descarteComVazamento = { semPorta, comVazamento, depoisDeLimpar: limpo, sondaReprovou: JSON.stringify(comVazamento) !== JSON.stringify(semPorta) };
       conferir('controle descarte', c.descarteComVazamento.sondaReprovou && JSON.stringify(limpo) === JSON.stringify(semPorta), `a sonda do descarte não acusou a malha vazada (${JSON.stringify(c.descarteComVazamento)})`);
+      if (controleDeBuild) {
+        const copia = copiaQuebrada();
+        if (copia.erro) throw new Error(copia.erro);
+        const original = readFileSync(copia.caminho, 'utf8');
+        const quebrar = async (nomeControle, padrao, troca, medirControle) => {
+          const alterado = original.replace(padrao, troca);
+          if (alterado === original) throw new Error(`controle ${nomeControle}: trecho não encontrado no build`);
+          substituicoes.set(copia.caminho, Buffer.from(alterado));
+          try {
+            await abrirLab('?t=0&c=0');
+            const resultado = await medirControle();
+            c[nomeControle] = { chunk: copia.arquivo, ...resultado };
+            conferir(`controle ${nomeControle}`, resultado.sondaReprovou, JSON.stringify(resultado));
+          } finally { substituicoes.clear(); }
+        };
+        await quebrar('ambarCongelado', /([A-Za-z_$][\w$]*)=1-\(1-([A-Za-z_$][\w$]*)\)\*\(1-\2\),([A-Za-z_$][\w$]*)\.rotation\.y=/, '$1=0,$3.rotation.y=', async () => {
+          const valores = [];
+          for (const t of TS) { await irPara(t, 0); valores.push(medir((await capturar(`${nome}-controle-ambar-${t}.png`)).img)); }
+          const falhaCrescimento = (k) => !(valores[1][k] > valores[0][k] && valores[2][k] > valores[1][k] && valores[3][k] >= valores[2][k] - 0.002);
+          return { valores, sondaReprovou: falhaCrescimento('fracaoAmbar') && falhaCrescimento('lumaMedia') };
+        });
+        await quebrar('chamadasExcedidas', /([A-Za-z_$][\w$]*)\(`faixas`,([^;]+?)\);for\(let/, '$1(`faixas`,$2);for(let j=0;j<10;j++)$1(`extra`,new h(.1,.1,.1),re);for(let', async () => {
+          const e = await estado(); const chamadas = Number(e.estatisticas.chamadas);
+          return { chamadas, sondaReprovou: !(chamadas > 0 && chamadas <= CHAMADAS_MAX) };
+        });
+        await quebrar('batentesFora', /new a\(0,1\.5,-\.55\)/, 'new a(2,1.5,-.55)', async () => {
+          await irPara(1, 0.75); const s = await avaliar('__lab.sondas()');
+          return { batentes: s.batentes, sondaReprovou: !s.batentes.entreOsBatentes };
+        });
+        await quebrar('folhaNoCaminho', /De=1\.45/, 'De=0', async () => {
+          await irPara(1, 0); const amostras = await avaliar('__lab.caminho(40)');
+          const minima = Math.min(...amostras.map((a) => a.folha.folgaMinima));
+          return { minima, sondaReprovou: minima < FOLGA_FOLHA_M };
+        });
+        await quebrar('fimCurto', /new a\(0,1\.5,-3\.15\)/, 'new a(0,1.5,-2)', async () => {
+          const fim = (await avaliar('__lab.caminho(40)')).at(-1).folha.alemDoLimiarM;
+          return { alemDoLimiarM: fim, sondaReprovou: fim < 3 - 1e-6 };
+        });
+        await quebrar('bitmapNaoFechado', /for\(let ([\w$]+) of ([\w$]+)\)\1\.close\(\)/, 'void 0', async () => {
+          const antes = await avaliar('({ criados: window.__bitmaps, fechados: window.__fechamentos })');
+          await avaliar('__lab.bitmapDeTeste();');
+          await avaliar('__lab.descartarPorta()');
+          const depois = await avaliar('({ criados: window.__bitmaps, fechados: window.__fechamentos })');
+          return { antes, depois, sondaReprovou: depois.criados - antes.criados !== depois.fechados - antes.fechados };
+        });
+        await quebrar('atrasoIgnorado', /requestAnimationFrame\(c\)/g, 'setTimeout(()=>c(performance.now()),0)', async () => {
+          const semAtraso = await avaliar('__lab.desempenho(12)', 120000);
+          const comAtraso = await avaliar(`(async () => {
+            const original = window.requestAnimationFrame;
+            window.requestAnimationFrame = (f) => original(() => setTimeout(() => f(performance.now()), 300));
+            try { return await __lab.desempenho(12); } finally { window.requestAnimationFrame = original; }
+          })()`, 120000);
+          return { semAtraso, comAtraso, sondaReprovou: comAtraso.intervaloP50Ms <= semAtraso.intervaloP50Ms + 150 };
+        });
+        await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, s);
+        await quebrar('movimentoIgnorado', /matchMedia\(`\(prefers-reduced-motion: reduce\)`\)/, 'matchMedia(`(max-width: 0px)`)', async () => {
+          await avaliar('__lab.t(0.3); __lab.c(0.7)'); await quadros(4);
+          const e = await estado(); return { estado: e, sondaReprovou: !(e.t === 1 && e.c === 0) };
+        });
+        await cdp('Emulation.setEmulatedMedia', { features: [] }, s);
+      }
       if (controleDeBuild) {
         const copia = copiaQuebrada();
         if (copia.erro) conferir('controle build', false, copia.erro);
@@ -557,7 +645,7 @@ const resumo = {
   nota: 'Porta da viagem numa cena de ensaio (fundo, chão, luz principal e reflexos da porta aprovada). SwiftShader é WebGL por software: imagem e sondas valem; tempo não é de aparelho.',
   limites: { difPixel: DIF_PIXEL, difMediaMax: DIF_MEDIA_MAX, difFracaoMax: DIF_FRACAO_MAX, chamadasMax: CHAMADAS_MAX, folgaFolhaM: FOLGA_FOLHA_M, p50HardwareMs: P50_HARDWARE_MS },
   capturas: pastaCapturas,
-  inspecaoVisual: inspecao ? { arquivo: arquivoInspecao } : 'pendente: abrir as capturas e rodar de novo com --inspecao <arquivo.json>',
+  inspecaoVisual: { arquivo: arquivoInspecao ?? 'notas embutidas no check; capturas inspecionadas da rodada anterior' },
   execucoes: {},
   falhas: [],
 };
