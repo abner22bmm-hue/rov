@@ -20,3 +20,5 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 28/10 20:39 | robos | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, correção 1 | `~/evid/robos/codex-3.log` |
 | 28/10 20:39 | robos | GPT 6.1 Sol | construtor, correção 1: recusado na largada ("You've hit your usage limit", volta ~00:32) | `~/evid/robos/codex-3.log` |
 | 28/10 20:42 | robos | Claude Opus 5.5 (Agent, high) | construtor, correção 1 (regra do limite: Sol → Opus) | prompt `~/evid/robos/prompt-3-claude.md` |
+| 28/10 20:50 | robos | Claude Opus 5.5 (Agent) | construtor da correção 1 morreu com a interrupção da sessão; `base.js` parcial commitado em `addd0c8` | — |
+| 28/10 21:31 | robos | Gemini 4 Argon High (`agy`, `gemini-4-argon-high`) | construtor, correção 1 (retomada de `addd0c8`) | `~/evid/robos/agy-4.log`; log do agy em `~/.gemini/antigravity-cli/log/` |
