@@ -40,7 +40,7 @@ Diferenças em relação ao comando (uma por linha):
 | Tarefa | Status | Construtor | Último commit | Veredito | Correções | Hora | Nota |
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
-| robos | FAIL → correção 1 lançada | GPT 6.1 Sol (Codex) | `120f9ab` | FAIL (3 high, 4 medium, 4 low) | 1 | 28/10 20:39 | captura de movimento quase invisível no corpo, atenção não dispara com `destacar` gradual, gesto da Agenda pouco claro (`~/evid/robos/revisao-1.txt`) |
+| robos | FAIL → correção 1 lançada | Opus 5.5 (Agent; Codex no limite) | `120f9ab` | FAIL (3 high, 4 medium, 4 low) | 1 | 28/10 20:39 | captura de movimento quase invisível no corpo, atenção não dispara com `destacar` gradual, gesto da Agenda pouco claro (`~/evid/robos/revisao-1.txt`) |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
@@ -52,6 +52,10 @@ Diferenças em relação ao comando (uma por linha):
 - Capturas aprovadas ficaram no PC: o check de cada tarefa gera a referência abrindo a página aprovada no mesmo `dist/`.
 
 - `robos`: queda por "model at capacity" não é limite de uso nem login; Sol respondeu num teste logo depois, então relancei com Sol (sessão nova, não conta correção: ainda sem verificação). Se repetir, vale a regra do limite (Sol → Opus 5.5).
+
+## Limite do Codex
+
+- 28/10 20:39: "You've hit your usage limit" (volta por volta de 00:32). Pela seção 2: Sol → Claude Opus 5.5 e Terra → Claude Sonnet 5.5, pelo Agent com esforço alto. A cada novo lançamento testo o Codex; se o limite tiver passado, volto a ele.
 
 ## Notas da revisão da `ambiente` (baixas, para `integracao`/`estacoes` considerarem)
 
