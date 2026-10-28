@@ -4,8 +4,8 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 
 ## Resumo (topo: pronto, falta, próximo comando)
 
-- Pronto: `tela` integrada em `feat/porta-3d` (merge `0ecb083`, revisão PASS); ambiente da nuvem pronto.
-- Em andamento: onda 1 (`robos`, `ambiente`, `porta`) lançada às 18:51 no Codex.
+- Pronto: `tela` (merge `0ecb083`) e `ambiente` (merge `8a3ec25`) integradas em `feat/porta-3d`, ambas com revisão PASS; ambiente da nuvem pronto.
+- Em andamento: `robos` (rodada 1b) e `porta` (correção 1) no Codex.
 - Falta: `robos`, `ambiente`, `porta` (onda 1), `integracao` (onda 2), `estacoes` (onda 3), verificação final.
 - Próximo comando: `/goal` (ver `docs/nuvem/PLANO-ORQUESTRADOR.md`, seção 11).
 
@@ -41,7 +41,7 @@ Diferenças em relação ao comando (uma por linha):
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
 | robos | relançada (rodada 1b) | GPT 6.1 Sol (Codex) | `66b3687` | — | 0 | 28/10 19:40 | rodada 1 caiu às 19:39 com "Selected model is at capacity"; código commitado como veio; overflow a 320 px no lab falhava |
-| ambiente | verificada, em revisão | GPT 6.1 Sol (Codex) | `8ec472e` | — | 0 | 28/10 19:45 | Verification 6/6 exit 0, escopo ok, árvore limpa |
+| ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | FAIL → correção 1 lançada | GPT 6.1 Terra (Codex) | `c07358b` | FAIL (3 medium, 3 low) | 1 | 28/10 19:44 | faltam controles negativos por medida, caminho "arquivo não chega" e política de movimento reduzido (`~/evid/porta/revisao-1.txt`) |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
@@ -52,6 +52,13 @@ Diferenças em relação ao comando (uma por linha):
 - Capturas aprovadas ficaram no PC: o check de cada tarefa gera a referência abrindo a página aprovada no mesmo `dist/`.
 
 - `robos`: queda por "model at capacity" não é limite de uso nem login; Sol respondeu num teste logo depois, então relancei com Sol (sessão nova, não conta correção: ainda sem verificação). Se repetir, vale a regra do limite (Sol → Opus 5.5).
+
+## Notas da revisão da `ambiente` (baixas, para `integracao`/`estacoes` considerarem)
+
+- Sem antialiasing (renderer `antialias: false`, composer sem `samples`): barras âmbar finas em degraus ao fundo. Sugestão: `samples: 4` no render target do composer quando há pós; rever na placa com dpr 1.
+- No `baixo` (sem pós), faixas de quantização de 8 bits no fundo quase preto (só visíveis com ganho 12x).
+- Grão de filme em ~1/255 na saída (imperceptível).
+- Lab usa `TEXTOS.tela.titulo` como h1; troca ao vivo sem captura provando a volta de sombra/bloom em baixo→alto.
 
 ## Notas herdadas
 
@@ -67,3 +74,7 @@ Diferenças em relação ao comando (uma por linha):
 ## Pendências para o PC do usuário (sem GPU na nuvem)
 
 Lista preenchida pelo orquestrador: por tarefa, o comando exato (Windows) da rodada com placa de vídeo e as metas de desempenho que só a placa AMD mede.
+
+Em todas: no PowerShell, na raiz do repositório, em `feat/porta-3d`, sem a variável `ROV_SEM_GPU` (se existir: `Remove-Item Env:ROV_SEM_GPU`), primeiro `npm run build`.
+
+- `ambiente`: `node scripts/check-lab-ambiente.mjs`. Metas: renderer da AMD (não SwiftShader) no JSON; ambiente sozinho com quadro p50 < 10 ms no `alto` a 1440×900; p50/p95 por nível; rever o serrilhado das barras com dpr 1.
