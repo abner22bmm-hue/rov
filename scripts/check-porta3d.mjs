@@ -298,6 +298,36 @@ const conferir = (onde, cond, msg) => {
   return Boolean(cond);
 };
 
+// Espera com prazo, contado de `inicio`: confere `pronto()` a partir de `minimoMs` e a cada `passoMs`, sem dormir além
+// do prazo. Só aprova se `pronto()` deu verdadeiro e terminou dentro do prazo; o que voltar depois reprova.
+// `relogio` e `dormir` são injetáveis para o autoteste abaixo.
+const esperarComPrazo = async (pronto, { inicio, minimoMs, prazoMs, passoMs = 100, relogio = Date.now, dormir = espera }) => {
+  const falta = (ms) => inicio + ms - relogio();
+  if (falta(minimoMs) > 0) await dormir(falta(minimoMs));
+  for (;;) {
+    const viu = await pronto();
+    const ms = relogio() - inicio;
+    if (viu || falta(prazoMs) <= 0) return { ok: viu && ms <= prazoMs, ms };
+    await dormir(Math.min(passoMs, falta(prazoMs)));
+  }
+};
+
+// Autoteste da espera com relógio falso (cada conferência custa 5 ms): volta entre o mínimo e o prazo, volta antes do
+// mínimo, nunca volta e volta logo depois do prazo.
+{
+  const caso = (voltaEm) => {
+    let t = 0;
+    return esperarComPrazo(async () => { t += 5; return t >= voltaEm; },
+      { inicio: 0, minimoMs: 900, prazoMs: 4000, relogio: () => t, dormir: async (ms) => { t += ms; } });
+  };
+  const casos = { volta1500: await caso(1500), volta300: await caso(300), nuncaVolta: await caso(Infinity), volta4050: await caso(4050) };
+  resumo.autotesteEspera = casos;
+  conferir('autoteste da espera', casos.volta1500.ok && casos.volta1500.ms >= 1500 && casos.volta1500.ms < 1610, `volta em 1,5 s: ${JSON.stringify(casos.volta1500)}`);
+  conferir('autoteste da espera', casos.volta300.ok && casos.volta300.ms >= 900 && casos.volta300.ms < 910, `volta antes do mínimo: ${JSON.stringify(casos.volta300)}`);
+  conferir('autoteste da espera', !casos.nuncaVolta.ok && casos.nuncaVolta.ms >= 4000 && casos.nuncaVolta.ms <= 4005, `nunca volta: ${JSON.stringify(casos.nuncaVolta)}`);
+  conferir('autoteste da espera', !casos.volta4050.ok && casos.volta4050.ms <= 4005, `volta depois do prazo: ${JSON.stringify(casos.volta4050)}`);
+}
+
 // Observadores de desempenho instalados antes de qualquer script da página.
 const OBSERVADORES = `(() => {
   const m = (window.__porta3dCheck = { longas: [], lcp: null, cls: 0, deslocamentos: [] });
@@ -934,6 +964,7 @@ try {
       await espera(900);
       await rolarPara(p);
       const antes = { ...(await posicao()), opacidadeTexto: (await estado()).opacidadeTexto };
+      const inicioVolta = Date.now(); // o prazo conta desde antes do loseContext
       const perdeu = await avaliar(`(() => {
         const cv = document.querySelector('[data-palco3d] canvas');
         const gl = cv && (cv.getContext('webgl2') || cv.getContext('webgl'));
@@ -944,13 +975,11 @@ try {
       })()`);
       // A ilustração volta pelo cross-fade de 0,7 s; sob carga ele atrasa, então espera com prazo
       // (mínimo 900 ms, como antes, e no máximo 4 s), conferindo a cada 100 ms.
-      const inicioVolta = Date.now();
-      await espera(900);
-      while (Date.now() - inicioVolta < 4000 && !(await avaliar(`(() => {${FUNCOES}
+      const volta = await esperarComPrazo(() => avaliar(`(() => {${FUNCOES}
         const fig = secao.querySelector('.porta3d__figura');
         return getComputedStyle(fig).display !== 'none' && opac(fig) > 0.9;
-      })()`))) await espera(100);
-      const voltaMs = Date.now() - inicioVolta;
+      })()`), { inicio: inicioVolta, minimoMs: 900, prazoMs: 4000 });
+      const voltaMs = volta.ms;
       const e = await estado();
       const depois = {
         ...(await posicao()),
@@ -985,12 +1014,12 @@ try {
         conferir(onde, desvio(antes.caixas[k], depois.caixas[k]) <= 1, `caixa de ${k} se mexeu: ${JSON.stringify(antes.caixas[k])} -> ${JSON.stringify(depois.caixas[k])}`);
       conferir(onde, depois.opacidadeTexto > 0.9, `texto apagado depois da perda (opacidade ${depois.opacidadeTexto})`);
       visiveis(onde, depois, 'depois da perda');
-      conferir(onde, depois.figura.visivel && depois.figura.opacidade > 0.9, `ilustração não voltou (opacidade ${depois.figura.opacidade} depois de ${voltaMs} ms)`);
+      conferir(onde, volta.ok && depois.figura.visivel && depois.figura.opacidade > 0.9, `ilustração não voltou em 4 s (opacidade ${depois.figura.opacidade} depois de ${voltaMs} ms)`);
       conferir(onde, !depois.dicaVisivel, 'a dica de rolagem reapareceu');
       conferir(onde, fFoco.dentro && visivelDeVerdade(fFoco), `botão com foco depois da perda invisível ou coberto (${JSON.stringify(fFoco)})`);
       conferir(onde, Math.abs(fFoco.scrollY - antes.scrollY) <= 1, `o foco depois da perda rolou a página de ${antes.scrollY} para ${fFoco.scrollY}`);
       conferir(onde, erros.length === 0, `erros no console: ${erros.join(' | ')}`);
-      r.perdaDeContexto[`p${p}`] = { antes, depois, voltaDaIlustracaoMs: voltaMs, foco: fFoco, erros: [...erros] };
+      r.perdaDeContexto[`p${p}`] = { antes, depois, voltaDaIlustracao: volta, foco: fFoco, erros: [...erros] };
     }
 
     // ---------- 5. guarda forçada ----------
