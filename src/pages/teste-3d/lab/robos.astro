@@ -1,5 +1,6 @@
 ---
 import '@fontsource-variable/instrument-sans';
+import { ESTACOES } from '../../../scripts/viagem/roteiro.js';
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -16,13 +17,13 @@ import '@fontsource-variable/instrument-sans';
         <h1>Laboratório dos robôs</h1>
         <p id="estado" role="status">Preparando a estação 3D…</p>
       </header>
-      <div id="palco" role="img" aria-label="Robô ROV em uma cena de iluminação neutra"></div>
+      <div id="palco" role="img" aria-label="Robô ROV em uma cena de iluminação neutra"><div id="fallback" hidden><h2></h2><p></p></div></div>
       <form aria-label="Controles da estação">
-        <label>Robô <select id="robo" name="robo"><option value="atendimento">Atendimento</option><option value="pagamento">Pagamento</option><option value="agenda">Agenda</option><option value="rematricula">Rematrícula</option></select></label>
+        <label>Robô <select id="robo" name="robo">{ESTACOES.map(({ id, nome }) => <option value={id}>{nome}</option>)}</select></label>
         <label class="progresso">Gesto <input id="t" type="range" min="0" max="1" step="0.01" value="0" /><output for="t" id="valor">0%</output></label>
         <button type="button" id="pausa" aria-pressed="false">Pausar movimento</button>
       </form>
-      <noscript><p class="sem-js">Ative o JavaScript para examinar os gestos. Os agentes ROV oferecem atendimento, pagamentos, agenda e rematrícula.</p></noscript>
+      <noscript><style is:inline>#palco, form, #estado { display: none; } main { display: block; height: auto; } noscript ul { padding: 24px 48px; } noscript li { margin-bottom: 20px; }</style><p class="sem-js">Ative o JavaScript para examinar os gestos. </p><ul>{ESTACOES.map(({ nome, frase }) => <li><strong>{nome}</strong> — {frase}</li>)}</ul></noscript>
     </main>
   </body>
 </html>
@@ -36,9 +37,12 @@ import '@fontsource-variable/instrument-sans';
   h1 { margin: 0; font-size: clamp(1.15rem, 2.5vw, 1.7rem); font-weight: 550; letter-spacing: -0.025em; }
   p { margin: 0; color: #b3a894; font-size: 0.875rem; }
   #palco { min-height: 0; position: relative; }
+  #fallback { position: absolute; inset: 20%; max-width: 45ch; margin: auto; height: fit-content; }
+  #fallback h2 { color: #d9952b; }
   #palco :global(canvas) { display: block; width: 100%; height: 100%; }
   form { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 24px; padding: 18px 28px 24px; }
-  label { display: flex; gap: 10px; align-items: center; font-size: 0.875rem; }
+  select { min-width: 0; max-width: 100%; }
+  label { min-width: 0; display: flex; gap: 10px; align-items: center; font-size: 0.875rem; }
   select, button { min-height: 44px; border: 1px solid #716552; border-radius: 6px; background: #211c14; color: #f6f1e7; padding: 8px 12px; font: inherit; }
   button { cursor: pointer; }
   button:hover { background: #382b17; }
@@ -57,6 +61,7 @@ import '@fontsource-variable/instrument-sans';
   import { criar as agenda } from '../../../scripts/viagem/robos/agenda.js';
   import { criar as rematricula } from '../../../scripts/viagem/robos/rematricula.js';
   import { liberar } from '../../../scripts/viagem/robos/base.js';
+  import { ESTACOES } from '../../../scripts/viagem/roteiro.js';
 
   const palco = document.querySelector('#palco');
   const estado = document.querySelector('#estado');
@@ -74,9 +79,27 @@ import '@fontsource-variable/instrument-sans';
   const timer = new THREE.Timer(); timer.connect(document);
   const amostra = new THREE.Vector3();
   const frames = [];
-  function falhar(erro) {
+  const luts = new Set();
+  function observarLut(objeto) {
+    objeto.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        const anterior = m.onBeforeCompile;
+        m.onBeforeCompile = function (shader, contexto) {
+          anterior.call(this, shader, contexto);
+          if (shader.uniforms.dfgLUT) luts.add(shader.uniforms.dfgLUT);
+        };
+      }
+    });
+  }
+  function aoFalhar(erro) {
     if (encerrado) return;
     falhas++;
+    const estacao = ESTACOES.find(({ id }) => id === selecao.value);
+    const fallback = document.querySelector('#fallback');
+    fallback.querySelector('h2').textContent = estacao.nome;
+    fallback.querySelector('p').textContent = estacao.frase;
+    fallback.hidden = false;
+    palco.removeAttribute('role'); palco.removeAttribute('aria-label');
     estado.textContent = 'A cena 3D ficou indisponível. Recarregue para tentar novamente.';
     document.body.dataset.estado = 'falha';
     document.body.dataset.erro = erro?.message ?? String(erro);
@@ -89,8 +112,8 @@ import '@fontsource-variable/instrument-sans';
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     const d = Math.max(4.4, 1.6 / Math.max(0.25, camera.aspect));
     const id = selecao.value;
-    const angulo = id === 'atendimento' ? -0.45 : id === 'rematricula' ? 1.05 : 0.28;
-    camera.position.set(Math.sin(angulo) * d, id === 'rematricula' ? 2.5 : 1.8, Math.cos(angulo) * d);
+    const angulo = id === 'atendimento' ? -0.75 : id === 'rematricula' ? 1.05 : id === 'pagamento' ? 0.65 : 0.28;
+    camera.position.set(Math.sin(angulo) * d, id === 'rematricula' || id === 'pagamento' ? 2.5 : 1.8, Math.cos(angulo) * d);
     camera.lookAt(0, 1.0, 0.1);
     desenhar();
   }
@@ -104,6 +127,7 @@ import '@fontsource-variable/instrument-sans';
     pedido = requestAnimationFrame(quadro);
   }
   async function montar(id, reduzido = media.matches) {
+    if (encerrado) return;
     const atual = ++versao;
     robo?.descartar();
     selecao.value = id in modulos ? id : 'atendimento';
@@ -114,6 +138,7 @@ import '@fontsource-variable/instrument-sans';
     try {
       await instancia.carregar();
       if (atual !== versao || encerrado) return;
+      observarLut(instancia.raiz);
       instancia.posar(Number(slider.value)); instancia.destacar(1);
       // Na conferência o tempo é avançado explicitamente, sem depender da GPU.
       if (manual) for (let i = 0; i < 120; i++) instancia.atualizar(1 / 60);
@@ -121,13 +146,17 @@ import '@fontsource-variable/instrument-sans';
       tamanho(); desenhar();
       document.body.dataset.estado = 'pronto';
       estado.textContent = media.matches ? 'Movimento reduzido · pose estática' : 'Modelo pronto';
-    } catch (erro) { if (atual === versao && !encerrado) falhar(erro); }
+    } catch (erro) { if (atual === versao && !encerrado) aoFalhar(erro); }
   }
   function destruir() {
     if (encerrado) return;
     encerrado = true; versao++; cancelAnimationFrame(pedido);
+    document.querySelectorAll('form button, form input, form select').forEach((el) => { el.disabled = true; });
     observador?.disconnect(); media.removeEventListener('change', mudancaMovimento);
-    robo?.descartar(); liberar(cena); ambiente?.dispose(); timer.dispose();
+    robo?.descartar(); liberar(cena); cena.environment = null; ambiente?.dispose(); timer.dispose();
+    // O three r186 compartilha a DFG_LUT dos materiais PBR. Só o último renderer do lab a libera.
+    for (const textura of new Set([...luts].map((uniforme) => uniforme.value))) textura?.dispose();
+    luts.clear();
     renderer?.dispose();
     if (renderer && !renderer.getContext().isContextLost()) renderer.forceContextLoss();
     renderer?.domElement.remove();
@@ -146,8 +175,9 @@ import '@fontsource-variable/instrument-sans';
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     renderer.domElement.setAttribute('aria-hidden', 'true'); palco.append(renderer.domElement);
-    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); falhar(new Error('Contexto WebGL perdido.')); });
+    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); aoFalhar(new Error('Contexto WebGL perdido.')); });
     const pmrem = new THREE.PMREMGenerator(renderer), sala = new RoomEnvironment();
+    observarLut(sala);
     ambiente = pmrem.fromScene(sala, 0.04); sala.dispose(); pmrem.dispose();
     cena.environment = ambiente.texture; cena.environmentIntensity = 0.5;
     const chave = new THREE.DirectionalLight(0xfff1dc, 2.2); chave.position.set(-2.5, 4, 4);
@@ -157,24 +187,25 @@ import '@fontsource-variable/instrument-sans';
     observador = new ResizeObserver(tamanho); observador.observe(palco);
     tamanho(); pedido = requestAnimationFrame(quadro);
     montar(selecao.value);
-  } catch (erro) { falhar(erro); }
+  } catch (erro) { aoFalhar(erro); }
 
   // API somente do laboratório; a integração usa diretamente o contrato dos módulos.
   window.__labRobos = {
     pronto: () => document.body.dataset.estado === 'pronto',
     montar,
     avancar(dt, passos = 1, renderizar = true) { manual = true; for (let i = 0; i < passos; i++) robo?.atualizar(dt); if (renderizar) desenhar(); },
-    posar(t) { robo?.posar(t); },
+    posar(t) { slider.value = String(t); valor.textContent = `${Math.round(t * 100)}%`; robo?.posar(t); },
     destacar(t) { robo?.destacar(t); },
     desenhar,
+    zerarFrames() { frames.length = 0; },
     amostra() {
-      const ossos = {}, pes = {};
+      const ossos = {}, pes = {}, mundo = {};
       robo?.raiz.traverse((o) => {
-        if (o.isBone) ossos[o.name] = o.quaternion.toArray();
+        if (o.isBone) { ossos[o.name] = o.quaternion.toArray(); mundo[o.name] = o.getWorldPosition(new THREE.Vector3()).toArray(); }
         if (/^(Left|Right)(Foot|ToeBase)$/.test(o.name)) pes[o.name] = o.getWorldPosition(new THREE.Vector3()).toArray();
       });
       const pontos = robo?.pontos();
-      return { info: robo?.info(), ossos, pes, cabeca: pontos?.cabeca.toArray(), mao: pontos?.mao.toArray(), render: { ...renderer.info.render }, memoria: { ...renderer.info.memory } };
+      return { info: structuredClone(robo?.info()), ossos, pes, mundo, cabeca: pontos?.cabeca.toArray(), mao: pontos?.mao.toArray(), render: { ...renderer.info.render }, memoria: { ...renderer.info.memory } };
     },
     async ciclos(id) {
       manual = true; robo?.descartar(); desenhar(); renderer.renderLists.dispose();
@@ -184,7 +215,9 @@ import '@fontsource-variable/instrument-sans';
         robo.descartar(); robo.descartar(); desenhar(); renderer.renderLists.dispose();
         const depois = { ...renderer.info.memory };
         const rejeitou = await robo.carregar().then(() => false, () => true);
-        ciclos.push({ carregado, depois, rejeitou });
+        const bitmaps = window.__bitmaps;
+        const fechamentos = bitmaps ? bitmaps.criados.map((b) => bitmaps.fechamentos.get(b)) : [];
+        ciclos.push({ carregado, depois, rejeitou, bitmaps: { criados: fechamentos.length, abertos: fechamentos.filter((n) => n === 0).length, duplicados: fechamentos.filter((n) => n > 1).length } });
       }
       return { base, ciclos };
     },
@@ -194,11 +227,13 @@ import '@fontsource-variable/instrument-sans';
       return promessa.then(() => false, (e) => e.name === 'CenaDescartada');
     },
     ocultar() { robo.raiz.visible = false; desenhar(); },
+    // Somente a conferência do laboratório recebe acesso aos objetos para adulterar o build temporário.
+    depurar: () => ({ robo, renderer, cena, THREE }),
     descartar: destruir,
     contexto() { renderer.forceContextLoss(); },
     info() {
       const gl = renderer?.getContext(); const ext = gl?.getExtension('WEBGL_debug_renderer_info');
-      return { falhas, canvases: palco.querySelectorAll('canvas').length, frames, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER) };
+      return { falhas, visivel: !document.hidden, manual, pausado, encerrado, memoria: renderer ? { ...renderer.info.memory } : null, canvases: palco.querySelectorAll('canvas').length, frames, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER) };
     },
   };
 </script>

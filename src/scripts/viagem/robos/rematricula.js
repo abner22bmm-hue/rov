@@ -65,7 +65,7 @@ export function criar(cena, opcoes) {
     b.RightHand.getWorldQuaternion(qDireitaFim);
     const maoMatriz = new THREE.Matrix4(), rotacaoMatriz = new THREE.Matrix4();
     const escala = new THREE.Vector3(1, 1, 1), antecipacao = new THREE.Vector3();
-    const informacao = { olhar: 0, chegada: 0, overshootGraus: 0, acessorio: 'tablet apoiado na palma esquerda', sobreposicao: [0, 0.04, 0.10, 0.16] };
+    const informacao = { olhar: 0, chegada: 0, referenciaSettle: [0, 0, 0, 1], acessorio: 'tablet apoiado na palma esquerda', sobreposicao: [0, 0.04, 0.10, 0.16] };
     return {
       posar(t) {
         const tronco = suave(0.04, 0.55, t);
@@ -89,6 +89,7 @@ export function criar(cena, opcoes) {
         ik.dobrar(b.LeftArm, b.LeftForeArm, b.LeftHand, alvoE, polo);
         qMao.setFromRotationMatrix(rotacaoMatriz.extractRotation(maoMatriz));
         ik.orientar(b.LeftHand, qMao);
+        b.LeftHand.quaternion.toArray(informacao.referenciaSettle);
         ik.girar(b.LeftHand, eixoX, settle);
         socket.updateWorldMatrix(true, true);
         // A mão direita segue a tela real depois do settle, mantendo o contato.
@@ -115,7 +116,7 @@ export function criar(cena, opcoes) {
         ik.orientar(b.RightHand, qMao);
         raiz.localToWorld(alvoOlhar.copy(fim));
         ik.olhar(b.Head, b.neck, alvoOlhar, olhar, 0.7);
-        informacao.olhar = olhar; informacao.chegada = toque; informacao.overshootGraus = THREE.MathUtils.radToDeg(settle);
+        informacao.olhar = olhar; informacao.chegada = toque;
       },
       info: () => informacao,
     };

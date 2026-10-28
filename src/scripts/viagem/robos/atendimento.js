@@ -19,15 +19,25 @@ export function criar(cena, opcoes) {
     ));
     const qCelular = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dedos.clone().negate(), lado, palma));
     let palmaAlta = 1;
+    const capacete = [];
     modelo.traverse((malha) => {
       if (!malha.isSkinnedMesh) return;
       const indice = malha.skeleton.bones.indexOf(b.RightHand);
+      const indiceCabeca = malha.skeleton.bones.indexOf(b.Head);
+      const inversoCabeca = b.Head.matrixWorld.clone().invert();
       const matriz = malha.skeleton.boneInverses[indice].clone().multiply(malha.bindMatrix);
       const pos = malha.geometry.attributes.position, juntas = malha.geometry.attributes.skinIndex, pesos = malha.geometry.attributes.skinWeight;
       const v = new THREE.Vector3();
       for (let i = 0; i < pos.count; i++) {
-        let peso = 0;
-        for (let k = 0; k < 4; k++) if (juntas.getComponent(i, k) === indice) peso += pesos.getComponent(i, k);
+        let peso = 0, pesoCabeca = 0;
+        for (let k = 0; k < 4; k++) {
+          if (juntas.getComponent(i, k) === indice) peso += pesos.getComponent(i, k);
+          if (juntas.getComponent(i, k) === indiceCabeca) pesoCabeca += pesos.getComponent(i, k);
+        }
+        if (pesoCabeca > 0.5) {
+          malha.localToWorld(malha.getVertexPosition(i, v)).applyMatrix4(inversoCabeca);
+          capacete.push(v.clone());
+        }
         if (peso < 0.9) continue;
         v.fromBufferAttribute(pos, i).applyMatrix4(matriz);
         if (Math.abs(v.y - 7) < 4.2 && Math.abs(v.dot(lado) + 4.5) < 8) palmaAlta = Math.max(palmaAlta, v.dot(palma));
@@ -36,7 +46,7 @@ export function criar(cena, opcoes) {
     const naMao = lado.clone().multiplyScalar(-4.5).addScaledVector(dedos, 7).addScaledVector(palma, palmaAlta + 0.62);
     encaixar(b.RightHand, celular, naMao, qCelular);
     const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0.01, -0.27, 0.22));
-    const controle = inicio.clone().add(new THREE.Vector3(-0.06, 0.3, 0.13));
+    const controle = inicio.clone().add(new THREE.Vector3(-0.06, 0.27, 0.08));
     const pulso = new THREE.Vector3(), fim = new THREE.Vector3(), alvo = new THREE.Vector3();
     const dedosMundo = new THREE.Vector3(), palmaMundo = new THREE.Vector3(), polo = new THREE.Vector3();
     const qMao = new THREE.Quaternion(), qInicio = new THREE.Quaternion(), qFim = new THREE.Quaternion();
@@ -48,10 +58,13 @@ export function criar(cena, opcoes) {
     const ponta = new THREE.Vector3(0, 1, 0.15);
     const normal = new THREE.Vector3(1, 0, 0);
     const escalaMao = b.RightHand.getWorldScale(new THREE.Vector3()).x;
+    const qFace = new THREE.Quaternion(), qInverso = new THREE.Quaternion();
+    const eu = new THREE.Vector3(), ev = new THREE.Vector3(), en = new THREE.Vector3();
+    const escalaCabeca = b.Head.getWorldScale(new THREE.Vector3()).x;
     const informacao = { olhar: 0, chegada: 0, acessorio: 'celular sobre a palma aberta' };
     return {
       posar(t) {
-        const chegada = suave(0.10, 0.78, t);
+        const chegada = suave(0.10, 0.90, t);
         const olhar = suave(0.02, 0.42, t);
         // O olhar antecipa o destino, sem seguir a mão atrasada.
         b.Head.localToWorld(alvo.copy(orelha));
@@ -64,7 +77,18 @@ export function criar(cena, opcoes) {
         b.RightHand.getWorldQuaternion(qFim);
         // Tela encostada na lateral externa, com a mesma folga de 1,5 mm do viewer.
         b.Head.localToWorld(fim.copy(orelha));
-        fim.addScaledVector(palmaMundo, -0.020);
+        // Mesma prova de saliência do viewer, refeita na orientação atual do capacete.
+        qFace.copy(qFim).multiply(qCelular);
+        qInverso.copy(qHead).invert();
+        eu.set(1, 0, 0).applyQuaternion(qFace).applyQuaternion(qInverso);
+        ev.set(0, 1, 0).applyQuaternion(qFace).applyQuaternion(qInverso);
+        en.set(0, 0, 1).applyQuaternion(qFace).applyQuaternion(qInverso);
+        let saliente = Infinity;
+        for (const vertice of capacete) {
+          temporario.subVectors(vertice, orelha).multiplyScalar(escalaCabeca);
+          if (Math.abs(temporario.dot(eu)) < 0.037 && Math.abs(temporario.dot(ev)) < 0.076) saliente = Math.min(saliente, temporario.dot(en));
+        }
+        fim.addScaledVector(palmaMundo, (Number.isFinite(saliente) ? saliente : 0) - 0.0015 - 0.0042);
         temporario.copy(naMao).multiplyScalar(escalaMao).applyQuaternion(qFim);
         fim.sub(temporario);
         raiz.worldToLocal(fim);

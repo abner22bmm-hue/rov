@@ -118,7 +118,9 @@ export function articulador(raiz) {
     olhar(cabeca, pescoco, alvo, peso, limite = 0.65) {
       cabeca.getWorldPosition(a);
       cabeca.getWorldQuaternion(mundo);
-      b.set(0, 0, 1).applyQuaternion(mundo);
+      const frente = cabeca.getObjectByName('headfront');
+      if (frente) frente.getWorldPosition(b).sub(a).normalize();
+      else b.set(0, 0, 1).applyQuaternion(mundo);
       c.subVectors(alvo, a).normalize();
       q.setFromUnitVectors(b, c);
       const angulo = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
@@ -127,7 +129,8 @@ export function articulador(raiz) {
       orientar(pescoco, mundo);
       cabeca.getWorldPosition(a);
       cabeca.getWorldQuaternion(mundo);
-      b.set(0, 0, 1).applyQuaternion(mundo);
+      if (frente) frente.getWorldPosition(b).sub(a).normalize();
+      else b.set(0, 0, 1).applyQuaternion(mundo);
       c.subVectors(alvo, a).normalize();
       q.setFromUnitVectors(b, c);
       const restante = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
@@ -162,7 +165,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
   cena.add(raiz);
   const { renderer, qualidade } = opcoes;
   let reduzido = Boolean(opcoes.movimentoReduzido);
-  let descartado = false, carregamento, modelo, contexto, gesto;
+  let descartado = false, pronto = false, carregamento, modelo, contexto, gesto;
   let repouso = [], trilhasIdle = [], trilhasGesto = [], pes = [], materiais = [];
   let alvo = 0, t = 0, velocidade = 0, destaqueAlvo = 0, destaque = 0;
   let tempo = 0, duracaoIdle = 1, atencao = 1, hipsInicio = 0;
@@ -182,7 +185,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     const dados = await resposta.arrayBuffer();
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const gltf = await loader.parseAsync(dados, url.slice(0, url.lastIndexOf('/') + 1));
-    if (descartado) { liberar(gltf.scene); throw erroDescarte(); }
+    if (descartado || controle.signal.aborted) { liberar(gltf.scene); throw controle.signal.reason ?? erroDescarte(); }
     return gltf;
   }
 
@@ -200,7 +203,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       const valor = track.interpolar.evaluate(instante);
       if (track.propriedade === 'quaternion') {
         const rotacao = destino[track.indice];
-        if (!janela) rotacao.fromArray(valor);
+        if (!janela) rotacao.fromArray(valor).normalize();
         else {
           // Convolução simétrica no tempo do clipe: tira os trancos da captura sem memória/drift.
           const x = valor[0], y = valor[1], z = valor[2], w = valor[3];
@@ -222,7 +225,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
   }
 
   function aplicar() {
-    if (!contexto || descartado) return;
+    if (!contexto || !pronto || descartado) return;
     for (const r of repouso) { r.osso.position.copy(r.posicao); r.osso.quaternion.copy(r.quaternion); }
     const instante = (perfil.fase + tempo * perfil.ritmo) % duracaoIdle;
     amostrar(trilhasIdle, instante, poseIdle, 0.03);
@@ -234,6 +237,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       yIdle = THREE.MathUtils.lerp(yIdle, hipsInicio, emenda);
     }
     if (trilhasGesto.length) amostrar(trilhasGesto, THREE.MathUtils.lerp(perfil.faixa[0], perfil.faixa[1], suave(0, 1, t)), poseGesto, 0.09);
+    const yGesto = trilhasGesto.length ? contexto.hipsY : yIdle;
     const peso = suave(0.02, 0.7, t);
     for (let i = 0; i < repouso.length; i++) {
       const r = repouso[i];
@@ -245,8 +249,15 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       // As pernas são resolvidas contra os apoios, o tronco conserva o gesto capturado.
       r.osso.quaternion.slerpQuaternions(qIdle, qGesto, trilhasGesto.length ? peso * 0.72 : 0);
     }
-    contexto.b.Hips.position.y += (reduzido ? 0 : yIdle) - perfil.piso * 100;
+    contexto.b.Hips.position.y += (reduzido ? 0 : THREE.MathUtils.lerp(yIdle, yGesto, peso * 0.72)) - perfil.piso * 100;
     raiz.updateWorldMatrix(true, true);
+    // O pulso da atenção dura 0,9 s, limitado a doze graus, e devolve o olhar à tarefa.
+    const aceno = reduzido ? 0 : Math.sin(Math.PI * Math.min(1, atencao / 0.9)) * destaque;
+    if (aceno > 0) {
+      raiz.localToWorld(v.set(0, 1.65, 4));
+      contexto.ik.olhar(contexto.b.Head, contexto.b.neck, v, aceno, Math.PI / 18);
+      contexto.ik.girar(contexto.b.Spine, contexto.eixoY, aceno * 0.035);
+    }
     gesto?.posar(t, contexto);
     // Ancoragem exata do tornozelo e orientação do pé: elimina os passos do clipe ouvir.
     for (const pe of pes) {
@@ -255,13 +266,6 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       contexto.ik.dobrar(pe.coxa, pe.perna, pe.osso, alvoPe, poloMundo);
       raiz.getWorldQuaternion(q).multiply(pe.quaternion);
       contexto.ik.orientar(pe.osso, q);
-    }
-    // O pulso da atenção dura 0,9 s, limitado a doze graus, e devolve o olhar à tarefa.
-    const aceno = reduzido ? 0 : Math.sin(Math.PI * Math.min(1, atencao / 0.9)) * destaque;
-    if (aceno > 0) {
-      raiz.localToWorld(v.set(0, 1.65, 4));
-      contexto.ik.olhar(contexto.b.Head, contexto.b.neck, v, aceno, Math.PI / 15);
-      contexto.ik.girar(contexto.b.Spine, contexto.eixoY, aceno * 0.035);
     }
     gesto?.atualizar?.(reduzido ? 0 : tempo, t);
     for (const material of materiais) material.emissiveIntensity = THREE.MathUtils.lerp(0.35, 2.4, destaque);
@@ -275,6 +279,10 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       if (carregamento) return carregamento;
       const trabalho = (async () => {
         let animacoes;
+        const prazoCarga = setTimeout(() => {
+          const erro = new Error('Tempo esgotado ao carregar a estação 3D.');
+          controle.abort(erro); rejeitarCancelamento(erro);
+        }, 15000);
         try {
           const gltf = await ler(estacao.glb);
           modelo = gltf.scene;
@@ -321,6 +329,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
           amostrar(trilhasIdle, perfil.fase, referenciaIdle);
           liberar(animacoes.scene);
           gesto = preparar(contexto);
+          pronto = true;
           modelo.traverse((o) => { if (o.isMesh) o.castShadow = true; });
           aplicar();
           if (descartado) throw erroDescarte();
@@ -331,12 +340,13 @@ export function criarEstacao(id, cena, opcoes, preparar) {
           gesto?.descartar?.();
           liberar(raiz);
           raiz.clear();
+          pronto = false;
           contexto = null;
           modelo = null;
           gesto = null;
           materiais = [];
           throw erro;
-        }
+        } finally { clearTimeout(prazoCarga); }
       })();
       carregamento = Promise.race([trabalho, cancelamento]);
       return carregamento;
@@ -349,7 +359,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       if (reduzido) { destaque = destaqueAlvo; aplicar(); }
     },
     atualizar(dt) {
-      if (!contexto || descartado) return;
+      if (!contexto || !pronto || descartado) return;
       const passo = Math.max(0, Number.isFinite(dt) ? dt : 0);
       if (!reduzido) {
         tempo += passo;
@@ -373,7 +383,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     },
     info() {
       return {
-        id, carregado: Boolean(contexto) && !descartado, descartado, t, alvo, velocidade, destaque,
+        id, carregado: pronto && !descartado, descartado, t, alvo, velocidade, destaque,
         tempo, faseIdle: (perfil.fase + tempo * perfil.ritmo) % duracaoIdle,
         ritmoIdle: perfil.ritmo, duracaoIdle, faixaGesto: perfil.faixa,
         escalaHips: contexto?.escalaHips ?? null,
@@ -383,7 +393,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     },
     descartar() {
       if (descartado) return;
-      descartado = true;
+      descartado = true; pronto = false;
       controle.abort();
       rejeitarCancelamento(erroDescarte());
       gesto?.descartar?.();

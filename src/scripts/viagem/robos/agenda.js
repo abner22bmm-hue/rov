@@ -37,7 +37,9 @@ function separarAnel(modelo, cabeca) {
   const parte = candidatos[0], remover = new Set(parte.indices);
   const novos = new Map(), atributos = {}, lista = [];
   const inverso = cabeca.matrixWorld.clone().invert().multiply(corpo.matrixWorld);
-  const normal = new THREE.Matrix3().getNormalMatrix(inverso);
+  const indiceCabeca = corpo.skeleton.bones.indexOf(cabeca);
+  const pele = corpo.bindMatrixInverse.clone().multiply(cabeca.matrixWorld).multiply(corpo.skeleton.boneInverses[indiceCabeca]).multiply(corpo.bindMatrix);
+  const normal = new THREE.Matrix3().getNormalMatrix(inverso.clone().multiply(pele));
   for (const indice of parte.indices) if (!novos.has(indice)) { novos.set(indice, novos.size); lista.push(indice); }
   const geometria = new THREE.BufferGeometry();
   for (const [nome, atributo] of Object.entries(geo.attributes)) {
@@ -45,8 +47,8 @@ function separarAnel(modelo, cabeca) {
     const dados = new Float32Array(lista.length * atributo.itemSize);
     for (let i = 0; i < lista.length; i++) {
       if (nome === 'position' || nome === 'normal') {
-        v.fromBufferAttribute(atributo, lista[i]);
-        if (nome === 'position') v.applyMatrix4(inverso); else v.applyMatrix3(normal).normalize();
+        if (nome === 'position') corpo.getVertexPosition(lista[i], v).applyMatrix4(inverso);
+        else v.fromBufferAttribute(atributo, lista[i]).applyMatrix3(normal).normalize();
         v.toArray(dados, i * 3);
       } else for (let k = 0; k < atributo.itemSize; k++) dados[i * atributo.itemSize + k] = atributo.getComponent(lista[i], k);
     }
@@ -58,6 +60,7 @@ function separarAnel(modelo, cabeca) {
   const centro = geometria.boundingBox.getCenter(new THREE.Vector3());
   geometria.translate(-centro.x, -centro.y, -centro.z);
   const anel = new THREE.Mesh(geometria, corpo.material);
+  anel.name = 'anel-original';
   anel.position.copy(centro); anel.castShadow = true; anel.frustumCulled = false;
   cabeca.add(anel);
   const restantes = [];
@@ -69,6 +72,7 @@ function separarAnel(modelo, cabeca) {
 export function criar(cena, opcoes) {
   return criarEstacao('agenda', cena, opcoes, ({ b, raiz, modelo, ik }) => {
     const original = separarAnel(modelo, b.Head);
+    const eixoAnel = new THREE.Vector3(0, 1, 0).applyQuaternion(b.Head.getWorldQuaternion(new THREE.Quaternion()).invert());
     const capsulas = new THREE.InstancedMesh(new RoundedBoxGeometry(0.095, 0.034, 0.018, 2, 0.012), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 12);
     const pontos = new THREE.InstancedMesh(new THREE.SphereGeometry(0.012, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 5);
     capsulas.frustumCulled = pontos.frustumCulled = false;
@@ -76,7 +80,7 @@ export function criar(cena, opcoes) {
     const objeto = new THREE.Object3D(), ambar = new THREE.Color(AMBAR), apagado = new THREE.Color(0x4c4234), cor = new THREE.Color();
     const slots = Array.from({ length: 12 }, (_, i) => {
       const angulo = -1.1 + i * 0.2;
-      return new THREE.Vector3(Math.sin(angulo) * 0.62, 1.20 + Math.cos(angulo) * 0.15, 0.35 + Math.cos(angulo) * 0.08);
+      return new THREE.Vector3(Math.sin(angulo) * 0.62, 1.0 + Math.cos(angulo) * 0.34, 0.35 + Math.cos(angulo) * 0.08);
     });
     const escolhido = 3, alvo = new THREE.Vector3(), pulso = new THREE.Vector3(), polo = new THREE.Vector3();
     const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.06, -0.43, 0.12));
@@ -120,7 +124,7 @@ export function criar(cena, opcoes) {
         pontos.instanceMatrix.needsUpdate = pontos.instanceColor.needsUpdate = true;
         informacao.olhar = olhar; informacao.chegada = chegada; informacao.pontosAcesos = acesos;
       },
-      atualizar(tempo) { original.anel.rotation.y = tempo * 0.12; },
+      atualizar(tempo) { original.anel.quaternion.setFromAxisAngle(eixoAnel, tempo * 0.12); },
       info: () => informacao,
       descartar() { capsulas.dispose(); pontos.dispose(); },
     };

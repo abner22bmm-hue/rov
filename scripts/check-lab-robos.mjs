@@ -10,6 +10,31 @@ import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
 import { dist } from './lib/navegador.mjs';
 
+// Acrescenta a inspeção humana ao mesmo relatório, sem repetir ou alterar as medidas.
+if (process.argv[2] === '--registrar-inspecao') {
+  const arquivo = resolve(process.argv[3]);
+  const relatorio = JSON.parse(readFileSync(arquivo, 'utf8'));
+  const notas = JSON.parse(readFileSync(process.argv[4], 'utf8'));
+  const capturas = new Map();
+  function listar(o) {
+    if (!o || typeof o !== 'object') return;
+    if (o.caminho && o.sha256) capturas.set(o.caminho,o.sha256);
+    for (const v of Object.values(o)) listar(v);
+  }
+  listar(relatorio);
+  for (const caminho of notas.arquivosAbertos) {
+    if (capturas.get(caminho) !== createHash('sha256').update(readFileSync(caminho)).digest('hex')) throw new Error(`Captura ausente ou alterada: ${caminho}`);
+  }
+  for (const tela of ['1440x900','1366x768','768x1024','375x812','812x375']) if (!notas.telas[tela]) throw new Error(`Inspeção ausente: ${tela}`);
+  for (const id of ['atendimento','pagamento','agenda','rematricula']) {
+    if (!notas.robos[id] || !notas.arquivosAbertos.includes(relatorio.movimento[id].folha.caminho)) throw new Error(`Folha não inspecionada: ${id}`);
+  }
+  relatorio.inspecaoVisual = notas;
+  writeFileSync(arquivo,JSON.stringify(relatorio,null,2));
+  console.log(JSON.stringify(relatorio,null,2));
+  process.exit(relatorio.ok ? 0 : 1);
+}
+
 const IDS = ['atendimento', 'pagamento', 'agenda', 'rematricula'];
 const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
 const PAGINA = '/teste-3d/lab/robos/';
@@ -18,17 +43,14 @@ const falhas = [];
 const exigir = (ok, mensagem) => { if (!ok) falhas.push(mensagem); return ok; };
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const resumo = {
-  pagina: PAGINA, pasta: PASTA,
+  pagina: PAGINA, pasta: PASTA, gpu: process.env.ROV_SEM_GPU === '1' ? 'pulada: sem GPU' : 'pendente de hardware',
   // 90 graus/s entre quadros a 60 Hz = até 1,5 grau de variação no passo angular.
   limites: { deltaVelocidadeAngularGrausSegundoPorQuadro: 90, derivaPesMetros: 0.01, convergenciaGraus: 0.5, overshootGraus: 3, idleGraus: 18 },
   intervalosCaptura: { atendimento: [0.8, 2.55], pagamento: [0.5, 2.9], agenda: [0.18, 1.6], rematricula: null },
-  referencias: [
+  referenciasCodigo: [
     'src/scripts/robo3d.js (IK, telefone; quadro de corpo em 6,8 s)',
     'src/scripts/robo-pagamento3d.js (pulso [0.1,1.36,0.42], relógio)',
     'src/scripts/robo-rematricula3d.js (IK, encaixe de tablet e toque)',
-    'C:/Users/Lucia/Documents/rov/.dispatch/continuidade/clipes/folhas/folha-robo-atendimento-telefone.png',
-    'C:/Users/Lucia/Documents/rov/.dispatch/continuidade/clipes/folhas/folha-robo-pagamento-relogio.png',
-    'C:/Users/Lucia/Documents/rov/.dispatch/continuidade/clipes/folhas/folha-robo-agenda-mao-aberta.png',
   ],
   telas: {}, movimento: {}, descarte: {}, falhasPrevistas: {}, desempenho: {}, inspecaoVisual: {},
 };
@@ -46,7 +68,7 @@ async function abrir(modo) {
   if (!executavel) throw new Error('Chrome não encontrado. Defina CHROME_PATH.');
   const perfil = mkdtempSync(join(tmpdir(), `rov-lab-robos-${modo}-`));
   const flags = modo === 'hardware' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-  const proc = spawn(executavel, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  const proc = spawn(executavel, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--mute-audio', ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
   let erro = '', falhou;
   proc.stderr.on('data', (d) => { erro = (erro + d).slice(-4000); });
   proc.on('error', (e) => { falhou = e; });
@@ -80,13 +102,14 @@ async function abrir(modo) {
   const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
   const comando = (m, p) => cdp(m, p, sessionId);
-  const erros = [];
+  const erros = []; browser.erros = erros;
   ouvintes.add((msg) => {
     if (msg.sessionId !== sessionId) return;
     if (msg.method === 'Runtime.exceptionThrown') erros.push(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text);
     if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') erros.push(msg.params.args.map((a) => a.value ?? a.description).join(' '));
   });
   for (const dominio of ['Page', 'Runtime', 'Network']) await comando(`${dominio}.enable`, {});
+  await comando('Page.bringToFront');
   await comando('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
     const criados = [], fechamentos = new Map(); window.__bitmaps = { criados, fechamentos };
     const original = window.createImageBitmap;
@@ -102,17 +125,21 @@ async function abrir(modo) {
   const esperar = async (expressao, ms = 45000) => {
     const inicio = Date.now();
     while (Date.now() - inicio < ms) { if (await avaliar(expressao)) return; await dormir(100); }
-    throw new Error(`Prazo esgotado: ${expressao}`);
+    const estado = await avaliar('({url:location.href,hidden:document.hidden,estado:document.body?.dataset.estado,erro:document.body?.dataset.erro,lab:window.__labRobos ? {...window.__labRobos.info(),frames:window.__labRobos.info().frames.slice(-5)} : null})');
+    throw new Error(`Prazo esgotado: ${expressao} · ${JSON.stringify(estado)}`);
   };
   return {
     comando, avaliar, esperar, erros,
     tamanho: (w, h) => comando('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 }),
-    async ir(query = '') {
+    async ir(query = '', falhaEsperada = false) {
+      await comando('Page.navigate', { url: 'about:blank' });
+      await esperar('location.href === "about:blank" && !window.__labRobos');
       await comando('Page.navigate', { url: resumo.base + PAGINA + query });
       await esperar('Boolean(window.__labRobos) || document.body?.dataset.estado === "falha"');
       await esperar('window.__labRobos?.pronto() || document.body?.dataset.estado === "falha"');
+      await comando('Page.bringToFront');
       const erroPagina = await avaliar('document.body.dataset.erro');
-      if (erroPagina) throw new Error(erroPagina);
+      if (erroPagina && !falhaEsperada) throw new Error(erroPagina);
     },
     async foto(nome) {
       const { data } = await comando('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
@@ -144,24 +171,40 @@ function pixels(buffer) {
     dados[i] = (cru[y * (linha + 1) + 1 + x] + preditor) & 255;
   }
   let total = 0, robo = 0, ambar = 0;
-  for (let y = Math.round(h * 0.18); y < h * 0.72; y += 2) for (let x = 0; x < w; x += 2) {
+  for (let y = Math.round(h * 0.18); y < h * 0.72; y += 2) for (let x = Math.round(w * 0.25); x < w * 0.75; x += 2) {
     const i = (y * w + x) * canais, r = dados[i], g = dados[i + 1], b = dados[i + 2];
     total++;
     if (Math.max(Math.abs(r - 23), Math.abs(g - 20), Math.abs(b - 15)) > 24) robo++;
     if (r > 140 && r - b > 65 && g > r * 0.4 && g < r * 0.94) ambar++;
   }
-  return { robo: robo / total, ambar: ambar / total, passou: robo / total > 0.015 && ambar / total > 0.00015 };
+  return { regiao: 'metade central horizontal; 18% a 72% da altura', robo: robo / total, ambar: ambar / total, passou: robo / total > 0.015 && ambar / total > 0.00015 };
 }
-const angulo = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.reduce((s, n, i) => s + n * b[i], 0)))) * 180 / Math.PI;
+const angulo = (a, b) => {
+  const norma = Math.hypot(...a) * Math.hypot(...b);
+  return norma ? 2 * Math.acos(Math.min(1, Math.abs(a.reduce((s, n, i) => s + n * b[i], 0)) / norma)) * 180 / Math.PI : Infinity;
+};
 const distancia = (a, b) => Math.hypot(...a.map((n, i) => n - b[i]));
 const quantil = (valores, q) => { const v = [...valores].sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.floor(v.length * q))] ?? null; };
+
+// Vetor de velocidade, com sinal e eixo: detecta também a reversão brusca de direção.
+function velocidadeAngular(a, b) {
+  const [x,y,z,w] = a, [u,v,s,t] = b;
+  const q = [w*u-x*t-y*s+z*v, w*v+x*s-y*t-z*u, w*s-x*v+y*u-z*t, w*t+x*u+y*v+z*s];
+  if (q[3] < 0) for (let i=0;i<4;i++) q[i] *= -1;
+  const seno = Math.hypot(...q.slice(0,3));
+  const escala = seno < 1e-10 ? 0 : 2*Math.atan2(seno,q[3])*180/Math.PI*60/seno;
+  return q.slice(0,3).map(n=>n*escala);
+}
+
+const BITMAPS = `(() => { const n=window.__bitmaps.criados.map(b=>window.__bitmaps.fechamentos.get(b)); return {criados:n.length,fechadosUmaVez:n.filter(x=>x===1).length,abertos:n.filter(x=>x===0).length,fechadosMaisDeUmaVez:n.filter(x=>x>1).length}; })()`;
+const bitmapsOk = (b) => b.criados > 0 && b.abertos === 0 && b.fechadosMaisDeUmaVez === 0 && b.criados === b.fechadosUmaVez;
 
 async function medirMovimento(aba, id) {
   const dados = await aba.avaliar(`(async () => {
     const lab = window.__labRobos; await lab.montar('${id}', false);
     lab.posar(0); lab.avancar(1/60, 120);
     const inicio = lab.amostra(), ida = [], volta = [], idle = [], espera = [];
-    for (let i=0;i<120;i++) { lab.avancar(1/60,1,false); idle.push(lab.amostra()); }
+    for (let i=0;i<720;i++) { lab.avancar(1/60,1,false); idle.push(lab.amostra()); }
     for (let i=0;i<=60;i++) { lab.posar(i/60); lab.avancar(1/60,1,false); ida.push(lab.amostra()); }
     for (let i=0;i<120;i++) { lab.avancar(1/60,1,false); espera.push(lab.amostra()); }
     const final = lab.amostra();
@@ -172,33 +215,46 @@ async function medirMovimento(aba, id) {
     while (lab.amostra().info.tempo < faseAlvo - 1/60) lab.avancar(1/60,1,false);
     lab.avancar(faseAlvo - lab.amostra().info.tempo,1,false);
     const retorno = lab.amostra();
-    return { inicio, ida, volta, espera, final, retorno, idle };
+    lab.posar(0.5); lab.avancar(1/60,180,false);
+    const meio = lab.amostra();
+    lab.posar(1); lab.avancar(1/60,120,false);
+    lab.posar(0); lab.avancar(1/60,120,false);
+    lab.posar(0.5); lab.avancar(1/60,180,false);
+    const faseMeio = meio.info.tempo + Math.ceil((lab.amostra().info.tempo - meio.info.tempo) / periodo) * periodo;
+    while (lab.amostra().info.tempo < faseMeio - 1/60) lab.avancar(1/60,1,false);
+    lab.avancar(faseMeio - lab.amostra().info.tempo,1,false);
+    return { inicio, ida, volta, espera, final, retorno, idle, meio, retornoMeio: lab.amostra() };
   })()`);
   const frames = [...dados.ida, ...dados.espera, ...dados.volta];
-  let deltaMax = 0, ossoDelta = '', deriva = 0, convergencia = 0, amplitudeIdle = 0, overshoot = 0;
+  let deltaMax = 0, ossoDelta = '', quadroDelta = 0, tDelta = 0, deriva = 0, convergencia = 0, amplitudeIdle = 0, overshoot = 0;
   for (const nome of Object.keys(dados.inicio.ossos)) {
-    let anterior = 0;
+    let anterior;
     for (let i = 1; i < frames.length; i++) {
-      const velocidade = angulo(frames[i - 1].ossos[nome], frames[i].ossos[nome]) * 60;
-      if (i > 1 && Math.abs(velocidade - anterior) > deltaMax) { deltaMax = Math.abs(velocidade - anterior); ossoDelta = nome; }
+      const velocidade = velocidadeAngular(frames[i - 1].ossos[nome], frames[i].ossos[nome]);
+      const delta = anterior ? distancia(velocidade, anterior) : 0;
+      if (delta > deltaMax) { deltaMax = delta; ossoDelta = nome; quadroDelta = i; tDelta = frames[i].info.t; }
       anterior = velocidade;
     }
-    convergencia = Math.max(convergencia, angulo(dados.inicio.ossos[nome], dados.retorno.ossos[nome]));
+    convergencia = Math.max(convergencia, angulo(dados.inicio.ossos[nome], dados.retorno.ossos[nome]), angulo(dados.meio.ossos[nome], dados.retornoMeio.ossos[nome]));
     for (const frame of dados.idle) amplitudeIdle = Math.max(amplitudeIdle, angulo(dados.idle[0].ossos[nome], frame.ossos[nome]));
   }
   for (const frame of [...dados.idle, ...frames]) {
     for (const nome of Object.keys(dados.inicio.pes)) deriva = Math.max(deriva, distancia(dados.inicio.pes[nome], frame.pes[nome]));
-    overshoot = Math.max(overshoot, Math.abs(frame.info.gesto?.overshootGraus ?? 0));
+    if (frame.info.gesto?.referenciaSettle) overshoot = Math.max(overshoot, angulo(frame.ossos.LeftHand, frame.info.gesto.referenciaSettle));
+    const desvioT = Math.max(0, -frame.info.t, frame.info.t - 1);
+    for (const nome of Object.keys(dados.inicio.ossos)) overshoot = Math.max(overshoot, desvioT * angulo(dados.inicio.ossos[nome], dados.final.ossos[nome]));
   }
   const cabecaTotal = angulo(dados.inicio.ossos.Head, dados.final.ossos.Head);
-  const maoTotal = distancia(dados.inicio.mao, dados.final.mao);
-  const olhar = dados.ida.findIndex((f) => angulo(f.ossos.Head, dados.final.ossos.Head) < Math.max(4, cabecaTotal * 0.25));
-  const mao = dados.ida.findIndex((f) => distancia(f.mao, dados.final.mao) < Math.max(0.03, maoTotal * 0.25));
+  const maoDe = (f) => f.mundo[id === 'pagamento' ? 'LeftHand' : 'RightHand'];
+  const maoTotal = distancia(maoDe(dados.inicio), maoDe(dados.final));
+  const olhar = [...dados.ida, ...dados.espera].findIndex((f) => angulo(f.ossos.Head, dados.final.ossos.Head) < Math.max(4, cabecaTotal * 0.25));
+  const mao = [...dados.ida, ...dados.espera].findIndex((f) => distancia(maoDe(f), maoDe(dados.final)) < Math.max(0.03, maoTotal * 0.25));
   const resultado = {
-    deltaVelocidadeAngularMax: deltaMax, ossoDelta, derivaPesMetros: deriva, convergenciaGraus: convergencia,
+    deltaVelocidadeAngularMax: deltaMax, ossoDelta, quadroDelta, tDelta, derivaPesMetros: deriva, convergenciaGraus: convergencia,
     amplitudeIdleGraus: amplitudeIdle, faseIdle: dados.inicio.info.faseIdle, ritmoIdle: dados.inicio.info.ritmoIdle,
     cabecaChegaSegundos: olhar < 0 ? null : olhar / 60, maoChegaSegundos: mao < 0 ? null : mao / 60,
     criterioChegada: 'Cabeça a 25% do ângulo final (mín. 4 graus); mão a 25% do percurso (mín. 3 cm), ambos medidos nos ossos.',
+    criterioOvershoot: 'Ângulo do punho contra a solução sem settle; ultrapassagem da mola convertida pelo percurso angular de cada osso.',
     overshootGraus: overshoot, quadroFinal: dados.final.info,
   };
   exigir(deltaMax < resumo.limites.deltaVelocidadeAngularGrausSegundoPorQuadro, `${id}: salto de velocidade angular ${deltaMax}`);
@@ -214,6 +270,7 @@ async function folha(aba, id) {
   const quadros = [];
   await aba.avaliar(`window.__labRobos.montar('${id}', false)`);
   for (let i = 0; i < 16; i++) {
+    if (i === 12) await aba.avaliar('window.__labRobos.posar(0); window.__labRobos.avancar(1/60,180)');
     await aba.avaliar(`window.__labRobos.posar(${i < 12 ? i / 11 : 0}); window.__labRobos.avancar(1/60, ${i < 12 ? 60 : 35})`);
     quadros.push(await aba.foto(`${id}-movimento-${String(i).padStart(2, '0')}`));
   }
@@ -227,15 +284,184 @@ async function folha(aba, id) {
   return { ...salvar(`${id}-folha`, Buffer.from(data, 'base64')), quadros };
 }
 
+async function comporCapturas(aba, nome, fotos, linhas) {
+  const fontes = fotos.map(({ caminho, legenda }) => ({ src: `data:image/png;base64,${readFileSync(caminho).toString('base64')}`, legenda }));
+  const data = await aba.avaliar(`(async () => {
+    const c=document.createElement('canvas'); c.width=1440; c.height=${linhas}*300;
+    const ctx=c.getContext('2d'); ctx.fillStyle='#17140f'; ctx.fillRect(0,0,c.width,c.height);
+    const fontes=${JSON.stringify(fontes)};
+    for(let i=0;i<fontes.length;i++) {
+      const img=new Image(); img.src=fontes[i].src; await img.decode();
+      const escala=Math.min(480/img.width,300/img.height), x=(i%3)*480, y=Math.floor(i/3)*300;
+      ctx.drawImage(img,x+(480-img.width*escala)/2,y,img.width*escala,img.height*escala);
+      ctx.fillStyle='#17140f'; ctx.fillRect(x,y,250,24); ctx.fillStyle='#f6f1e7'; ctx.font='14px sans-serif'; ctx.fillText(fontes[i].legenda,x+8,y+17);
+    }
+    const data=c.toDataURL('image/png').split(',')[1]; c.width=c.height=0; return data;
+  })()`);
+  return { ...salvar(nome,Buffer.from(data,'base64')), fontes: fotos.map(f=>f.caminho) };
+}
+
+async function medirEstatico(aba) {
+  return aba.avaliar(`(() => {
+    const lab=window.__labRobos, antes=lab.amostra();
+    lab.avancar(1/60,120,false);
+    const depois=lab.amostra();
+    return { ossosImoveis: JSON.stringify(antes.ossos)===JSON.stringify(depois.ossos), pontosImoveis: JSON.stringify(antes.mundo)===JSON.stringify(depois.mundo), tempoParado: antes.info.tempo===depois.info.tempo };
+  })()`);
+}
+
+async function capturarEstado(aba, nome) {
+  const fotos = {};
+  for (const [w, h] of TELAS) {
+    await aba.tamanho(w, h);
+    await aba.avaliar('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    fotos[`${w}x${h}`] = await aba.foto(`${nome}-${w}x${h}`);
+  }
+  return fotos;
+}
+
+async function referenciasAprovadas(aba) {
+  const paginas = { atendimento: ['robo', '.robo', 'robo'], pagamento: ['robo-pagamento', '[data-robo-pagamento]', 'estado'], rematricula: ['robo-rematricula', '[data-robo-rematricula]', 'roboRematricula'] };
+  const referencias = {};
+  for (const [id, [pagina, seletor, atributo]] of Object.entries(paginas)) {
+    referencias[id] = {};
+    for (const [w, h] of TELAS) {
+      await aba.tamanho(w, h);
+      await aba.comando('Page.navigate', { url: 'about:blank' });
+      await aba.esperar('location.href === "about:blank"');
+      await aba.comando('Page.navigate', { url: `${resumo.base}/teste-3d/${pagina}/` });
+      await aba.esperar(`document.querySelector('${seletor}')?.dataset.${atributo} === 'pronto'`, 60000);
+      const fotos = [];
+      for (const t of [0, 0.5, 1]) {
+        await aba.avaliar(`(() => { const s=document.querySelector('${seletor}'); scrollTo(0,s.getBoundingClientRect().top+scrollY+${t}*(s.offsetHeight-innerHeight)); })()`);
+        await aba.avaliar('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))');
+        fotos.push({ t, ...await aba.foto(`referencia-${id}-${w}x${h}-t${t}`) });
+      }
+      referencias[id][`${w}x${h}`] = fotos;
+    }
+  }
+  return referencias;
+}
+
+// Executado apenas no HTML copiado: altera ossos, recursos e renderização reais.
+function adulterarBuild() {
+  const tipo = new URLSearchParams(location.search).get('negativo');
+  const espera = setInterval(() => {
+    const lab = window.__labRobos;
+    if (!lab?.pronto()) return;
+    clearInterval(espera);
+    const alterar = () => {
+      const { robo, renderer, THREE } = lab.depurar();
+      const ossos = [];
+      robo.raiz.traverse(o => { if (o.isBone) ossos.push(o); });
+      const cabeca = ossos.find(o=>o.name==='Head');
+      const pe = ossos.find(o=>o.name==='LeftFoot');
+      const mao = ossos.find(o=>o.name==='LeftHand');
+      const repouso = ossos.map(o=>o.quaternion.clone());
+      const atualizar = robo.atualizar;
+      let n = 0;
+      robo.atualizar = dt => {
+        atualizar(dt); n++;
+        if (tipo === 'reduzido') cabeca.rotateX(n*0.02);
+        if (tipo === 'velocidade') cabeca.rotateX(n%2 ? 0.3 : -0.3);
+        if (tipo === 'pes') pe.position.x += robo.info().t*5;
+        if (tipo === 'convergencia') cabeca.rotateZ(n*0.002);
+        if (tipo === 'idle') ossos.forEach((o,i)=>o.quaternion.copy(repouso[i]));
+        if (tipo === 'antecipacao' && robo.info().t < 0.96) cabeca.quaternion.copy(repouso[ossos.indexOf(cabeca)]);
+        if (tipo === 'overshoot') mao.rotateX(0.2);
+        robo.raiz.updateWorldMatrix(true,true);
+      };
+      if (tipo === 'vazio') { robo.raiz.visible = false; lab.desenhar(); }
+      if (tipo === 'ambar') {
+        robo.raiz.traverse(o => { for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { m.color?.setHex(0xf6f1e7); m.emissive?.setHex(0); m.map = null; m.emissiveMap = null; m.needsUpdate = true; } });
+        lab.depurar().cena.traverse(o=>o.color?.setHex(0xf6f1e7));
+        lab.desenhar();
+      }
+      if (tipo === 'chamadas') {
+        for (let i=0;i<7;i++) { const m=new THREE.Mesh(new THREE.BoxGeometry(0.01,0.01,0.01),new THREE.MeshBasicMaterial()); m.frustumCulled=false; robo.raiz.add(m); }
+      }
+      if (tipo === 'memoria') THREE.BufferGeometry.prototype.dispose = () => {};
+      if (tipo === 'bitmaps') ImageBitmap.prototype.close = () => {};
+      if (tipo === 'bitmaps-duplicados') { const fechar=ImageBitmap.prototype.close; ImageBitmap.prototype.close=function() { fechar.call(this); fechar.call(this); }; }
+      if (tipo === 'overflow') document.body.style.width = 'calc(100% + 100px)';
+      if (tipo === 'canvas') renderer.domElement.remove = () => {};
+    };
+    const montar = lab.montar;
+    lab.montar = async (...a) => { await montar(...a); alterar(); };
+    alterar();
+    window.__controleNegativo = true;
+  }, 20);
+}
+
+async function controlesNegativos(aba, copia) {
+  process.stderr.write('Verificando controles negativos\n');
+  const controles = {};
+  const descricoes = { velocidade: 'salto de velocidade', pes: 'pés deslizam', convergencia: 'pose não converge', idle: 'amplitude idle', antecipacao: 'cabeça não antecipa', overshoot: 'overshoot' };
+  for (const [tipo, mensagem] of Object.entries(descricoes)) {
+    await aba.ir(`?manual=1&negativo=${tipo}`);
+    await aba.esperar('window.__controleNegativo === true');
+    const antes = falhas.length;
+    const medida = await medirMovimento(aba, 'rematricula');
+    const detectadas = falhas.splice(antes);
+    controles[tipo] = { copia, medida: { deltaVelocidadeAngularMax: medida.deltaVelocidadeAngularMax, derivaPesMetros: medida.derivaPesMetros, convergenciaGraus: medida.convergenciaGraus, amplitudeIdleGraus: medida.amplitudeIdleGraus, cabecaChegaSegundos: medida.cabecaChegaSegundos, maoChegaSegundos: medida.maoChegaSegundos, overshootGraus: medida.overshootGraus }, detectadas, passou: detectadas.some(e=>e.includes(mensagem)) };
+    exigir(controles[tipo].passou, `Controle negativo ${tipo} não detectado`);
+  }
+  for (const tipo of ['chamadas','memoria','bitmaps','bitmaps-duplicados','canvas','overflow','ambar']) {
+    await aba.ir(`?manual=1&negativo=${tipo}`);
+    await aba.esperar('window.__controleNegativo === true');
+    let medida, passou;
+    if (tipo === 'ambar') {
+      const foto = await aba.foto('controle-negativo-sem-ambar');
+      medida = { ...foto, pixels: pixels(readFileSync(foto.caminho)) }; passou = medida.pixels.ambar <= 0.00015 && medida.pixels.robo > 0.015;
+    } else if (tipo === 'chamadas') {
+      await aba.avaliar('window.__labRobos.desenhar()');
+      medida = await aba.avaliar('window.__labRobos.amostra().render'); passou = medida.calls > 6;
+    } else if (tipo === 'overflow') {
+      medida = await aba.avaliar('document.documentElement.scrollWidth - innerWidth'); passou = medida > 1;
+    } else if (tipo === 'memoria') {
+      medida = await aba.avaliar('window.__labRobos.ciclos("atendimento")');
+      passou = medida.ciclos.some(c=>c.depois.geometries !== medida.base.geometries || c.depois.textures !== medida.base.textures);
+    } else {
+      await aba.avaliar('window.__labRobos.descartar()');
+      medida = tipo === 'canvas' ? await aba.avaliar('document.querySelectorAll("canvas").length') : await aba.avaliar(BITMAPS);
+      passou = tipo === 'canvas' ? medida !== 0 : !bitmapsOk(medida);
+    }
+    controles[tipo] = { copia, medida, passou }; exigir(passou, `Controle negativo ${tipo} não detectado`);
+  }
+  await aba.ir('?manual=1&negativo=reduzido&t=1');
+  await aba.esperar('window.__controleNegativo === true');
+  await aba.avaliar('window.__labRobos.montar("atendimento",true)');
+  const estatico = await medirEstatico(aba);
+  controles.reduzido = { copia, ...estatico, passou: !estatico.ossosImoveis };
+  exigir(controles.reduzido.passou,'Controle negativo de movimento reduzido não detectado');
+  return controles;
+}
+
 async function verificar() {
   if (!existsSync(dist)) throw new Error('dist ausente; rode npm.cmd run build.');
   const copiaNegativa = join(PASTA, 'controle-negativo.html');
   const html = readFileSync(join(dist, 'teste-3d/lab/robos/index.html'), 'utf8');
-  writeFileSync(copiaNegativa, html + `<script>const limite=Date.now()+45000;const prova=setInterval(()=>{if(window.__labRobos?.pronto()){window.__labRobos.ocultar();window.__controleNegativo=true;clearInterval(prova);}else if(Date.now()>limite)clearInterval(prova);},50);</script>`);
+  const chunk = html.match(/<script[^>]+src="([^"]+)"/)[1];
+  const codigo = readFileSync(resolve(dist, `.${chunk}`), 'utf8');
+  resumo.build = { paginaSha256: createHash('sha256').update(html).digest('hex'), modulo: chunk, moduloSha256: createHash('sha256').update(codigo).digest('hex'), checkSha256: createHash('sha256').update(readFileSync(new URL(import.meta.url))).digest('hex') };
+  let perfis = 0;
+  const sincronizado = codigo.replace(/fase:[\d.]+,ritmo:[\d.]+/g, () => { perfis++; return 'fase:0,ritmo:1'; });
+  exigir(perfis === 4, 'Controle de sincronia não encontrou quatro perfis no build.');
+  const copiaSincronia = join(PASTA,'controle-sincronia.js');
+  writeFileSync(copiaSincronia,sincronizado);
+  writeFileSync(copiaNegativa, html + `<script>(${adulterarBuild.toString()})();</script>`);
+  let segurarAsset = false, corromperAnimacoes = false, pedidosSegurados = 0;
   servidor = createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     let caminho = decodeURIComponent(url.pathname);
-    if (caminho === PAGINA && url.searchParams.has('negativo')) { res.writeHead(200, { 'content-type': mime['.html'] }); res.end(readFileSync(copiaNegativa)); return; }
+    if (corromperAnimacoes && caminho.endsWith('/robo-animacoes.glb')) { res.writeHead(200, { 'content-type': mime['.glb'] }); res.end('GLB inválido'); return; }
+    if (segurarAsset && caminho.endsWith('/robo-atendimento.glb')) { pedidosSegurados++; return; }
+    if (url.searchParams.has('sincronia')) { res.writeHead(200, { 'content-type': mime['.js'] }); res.end(readFileSync(copiaSincronia)); return; }
+    if (caminho === PAGINA && url.searchParams.has('negativo')) {
+      let pagina = readFileSync(copiaNegativa,'utf8');
+      if (url.searchParams.get('negativo') === 'sincronia') pagina = pagina.replace(chunk,`${chunk}?sincronia=1`);
+      res.writeHead(200, { 'content-type': mime['.html'] }); res.end(pagina); return;
+    }
     if (caminho.endsWith('/')) caminho += 'index.html';
     const arquivo = resolve(dist, `.${caminho}`);
     if (!arquivo.startsWith(resolve(dist) + sep) || !existsSync(arquivo) || !statSync(arquivo).isFile()) { res.writeHead(404); res.end(); return; }
@@ -244,11 +470,28 @@ async function verificar() {
   await prazo(new Promise((ok, erro) => { servidor.on('error', erro); servidor.listen(0, '127.0.0.1', ok); }), 10000, 'servidor localhost');
   resumo.base = `http://127.0.0.1:${servidor.address().port}`;
   const aba = await abrir('swiftshader');
+  if (process.argv.includes('--diagnostico')) {
+    resumo.parcial = true;
+    await aba.tamanho(1440,900); await aba.ir();
+    await dormir(2500);
+    resumo.diagnostico = { antes: await aba.avaliar('window.__labRobos.info()') };
+    await aba.avaliar('window.__labRobos.zerarFrames()');
+    await dormir(2500);
+    resumo.diagnostico.depois = await aba.avaliar('window.__labRobos.info()');
+    await aba.avaliar('window.__labRobos.descartar()');
+    resumo.diagnostico.descarte = await aba.avaliar('window.__labRobos.info()');
+    exigir(!aba.erros.length,`Console: ${aba.erros.join('; ')}`);
+    exigir(resumo.diagnostico.depois.frames.length > 0,'rAF parou');
+    exigir(resumo.diagnostico.descarte.memoria.textures === 0,'Texturas após descarte');
+    return;
+  }
+  resumo.referencias = await referenciasAprovadas(aba);
   await aba.tamanho(1440, 900);
   await aba.ir('?manual=1');
   resumo.noindex = await aba.avaliar('document.querySelector("meta[name=robots]")?.content.includes("noindex")');
   exigir(resumo.noindex, 'Laboratório sem noindex.');
   for (const id of IDS) {
+    process.stderr.write(`Verificando ${id}\n`);
     resumo.telas[id] = {};
     for (const [w, h] of TELAS) {
       await aba.tamanho(w, h);
@@ -260,7 +503,7 @@ async function verificar() {
         const prova = pixels(readFileSync(foto.caminho));
         const medida = await aba.avaliar('window.__labRobos.amostra()');
         exigir(prova.passou, `${id} ${w}x${h} t${t}: cena/âmbar insuficiente`);
-        exigir(medida.render.calls <= 6, `${id}: ${medida.render.calls} draw calls`);
+        exigir(medida.render.calls >= 1 && medida.render.calls <= 6 && medida.render.triangles > 0, `${id}: ${medida.render.calls} draw calls`);
         fotos.push({ t, ...foto, pixels: prova, chamadas: medida.render.calls, triangulos: medida.render.triangles });
       }
       const overflow = await aba.avaliar('document.documentElement.scrollWidth > innerWidth + 1');
@@ -272,72 +515,143 @@ async function verificar() {
     resumo.movimento[id].folha = await folha(aba, id);
     resumo.descarte[id] = await aba.avaliar(`window.__labRobos.ciclos('${id}')`);
     const d = resumo.descarte[id];
-    for (const ciclo of d.ciclos) exigir(ciclo.rejeitou && ciclo.depois.geometries === d.base.geometries && ciclo.depois.textures === d.base.textures, `${id}: memória não retornou à base ${JSON.stringify(ciclo)}`);
+    for (const ciclo of d.ciclos) exigir(ciclo.bitmaps.criados > 0 && ciclo.bitmaps.abertos === 0 && ciclo.bitmaps.duplicados === 0 && ciclo.rejeitou && ciclo.depois.geometries === d.base.geometries && ciclo.depois.textures === d.base.textures, `${id}: memória não retornou à base ${JSON.stringify(ciclo)}`);
     exigir(await aba.avaliar(`window.__labRobos.cancelar('${id}')`), `${id}: carregar resolveu após descarte`);
+    await aba.avaliar('window.__labRobos.descartar()');
+    d.canvasesDepois = await aba.avaliar('document.querySelectorAll("canvas").length');
+    d.memoriaFinal = await aba.avaliar('window.__labRobos.amostra().memoria');
+    exigir(d.memoriaFinal.geometries === 0 && d.memoriaFinal.textures === 0, `${id}: memória final diferente de zero`);
+    d.bitmaps = await aba.avaliar(BITMAPS);
+    exigir(d.canvasesDepois === 0 && bitmapsOk(d.bitmaps), `${id}: descarte final incompleto`);
+    writeFileSync(join(PASTA,'parcial.json'),JSON.stringify(resumo,null,2));
+    await aba.ir('?manual=1');
   }
-  exigir(new Set(IDS.map((id) => resumo.movimento[id].faseIdle.toFixed(2))).size === 4, 'Idles sincronizados.');
+  resumo.folhasTelas = {}; resumo.folhasReferencias = {};
+  for (const [w,h] of TELAS) {
+    const tela = `${w}x${h}`;
+    resumo.folhasTelas[tela] = await comporCapturas(aba,`telas-${tela}`,IDS.flatMap(id=>resumo.telas[id][tela].fotos.map(f=>({...f,legenda:`${id} · t=${f.t}`}))),4);
+    resumo.folhasReferencias[tela] = await comporCapturas(aba,`referencias-${tela}`,Object.entries(resumo.referencias).flatMap(([id,telas])=>telas[tela].map(f=>({...f,legenda:`${id} aprovado · t=${f.t}`}))),3);
+  }
+  exigir(new Set(IDS.map((id) => resumo.movimento[id].faseIdle.toFixed(2))).size === 4 && new Set(IDS.map((id) => resumo.movimento[id].ritmoIdle)).size === 4, 'Idles sincronizados.');
+  await aba.avaliar('window.__labRobos.descartar()');
   resumo.bitmaps = await aba.avaliar(`(() => { const n=window.__bitmaps.criados.map(b=>window.__bitmaps.fechamentos.get(b)); return {criados:n.length,fechadosUmaVez:n.filter(x=>x===1).length,abertos:n.filter(x=>x===0).length,fechadosMaisDeUmaVez:n.filter(x=>x>1).length}; })()`);
   exigir(resumo.bitmaps.abertos === 0 && resumo.bitmaps.fechadosMaisDeUmaVez === 0, 'ImageBitmaps não fechados exatamente uma vez.');
-  await aba.ir('?manual=1&negativo=1');
+  resumo.controlesNegativos = await controlesNegativos(aba, copiaNegativa);
+  await aba.ir('?manual=1&negativo=sincronia');
+  await aba.esperar('window.__controleNegativo === true');
+  const fases = [], ritmos = [];
+  for (const id of IDS) {
+    await aba.avaliar(`window.__labRobos.montar('${id}',false)`);
+    const info = await aba.avaliar('window.__labRobos.amostra().info');
+    fases.push(info.faseIdle); ritmos.push(info.ritmoIdle);
+  }
+  resumo.controlesNegativos.sincronia = { copia: copiaSincronia, sha256: createHash('sha256').update(readFileSync(copiaSincronia)).digest('hex'), fases, ritmos, passou: new Set(fases).size !== 4 && new Set(ritmos).size !== 4 };
+  exigir(resumo.controlesNegativos.sincronia.passou,'Controle negativo de sincronia não detectado');
+  process.stderr.write('Verificando falhas e movimento reduzido\n');
+  await aba.ir('?manual=1&negativo=vazio');
   await aba.esperar('window.__controleNegativo === true');
   const negativo = await aba.foto('controle-negativo-sem-robo');
   resumo.controleNegativo = { ...negativo, copiaHtml: copiaNegativa, sha256Html: createHash('sha256').update(readFileSync(copiaNegativa)).digest('hex'), pixels: pixels(readFileSync(negativo.caminho)) };
   exigir(!resumo.controleNegativo.pixels.passou, 'Prova de pixels aceitou cena vazia.');
-  await aba.avaliar('window.__labRobos.contexto()');
+  resumo.controleNegativo.render = await aba.avaliar('window.__labRobos.amostra().render');
+  exigir(resumo.controleNegativo.render.triangles === 0, 'Controle de triângulos aceitou render vazio.');
+  await aba.avaliar(`(() => { const c=document.querySelector('canvas'); window.__labRobos.contexto(); setTimeout(()=>c.dispatchEvent(new Event('webglcontextlost',{cancelable:true})),50); })()`);
   await aba.esperar('document.body.dataset.estado === "falha"');
   resumo.falhasPrevistas.contexto = await aba.avaliar('window.__labRobos.info()');
+  resumo.falhasPrevistas.contexto.fotos = await capturarEstado(aba, 'contexto-perdido');
   exigir(resumo.falhasPrevistas.contexto.falhas === 1 && resumo.falhasPrevistas.contexto.canvases === 0, 'Perda de contexto não limpa/avisa uma vez.');
   await aba.comando('Network.setBlockedURLs', { urls: ['*robo-atendimento.glb*'] });
-  await aba.comando('Page.navigate', { url: resumo.base + PAGINA });
-  await aba.esperar('document.body?.dataset.estado === "falha"');
+  await aba.ir('',true);
   resumo.falhasPrevistas.asset = await aba.avaliar('({erro:document.body.dataset.erro,canvases:document.querySelectorAll("canvas").length})');
+  resumo.falhasPrevistas.asset.fotos = await capturarEstado(aba, 'arquivo-bloqueado');
   exigir(resumo.falhasPrevistas.asset.canvases === 0, 'Asset bloqueado deixa canvas.');
   await aba.comando('Network.setBlockedURLs', { urls: [] });
+  corromperAnimacoes = true;
+  await aba.ir('',true);
+  resumo.falhasPrevistas.animacoesInvalidas = await aba.avaliar('({erro:document.body.dataset.erro,canvases:document.querySelectorAll("canvas").length})');
+  resumo.falhasPrevistas.animacoesInvalidas.bitmaps = await aba.avaliar(BITMAPS);
+  exigir(resumo.falhasPrevistas.animacoesInvalidas.canvases === 0 && bitmapsOk(resumo.falhasPrevistas.animacoesInvalidas.bitmaps), 'Falha de decode não liberou o modelo já carregado');
+  resumo.falhasPrevistas.animacoesInvalidas.fotos = await capturarEstado(aba,'animacoes-invalidas');
+  corromperAnimacoes = false;
+  segurarAsset = true;
+  await aba.ir('',true);
+  resumo.falhasPrevistas.arquivoSemResposta = await aba.avaliar('({erro:document.body.dataset.erro,canvases:document.querySelectorAll("canvas").length})');
+  resumo.falhasPrevistas.arquivoSemResposta.pedidosSegurados = pedidosSegurados;
+  resumo.falhasPrevistas.arquivoSemResposta.fotos = await capturarEstado(aba, 'arquivo-sem-resposta');
+  exigir(pedidosSegurados === 1 && resumo.falhasPrevistas.arquivoSemResposta.canvases === 0 && /Tempo esgotado/.test(resumo.falhasPrevistas.arquivoSemResposta.erro), 'Asset sem resposta não cai no fallback');
+  segurarAsset = false;
   await aba.comando('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await aba.ir('?t=1&manual=1');
   resumo.falhasPrevistas.reduzidoAntes = await aba.avaliar('window.__labRobos.amostra().info');
   exigir(resumo.falhasPrevistas.reduzidoAntes.movimentoReduzido && resumo.falhasPrevistas.reduzidoAntes.t === 1, 'Movimento reduzido antes da carga não aplicado.');
+  resumo.falhasPrevistas.reduzidoAntes.estatico = await medirEstatico(aba);
+  exigir(Object.values(resumo.falhasPrevistas.reduzidoAntes.estatico).every(Boolean), 'Movimento reduzido antes da carga ainda anima');
+  resumo.falhasPrevistas.reduzidoAntes.fotos = await capturarEstado(aba, 'reduzido-antes');
   await aba.comando('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await aba.esperar('window.__labRobos.pronto() && !window.__labRobos.amostra().info.movimentoReduzido');
   await aba.comando('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await aba.esperar('window.__labRobos.pronto() && window.__labRobos.amostra().info.movimentoReduzido');
   resumo.falhasPrevistas.reduzidoDepois = await aba.avaliar('window.__labRobos.amostra().info');
+  resumo.falhasPrevistas.reduzidoDepois.estatico = await medirEstatico(aba);
+  exigir(Object.values(resumo.falhasPrevistas.reduzidoDepois.estatico).every(Boolean), 'Movimento reduzido depois da carga ainda anima');
+  resumo.falhasPrevistas.reduzidoDepois.fotos = await capturarEstado(aba, 'reduzido-depois');
   await aba.comando('Emulation.setScriptExecutionDisabled', { value: true });
   await aba.comando('Page.navigate', { url: resumo.base + PAGINA }); await dormir(500);
-  const semJs = await aba.foto('sem-javascript'); resumo.falhasPrevistas.semJs = semJs;
+  await aba.esperar('document.readyState === "complete" && Boolean(document.querySelector("noscript ul"))');
+  resumo.falhasPrevistas.semJs = {};
+  for (const [w,h] of TELAS) { await aba.tamanho(w,h); resumo.falhasPrevistas.semJs[`${w}x${h}`] = await aba.foto(`sem-javascript-${w}x${h}`); }
   await aba.comando('Emulation.setScriptExecutionDisabled', { value: false });
   const { identifier } = await aba.comando('Page.addScriptToEvaluateOnNewDocument', { source: `HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext,{ apply(fn,self,args) { return /webgl/.test(args[0]) ? null : Reflect.apply(fn,self,args); } });` });
-  await aba.comando('Page.navigate', { url: resumo.base + PAGINA });
-  await aba.esperar('document.body?.dataset.estado === "falha"');
+  await aba.ir('',true);
   resumo.falhasPrevistas.semWebGL = await aba.avaliar('({erro:document.body.dataset.erro,canvases:document.querySelectorAll("canvas").length})');
+  resumo.falhasPrevistas.semWebGL.fotos = await capturarEstado(aba, 'sem-webgl2');
+  exigir(resumo.falhasPrevistas.semWebGL.canvases === 0, 'Sem WebGL2 deixa canvas.');
   await aba.comando('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   await aba.comando('Emulation.setEmulatedMedia', { features: [] });
-  await aba.ir(); await dormir(1200);
+  await aba.tamanho(1440,900);
+  await aba.ir();
+  await aba.avaliar('window.__labRobos.zerarFrames()');
+  await aba.esperar('!document.hidden && window.__labRobos.info().frames.length >= 35', 60000);
+  process.stderr.write('Medindo rAF normal e atrasado\n');
   const swift = await aba.avaliar('window.__labRobos.info()');
-  resumo.desempenho.swiftshader = { renderer: swift.renderer, p50: quantil(swift.frames.slice(10), 0.5), p95: quantil(swift.frames.slice(10), 0.95) };
+  resumo.desempenho.swiftshader = { avaliacao: 'Execução funcional; tempos em SwiftShader sem valor de desempenho de GPU.', renderer: swift.renderer, p50: quantil(swift.frames.slice(10), 0.5), p95: quantil(swift.frames.slice(10), 0.95) };
   // Caminho lento intencional: atraso real de rAF, avaliado pela própria mediana, sem comparar GPU/CPU.
-  const atraso = await aba.comando('Page.addScriptToEvaluateOnNewDocument', { source: `const originalRAF=window.requestAnimationFrame; window.requestAnimationFrame=fn=>originalRAF(t=>setTimeout(()=>fn(performance.now()),80));` });
-  await aba.ir(); await dormir(2200);
+  const atraso = await aba.comando('Page.addScriptToEvaluateOnNewDocument', { source: `window.__atrasos=[]; const originalRAF=window.requestAnimationFrame; window.requestAnimationFrame=fn=>originalRAF(()=>{const inicio=performance.now();setTimeout(()=>{window.__atrasos.push(performance.now()-inicio);fn(performance.now());},80);});` });
+  await aba.ir();
+  await aba.avaliar('window.__labRobos.zerarFrames()');
+  await aba.esperar('!document.hidden && window.__labRobos.info().frames.length >= 35', 60000);
   const lento = await aba.avaliar('window.__labRobos.info()');
-  resumo.desempenho.lento = { p50: quantil(lento.frames.slice(3), 0.5), p95: quantil(lento.frames.slice(3), 0.95) };
-  exigir(resumo.desempenho.lento.p50 >= 70, 'Atraso de rAF não detectado.');
+  resumo.desempenho.lento = { p50: quantil(lento.frames.slice(3), 0.5), p95: quantil(lento.frames.slice(3), 0.95), atrasoInjetadoP50: quantil(await aba.avaliar('window.__atrasos'),0.5) };
+  exigir(resumo.desempenho.lento.p50 >= 70 && resumo.desempenho.lento.atrasoInjetadoP50 >= 70, 'Atraso de rAF não detectado.');
+  const semAtraso = await aba.comando('Page.addScriptToEvaluateOnNewDocument', { source: `const timeoutReal=setTimeout; window.setTimeout=(fn,ms,...a)=>timeoutReal(fn,ms===80?0:ms,...a);` });
+  await aba.ir('?negativo=atraso');
+  await aba.esperar('window.__atrasos.length >= 20',60000);
+  resumo.controlesNegativos.atraso = { copia: copiaNegativa, atrasoInjetadoP50: quantil(await aba.avaliar('window.__atrasos'),0.5) };
+  resumo.controlesNegativos.atraso.passou = resumo.controlesNegativos.atraso.atrasoInjetadoP50 < 70;
+  exigir(resumo.controlesNegativos.atraso.passou, 'Controle negativo de atraso não detectado');
+  await aba.comando('Page.removeScriptToEvaluateOnNewDocument', semAtraso);
   await aba.comando('Page.removeScriptToEvaluateOnNewDocument', atraso);
-  const hardware = await abrir('hardware'); await hardware.tamanho(1440, 900); await hardware.ir(); await dormir(1600);
-  const hw = await hardware.avaliar('window.__labRobos.info()');
-  resumo.desempenho.hardware = { renderer: hw.renderer, p50: quantil(hw.frames.slice(10), 0.5), p95: quantil(hw.frames.slice(10), 0.95) };
-  resumo.desempenho.hardware.robos = {};
-  for (const id of IDS) {
-    await hardware.avaliar(`window.__labRobos.montar('${id}', false)`);
-    const inicio = await hardware.avaliar('window.__labRobos.info().frames.length');
-    await dormir(800);
-    const info = await hardware.avaliar('({ amostra: window.__labRobos.amostra(), quadros: window.__labRobos.info().frames })');
-    resumo.desempenho.hardware.robos[id] = { chamadas: info.amostra.render.calls, triangulos: info.amostra.render.triangles, p50: quantil(info.quadros.slice(inicio), 0.5), p95: quantil(info.quadros.slice(inicio), 0.95) };
-    exigir(info.amostra.render.calls <= 6, `${id}: orçamento hardware ultrapassado`);
+  let hardware;
+  if (process.env.ROV_SEM_GPU === '1') { resumo.gpu = 'pulada: sem GPU'; } else {
+    hardware = await abrir('hardware'); await hardware.tamanho(1440, 900); await hardware.ir(); await dormir(1600);
+    const hw = await hardware.avaliar('window.__labRobos.info()');
+    resumo.desempenho.hardware = { renderer: hw.renderer, p50: quantil(hw.frames.slice(10), 0.5), p95: quantil(hw.frames.slice(10), 0.95) };
+    resumo.desempenho.hardware.robos = {};
+    for (const id of IDS) {
+      await hardware.avaliar(`window.__labRobos.montar('${id}', false)`);
+      await hardware.avaliar('window.__labRobos.zerarFrames()');
+      await hardware.esperar('window.__labRobos.info().frames.length >= 35',60000);
+      const inicio = 0;
+      const info = await hardware.avaliar('({ amostra: window.__labRobos.amostra(), quadros: window.__labRobos.info().frames })');
+      resumo.desempenho.hardware.robos[id] = { chamadas: info.amostra.render.calls, triangulos: info.amostra.render.triangles, p50: quantil(info.quadros.slice(inicio), 0.5), p95: quantil(info.quadros.slice(inicio), 0.95) };
+      exigir(info.amostra.render.calls <= 6, `${id}: orçamento hardware ultrapassado`);
+    }
+    exigir(!/SwiftShader|llvmpipe/i.test(hw.renderer), `Hardware indisponível: ${hw.renderer}`);
+    resumo.gpu = 'executada';
   }
-  exigir(!/SwiftShader|llvmpipe/i.test(hw.renderer), `Hardware indisponível: ${hw.renderer}`);
-  resumo.console = { swiftshader: aba.erros, hardware: hardware.erros };
+  resumo.console = { swiftshader: aba.erros, hardware: hardware?.erros ?? [] };
   // Os erros esperados de WebGL e fetch pertencem às provas negativas acima.
-  exigir(!hardware.erros.length, `Console hardware: ${hardware.erros.join('; ')}`);
+  exigir(!(hardware?.erros.length), `Console hardware: ${hardware?.erros.join('; ')}`);
   exigir(!aba.erros.some((e) => !/WebGL|fetch|Failed to|context|Error creating/i.test(e)), `Console: ${aba.erros.join('; ')}`);
   const notas = process.argv.indexOf('--notas');
   resumo.inspecaoVisual = notas >= 0 ? JSON.parse(readFileSync(process.argv[notas + 1], 'utf8')) : {
@@ -349,6 +663,7 @@ async function verificar() {
 try { await prazo(verificar(), 14 * 60000, 'verificação completa'); }
 catch (erro) { falhas.push(erro.stack ?? String(erro)); }
 finally {
+  resumo.console ??= Object.fromEntries(browsers.map(b=>[b.modo,b.erros ?? []]));
   resumo.limpeza = [];
   for (const b of browsers) {
     try { b.ws?.close(); } catch {}
