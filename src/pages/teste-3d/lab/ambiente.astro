@@ -4,6 +4,7 @@
 // ?p= (0 a 1) posiciona a câmera, ?qualidade= escolhe o nível inicial e ?congelar=1 desliga o laço (capturas).
 // Serve ao scripts/check-lab-ambiente.mjs por window.__ambienteLab. Fora do sitemap pelo filtro de /teste-3d/.
 import '@fontsource-variable/instrument-sans';
+import { TEXTOS } from '../../../scripts/viagem/roteiro.js';
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -11,13 +12,13 @@ import '@fontsource-variable/instrument-sans';
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="robots" content="noindex" />
-    <title>Ambiente da viagem — ROV</title>
+    <title>{TEXTOS.tela.titulo} — ROV</title>
   </head>
   <body>
     <main data-estado="estatico">
       <div id="palco" aria-hidden="true"></div>
       <header>
-        <h1>Ambiente da viagem</h1>
+        <h1>{TEXTOS.tela.titulo}</h1>
         <p id="estado" role="status">Cena estática. A sala 3D requer JavaScript, WebGL2 e movimento permitido.</p>
       </header>
       <form aria-label="Explorar a sala" onsubmit="return false">
@@ -28,7 +29,7 @@ import '@fontsource-variable/instrument-sans';
           <option value="alto">Alto</option><option value="medio">Médio</option><option value="baixo">Baixo</option>
         </select>
       </form>
-      <noscript><p class="sem-js">Luzes âmbar, piso grafite e partículas em suspensão.</p></noscript>
+      <noscript><p class="sem-js">{TEXTOS.porta.texto}</p></noscript>
     </main>
   </body>
 </html>
@@ -81,6 +82,7 @@ import '@fontsource-variable/instrument-sans';
   const guarda: { de: string; para: string; mediana: number }[] = [];
   const intervalos = new Float32Array(30);
   let nIntervalos = 0;
+  let memoriaBase = { geometries: 0, textures: 0 };
   const cena = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 110);
   const alvo = new THREE.Vector3();
@@ -110,9 +112,10 @@ import '@fontsource-variable/instrument-sans';
   placeholders.add(tela);
   cena.add(placeholders);
 
+  const posicaoEntrada = [0, 0, -6];
   function posicionar() {
-    const indice = ESTACOES.findIndex((e) => p < TRECHOS[e.id as keyof typeof TRECHOS][1]);
-    const i = indice < 0 ? ESTACOES.length - 1 : indice;
+    let i = 0;
+    while (i < ESTACOES.length - 1 && p >= TRECHOS[ESTACOES[i].id as keyof typeof TRECHOS][1]) i++;
     const estacao = ESTACOES[i];
     const trecho = TRECHOS[estacao.id as keyof typeof TRECHOS];
     const [x, y, z] = estacao.posicao;
@@ -121,7 +124,7 @@ import '@fontsource-variable/instrument-sans';
       olhar.set(-.8, 1.5, -12);
     } else if (p < TRECHOS.tela[0]) {
       const t = suave((p - trecho[0]) / (trecho[1] - trecho[0]));
-      const anterior = i ? ESTACOES[i - 1].posicao : [0, 0, -6];
+      const anterior = i ? ESTACOES[i - 1].posicao : posicaoEntrada;
       camera.position.set(THREE.MathUtils.lerp(anterior[0], x + 1.3, t), 2.15,
         THREE.MathUtils.lerp(anterior[2] + 5, z + 5.6, t));
       olhar.set(x, 1.15, z);
@@ -160,6 +163,9 @@ import '@fontsource-variable/instrument-sans';
   function trocarQualidade(nivel: string) {
     ambiente?.definirQualidade(nivel);
     seletor.value = ambiente?.info().qualidade ?? seletor.value;
+    // Cada escolha recebe uma janela completa de avaliação, inclusive após a guarda baixar um nível.
+    nIntervalos = 0;
+    ultimoQuadro = 0;
   }
   // Guarda de desempenho do laboratório: mediana de 30 intervalos acima de GUARDA_MS desce um nível;
   // abaixo do baixo, a cena vira imagem fixa (estático).
@@ -177,6 +183,11 @@ import '@fontsource-variable/instrument-sans';
     else trocarQualidade(para);
   }
   const timer = new THREE.Timer();
+  timer.connect(document);
+  function descartarProvisorios() {
+    placeholders.removeFromParent();
+    for (const recurso of [corpoGeo, faixaGeo, corpoMat, faixaMat, telaGeo, telaMat]) recurso.dispose();
+  }
   function animar(agora: number) {
     if (parado || !ambiente) return;
     timer.update(agora);
@@ -185,15 +196,18 @@ import '@fontsource-variable/instrument-sans';
     vigiar(agora);
     if (!parado) quadro = requestAnimationFrame(animar);
   }
+  function aoFalhar() { falhas++; }
   function estatico(motivo: string, falhou = false) {
     if (parado) return;
     parado = true;
-    if (falhou) falhas++;
+    if (falhou) aoFalhar();
     cancelAnimationFrame(quadro);
     ambiente?.descartar();
     ambiente = null;
     renderer?.dispose();
     renderer?.domElement.remove();
+    descartarProvisorios();
+    timer.dispose();
     principal.dataset.estado = 'estatico';
     estado.textContent = motivo;
   }
@@ -217,6 +231,18 @@ import '@fontsource-variable/instrument-sans';
         estatico('Contexto gráfico perdido. Recarregue a página para retomar.', true);
       });
       palco.append(canvas);
+      // r186 mantém a DFG_LUT (16x16) no renderer. Mede essa base antes de montar o ambiente,
+      // sem confundir o cache compartilhado dos materiais físicos com um recurso da sala.
+      const aquecimento = new THREE.Scene();
+      const geometriaBase = new THREE.PlaneGeometry(1, 1);
+      const materialBase = new THREE.MeshStandardMaterial();
+      const malhaBase = new THREE.Mesh(geometriaBase, materialBase);
+      malhaBase.position.z = -2;
+      aquecimento.add(malhaBase);
+      renderer.render(aquecimento, camera);
+      geometriaBase.dispose(); materialBase.dispose();
+      aquecimento.clear();
+      memoriaBase = { ...renderer.info.memory };
       ambiente = criarAmbiente({ renderer, cena, camera, qualidade: parametros.get('qualidade') || 'alto' });
       seletor.value = ambiente.info().qualidade;
       redimensionar();
@@ -230,7 +256,6 @@ import '@fontsource-variable/instrument-sans';
     }
   }
 
-  Object.assign(window, { __dbg: { renderer, cena, camera } });
   // Gancho apenas deste laboratório; o módulo de produção não depende dele.
   Object.assign(window, { __ambienteLab: {
     info: () => ({ ...ambiente?.info(), estado: principal.dataset.estado, falhas, quadros, guarda,
@@ -275,10 +300,11 @@ import '@fontsource-variable/instrument-sans';
     },
     ciclos() {
       ambiente?.descartar(); ambiente = null;
-      placeholders.visible = false;
+      descartarProvisorios();
       renderer!.render(cena, camera);
       const memoria = () => ({ ...renderer!.info.memory });
-      const base = memoria();
+      const base = memoriaBase;
+      const primeiroDescarte = memoria();
       const ciclos = [];
       for (let i = 0; i < 3; i++) {
         const novo = criarAmbiente({ renderer: renderer!, cena, camera, qualidade: 'alto' });
@@ -294,10 +320,14 @@ import '@fontsource-variable/instrument-sans';
         }
         novo.descartar(); novo.descartar();
         renderer!.render(cena, camera);
-        ciclos.push({ durante, trocas, depois: memoria(), filhosNaCena: cena.children.length });
+        const depois = memoria();
+        ciclos.push({ durante, trocas, depois, saldo: { geometries: depois.geometries - base.geometries,
+          textures: depois.textures - base.textures }, filhosNaCena: cena.children.length });
       }
+      cancelAnimationFrame(quadro);
       renderer!.dispose(); renderer!.domElement.remove(); parado = true;
-      return { base, ciclos, canvas: palco.querySelectorAll('canvas').length, imageBitmaps: 0 };
+      timer.dispose();
+      return { base, primeiroDescarte, cacheRenderer: 'DFG_LUT compartilhada do Three r186, RG16F 16x16', ciclos, canvas: palco.querySelectorAll('canvas').length };
     },
     descartar() { estatico('Cena encerrada.'); },
   } });

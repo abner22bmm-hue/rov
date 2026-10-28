@@ -8,7 +8,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 export function criarPos({ renderer, cena, camera }) {
   const composer = new EffectComposer(renderer);
   const render = new RenderPass(cena, camera);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.24, 0.2, 1.15);  const filme = new ShaderPass({
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.24, 0.2, 1.15);
+  const filme = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, tempo: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `

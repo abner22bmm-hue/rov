@@ -102,9 +102,11 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   grupo.add(particulas.pontos);
   const pos = criarPos({ renderer, cena, camera });
   const tamanho = renderer.getSize(new THREE.Vector2());
+  const trechoEntrada = [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.05];
   let nivel, config, descartado = false, forcaAlvo = 0, forcaAtual = 0, ultimoTempo = null;
   let entrada = 0, tela = 0, ultimoP = 0;
-  let chamadas = 0, triangulos = 0;
+  let chamadas = 0, triangulos = 0, chamadasParticulas = 0;
+  particulas.pontos.onBeforeRender = () => { chamadasParticulas++; };
 
   function redimensionar(w, h) {
     if (descartado) return;
@@ -152,7 +154,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     const delta = ultimoTempo === null ? 1 / 60 : Math.max(0, Math.min(0.1, tempo - ultimoTempo));
     ultimoTempo = tempo;
     ultimoP = THREE.MathUtils.clamp(Number.isFinite(p) ? p : 0, 0, 1);
-    entrada = suave(local(ultimoP, [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.05]));
+    entrada = suave(local(ultimoP, trechoEntrada));
     tela = suave(local(ultimoP, TRECHOS.tela));
     forcaAtual += (forcaAlvo - forcaAtual) * (1 - Math.exp(-delta * 7));
     chave.intensity = forcaAtual * (30 + entrada * 70);
@@ -167,6 +169,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   function renderizar() {
     if (descartado) return;
     renderer.info.reset();
+    chamadasParticulas = 0;
     if (config.posProcessamento) pos.renderizar();
     else renderer.render(cena, camera);
     chamadas = renderer.info.render.calls;
@@ -177,7 +180,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   return {
     atualizar, destacar, definirQualidade, redimensionar, renderizar,
     info: () => ({ qualidade: nivel, particulas: config.particulas, sombras: config.sombras,
-      posProcessamento: config.posProcessamento, bloom: config.bloom, chamadas, triangulos,
+      posProcessamento: config.posProcessamento, bloom: config.bloom, chamadas, triangulos, chamadasParticulas,
       progresso: ultimoP, entrada, tela, forca: forcaAtual, descartado }),
     descartar() {
       if (descartado) return;
