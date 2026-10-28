@@ -17,7 +17,8 @@
 //     mais próxima fica além do canto do plano near (nada cortado em ponto nenhum da tela), o véu de luz
 //     só brilha além do near, a folha fica a FOLGA_FOLHA_M ou mais e, no limiar, a câmera está entre os batentes;
 //     o último ponto fica 3 m depois da linha da folha;
-//  4. descarte: três ciclos criar/descartar só a porta com o ambiente de ensaio vivo, renderer.info.memory
+//  4. descarte: três ciclos criar/descartar só a porta com o ambiente de ensaio vivo (câmera de fora, toda malha
+//     da porta desenhada e na GPU: uma geometria a mais por malha, no mínimo), renderer.info.memory
 //     volta exatamente à linha de base do ambiente sem porta (geometrias, texturas, programas); três ciclos
 //     de desmontar tudo, 0 canvas na página e o renderer descartado no piso do r186 (DFG_LUT); nenhum
 //     createImageBitmap (a porta só usa canvas);
@@ -384,15 +385,19 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
 
         // ---------- 4. descarte ----------
         const mem = async () => { await avaliar('__lab.desenharAgora()'); return avaliar('__lab.memoria()'); };
-        await avaliar('__lab.descartarPorta()');
+        // Câmera de fora: toda malha da porta entra no quadro e sobe para a GPU antes de ser descartada.
+        await avaliar('__lab.c(0); __lab.descartarPorta()');
         const semPorta = await mem();
         const ciclosPorta = [];
         for (let i = 1; i <= 3; i++) {
           await avaliar('__lab.criar(); __lab.t(0.5)');
           const montada = await mem();
+          montada.malhasDaPorta = await avaliar('__lab.info().malhas');
           await avaliar('__lab.descartarPorta()');
           const descartada = await mem();
           ciclosPorta.push({ ciclo: i, montada, descartada });
+          conferir(`${tela} descarte da porta ${i}`, montada.geometrias - semPorta.geometrias >= montada.malhasDaPorta,
+            `só ${montada.geometrias - semPorta.geometrias} geometrias da porta na GPU para ${montada.malhasDaPorta} malhas`);
           conferir(`${tela} descarte da porta ${i}`, JSON.stringify(descartada) === JSON.stringify(semPorta), `memória ${JSON.stringify(descartada)} (sem porta: ${JSON.stringify(semPorta)})`);
           conferir(`${tela} descarte da porta ${i}`, JSON.stringify(montada) === JSON.stringify(ciclosPorta[0].montada) && montada.geometrias > semPorta.geometrias,
             `montada ${JSON.stringify(montada)} (primeira ${JSON.stringify(ciclosPorta[0].montada)})`);
