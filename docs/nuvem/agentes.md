@@ -10,3 +10,4 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 28/10 18:51 | robos | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, rodada 1 | `~/evid/robos/codex-1.log` |
 | 28/10 18:51 | ambiente | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, rodada 1 | `~/evid/ambiente/codex-1.log` |
 | 28/10 18:51 | porta | GPT 6.1 Terra (`gpt-6.1-terra`, high) | construtor, rodada 1 | `~/evid/porta/codex-1.log` |
+| 28/10 19:39 | porta | Claude Opus 5.5 (Agent, high) | revisor 1 de `c07358b` | prompt `~/evid/porta/revisor-1.md` |
