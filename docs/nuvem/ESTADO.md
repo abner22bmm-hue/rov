@@ -4,8 +4,8 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 
 ## Resumo (topo: pronto, falta, próximo comando)
 
-- Pronto: `tela` (merge `0ecb083`) e `ambiente` (merge `8a3ec25`) integradas em `feat/porta-3d`, ambas com revisão PASS; ambiente da nuvem pronto.
-- Em andamento: `robos` (rodada 1b) e `porta` (correção 1) no Codex.
+- Pronto: `tela` (merge `0ecb083`), `ambiente` (merge `8a3ec25`) e `porta` (merge `ddec0bd`) integradas em `feat/porta-3d`, todas com revisão PASS; ambiente da nuvem pronto.
+- Em andamento: `robos` verificada (6/6 exit 0), em revisão.
 - Falta: `robos`, `ambiente`, `porta` (onda 1), `integracao` (onda 2), `estacoes` (onda 3), verificação final.
 - Próximo comando: `/goal` (ver `docs/nuvem/PLANO-ORQUESTRADOR.md`, seção 11).
 
@@ -42,7 +42,7 @@ Diferenças em relação ao comando (uma por linha):
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
 | robos | em verificação | GPT 6.1 Sol (Codex) | `120f9ab` | — | 0 | 28/10 20:18 | rodada 1b terminou 20:17 (exit 0, árvore limpa); overflow a 320 px corrigido |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
-| porta | correção 1 verificada, em revisão | GPT 6.1 Terra (Codex) | `ab8b890` | FAIL na rodada 1 | 1 | 28/10 20:19 | Verification 6/6 exit 0, escopo ok, árvore limpa |
+| porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
@@ -59,6 +59,12 @@ Diferenças em relação ao comando (uma por linha):
 - No `baixo` (sem pós), faixas de quantização de 8 bits no fundo quase preto (só visíveis com ganho 12x).
 - Grão de filme em ~1/255 na saída (imperceptível).
 - Lab usa `TEXTOS.tela.titulo` como h1; troca ao vivo sem captura provando a volta de sombra/bloom em baixo→alto.
+
+## Notas da revisão da `porta` (baixas)
+
+- Para a `integracao`: `luzVao` (ponto em 0, 1,6, 1,15) sobe a 25 (~3x a aprovada) e não recua com a câmera; o caminho passa a ~0,1 m dela. Conferir estouro no trecho de travessia e, se houver, atenuar pela distância usando `luzes()`.
+- Em t = 0 a porta passa no limite contra a aprovada (fração ≤ 0,0039), com diferença concentrada nos filetes de luz em volta da folha (o véu substitui o corredor).
+- No lab: depois da perda de contexto não há `data-erro` (tela grafite); `inspecaoVisual` é texto-modelo sem sha256; controles de atraso/âmbar reimplementam o critério; comentário desatualizado sobre ImageBitmap.
 
 ## Notas herdadas
 
@@ -77,4 +83,5 @@ Lista preenchida pelo orquestrador: por tarefa, o comando exato (Windows) da rod
 
 Em todas: no PowerShell, na raiz do repositório, em `feat/porta-3d`, sem a variável `ROV_SEM_GPU` (se existir: `Remove-Item Env:ROV_SEM_GPU`), primeiro `npm run build`.
 
+- `porta`: `node scripts/check-lab-porta.mjs`. Metas: renderer da AMD no JSON; até 12 chamadas; quadro p50 < 16 ms no `alto` a 1440×900.
 - `ambiente`: `node scripts/check-lab-ambiente.mjs`. Metas: renderer da AMD (não SwiftShader) no JSON; ambiente sozinho com quadro p50 < 10 ms no `alto` a 1440×900; p50/p95 por nível; rever o serrilhado das barras com dpr 1.
