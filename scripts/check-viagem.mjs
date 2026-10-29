@@ -1,6 +1,12 @@
 #!/usr/bin/env node
-// Portão da viagem: build estático, Chrome descartável, SwiftShader + hardware opcional.
-// Medidas de composição usam ?verificar=1&manual=1&qualidade=alto; desempenho mantém a guarda real.
+// Portão da viagem (/teste-3d/viagem/): servidor próprio sobre dist/, Chrome com perfil temporário, SwiftShader
+// e, sem ROV_SEM_GPU=1, uma rodada de hardware (--use-angle=d3d11 --ignore-gpu-blocklist).
+// Medidas de enquadramento, cartões e carga usam ?verificar=1&manual=1&qualidade=alto (laço congelado, nível fixo);
+// o desempenho roda com o laço e a guarda reais. Sem argumentos a inspeção visual fica "pendente" (não reprova as
+// medidas) e a rodada grava um modelo de notas com os hashes das folhas. Depois de abrir as folhas:
+//   node scripts/check-viagem.mjs --notas <notas.json>
+// confere as notas contra os hashes da rodada que elas citam ("rodada": caminho do resumo.json) e grava a inspeção
+// nesse resumo, sem repetir as medidas.
 import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +15,42 @@ import { createServer } from 'node:http';
 import { dist } from './lib/navegador.mjs';
 import { abrirNavegador, dormir, hash } from './capturar-site-viagem.mjs';
 import { ESTACOES, TRECHOS, ORCAMENTO, GUARDA_MS } from '../src/scripts/viagem/roteiro.js';
+
+function validarNotas(notas) {
+  const divergencias = [];
+  if (!notas?.rodada || !existsSync(notas.rodada)) return { ok: false, divergencias: ['Notas sem "rodada" (resumo.json) existente'] };
+  const rodada = JSON.parse(readFileSync(notas.rodada, 'utf8'));
+  const conferidas = {};
+  for (const folha of rodada.folhasInspecao ?? []) {
+    const n = notas.folhas?.[folha.arquivo];
+    const atual = existsSync(folha.arquivo) ? hash(readFileSync(folha.arquivo)) : null;
+    if (atual !== folha.sha256) divergencias.push(`Folha alterada desde a rodada: ${folha.arquivo}`);
+    if (!n || n.sha256 !== atual) divergencias.push(`Hash da nota diverge: ${folha.arquivo}`);
+    if (typeof n?.nota !== 'string' || n.nota.length < 40 || /pendente/i.test(n.nota)) divergencias.push(`Nota ausente ou curta: ${folha.arquivo}`);
+    conferidas[folha.arquivo] = { sha256: atual, nota: n?.nota ?? null };
+  }
+  if (!rodada.folhasInspecao?.length) divergencias.push('Rodada sem folhas de inspeção');
+  return { ok: divergencias.length === 0, rodada, conferidas, divergencias };
+}
+const indiceNotas = process.argv.indexOf('--notas');
+if (indiceNotas >= 0) {
+  const arquivo = process.argv[indiceNotas + 1];
+  const notas = JSON.parse(readFileSync(arquivo, 'utf8'));
+  const resultado = validarNotas(notas);
+  // Controle negativo da conferência: a mesma nota com um hash trocado precisa ser recusada.
+  const primeira = Object.keys(notas.folhas ?? {})[0];
+  const adulteradas = structuredClone(notas);
+  if (primeira) adulteradas.folhas[primeira].sha256 = '0'.repeat(64);
+  const negativo = validarNotas(adulteradas);
+  const resumo = resultado.rodada ?? {};
+  resumo.inspecaoVisual = { estado: resultado.ok && !negativo.ok ? 'conferida' : 'divergente', notas: arquivo,
+    metodo: notas.metodo ?? null, folhas: resultado.conferidas ?? {}, divergencias: resultado.divergencias,
+    controleNegativo: { hashTrocado: primeira ?? null, rejeitou: !negativo.ok } };
+  resumo.okInspecao = resultado.ok && !negativo.ok;
+  if (resultado.rodada) writeFileSync(notas.rodada, JSON.stringify(resumo, null, 2));
+  process.stdout.write(JSON.stringify(resumo, null, 2) + '\n');
+  process.exit(resumo.ok && resumo.okInspecao ? 0 : 1);
+}
 
 const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
 const ROTA = '/teste-3d/viagem/';
@@ -290,7 +332,7 @@ async function teclado() {
 async function laçoEQualidade(){
   process.stderr.write('Pausa do laço e qualidade inicial\n');
   resumo.laço={};
-  const a=await abrir(375,812,{consulta:'?verificar=1&qualidade=baixo'});
+  const a=await abrir(375,812,{consulta:'?verificar=1&qualidade=baixo&guarda=0'});
   await esperar(a,'window.__viagemCena.info().passos>=3');
   await a.avaliar('scrollTo({top:document.querySelector("#viagem-depois").offsetTop+innerHeight,behavior:"instant"})');
   await esperar(a,'!window.__viagemCena.info().visivel');
@@ -411,12 +453,15 @@ async function controlesNegativos() {
   await ir(textura,1);const medidaTextura=await textura.avaliar('window.__viagemCena.info().tela');
   dados.textura={copia,chunk,sha256:hashTextura,largura:medidaTextura.largura,bytesGpu:medidaTextura.bytesGpu,rejeitou:medidaTextura.largura!==720};exigir(dados.textura.rejeitou,'Controle de textura passou');await fechar(textura);
   const hashLaco=trocarFonte(/return!([\w$]+)&&([\w$]+)&&!document.hidden&&!([\w$]+)/,'return!$1&&!$3');
-  const laco=await abrir(375,812,{nav:negativo,consulta:'?verificar=1&qualidade=baixo'});
+  const laco=await abrir(375,812,{nav:negativo,consulta:'?verificar=1&qualidade=baixo&guarda=0'});
   await laco.avaliar('scrollTo({top:document.querySelector("#viagem-depois").offsetTop+innerHeight,behavior:"instant"})');await esperar(laco,'!window.__viagemCena.info().visivel');
-  const fora=await laco.avaliar('window.__viagemCena.info().passos');await esperar(laco,`window.__viagemCena.info().passos>${fora}`,8000);const foraDepois=await laco.avaliar('window.__viagemCena.info().passos');
+  const fora=await laco.avaliar('window.__viagemCena.info().passos');await dormir(3000);const foraDepois=await laco.avaliar('window.__viagemCena.info().passos');
+  dados.lacoEstado=await laco.avaliar('({hidden:document.hidden,cena:window.__viagemCena.info().quadro,visivel:window.__viagemCena.info().visivel,pagina:window.__viagem.info()})');
   const frente=await negativo.aba();abertos.add(frente);await frente.cdp('Page.bringToFront');await esperar(laco,'document.hidden');
-  const oculto=await laco.avaliar('window.__viagemCena.info().passos');await esperar(laco,`window.__viagemCena.info().passos>${oculto}`,8000);const ocultoDepois=await laco.avaliar('window.__viagemCena.info().passos');
-  dados.laco={copia,chunk,sha256:hashLaco,fora,foraDepois,oculto,ocultoDepois,rejeitou:fora!==foraDepois&&oculto!==ocultoDepois};exigir(dados.laco.rejeitou,'Controle de pausa passou');await fechar(frente);await fechar(laco);writeFileSync(chunk,fonte);
+  const oculto=await laco.avaliar('window.__viagemCena.info().passos');await dormir(3000);const ocultoDepois=await laco.avaliar('window.__viagemCena.info().passos');
+  dados.laco={copia,chunk,sha256:hashLaco,fora,foraDepois,oculto,ocultoDepois,rejeitou:fora!==foraDepois,
+    // Na aba oculta o próprio Chrome suspende o rAF: a cópia sem a condição não consegue quebrar essa pausa.
+    abaOculta:'rAF suspenso pelo navegador'};exigir(dados.laco.rejeitou,'Controle de pausa passou');await fechar(frente);await fechar(laco);writeFileSync(chunk,fonte);
   // Ordem real de rede: a cópia começa os quatro downloads no head, antes da porta.
   writeFileSync(pagina,original.replace('</head>',`<script>${ESTACOES.map(e=>`fetch('${e.glb}');`).join('')}</script></head>`));
   const a=await abrir(375,812,{nav:negativo});await ir(a,1);
@@ -429,56 +474,43 @@ async function controlesNegativos() {
   await b.avaliar('new Promise(ok=>{let n=0;const q=()=>++n===12?ok():requestAnimationFrame(q);requestAnimationFrame(q)})');
   const atraso=quantil(await b.avaliar('window.__atrasos'),.5);dados.atraso={copia,sha256Html:hash(readFileSync(pagina)),mediana:atraso,rejeitou:atraso<85};exigir(atraso<85,'Controle de atraso passou');await fechar(b);
   // A cópia sem opacidade de focus-within é percorrida com Tab real.
-  writeFileSync(pagina,original.replace('</head>',`<style>.cartao:focus-within{opacity:0!important}</style></head>`));
+  writeFileSync(pagina,original.replace('</head>',`<style>#viagem.ativa .cartao.cartao:focus-within{opacity:0!important}</style></head>`));
   const c=await abrir(375,812,{nav:negativo});await c.avaliar('document.querySelector(".viagem__pular").focus()');
   await c.cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await c.cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
   const opacidade=await c.avaliar('getComputedStyle(document.activeElement.closest(".cartao")).opacity');dados.foco={copia,sha256Html:hash(readFileSync(pagina)),opacidade,rejeitou:opacidade!=='1'};exigir(opacidade!=='1','Controle de foco passou');await fechar(c);
   await negativo.fechar();negativo=null;
 }
-async function inspecionar(){
-  const arquivo=join(pasta,'inspecao.json');
-  resumo.arquivoInspecao=arquivo;
-  writeFileSync(join(pasta,'parcial.json'),JSON.stringify(resumo,null,2));
-  process.stderr.write(`INSPECAO: abra as folhas e grave notas com hashes em ${arquivo}\n`);
-  // O comando sem argumentos aceita notas desta rodada por arquivo, sem repetir as medições.
-  const fornecido=process.env.ROV_NOTAS_INSPECAO;
-  const fim=Date.now()+180000;
-  while(!existsSync(fornecido??arquivo)&&Date.now()<fim)await dormir(500);
-  if(!existsSync(fornecido??arquivo)){exigir(false,'Inspeção visual pendente: faltam notas desta rodada');return;}
-  const notas=JSON.parse(readFileSync(fornecido??arquivo,'utf8'));
-  for(const [vp,r]of Object.entries(resumo.telas)){
-    const n=notas[vp],atual=hash(readFileSync(r.folha.arquivo));
-    const ok=typeof n?.nota==='string'&&n.nota.length>30&&n.sha256===atual;
-    resumo.inspecaoVisual[vp]={...n,arquivo:r.folha.arquivo,sha256:atual,hashConferido:ok};
-    exigir(ok,`Inspeção ausente/divergente ${vp}`);
-    const ff=resumo.folhasFalhas[vp];const hashFalhas=hash(readFileSync(ff.arquivo));
-    resumo.inspecaoVisual[vp].falhas={...ff,hashConferido:n?.sha256Falhas===hashFalhas};
-    exigir(n?.sha256Falhas===hashFalhas,`Inspeção de falhas ausente/divergente ${vp}`);
-  }
-  const primeira=Object.keys(resumo.telas)[0];
-  const neg={...notas[primeira],sha256:'0'.repeat(64)};
-  resumo.controlesNegativos.inspecaoVisual={hashIncorreto:neg.sha256,rejeitou:neg.sha256!==resumo.telas[primeira]?.folha.sha256};
-  exigir(resumo.controlesNegativos.inspecaoVisual.rejeitou,'Controle de hash passou');
+function inspecionar(){
+  // Folhas que a pessoa abre: a viagem e os caminhos de falha de cada tamanho.
+  resumo.folhasInspecao=TELAS.flatMap(([w,h])=>{const vp=`${w}x${h}`;return [resumo.telas[vp]?.folha,resumo.folhasFalhas?.[vp]].filter(Boolean).map(f=>({tela:vp,...f}));});
+  const modelo=join(pasta,'notas-modelo.json');
+  writeFileSync(modelo,JSON.stringify({rodada:join(pasta,'resumo.json'),metodo:'Folhas abertas com a ferramenta de imagem; nota escrita depois de ver cada uma.',
+    folhas:Object.fromEntries(resumo.folhasInspecao.map(f=>[f.arquivo,{sha256:f.sha256,nota:'pendente'}]))},null,2));
+  resumo.inspecaoVisual={estado:'pendente',modeloDeNotas:modelo,comando:`node scripts/check-viagem.mjs --notas <notas.json>`};
+  process.stderr.write(`INSPECAO pendente: abra as folhas e preencha ${modelo}\n`);
 }
 let total;
 try{
   // O relógio global deixa tempo para a limpeza antes do timeout externo de vinte minutos.
   total=setTimeout(()=>{falhas.push('Prazo global de 18 minutos esgotado');finalizar().finally(()=>process.exit(1))},18*60000);
   navegador=await abrirNavegador();
-  await normal();
-  await descartar();
-  await falhasPrevistas();
-  await teclado();
-  await laçoEQualidade();
-  await desempenho('swiftshader');
-  await desempenho('lento',navegador,true);
-  await controlesNegativos();
+  // ROV_VIAGEM_SO=etapa,etapa roda só parte das etapas (depuração); uma rodada parcial nunca passa.
+  const so=process.env.ROV_VIAGEM_SO?.split(',');
+  const etapa=async(nome,f)=>{if(!so||so.includes(nome))await f();};
+  if(so)falhas.push(`Rodada parcial: ${so.join(',')}`);
+  await etapa('normal',normal);
+  await etapa('descartar',descartar);
+  await etapa('falhas',falhasPrevistas);
+  await etapa('teclado',teclado);
+  await etapa('laco',laçoEQualidade);
+  await etapa('desempenho',()=>desempenho('swiftshader'));
+  await etapa('lento',()=>desempenho('lento',navegador,true));
+  await etapa('controles',controlesNegativos);
   if(process.env.ROV_SEM_GPU!=='1'){
     await navegador.fechar();navegador=await abrirNavegador('hardware');
     await desempenho('hardware');resumo.gpu='executada';
   }
-  await folhasFalhas();
-  await inspecionar();
+  if(!so){await folhasFalhas();inspecionar();}
 }catch(e){falhas.push(e.stack??String(e));}
 finally{clearTimeout(total);await finalizar();}
 async function finalizar(){

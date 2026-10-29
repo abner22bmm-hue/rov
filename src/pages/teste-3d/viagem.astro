@@ -1,13 +1,16 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { links } from '../../lib/site';
+import { getImage } from 'astro:assets';
 import { ESTACOES, TEXTOS, TRILHA_TELAS } from '../../scripts/viagem/roteiro.js';
-const imagens = [
-  '/media/img/agente-atendimento-whatsapp-800.webp',
-  '/media/img/solucao-agente-800.webp',
-  '/media/img/solucao-agente-800.webp',
-  '/media/img/solucao-site-e-agente-800.webp',
-];
+import atendimento from '../../../midia-originais/3d/robo-atendimento-referencia.png';
+import pagamento from '../../../midia-originais/3d/robo-pagamento-referencia.png';
+import agenda from '../../../midia-originais/3d/robo-agenda-referencia.png';
+import rematricula from '../../../midia-originais/3d/robo-rematricula-referencia.png';
+// ponytail: imagens de referência dos robôs como ilustração do caminho estático até existirem os quadros das estações.
+const referencias: Record<string, ImageMetadata> = { atendimento, pagamento, agenda, rematricula };
+const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
+  [e.id, await getImage({ src: referencias[e.id], width: 640, height: 640, format: 'webp', quality: 74 })] as const)));
 ---
 <Base title={TEXTOS.tela.titulo} description={TEXTOS.porta.texto} noindex sobreHero>
   <section id="viagem" class="viagem noite" aria-labelledby="viagem-titulo" style={`--trilha:${TRILHA_TELAS}`} data-estado="estatico">
@@ -38,9 +41,9 @@ const imagens = [
             </div>
           </div>
         </article>
-        {ESTACOES.map((e, i) => (
+        {ESTACOES.map((e) => (
           <article class="cartao" data-cartao={e.id}>
-            <img class="cartao__imagem" src={imagens[i]} alt="" width="800" height="600" loading="lazy" />
+            <img class="cartao__imagem cartao__imagem--robo" src={imagens[e.id].src} alt="" width="640" height="640" loading="lazy" decoding="async" />
             <div class="cartao__texto">
               <p class="cartao__rotulo">{e.rotulo}</p>
               <h2>{e.nome}</h2>
