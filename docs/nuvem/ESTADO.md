@@ -4,9 +4,9 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 
 ## Resumo (topo: pronto, falta, próximo comando)
 
-- Pronto: onda 1 inteira integrada em `feat/porta-3d` com revisão PASS: `tela` (`0ecb083`), `ambiente` (`8a3ec25`), `porta` (`ddec0bd`), `robos` (`40b7ad2`, PASS na correção 2). Prints em `docs/nuvem/prints/<t>/`.
-- Em andamento: onda 2, `integracao`: três construtores pararam em limites de uso (parciais `6775fcf`, `6b271a6`, `d89f643`); desde 29/10 10:24 um construtor Claude Opus 5.5 (Agent) termina. Codex volta às 14:32.
-- Falta: `integracao` → `estacoes` (onda 3) → verificação final (6-4).
+- Pronto: onda 2 (`integracao`, merge `fdb6a91`, PASS na correção 1) e onda 1 inteira integradas em `feat/porta-3d` com revisão PASS: `tela` (`0ecb083`), `ambiente` (`8a3ec25`), `porta` (`ddec0bd`), `robos` (`40b7ad2`, PASS na correção 2). Prints em `docs/nuvem/prints/<t>/`.
+- Em andamento: onda 3, `estacoes`.
+- Falta: `estacoes` (onda 3) → verificação final (6-4).
 - Construtores (ordem do usuário): Gemini 4 Argon (sem cota até ~31/10 19:00) → Codex (no limite até 14:32) → agentes Claude Code se o Codex bater no limite, voltando ao Codex assim que liberar. Revisor: Claude Opus 5.5 novo a cada revisão.
 - Próximo comando: nenhum; o orquestrador segue sozinho (`/goal` ativo).
 
@@ -44,7 +44,7 @@ Diferenças em relação ao comando (uma por linha):
 | robos | integrada | GPT 6.1 Sol + Argon + Opus (partes) | `6b0a67a` (merge `40b7ad2`) | PASS na correção 2 | 2 | 29/10 03:16 | 4 notas baixas; prints em `docs/nuvem/prints/robos/` |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
-| integracao | correção 1 verificada, em revisão | Opus 5.5 (Agent) | `a930d8c` | FAIL na rodada 1 | 1 | 29/10 12:38 | Verification 8/8 exit 0, escopo ok, árvore limpa |
+| integracao | integrada | Codex + Opus 5.5 | `a930d8c` (merge `fdb6a91`) | PASS na correção 1 | 1 | 29/10 12:50 | 5 notas baixas (`docs/nuvem/revisoes/integracao-revisao-2.txt`); prints em `docs/nuvem/prints/integracao/` |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
 ## Decisões do orquestrador
@@ -99,6 +99,7 @@ Lista preenchida pelo orquestrador: por tarefa, o comando exato (Windows) da rod
 
 Em todas: no PowerShell, na raiz do repositório, em `feat/porta-3d`, sem a variável `ROV_SEM_GPU` (se existir: `Remove-Item Env:ROV_SEM_GPU`), primeiro `npm run build`.
 
+- `integracao`: `node scripts/check-viagem.mjs` (o portão da viagem). Metas: renderer da AMD no JSON; quadro p50 < 16 ms no `alto` a 1440×900 (a guarda não pode descer); a rodada lenta forçada precisa descer até o estático por causa do atraso; registrar as notas com `--notas <arquivo>` depois de abrir as capturas.
 - `robos`: `node scripts/check-lab-robos.mjs`. Metas: renderer da AMD no JSON; até 6 chamadas por robô; medidas (a)–(f) dentro dos limites; depois de abrir as capturas, registrar as notas com `node scripts/check-lab-robos.mjs --registrar-inspecao <resumo.json> <notas.json>`.
 - `porta`: `node scripts/check-lab-porta.mjs`. Metas: renderer da AMD no JSON; até 12 chamadas; quadro p50 < 16 ms no `alto` a 1440×900.
 - `ambiente`: `node scripts/check-lab-ambiente.mjs`. Metas: renderer da AMD (não SwiftShader) no JSON; ambiente sozinho com quadro p50 < 10 ms no `alto` a 1440×900; p50/p95 por nível; rever o serrilhado das barras com dpr 1.
