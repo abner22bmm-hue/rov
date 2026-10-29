@@ -40,3 +40,4 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 29/10 10:51 | integracao | Claude Opus 5.5 (Agent) | terminou sem mudar código: `d89f643` passa a Verification dele (8/8 exit 0); notas em `notas-viagem.json` no scratchpad | — |
 | 29/10 11:09 | integracao | Claude Opus 5.5 (Agent, high) | revisor 1 de `d89f643` | prompt no transcript (modelo `prompt-revisor.sh` + nota) |
 | 29/10 11:20 | integracao | Claude Opus 5.5 (Agent, mesmo construtor via SendMessage) | correção 1 (Codex no limite até 14:32) | achados `docs/nuvem/revisoes/integracao-revisao-1.txt` |
+| 29/10 12:15 | integracao | Claude Opus 5.5 (Agent) | correção 1 concluída: `a930d8c` | — |
