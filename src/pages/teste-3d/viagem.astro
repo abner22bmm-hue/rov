@@ -1,0 +1,225 @@
+---
+import Base from '../../layouts/Base.astro';
+import { links } from '../../lib/site';
+import { ESTACOES, TEXTOS, TRILHA_TELAS } from '../../scripts/viagem/roteiro.js';
+const imagens = [
+  '/media/img/agente-atendimento-whatsapp-800.webp',
+  '/media/img/solucao-agente-800.webp',
+  '/media/img/solucao-agente-800.webp',
+  '/media/img/solucao-site-e-agente-800.webp',
+];
+---
+<Base title={TEXTOS.tela.titulo} description={TEXTOS.porta.texto} noindex sobreHero>
+  <section id="viagem" class="viagem noite" aria-labelledby="viagem-titulo" style={`--trilha:${TRILHA_TELAS}`} data-estado="estatico">
+    <script is:inline>
+      // Decisão antes da pintura; nenhuma dependência 3D entra no caminho estático.
+      (() => {
+        const s = document.currentScript.parentElement;
+        try {
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+          const c = document.createElement('canvas'), gl = c.getContext('webgl2');
+          if (!gl) return;
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+          s.classList.add('ativa'); s.dataset.estado = 'aguardando';
+        } catch {}
+      })();
+    </script>
+    <div class="viagem__palco">
+      <a class="viagem__pular" href="#viagem-depois">Pular animação</a>
+      <div class="viagem__cena" data-cena aria-hidden="true"></div>
+      <div class="viagem__cartoes">
+        <article class="cartao cartao--porta" data-cartao="porta">
+          <div class="cartao__texto">
+            <h1 id="viagem-titulo">{TEXTOS.porta.titulo}</h1>
+            <p>{TEXTOS.porta.texto}</p>
+            <div class="viagem__acoes">
+              <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+              <a class="botao viagem__botao viagem__botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+            </div>
+          </div>
+        </article>
+        {ESTACOES.map((e, i) => (
+          <article class="cartao" data-cartao={e.id}>
+            <img class="cartao__imagem" src={imagens[i]} alt="" width="800" height="600" loading="lazy" />
+            <div class="cartao__texto">
+              <p class="cartao__rotulo">{e.rotulo}</p>
+              <h2>{e.nome}</h2>
+              <p>{e.frase}</p>
+              {e.nota && <p class="cartao__nota">{e.nota}</p>}
+              <div class="viagem__acoes"><a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a></div>
+            </div>
+          </article>
+        ))}
+        <article class="cartao" data-cartao="tela">
+          <img class="cartao__imagem cartao__imagem--site" src="/media/viagem/site-inicio-720.webp" alt="" width="720" height="2048" loading="lazy" />
+          <div class="cartao__texto">
+            <h2>{TEXTOS.tela.titulo}</h2>
+            <p>{TEXTOS.tela.texto}</p>
+            <div class="viagem__acoes">
+              <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+              <a class="botao viagem__botao viagem__botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section id="viagem-depois" class="viagem__depois noite" tabindex="-1" aria-labelledby="viagem-final">
+    <h2 id="viagem-final">{TEXTOS.tela.titulo}</h2>
+    <p>{TEXTOS.tela.texto}</p>
+    <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+  </section>
+</Base>
+<style>
+  .viagem { background: #17140f; color: #f6f1e7; position: relative; }
+  .viagem__palco { position: relative; }
+  .viagem__cena { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .viagem__cena :global(canvas) { display: block; width: 100%; height: 100%; }
+  .viagem__pular { position: absolute; z-index: 5; top: 5.5rem; left: 1rem; padding: .6rem .9rem; background: #17140f; color: #f6f1e7; border: 1px solid #d9952b; border-radius: 2rem; font-size: .8rem; }
+  .viagem__cartoes { position: relative; display: grid; }
+  .cartao { min-height: 80svh; padding: 6rem max(6vw, 1.25rem); display: flex; gap: 4vw; align-items: center; justify-content: space-between; }
+  .cartao__texto { background: #17140f; padding: clamp(1rem, 2.2vw, 2rem); border: 1px solid #51402a; border-radius: 1rem; width: min(100%, 31rem); }
+  .cartao h1, .cartao h2 { font-size: clamp(1.4rem, 2.6vw, 2.6rem); font-weight: 500; line-height: 1.08; margin: 0 0 1rem; letter-spacing: -.035em; color: #f6f1e7; }
+  .cartao h1 { font-size: clamp(1.65rem, 3.1vw, 3.1rem); }
+  .cartao p { font-size: clamp(.875rem, 1.1vw, 1rem); line-height: 1.5; color: #f6f1e7; margin: 0 0 1rem; }
+  .cartao .cartao__rotulo { color: #d9952b; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; }
+  .cartao .cartao__nota { color: #b3a894; font-size: .78rem; }
+  .viagem__acoes { display: flex; flex-wrap: wrap; gap: .65rem; }
+  .viagem__botao { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: .7rem 1rem; border: 1px solid #d9952b; border-radius: 2rem; color: #17140f; background: #d9952b; font-size: .8rem; font-weight: 600; line-height: 1.2; text-decoration: none; }
+  .viagem__botao--contorno { background: #17140f; color: #f6f1e7; }
+  .cartao__imagem { width: min(44%, 32rem); height: 45svh; object-fit: contain; border-radius: 1rem; }
+  .cartao__imagem--site { object-fit: cover; object-position: top; }
+  .ativa { height: calc(var(--trilha) * 100svh); }
+  .ativa:not(.estatica) .viagem__palco { height: 100svh; position: sticky; top: 0; }
+  .ativa:not(.estatica) .viagem__cartoes { height: 100%; pointer-events: none; }
+  .ativa:not(.estatica) .cartao { position: absolute; inset: 0; min-height: 0; padding: 7rem 5vw 2rem; opacity: var(--opacidade, 0); pointer-events: none; justify-content: flex-end; }
+  .ativa:not(.estatica) .cartao--porta { --opacidade: 1; }
+  .ativa:not(.estatica) .cartao__texto { pointer-events: auto; }
+  .ativa:not(.estatica) .cartao:not(.atual):not(:focus-within) .cartao__texto { pointer-events: none; }
+  .ativa:not(.estatica) .cartao:focus-within { opacity: 1 !important; z-index: 3; }
+  .ativa:not(.estatica) .cartao__imagem { display: none; }
+  .ativa.estatica .viagem__palco, .ativa.estatica .viagem__cartoes { height: 100%; }
+  .ativa.estatica .viagem__cartoes { grid-template-rows: repeat(6, minmax(0, 1fr)); }
+  .ativa.estatica .viagem__cena { display: none; }
+  .viagem__depois { padding: 5rem max(6vw, 1.25rem); background: #17140f; color: #f6f1e7; }
+  .viagem__depois h2 { font-size: clamp(1.7rem, 3vw, 3rem); margin-bottom: 1rem; }
+  .viagem__depois p { margin-bottom: 1.5rem; }
+  :is(.viagem, .viagem__depois) :global(a:focus-visible), .viagem__depois:focus { outline: 3px solid #f6f1e7; outline-offset: 5px; }
+  @media (max-width: 600px), (max-aspect-ratio: 4/5) {
+    .cartao { flex-direction: column; justify-content: center; padding: 5rem 1rem 2rem; }
+    .cartao__imagem { width: 100%; height: 28svh; }
+    .ativa:not(.estatica) .cartao { padding: 6rem 1rem 1rem; justify-content: flex-end; }
+    .cartao__texto { padding: 1rem; }
+    .cartao h1 { font-size: 1.6rem; }
+    .cartao h2 { font-size: 1.45rem; }
+    .cartao p { font-size: .875rem; }
+    .viagem__pular { top: 5rem; }
+  }
+  @media (max-height: 500px) and (min-width: 601px) {
+    .ativa:not(.estatica) .cartao { padding: 4.6rem 1rem .6rem; }
+    .cartao__texto { width: 49%; padding: .75rem; border-radius: .6rem; }
+    .cartao h1 { font-size: 1.35rem; }
+    .cartao h2 { font-size: 1.3rem; }
+    .cartao h1, .cartao h2, .cartao p { margin-bottom: .45rem; }
+    .cartao p { font-size: .76rem; line-height: 1.32; }
+    .cartao .cartao__rotulo { margin-bottom: .25rem; }
+    .viagem__botao { font-size: .72rem; padding: .5rem .65rem; }
+    .viagem__acoes { gap: .4rem; }
+    .viagem__pular { top: 4.8rem; font-size: .7rem; padding: .4rem .65rem; }
+  }
+</style>
+<script>
+  import { TRECHOS, local, suave, trechoDe } from '../../scripts/viagem/roteiro.js';
+  const secao = document.querySelector<HTMLElement>('#viagem')!;
+  const palco = secao.querySelector<HTMLElement>('[data-cena]')!;
+  const cartoes = [...secao.querySelectorAll<HTMLElement>('[data-cartao]')];
+  const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
+  const conexao = (navigator as any).connection;
+  const teste = new URLSearchParams(location.search).get('verificar') === '1';
+  let viagem: any, modulo: any, encerrado = false, falhas = 0, motivo = '', alvo = 0, renderP = 0;
+  const qualidades: string[] = [];
+  let observador: ResizeObserver;
+  function estatico(erro: any) {
+    if (encerrado) return;
+    encerrado = true;
+    motivo = erro?.message ?? String(erro);
+    viagem?.descartar();
+    secao.classList.add('estatica'); secao.dataset.estado = 'estatico';
+    observador?.disconnect();
+    cartoes.forEach((c) => c.style.removeProperty('--opacidade'));
+  }
+  function preferencias() { if (reduzido.matches || conexao?.saveData) estatico('Preferência pelo caminho estático.'); }
+  function medirCartoes() {
+    if (encerrado || !secao.classList.contains('ativa')) return;
+    const maximo = Math.max(...cartoes.map((c) => c.querySelector('.cartao__texto')!.getBoundingClientRect().height));
+    if (maximo + (innerHeight < 500 ? 82 : 130) > innerHeight) estatico('Conteúdo maior que a tela compacta.');
+  }
+  function mostrar(p: number) {
+    const nome = trechoDe(p);
+    cartoes.forEach((c) => {
+      const id = c.dataset.cartao as keyof typeof TRECHOS;
+      const t = local(p, TRECHOS[id]);
+      const ativo = nome === id;
+      const opacidade = ativo ? id === 'porta' ? 1 - suave(Math.max(0, (t - .55) / .45)) : suave(Math.min(1, t / .12)) * (id === 'tela' ? 1 : 1 - suave(Math.max(0, (t - .9) / .1))) : 0;
+      c.style.setProperty('--opacidade', String(opacidade)); c.classList.toggle('atual', ativo);
+    });
+  }
+  function rolar() {
+    if (encerrado || !secao.classList.contains('ativa')) return;
+    const r = secao.getBoundingClientRect();
+    alvo = Math.min(1, Math.max(0, -r.top / (secao.offsetHeight - innerHeight)));
+    viagem?.progresso(alvo);
+    // O cartão segue o mesmo progresso amortecido da câmera por eventos do próprio laço.
+    if (!viagem) mostrar(alvo);
+  }
+  // O evento é emitido somente após um quadro, sem um segundo laço rAF na página.
+  palco.addEventListener('viagem-quadro', (e: any) => { renderP = e.detail.p; mostrar(renderP); });
+  async function montar() {
+    if (encerrado || reduzido.matches || conexao?.saveData) return;
+    modulo ??= await import('../../scripts/viagem3d.js');
+    if (encerrado || reduzido.matches || conexao?.saveData) return;
+    viagem = modulo.montarViagem(palco, {
+      aoFalhar: (e: any) => { falhas++; estatico(e); },
+      aoTrocarQualidade: (nivel: string) => { qualidades.push(nivel); secao.dataset.qualidade = nivel; },
+    });
+    await viagem.pronto;
+    if (encerrado) return;
+    secao.dataset.estado = 'pronto';
+    rolar();
+  }
+  secao.querySelector<HTMLAnchorElement>('.viagem__pular')!.addEventListener('click', () => {
+    const destino = document.querySelector<HTMLElement>('#viagem-depois')!;
+    destino.focus({ preventScroll: true }); destino.scrollIntoView({ behavior: 'instant' });
+  });
+  cartoes.forEach((c) => c.addEventListener('focusin', () => {
+    if (encerrado || !secao.classList.contains('ativa')) return;
+    const trecho = TRECHOS[c.dataset.cartao as keyof typeof TRECHOS];
+    const p = trecho[0] + (trecho[1] - trecho[0]) * .65;
+    window.scrollTo({ top: secao.offsetTop + p * (secao.offsetHeight - innerHeight), behavior: 'instant' });
+    rolar();
+  }));
+  reduzido.addEventListener('change', preferencias);
+  conexao?.addEventListener('change', preferencias);
+  addEventListener('scroll', rolar, { passive: true });
+  addEventListener('resize', () => { medirCartoes(); rolar(); });
+  addEventListener('pagehide', () => { viagem?.descartar(); observador?.disconnect(); }, { once: true });
+  if (secao.classList.contains('ativa')) {
+    medirCartoes();
+    observador = new ResizeObserver(medirCartoes); observador.observe(secao.querySelector('.cartao__texto')!);
+    // Primeira pintura do HTML antecede importação, PMREM, texturas e GLB.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (encerrado) return;
+      const iniciar = () => montar().catch(estatico);
+      if ('requestIdleCallback' in window) (window as any).requestIdleCallback(iniciar, { timeout: 1200 });
+      else setTimeout(iniciar, 50);
+    }));
+  }
+  if (teste) (window as any).__viagem = {
+    info: () => ({ estado: secao.dataset.estado, falhas, motivo, alvo, renderP, qualidades, encerrado,
+      canvas: palco.querySelectorAll('canvas').length, altura: secao.offsetHeight, depois: document.querySelector('#viagem-depois')!.getBoundingClientRect().top + scrollY }),
+    async montar() { viagem?.descartar(); encerrado = false; await montar(); },
+    instancia: () => viagem,
+    descartar: () => viagem?.descartar(),
+    progresso(p: number) { window.scrollTo({ top: secao.offsetTop + p * (secao.offsetHeight - innerHeight), behavior: 'instant' }); rolar(); },
+  };
+</script>

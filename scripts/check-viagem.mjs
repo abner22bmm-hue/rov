@@ -1,0 +1,490 @@
+#!/usr/bin/env node
+// Portão da viagem: build estático, Chrome descartável, SwiftShader + hardware opcional.
+// Medidas de composição usam ?verificar=1&manual=1&qualidade=alto; desempenho mantém a guarda real.
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
+import { createServer } from 'node:http';
+import { dist } from './lib/navegador.mjs';
+import { abrirNavegador, dormir, hash } from './capturar-site-viagem.mjs';
+import { ESTACOES, TRECHOS, ORCAMENTO, GUARDA_MS } from '../src/scripts/viagem/roteiro.js';
+
+const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
+const ROTA = '/teste-3d/viagem/';
+const CONSULTA = '?verificar=1&manual=1&qualidade=alto';
+const pasta = mkdtempSync(join(tmpdir(), 'rov-viagem-'));
+const falhas = [];
+const resumo = { pagina: ROTA, pasta, gpu: process.env.ROV_SEM_GPU === '1' ? 'pulada: sem GPU' : 'solicitada',
+  orcamento: ORCAMENTO, telas: {}, carga: [], falhasPrevistas: {}, descarte: [], desempenho: {}, controlesNegativos: {}, inspecaoVisual: {}, falhas };
+const exigir = (ok, msg) => { if (!ok) falhas.push(msg); return Boolean(ok); };
+let navegador, negativo, servidorLento;
+let pedidosLentos = 0;
+const abertos = new Set();
+const INSTRUMENTAR = `(() => {
+  window.__erros = []; window.__rede = []; window.__bitmaps = [];
+  addEventListener('error', e => window.__erros.push(e.message));
+  addEventListener('unhandledrejection', e => window.__erros.push(String(e.reason)));
+  const erro = console.error; console.error = (...a) => { window.__erros.push(a.join(' ')); erro(...a); };
+  const criar = window.createImageBitmap, fechar = ImageBitmap.prototype.close;
+  window.createImageBitmap = async (...a) => { const b = await criar(...a); window.__bitmaps.push({ b, n: 0 }); return b; };
+  ImageBitmap.prototype.close = function() { const r = window.__bitmaps.find(r => r.b === this); if (r) r.n++; return fechar.call(this); };
+  const buscar = window.fetch;
+  window.fetch = (...a) => { window.__rede.push({ url: String(a[0]), inicio: performance.now() }); return buscar(...a); };
+  window.__bitmapsInfo = () => ({ criados: window.__bitmaps.length, abertos: window.__bitmaps.filter(r => r.n === 0).length, repetidos: window.__bitmaps.filter(r => r.n > 1).length, umaVez: window.__bitmaps.filter(r => r.n === 1).length });
+})();`;
+const bitmapsOk = (b) => b.criados > 0 && b.abertos === 0 && b.repetidos === 0 && b.umaVez === b.criados;
+const memoriaOk = (r) => r.memoria.geometries === 0 && r.memoria.textures === 0 && r.canvas === 0 && bitmapsOk(r.bitmaps);
+const orcamentoOk = (r) => r.calls > 0 && r.calls <= ORCAMENTO.chamadas && r.triangles > 0 && r.triangles <= ORCAMENTO.triangulos;
+const quantil = (a, q) => [...a].sort((a, b) => a - b)[Math.min(a.length - 1, Math.floor(a.length * q))] ?? null;
+async function esperar(a, expressao, ms = 45000) {
+  const fim = Date.now() + ms;
+  while (Date.now() < fim) { if (await a.avaliar(expressao)) return; await dormir(100); }
+  throw new Error(`Tempo esgotado: ${expressao}`);
+}
+async function abrir(w = 1440, h = 900, { nav = navegador, antes = '', consulta = CONSULTA, semJs = false, reduzido = false, pronto = true, bloquear = [] } = {}) {
+  const a = await nav.aba(); abertos.add(a);
+  await a.tamanho(w, h);
+  await a.cdp('Network.enable');
+  await a.cdp('Network.setCacheDisabled', { cacheDisabled: true });
+  if(bloquear.length)await a.cdp('Network.setBlockedURLs',{urls:bloquear});
+  await a.cdp('Page.addScriptToEvaluateOnNewDocument', { source: INSTRUMENTAR + antes });
+  if (semJs) await a.cdp('Emulation.setScriptExecutionDisabled', { value: true });
+  if (reduzido) await a.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await a.ir(ROTA + consulta);
+  if (!semJs) await esperar(a, '!!window.__viagem');
+  if (pronto) {
+    await esperar(a, 'window.__viagem.info().estado === "pronto" || window.__viagem.info().encerrado');
+    const e = await a.avaliar('window.__viagem.info()');
+    if (e.estado !== 'pronto') throw new Error(`Viagem não iniciou ${w}x${h}: ${JSON.stringify(e)}`);
+  }
+  return a;
+}
+async function fechar(a) { abertos.delete(a); await a.fechar(); }
+async function foto(a, nome) {
+  const { data } = await a.cdp('Page.captureScreenshot', { format: 'png' });
+  const dados = Buffer.from(data, 'base64'), arquivo = join(pasta, nome + '.png');
+  writeFileSync(arquivo, dados);
+  return { arquivo, sha256: hash(dados) };
+}
+async function ir(a, p, carregar = true) {
+  await a.avaliar(`window.__viagem.progresso(${p})`);
+  if (carregar) await a.avaliar('window.__viagemCena.esperarCargas()');
+  await a.avaliar('window.__viagemCena.avancar()');
+}
+function png(buf) {
+  let o = 8, w, h, bpp; const idat = [];
+  while (o < buf.length) {
+    const n = buf.readUInt32BE(o), tipo = buf.toString('ascii', o + 4, o + 8), d = buf.subarray(o + 8, o + 8 + n);
+    if (tipo === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); bpp = d[9] === 6 ? 4 : 3; if (d[8] !== 8 || ![2, 6].includes(d[9])) throw new Error('PNG inválido'); }
+    if (tipo === 'IDAT') idat.push(d);
+    o += n + 12;
+  }
+  const bruto = inflateSync(Buffer.concat(idat)), linha = w * bpp, px = Buffer.alloc(h * linha);
+  for (let y = 0; y < h; y++) for (let x = 0; x < linha; x++) {
+    const k = y * linha + x, filtro = bruto[y * (linha + 1)], a = x >= bpp ? px[k - bpp] : 0, b = y ? px[k - linha] : 0, c = y && x >= bpp ? px[k - linha - bpp] : 0;
+    let v = bruto[y * (linha + 1) + x + 1];
+    if (filtro === 1) v += a;
+    if (filtro === 2) v += b;
+    if (filtro === 3) v += (a + b) >> 1;
+    if (filtro === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+    px[k] = v & 255;
+  }
+  return { w, h, bpp, px };
+}
+function pixels(f, excluir = []) {
+  const { w, h, bpp, px } = png(readFileSync(f));
+  let claros = 0, ambar = 0, total = 0, saturados = 0;
+  for (let y = 80; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    if (x < 200 && y < 150) continue;
+    if (excluir.some(r => x >= r.x && x < r.right && y >= r.y && y < r.bottom)) continue;
+    const i = (y * w + x) * bpp, r = px[i], g = px[i + 1], b = px[i + 2]; total++;
+    if (r > 65 && g > 55 && b > 40) claros++;
+    if (r > 245 && g > 245 && b > 245) saturados++;
+    if (r > 110 && r - b > 55 && g > r * .35 && g < r * .92) ambar++;
+  }
+  return { claros, ambar, total, fracaoSaturada: saturados / total, passou: claros >= 80 && ambar >= 8 };
+}
+function diferenca(f1, f2) {
+  const a = png(readFileSync(f1)), b = png(readFileSync(f2)); let n = 0;
+  for (let i = 0; i < a.px.length; i += a.bpp) if (Math.max(...[0, 1, 2].map(k => Math.abs(a.px[i + k] - b.px[i + k]))) > 12) n++;
+  return n;
+}
+// Contraste calculado a partir das cores efetivas; os cartões têm fundo opaco.
+const CARTAO = `(() => {
+  const c = document.querySelector('.cartao.atual') ?? document.querySelector('.cartao');
+  const caixa = c.querySelector('.cartao__texto'), r = caixa.getBoundingClientRect();
+  const rgb = s => s.match(/[\\d.]+/g).slice(0,3).map(Number);
+  const lum = s => rgb(s).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((s,v,i) => s + v * [.2126,.7152,.0722][i],0);
+  const fundo = getComputedStyle(caixa).backgroundColor;
+  const elementos = [...caixa.querySelectorAll('h1,h2,p,a')];
+  const contrastes = elementos.map(el => {
+    const css = getComputedStyle(el), bg = css.backgroundColor;
+    const a = lum(css.color), b = lum(bg === 'rgba(0, 0, 0, 0)' ? fundo : bg);
+    return { texto: el.textContent.trim(), cor: css.color, fundo: bg, contraste: (Math.max(a,b)+.05)/(Math.min(a,b)+.05) };
+  });
+  return { id: c.dataset.cartao, opacidade: Number(getComputedStyle(c).opacity), x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height,
+    cabe: r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+    contrasteMinimo: Math.min(...contrastes.map(c => c.contraste)), contrastes };
+})()`;
+const enquadrado = (e, c, w, h) => [e.enquadramento, e.peito].every(([x, y, z]) => x > 8 && x < w - 8 && y > 70 && y < h - 8 && z > -1 && z < 1 && !(x >= c.x && x <= c.right && y >= c.y && y <= c.bottom))
+  && Math.hypot(e.enquadramento[0] - e.peito[0], e.enquadramento[1] - e.peito[1]) >= 28;
+const cartaoOk = c => c.cabe && c.opacidade >= .95 && c.contrasteMinimo >= 4.5;
+async function folha(a, nome, fotos) {
+  const dados = fotos.map(f => ({ legenda: f.legenda, data: 'data:image/png;base64,' + readFileSync(f.arquivo).toString('base64') }));
+  const b = await navegador.aba(); abertos.add(b);
+  await b.tamanho(900, 800);
+  const data = await b.avaliar(`(async () => {
+    const fotos = ${JSON.stringify(dados)};
+    const imagens = await Promise.all(fotos.map(f => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = f.data; })));
+    const w = 300, hs = imagens.map(i => Math.round(i.height*w/i.width)+28), altura = Math.max(...hs);
+    const c=document.createElement('canvas'); c.width=900; c.height=Math.ceil(imagens.length/3)*altura;
+    const ctx=c.getContext('2d'); ctx.fillStyle='#17140f'; ctx.fillRect(0,0,c.width,c.height); ctx.font='15px sans-serif';
+    imagens.forEach((i,n) => { const x=n%3*w,y=Math.floor(n/3)*altura; ctx.fillStyle='#f6f1e7';ctx.fillText(fotos[n].legenda,x+8,y+20);ctx.drawImage(i,x,y+28,w,hs[n]-28); });
+    return c.toDataURL('image/png').split(',')[1];
+  })()`);
+  await fechar(b);
+  const arquivo = join(pasta, nome + '.png'), buf = Buffer.from(data, 'base64'); writeFileSync(arquivo, buf);
+  return { arquivo, sha256: hash(buf) };
+}
+async function normal() {
+  for (const [w, h] of TELAS) {
+    const vp = `${w}x${h}`; process.stderr.write(`Viagem ${vp}\n`);
+    const a = await abrir(w, h), r = resumo.telas[vp] = { ida: [], volta: [] };
+    await a.avaliar('window.__viagemCena.esperarCargas()');
+    const fotos = [];
+    for (const p of [0, .124, .13, ...ESTACOES.map(e => TRECHOS[e.id][0] + (TRECHOS[e.id][1] - TRECHOS[e.id][0]) * .76), 1]) {
+      await ir(a, p);
+      const info = await a.avaliar('window.__viagemCena.info()'), cartao = await a.avaliar(CARTAO);
+      const captura = await foto(a, `${vp}-ida-${p.toFixed(4)}`);
+      const medida = pixels(captura.arquivo, [cartao]);
+      const registro = { p, progressoReal: info.alvoP, camera: info.camera, render: info.render, cartao, pixels: medida, captura };
+      r.ida.push(registro); fotos.push({ ...captura, legenda: p === 0 ? 'Porta / oferta' : p === 1 ? 'Site / chamada para ação' : cartao.id });
+      exigir(orcamentoOk(info.render), `${vp} p${p}: orçamento ${JSON.stringify(info.render)}`);
+      exigir(medida.passou, `${vp} p${p}: render vazio`);
+      if (p < .1 || p >= .16) exigir(cartaoOk(cartao), `${vp} ${cartao.id}: cartão/contraste ${JSON.stringify(cartao)}`);
+      const i = ESTACOES.findIndex(e => e.id === cartao.id);
+      if (i >= 0 && p !== .13) {
+        const e = registro.robo = info.estacoes[i];
+        exigir(e.carregado && e.visivel && e.destaque > .95 && e.t > .7 && e.atencao.pulsos > 0, `${vp} ${e.id}: gesto/destaque não chegou`);
+        exigir(enquadrado(e, cartao, w, h), `${vp} ${e.id}: cabeça/peito fora do quadro ou cobertos`);
+        if (e.id === 'agenda') exigir(e.capsulaPx >= 4, `${vp}: cápsulas da Agenda menores que 4 px`);
+        exigir(info.estacoes.filter(e => e.visivel).length <= 3, `${vp}: mais que estação e vizinhas`);
+        await a.avaliar(`(() => { const o=window.__viagemCena.objetos();o.estacoes[${i}].robo.raiz.visible=false;o.ambiente.renderizar(); })()`);
+        const sem = await foto(a, `${vp}-${e.id}-sem-robo`);
+        registro.pixelsDoRobo = diferenca(captura.arquivo, sem.arquivo);
+        exigir(registro.pixelsDoRobo > 100, `${vp} ${e.id}: robô ausente nos pixels`);
+        await a.avaliar(`(() => { const o=window.__viagemCena.objetos();o.estacoes[${i}].robo.raiz.visible=true;o.ambiente.renderizar(); })()`);
+      }
+      if (p === .124) {
+        const luz = await a.avaliar('window.__viagemCena.objetos().porta.luzes()[0].intensity');
+        registro.luzVao = luz;
+        exigir(luz < .2 && medida.fracaoSaturada < .15, `${vp}: travessia estourada`);
+      }
+    }
+    for (const anterior of [...r.ida].reverse()) {
+      await ir(a, anterior.p);
+      const info = await a.avaliar('window.__viagemCena.info()');
+      const erro = Math.hypot(...info.camera.map((n, i) => n - anterior.camera[i]));
+      const c = await foto(a, `${vp}-volta-${anterior.p.toFixed(4)}`);
+      r.volta.push({ p: anterior.p, erroCameraMetros: erro, captura: c, render: info.render });
+      exigir(erro < .03 && Math.abs(info.p - anterior.progressoReal) < .0001, `${vp} p${anterior.p}: câmera não reverte`);
+      exigir(orcamentoOk(info.render), `${vp}: orçamento na volta`);
+    }
+    r.estrutura = await a.avaliar(`({ noindex:document.querySelector('meta[name=robots]').content, overflow:document.documentElement.scrollWidth>innerWidth,
+      canvas:document.querySelectorAll('canvas').length, erros:window.__erros, rede:window.__rede,
+      recursos:performance.getEntriesByType('resource').filter(e=>/\\.js|\\.glb|site-.*webp/.test(e.name)).map(e=>({url:new URL(e.name).pathname,inicio:e.startTime,fim:e.responseEnd})),
+      pinturas:performance.getEntriesByType('paint').map(e=>({nome:e.name,inicio:e.startTime})), cargas:window.__viagemCena.info().cargas })`);
+    exigir(!r.estrutura.overflow && r.estrutura.noindex === 'noindex' && r.estrutura.canvas === 1 && !r.estrutura.erros.length, `${vp}: estrutura/console`);
+    const cs = r.estrutura.cargas.filter(c => c.evento === 'inicio');
+    exigir(cs.length === 5 && cs[0].id === 'atendimento' && cs[0].p < TRECHOS.porta[1]
+      && ESTACOES.slice(1).every((e,i) => cs.find(c=>c.id===e.id)?.p >= TRECHOS[ESTACOES[i].id][0]), `${vp}: carga progressiva fora de ordem`);
+    const pintura = r.estrutura.pinturas.find(p=>p.nome==='first-contentful-paint')?.inicio;
+    exigir(r.estrutura.rede.filter(r=>ESTACOES.some(e=>e.glb===r.url)).every(r=>r.inicio>=cs.find(c=>ESTACOES.find(e=>e.glb===r.url).id===c.id).ms-1), `${vp}: GLB antecipado na rede`);
+    const pesados=r.estrutura.recursos.filter(e=>/three|viagem3d|\\.glb/.test(e.url));
+    exigir(pintura < cs[0].ms && pesados.every(e=>e.inicio>=pintura), `${vp}: 3D bloqueou primeira pintura`);
+    r.folha = await folha(a, `folha-${vp}`, fotos);
+    process.stderr.write(`Captura para inspeção: ${r.folha.arquivo}\n`);
+    writeFileSync(join(pasta,'parcial.json'),JSON.stringify(resumo,null,2));
+    await fechar(a);
+  }
+}
+async function descartar() {
+  const a = await abrir(375,812);
+  for (let i=0;i<3;i++) {
+    if (i) await a.avaliar('window.__viagem.montar()');
+    for (const p of [.28,.44,.6,.76,1]) await ir(a,p);
+    const antes = await a.avaliar('window.__viagemCena.info().memoria');
+    await a.avaliar('window.__viagem.descartar();window.__viagem.descartar()');
+    const depois = await a.avaliar('({memoria:window.__viagemCena.info().memoria,canvas:document.querySelectorAll("canvas").length,bitmaps:window.__bitmapsInfo()})');
+    resumo.descarte.push({ciclo:i+1,antes,...depois});
+    exigir(antes.geometries>0 && antes.textures>4 && memoriaOk(depois), `Descarte ${i+1}: ${JSON.stringify(depois)}`);
+  }
+  await fechar(a);
+}
+const SEM_WEBGL = `const gc=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t==='webgl2'?null:gc.call(this,t,...a)};`;
+const semResposta = () => `const f=window.fetch;window.fetch=(url,op)=>String(url).includes('robo-atendimento.glb')?f('http://127.0.0.1:${servidorLento.address().port}/media/3d/robo-atendimento.glb',op):f(url,op);`;
+async function falhasPrevistas() {
+  servidorLento = createServer((req,res) => { pedidosLentos++;res.writeHead(200,{'access-control-allow-origin':'*','content-type':'model/gltf-binary','content-length':1000000});res.flushHeaders(); });
+  await new Promise(ok=>servidorLento.listen(0,'127.0.0.1',ok));
+  for (const caso of ['semWebGL2','reduzidoAntes','saveData','semJs','contexto','reduzidoDepois','glbSemResposta','glbBloqueado']) {
+    process.stderr.write(`Caminho ${caso}\n`);
+    const a = await abrir(375,812, { pronto:false, semJs:caso==='semJs', reduzido:caso==='reduzidoAntes', bloquear:caso==='glbBloqueado'?['*robo-atendimento.glb']:[],
+      antes:caso==='semWebGL2'?SEM_WEBGL:caso==='saveData'?`Object.defineProperty(navigator.connection,'saveData',{value:true});`:caso==='glbSemResposta'?semResposta():'' });
+    let layoutAntes;
+    if (['contexto','reduzidoDepois','glbSemResposta','glbBloqueado'].includes(caso)) {
+      await esperar(a,'window.__viagem.info().estado === "pronto" || window.__viagem.info().encerrado');
+      layoutAntes=await a.avaliar('window.__viagem.info()');
+      if(caso==='contexto') await a.avaliar('window.__perdido=document.querySelector("[data-cena] canvas");window.__viagemCena.perderContexto()');
+      if(caso==='reduzidoDepois') await a.cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      await esperar(a,'window.__viagem.info().encerrado',30000);
+      if(caso==='contexto') await a.avaliar('window.__perdido.dispatchEvent(new Event("webglcontextlost",{cancelable:true}));window.__perdido.dispatchEvent(new Event("webglcontextlost",{cancelable:true}))');
+    }
+    const r=resumo.falhasPrevistas[caso]={ telas:{}, pedidosSemResposta: caso==='glbSemResposta'?pedidosLentos:undefined };
+    if(caso==='glbSemResposta')exigir(pedidosLentos===1,'GLB sem resposta não chegou à rede');
+    if(layoutAntes){const depois=await a.avaliar('window.__viagem.info()');r.layout={antes:{altura:layoutAntes.altura,depois:layoutAntes.depois},depois:{altura:depois.altura,depois:depois.depois}};exigir(layoutAntes.altura===depois.altura&&layoutAntes.depois===depois.depois,`${caso}: deslocou layout`);}
+    for(const [w,h] of TELAS){
+      await a.tamanho(w,h);
+      const estatico=await a.avaliar(`(async()=>{
+        const s=document.querySelector('#viagem'), imagens=[...s.querySelectorAll('img')];imagens.forEach(i=>i.loading='eager');await Promise.all(imagens.map(i=>i.decode().catch(()=>{})));
+        const cartoes=[...s.querySelectorAll('.cartao')].map(c=>{const r=c.getBoundingClientRect();return {id:c.dataset.cartao,y:r.y+scrollY,h:r.height,texto:c.innerText,visivel:getComputedStyle(c).opacity==='1'};});
+        const c=s.querySelector('[data-cartao=agenda]');c.scrollIntoView({block:'center',behavior:'instant'});
+        return {estado:s.dataset.estado,canvas:s.querySelectorAll('canvas').length,cartoes,overflow:document.documentElement.scrollWidth>innerWidth,
+          imagens:imagens.map(i=>i.naturalWidth),info:window.__viagem?.info(),rede:performance.getEntriesByType('resource').filter(e=>/three|viagem3d|\\.glb/.test(e.name)).map(e=>e.name),erros:window.__erros??[]};
+      })()`);
+      const contrastes=[];
+      for(const id of ['porta',...ESTACOES.map(e=>e.id),'tela']){const js=CARTAO.replace("document.querySelector('.cartao.atual') ?? document.querySelector('.cartao')",`document.querySelector('[data-cartao=${id}]')`);const m=await a.avaliar(js);contrastes.push({id,contrasteMinimo:m.contrasteMinimo});}
+      exigir(contrastes.every(c=>c.contrasteMinimo>=4.5),`${caso} ${w}x${h}: contraste estático`);
+      r.telas[`${w}x${h}`]={...estatico,contrastes,captura:await foto(a,`${caso}-${w}x${h}`)};
+      exigir(estatico.estado==='estatico' && estatico.canvas===0 && estatico.cartoes.length===6 && estatico.cartoes.every(c=>c.visivel&&c.h>0) && estatico.imagens.every(n=>n>0) && !estatico.overflow, `${caso} ${w}x${h}: sequência estática inválida`);
+      if(['semWebGL2','reduzidoAntes','saveData','semJs'].includes(caso)) exigir(estatico.rede.length===0, `${caso}: pediu Three/GLB`);
+      if(caso==='contexto') exigir(estatico.info.falhas===1, 'aoFalhar deve ocorrer uma vez');
+      exigir(!estatico.erros.length, `${caso}: exceção residual ${estatico.erros}`);
+    }
+    await fechar(a);
+  }
+}
+async function teclado() {
+  process.stderr.write('Teclado nos cinco tamanhos\n');
+  resumo.teclado={};
+  for(const [w,h]of TELAS){
+    const a=await abrir(w,h);
+    await a.avaliar('document.querySelector(".viagem__pular").focus()');
+    // Tab físico alcança todos os botões na ordem do DOM e acende cada cartão pelo foco.
+    const ordem=[];
+    for(let i=0;i<8;i++){
+      await a.cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+      await a.cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+      const f=await a.avaliar(`(()=>{const el=document.activeElement,r=el.getBoundingClientRect(),c=el.closest('.cartao'),css=getComputedStyle(el),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:c?.dataset.cartao,texto:el.textContent.trim(),visivel:c?getComputedStyle(c).opacity==='1':false,cabe:r.x>=0&&r.y>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,coberto:top!==el&&!el.contains(top),foco:el.matches(':focus-visible')&&parseFloat(css.outlineWidth)>=2}})()`);
+      ordem.push(f); exigir(f.visivel&&f.cabe&&!f.coberto&&f.foco,`${w}x${h}: foco invisível ${JSON.stringify(f)}`);
+    }
+    await a.avaliar('document.querySelector(".viagem__pular").focus()');
+    await a.cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'});
+    await a.cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    const skip=await a.avaliar('document.activeElement.id === "viagem-depois" && document.activeElement.getBoundingClientRect().top>=0');
+    exigir(skip,`${w}x${h}: skip não transferiu foco`);
+    resumo.teclado[`${w}x${h}`]={ordem,skip,captura:await foto(a,`teclado-${w}x${h}`)};
+    await fechar(a);
+  }
+}
+async function laçoEQualidade(){
+  process.stderr.write('Pausa do laço e qualidade inicial\n');
+  resumo.laço={};
+  const a=await abrir(375,812,{consulta:'?verificar=1&qualidade=baixo'});
+  await esperar(a,'window.__viagemCena.info().passos>=3');
+  await a.avaliar('scrollTo({top:document.querySelector("#viagem-depois").offsetTop+innerHeight,behavior:"instant"})');
+  await esperar(a,'!window.__viagemCena.info().visivel');
+  const fora=await a.avaliar('window.__viagemCena.info().passos');await dormir(300);
+  const parado=await a.avaliar('window.__viagemCena.info().passos');
+  exigir(fora===parado,'Laço avançou fora da seção');
+  await a.avaliar('scrollTo({top:0,behavior:"instant"})');await esperar(a,`window.__viagemCena.info().passos>${parado}`);
+  const b=await navegador.aba();abertos.add(b);await b.cdp('Page.bringToFront');
+  await esperar(a,'document.hidden');
+  const oculto=await a.avaliar('window.__viagemCena.info().passos');await dormir(300);
+  const apos=await a.avaliar('window.__viagemCena.info().passos');exigir(oculto===apos,'Laço avançou na aba oculta');
+  await a.cdp('Page.bringToFront');await esperar(a,`window.__viagemCena.info().passos>${apos}`);
+  resumo.laço={fora,parado,oculto,apos,retomou:true};await fechar(b);await fechar(a);
+  resumo.qualidadeInicial=[];
+  for(const [w,h,modesto,esperado]of [[1440,900,false,'alto'],[768,1024,false,'medio'],[375,812,true,'baixo']]){
+    const antes=`Object.defineProperty(navigator,'hardwareConcurrency',{value:${modesto?2:8}});Object.defineProperty(navigator,'deviceMemory',{value:${modesto?2:8}});`;
+    const c=await abrir(w,h,{consulta:'?verificar=1&manual=1',antes});
+    await ir(c,1);const info=await c.avaliar('window.__viagemCena.info()');
+    resumo.qualidadeInicial.push({tela:`${w}x${h}`,modesto,nivel:info.nivel,larguraTela:info.tela.largura,bytesGpuTela:info.tela.bytesGpu});
+    exigir(info.nivel===esperado&&info.tela.largura===(esperado==='alto'?1440:720),'Seleção inicial/texturas incorretas');await fechar(c);
+  }
+}
+async function folhasFalhas(){
+  resumo.folhasFalhas={};
+  for(const [w,h]of TELAS){const vp=`${w}x${h}`;const fotos=Object.entries(resumo.falhasPrevistas).map(([nome,r])=>({...r.telas[vp].captura,legenda:nome}));fotos.push({...resumo.teclado[vp].captura,legenda:'Teclado / skip'});resumo.folhasFalhas[vp]=await folha(null,`falhas-${vp}`,fotos);}
+}
+async function desempenho(modo,nav=navegador,atraso=false){
+  process.stderr.write(`Desempenho ${modo}\n`);
+  const antes=atraso?`window.__atrasos=[];const raf=window.requestAnimationFrame;window.requestAnimationFrame=fn=>raf(()=>{const t=performance.now();setTimeout(()=>{window.__atrasos.push(performance.now()-t);fn(performance.now())},90)});`:'';
+  const a=await abrir(1440,900,{nav,consulta:'?verificar=1&qualidade=alto',antes});
+  const layout=await a.avaliar('window.__viagem.info()');
+  await esperar(a,'window.__viagem.info().encerrado || window.__viagemCena.info().historico.filter(e=>e.nivel===window.__viagemCena.info().nivel).length>=2',240000);
+  const r=await a.avaliar('({pagina:window.__viagem.info(),cena:window.__viagemCena.info(),atrasos:window.__atrasos??[]})');
+  const tempos=r.cena.intervalos.slice(-30);
+  const mediana=quantil(tempos,.5), p95=quantil(tempos,.95);
+  const resultado=resumo.desempenho[modo]={avaliacao:modo==='hardware'?'GPU: p50 alto até 16.7 ms ou guarda reduzindo.':'SwiftShader: tempos de software; guarda julgada pela própria mediana.',renderer:r.cena.renderer, p50:mediana,p95,nivelQueSegurou:r.pagina.encerrado?'estatico':r.cena.nivel,guarda:r.cena.guarda,historico:r.cena.historico,
+    layoutAntes:{altura:layout.altura,depois:layout.depois},layoutDepois:{altura:r.pagina.altura,depois:r.pagina.depois},atrasoInjetadoP50:quantil(r.atrasos,.5),captura:await foto(a,`desempenho-${modo}`)};
+  exigir(mediana>0&&p95>=mediana,'Tempos ausentes');
+  exigir(r.cena.guarda.every(g=>g.mediana>GUARDA_MS),'Guarda sem mediana acima do limiar');
+  exigir(resultado.layoutAntes.altura===resultado.layoutDepois.altura&&resultado.layoutAntes.depois===resultado.layoutDepois.depois,`${modo}: layout mudou`);
+  if(!r.pagina.encerrado) exigir(mediana<=GUARDA_MS,`${modo}: nível não segurou`);
+  if(atraso) exigir(r.pagina.encerrado&&r.cena.guarda.map(g=>g.para).join()==='medio,baixo,estatico'&&resultado.atrasoInjetadoP50>=85,'Guarda lenta não terminou estática');
+  if(modo==='hardware') exigir(!/SwiftShader|llvmpipe/i.test(resultado.renderer??'') && (mediana<=16.7||r.cena.guarda.length>0),'Hardware não passou nem desceu nível');
+  await fechar(a);
+}
+async function controlesNegativos() {
+  // Cada mutação é entregue por uma cópia física do HTML compilado. dist/ permanece intacto.
+  const copia=mkdtempSync(join(tmpdir(),'rov-viagem-negativo-'));
+  cpSync(dist,copia,{recursive:true});
+  const pagina=join(copia,'teste-3d/viagem/index.html'), original=readFileSync(pagina,'utf8');
+  const quebras={
+    pixels:`const s=document.createElement('style');s.textContent='[data-cena] canvas{visibility:hidden!important}';document.head.append(s);`,
+    contraste:`const s=document.createElement('style');s.textContent='.cartao__texto *{color:#17140f!important;background:#17140f!important}';document.head.append(s);`,
+    enquadramento:`const o=window.__viagemCena.objetos();o.camera.position.x=100;o.camera.lookAt(100,1,-12);o.camera.updateMatrixWorld();o.ambiente.renderizar();`,
+    tamanho:`const o=window.__viagemCena.objetos();o.camera.position.set(-1.6,1.8,48);o.camera.lookAt(-1.6,1.3,-12);o.camera.updateMatrixWorld();o.ambiente.renderizar();`,
+    travessia:`const o=window.__viagemCena.objetos();o.porta.luzes()[0].intensity=50000;o.ambiente.renderizar();`,
+    agenda:`const o=window.__viagemCena.objetos();o.camera.fov=170;o.camera.updateProjectionMatrix();o.ambiente.renderizar();`,
+    destaque:`const o=window.__viagemCena.objetos();o.estacoes.forEach(e=>{const f=e.robo.destacar;e.robo.destacar=()=>f(0)});window.__viagemCena.avancar();`,
+    gesto:`const o=window.__viagemCena.objetos();o.estacoes.forEach(e=>{const f=e.robo.posar;e.robo.posar=()=>f(0)});window.__viagemCena.avancar();`,
+    robo:`const o=window.__viagemCena.objetos();Object.defineProperty(o.estacoes[0].robo.raiz,'visible',{get:()=>false,set:()=>{}});o.ambiente.renderizar();`,
+    orcamento:`const o=window.__viagemCena.objetos();for(let i=0;i<8;i++)o.renderer.render(o.cena,o.camera);`,
+    reversao:`const v=window.__viagem.instancia(),f=v.progresso;v.progresso=p=>{if(p>.5)f(p)};`,
+    memoria:`const o=window.__viagemCena.objetos();o.estacoes.forEach(e=>e.robo.descartar=()=>{});`,
+    canvas:`const o=window.__viagemCena.objetos();o.renderer.domElement.remove=()=>{};`,
+    bitmaps:`ImageBitmap.prototype.close=function(){};`,
+    layout:`document.querySelector('#viagem').style.height='2000px';`,
+  };
+  const dados=resumo.controlesNegativos;
+  negativo=await abrirNavegador('swiftshader',copia);
+  for(const [nome,js]of Object.entries(quebras)){
+    process.stderr.write(`Controle negativo ${nome}\n`);
+    writeFileSync(pagina,original.replace('</head>',`<script>window.__quebrar=()=>{${js}};</script></head>`));
+    const a=await abrir(375,812,{nav:negativo});
+    const p=nome==='agenda'?.6016:nome==='travessia'?.124:.2816;
+    await ir(a,p);
+    const antes=await a.avaliar('window.__viagemCena.info()'), layout=await a.avaliar('window.__viagem.info()');
+    const f=await foto(a,`negativo-${nome}-antes`);
+    await a.avaliar('window.__quebrar()');
+    let valor,rejeitou=false;
+    if(nome==='pixels'){
+      const c=await a.avaliar(CARTAO),cap=await foto(a,`negativo-${nome}`);valor=pixels(cap.arquivo,[c]);rejeitou=!valor.passou;
+    }else if(nome==='contraste'){
+      valor=await a.avaliar(CARTAO);rejeitou=!cartaoOk(valor);
+    }else if(nome==='enquadramento'){
+      const i=await a.avaliar('window.__viagemCena.info()');valor=i.estacoes[0];rejeitou=!enquadrado(valor,await a.avaliar(CARTAO),375,812);
+    }else if(nome==='tamanho'){
+      const i=await a.avaliar('window.__viagemCena.info()');valor=Math.hypot(i.estacoes[0].enquadramento[0]-i.estacoes[0].peito[0],i.estacoes[0].enquadramento[1]-i.estacoes[0].peito[1]);rejeitou=valor<28&&!enquadrado(i.estacoes[0],await a.avaliar(CARTAO),375,812);
+    }else if(nome==='travessia'){
+      const f=await foto(a,'negativo-travessia');valor=pixels(f.arquivo,[await a.avaliar(CARTAO)]);const luz=await a.avaliar('window.__viagemCena.objetos().porta.luzes()[0].intensity');valor.luz=luz;rejeitou=luz>=.2&&valor.fracaoSaturada>=.15;
+    }else if(nome==='agenda'){
+      valor=await a.avaliar('window.__viagemCena.info().estacoes[2].capsulaPx');rejeitou=valor<4;
+    }else if(nome==='destaque'||nome==='gesto'){
+      const i=await a.avaliar('window.__viagemCena.info().estacoes[0]');valor={destaque:i.destaque,t:i.t};rejeitou=nome==='destaque'?i.destaque<=.95:i.t<=.7;
+    }else if(nome==='robo'){
+      const s=await foto(a,'negativo-robo-sem');
+      await a.avaliar('window.__viagemCena.objetos().estacoes[0].robo.raiz.visible=true;window.__viagemCena.objetos().ambiente.renderizar()');
+      const c=await foto(a,'negativo-robo-com');valor=diferenca(s.arquivo,c.arquivo);rejeitou=valor<=100;
+    }else if(nome==='orcamento'){
+      valor=await a.avaliar('window.__viagemCena.info().render');rejeitou=!orcamentoOk(valor)&&valor.calls>ORCAMENTO.chamadas&&valor.triangles>ORCAMENTO.triangulos;
+    }else if(nome==='reversao'){
+      await ir(a,.76);const b=await a.avaliar('window.__viagemCena.info().camera');await ir(a,p);
+      const c=await a.avaliar('window.__viagemCena.info().camera');valor=Math.hypot(...c.map((n,i)=>n-antes.camera[i]));rejeitou=valor>=.03;
+    }else if(['memoria','canvas','bitmaps'].includes(nome)){
+      await a.avaliar('window.__viagem.descartar()');valor=await a.avaliar('({memoria:window.__viagemCena.info().memoria,canvas:document.querySelectorAll("canvas").length,bitmaps:window.__bitmapsInfo()})');rejeitou=!memoriaOk(valor);
+    }else if(nome==='layout'){
+      valor=await a.avaliar('window.__viagem.info()');rejeitou=valor.altura!==layout.altura||valor.depois!==layout.depois;
+    }
+    dados[nome]={copia,sha256Html:hash(readFileSync(pagina)),valor,rejeitou};
+    exigir(rejeitou,`Controle negativo ${nome} foi aceito`);
+    await fechar(a);
+  }
+  const chunk=join(copia,'_astro',readdirSync(join(copia,'_astro')).find(f=>f.startsWith('viagem3d.')&&f.endsWith('.js')));
+  const fonte=readFileSync(chunk,'utf8');
+  const trocarFonte=(padrao,troca)=>{const alterada=fonte.replace(padrao,troca);if(alterada===fonte)throw new Error('Padrão negativo não encontrado no build');writeFileSync(chunk,alterada);return hash(alterada)};
+  writeFileSync(pagina,original);
+  const hashTextura=trocarFonte(/qualidade:[\w$]+===`alto`\?`alto`:`baixo`/,'qualidade:`alto`');
+  const textura=await abrir(375,812,{nav:negativo,consulta:'?verificar=1&manual=1',antes:"Object.defineProperty(navigator,'deviceMemory',{value:8});Object.defineProperty(navigator,'hardwareConcurrency',{value:8});"});
+  await ir(textura,1);const medidaTextura=await textura.avaliar('window.__viagemCena.info().tela');
+  dados.textura={copia,chunk,sha256:hashTextura,largura:medidaTextura.largura,bytesGpu:medidaTextura.bytesGpu,rejeitou:medidaTextura.largura!==720};exigir(dados.textura.rejeitou,'Controle de textura passou');await fechar(textura);
+  const hashLaco=trocarFonte(/return!([\w$]+)&&([\w$]+)&&!document.hidden&&!([\w$]+)/,'return!$1&&!$3');
+  const laco=await abrir(375,812,{nav:negativo,consulta:'?verificar=1&qualidade=baixo'});
+  await laco.avaliar('scrollTo({top:document.querySelector("#viagem-depois").offsetTop+innerHeight,behavior:"instant"})');await esperar(laco,'!window.__viagemCena.info().visivel');
+  const fora=await laco.avaliar('window.__viagemCena.info().passos');await esperar(laco,`window.__viagemCena.info().passos>${fora}`,8000);const foraDepois=await laco.avaliar('window.__viagemCena.info().passos');
+  const frente=await negativo.aba();abertos.add(frente);await frente.cdp('Page.bringToFront');await esperar(laco,'document.hidden');
+  const oculto=await laco.avaliar('window.__viagemCena.info().passos');await esperar(laco,`window.__viagemCena.info().passos>${oculto}`,8000);const ocultoDepois=await laco.avaliar('window.__viagemCena.info().passos');
+  dados.laco={copia,chunk,sha256:hashLaco,fora,foraDepois,oculto,ocultoDepois,rejeitou:fora!==foraDepois&&oculto!==ocultoDepois};exigir(dados.laco.rejeitou,'Controle de pausa passou');await fechar(frente);await fechar(laco);writeFileSync(chunk,fonte);
+  // Ordem real de rede: a cópia começa os quatro downloads no head, antes da porta.
+  writeFileSync(pagina,original.replace('</head>',`<script>${ESTACOES.map(e=>`fetch('${e.glb}');`).join('')}</script></head>`));
+  const a=await abrir(375,812,{nav:negativo});await ir(a,1);
+  const ordem=await a.avaliar('({rede:window.__rede,cargas:window.__viagemCena.info().cargas,pintura:performance.getEntriesByType("paint").find(e=>e.name==="first-contentful-paint").startTime})');
+  const cedo=ESTACOES.slice(1).every(e=>ordem.rede.find(r=>r.url===e.glb).inicio<ordem.cargas.find(c=>c.id===e.id&&c.evento==="inicio").ms);
+  dados.carga={copia,sha256Html:hash(readFileSync(pagina)),...ordem,antesDaPintura:ordem.rede[0].inicio<ordem.pintura,rejeitou:cedo&&ordem.rede[0].inicio<ordem.pintura};exigir(dados.carga.rejeitou,'Controle de carga antecipada/primeira pintura passou');await fechar(a);
+  // Um build que deixa de atrasar rAF deve reprovar a medida do atraso injetado.
+  writeFileSync(pagina,original.replace('</head>',`<script>const timeoutReal=setTimeout;window.setTimeout=(fn,ms,...a)=>timeoutReal(fn,ms===90?0:ms,...a);</script></head>`));
+  const b=await abrir(375,812,{nav:negativo,antes:`window.__atrasos=[];const raf=requestAnimationFrame;window.requestAnimationFrame=f=>raf(()=>{const t=performance.now();setTimeout(()=>{window.__atrasos.push(performance.now()-t);f(performance.now())},90)});`});
+  await b.avaliar('new Promise(ok=>{let n=0;const q=()=>++n===12?ok():requestAnimationFrame(q);requestAnimationFrame(q)})');
+  const atraso=quantil(await b.avaliar('window.__atrasos'),.5);dados.atraso={copia,sha256Html:hash(readFileSync(pagina)),mediana:atraso,rejeitou:atraso<85};exigir(atraso<85,'Controle de atraso passou');await fechar(b);
+  // A cópia sem opacidade de focus-within é percorrida com Tab real.
+  writeFileSync(pagina,original.replace('</head>',`<style>.cartao:focus-within{opacity:0!important}</style></head>`));
+  const c=await abrir(375,812,{nav:negativo});await c.avaliar('document.querySelector(".viagem__pular").focus()');
+  await c.cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await c.cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  const opacidade=await c.avaliar('getComputedStyle(document.activeElement.closest(".cartao")).opacity');dados.foco={copia,sha256Html:hash(readFileSync(pagina)),opacidade,rejeitou:opacidade!=='1'};exigir(opacidade!=='1','Controle de foco passou');await fechar(c);
+  await negativo.fechar();negativo=null;
+}
+async function inspecionar(){
+  const arquivo=join(pasta,'inspecao.json');
+  resumo.arquivoInspecao=arquivo;
+  writeFileSync(join(pasta,'parcial.json'),JSON.stringify(resumo,null,2));
+  process.stderr.write(`INSPECAO: abra as folhas e grave notas com hashes em ${arquivo}\n`);
+  // O comando sem argumentos aceita notas desta rodada por arquivo, sem repetir as medições.
+  const fornecido=process.env.ROV_NOTAS_INSPECAO;
+  const fim=Date.now()+180000;
+  while(!existsSync(fornecido??arquivo)&&Date.now()<fim)await dormir(500);
+  if(!existsSync(fornecido??arquivo)){exigir(false,'Inspeção visual pendente: faltam notas desta rodada');return;}
+  const notas=JSON.parse(readFileSync(fornecido??arquivo,'utf8'));
+  for(const [vp,r]of Object.entries(resumo.telas)){
+    const n=notas[vp],atual=hash(readFileSync(r.folha.arquivo));
+    const ok=typeof n?.nota==='string'&&n.nota.length>30&&n.sha256===atual;
+    resumo.inspecaoVisual[vp]={...n,arquivo:r.folha.arquivo,sha256:atual,hashConferido:ok};
+    exigir(ok,`Inspeção ausente/divergente ${vp}`);
+    const ff=resumo.folhasFalhas[vp];const hashFalhas=hash(readFileSync(ff.arquivo));
+    resumo.inspecaoVisual[vp].falhas={...ff,hashConferido:n?.sha256Falhas===hashFalhas};
+    exigir(n?.sha256Falhas===hashFalhas,`Inspeção de falhas ausente/divergente ${vp}`);
+  }
+  const primeira=Object.keys(resumo.telas)[0];
+  const neg={...notas[primeira],sha256:'0'.repeat(64)};
+  resumo.controlesNegativos.inspecaoVisual={hashIncorreto:neg.sha256,rejeitou:neg.sha256!==resumo.telas[primeira]?.folha.sha256};
+  exigir(resumo.controlesNegativos.inspecaoVisual.rejeitou,'Controle de hash passou');
+}
+let total;
+try{
+  // O relógio global deixa tempo para a limpeza antes do timeout externo de vinte minutos.
+  total=setTimeout(()=>{falhas.push('Prazo global de 18 minutos esgotado');finalizar().finally(()=>process.exit(1))},18*60000);
+  navegador=await abrirNavegador();
+  await normal();
+  await descartar();
+  await falhasPrevistas();
+  await teclado();
+  await laçoEQualidade();
+  await desempenho('swiftshader');
+  await desempenho('lento',navegador,true);
+  await controlesNegativos();
+  if(process.env.ROV_SEM_GPU!=='1'){
+    await navegador.fechar();navegador=await abrirNavegador('hardware');
+    await desempenho('hardware');resumo.gpu='executada';
+  }
+  await folhasFalhas();
+  await inspecionar();
+}catch(e){falhas.push(e.stack??String(e));}
+finally{clearTimeout(total);await finalizar();}
+async function finalizar(){
+  for(const a of abertos){try{await a.fechar()}catch{}}abertos.clear();
+  servidorLento?.closeAllConnections();if(servidorLento?.listening)await new Promise(ok=>servidorLento.close(ok));
+  for(const n of [negativo,navegador]){try{await n?.fechar()}catch(e){falhas.push(`Limpeza: ${e.message}`)}}negativo=navegador=null;
+  resumo.ok=falhas.length===0;writeFileSync(join(pasta,'resumo.json'),JSON.stringify(resumo,null,2));
+  process.stdout.write(JSON.stringify(resumo,null,2)+'\n');process.exitCode=resumo.ok?0:1;
+}
