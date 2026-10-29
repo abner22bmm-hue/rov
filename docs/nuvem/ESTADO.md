@@ -52,7 +52,7 @@ Diferenças em relação ao comando (uma por linha):
 | Tarefa | Status | Construtor | Último commit | Veredito | Correções | Hora | Nota |
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
-| robos | correção 1 verificada, em revisão | Gemini 4 Argon High (agy) | `16e548d` | FAIL na rodada 1 | 1 | 29/10 01:17 | Verification 6/6 exit 0, escopo ok (7 arquivos), árvore limpa |
+| robos | FAIL na correção 1 → correção 2 lançada | Gemini 4 Argon High (agy) | `16e548d` | FAIL (1 high: gesto da Agenda; 1 medium: inspeção presa a hashes) | 2 | 29/10 01:26 | movimento dos outros 3 robôs aprovado pelo revisor (`docs/nuvem/revisoes/robos-revisao-2.txt`) |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
