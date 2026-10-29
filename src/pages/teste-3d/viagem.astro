@@ -79,6 +79,8 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   .viagem__cena { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .viagem__cena :global(canvas) { display: block; width: 100%; height: 100%; }
   .viagem__pular { position: absolute; z-index: 5; top: 5.5rem; left: 1rem; padding: .6rem .9rem; background: #17140f; color: #f6f1e7; border: 1px solid #d9952b; border-radius: 2rem; font-size: .8rem; }
+  /* Como na porta: "Pular animação" só aparece com foco (não cobre o telão nem a sala). */
+  .viagem__pular:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .viagem__cartoes { position: relative; display: grid; }
   .cartao { min-height: 80svh; padding: 6rem max(6vw, 1.25rem); display: flex; gap: 4vw; align-items: center; justify-content: space-between; }
   .cartao__texto { background: #17140f; padding: clamp(1rem, 2.2vw, 2rem); border: 1px solid #51402a; border-radius: 1rem; width: min(100%, 31rem); }
@@ -139,7 +141,7 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
   const conexao = (navigator as any).connection;
   const teste = new URLSearchParams(location.search).get('verificar') === '1';
-  let viagem: any, modulo: any, encerrado = false, falhas = 0, motivo = '', alvo = 0, renderP = 0;
+  let viagem: any, modulo: any, encerrado = false, falhas = 0, motivo = '', alvo = 0, renderP = 0, geracao = 0, retornos = 0;
   const qualidades: string[] = [];
   let observador: ResizeObserver;
   let pintura: PerformanceObserver;
@@ -181,16 +183,35 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   palco.addEventListener('viagem-quadro', (e: any) => { renderP = e.detail.p; mostrar(renderP); });
   async function montar() {
     if (encerrado || reduzido.matches || conexao?.saveData) return;
+    const minha = ++geracao;
     modulo ??= await import('../../scripts/viagem3d.js');
-    if (encerrado || reduzido.matches || conexao?.saveData) return;
-    viagem = modulo.montarViagem(palco, {
-      aoFalhar: (e: any) => { falhas++; estatico(e); },
+    if (encerrado || minha !== geracao || reduzido.matches || conexao?.saveData) return;
+    // Cada montagem tem sua geração: uma viagem descartada ao sair da página não manda a nova para o estático.
+    const atual = modulo.montarViagem(palco, {
+      aoFalhar: (e: any) => { if (minha !== geracao) return; falhas++; estatico(e); },
       aoTrocarQualidade: (nivel: string) => { qualidades.push(nivel); secao.dataset.qualidade = nivel; },
     });
-    await viagem.pronto;
-    if (encerrado) return;
+    if (minha !== geracao) { atual.descartar(); return; }
+    viagem = atual;
+    try { await atual.pronto; } catch (erro) { if (minha !== geracao) return; throw erro; }
+    if (encerrado || minha !== geracao) return;
     secao.dataset.estado = 'pronto';
     rolar();
+  }
+  // bfcache: ao sair, libera a GPU e deixa os cartões seguirem o scroll; ao voltar, remonta a viagem.
+  function suspender() {
+    if (encerrado || !secao.classList.contains('ativa')) return;
+    geracao++;
+    viagem?.descartar(); viagem = null;
+    secao.dataset.estado = 'suspenso';
+  }
+  function retomar(e: PageTransitionEvent) {
+    if (!e.persisted || encerrado || !secao.classList.contains('ativa')) return;
+    retornos++;
+    rolar();
+    if (reduzido.matches || conexao?.saveData) { estatico('Preferência pelo caminho estático.'); return; }
+    secao.dataset.estado = 'aguardando';
+    montar().catch(estatico);
   }
   secao.querySelector<HTMLAnchorElement>('.viagem__pular')!.addEventListener('click', () => {
     const destino = document.querySelector<HTMLElement>('#viagem-depois')!;
@@ -207,7 +228,8 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   conexao?.addEventListener('change', preferencias);
   addEventListener('scroll', rolar, { passive: true });
   addEventListener('resize', () => { medirCartoes(); rolar(); });
-  addEventListener('pagehide', () => { viagem?.descartar(); observador?.disconnect(); pintura?.disconnect(); }, { once: true });
+  addEventListener('pagehide', suspender);
+  addEventListener('pageshow', retomar);
   if (secao.classList.contains('ativa')) {
     medirCartoes();
     if (!encerrado) {
@@ -232,9 +254,9 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
     } else document.fonts.ready.then(agendar);
   }
   if (teste) (window as any).__viagem = {
-    info: () => ({ estado: secao.dataset.estado, falhas, motivo, alvo, renderP, qualidades, encerrado,
+    info: () => ({ estado: secao.dataset.estado, falhas, motivo, alvo, renderP, qualidades, encerrado, retornos,
       canvas: palco.querySelectorAll('canvas').length, altura: secao.offsetHeight, depois: document.querySelector('#viagem-depois')!.getBoundingClientRect().top + scrollY }),
-    async montar() { viagem?.descartar(); encerrado = false; await montar(); },
+    async montar() { viagem?.descartar(); viagem = null; encerrado = false; await montar(); },
     instancia: () => viagem,
     descartar: () => viagem?.descartar(),
     progresso(p: number) { window.scrollTo({ top: secao.offsetTop + p * (secao.offsetHeight - innerHeight), behavior: 'instant' }); rolar(); },

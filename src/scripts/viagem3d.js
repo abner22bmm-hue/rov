@@ -7,11 +7,16 @@ import { criar as atendimento } from './viagem/robos/atendimento.js';
 import { criar as pagamento } from './viagem/robos/pagamento.js';
 import { criar as agenda } from './viagem/robos/agenda.js';
 import { criar as rematricula } from './viagem/robos/rematricula.js';
-import { ESTACOES, MUNDO, TRECHOS, QUALIDADE, GUARDA_MS, local, suave, trechoDe } from './viagem/roteiro.js';
+import { ANIMACOES, ESTACOES, MUNDO, TRECHOS, QUALIDADE, GUARDA_MS, local, suave, trechoDe } from './viagem/roteiro.js';
 
 const fabricas = [atendimento, pagamento, agenda, rematricula];
 const niveis = Object.keys(QUALIDADE);
 const limitar = (p) => Math.max(0, Math.min(1, Number(p) || 0));
+// Uma carga só desiste quando passa este tempo sem chegar nenhum byte (rede parada), nunca por duração total.
+const SEM_PROGRESSO_MS = 10000;
+// Topo, em metros, do que fica entre a câmera e o telão no recuo final: a Rematrícula (com folga) e as barras
+// de luz da estação dela (ambiente.js: 2,9 m centradas em 1,55 m, 1,3 m atrás do robô).
+const OBSTACULOS_TELA = [{ topo: 2.05, dz: -0.3 }, { topo: 3.0, dz: -1.3 }];
 
 /** Um renderer para toda a viagem. O HTML continua sendo responsabilidade da página. */
 export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
@@ -24,8 +29,8 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
   const modesto = (navigator.deviceMemory ?? 8) <= 4 || navigator.hardwareConcurrency <= 4;
   let nivel = innerWidth < 600 && modesto ? 'baixo' : innerWidth < 900 || modesto ? 'medio' : 'alto';
   if (teste && niveis.includes(parametros.get('qualidade'))) nivel = parametros.get('qualidade');
-  let renderer, ambiente, porta, tela, reflexo, observador, intersecao;
-  let descartado = false, falhou = false, visivel = true, quadro = 0, primeiro = true;
+  let renderer, ambiente, porta, tela, reflexo, observador, intersecao, veu;
+  let descartado = false, falhou = false, visivel = true, quadro = 0, primeiro = true, seguiu = false;
   let alvoP = 0, p = 0, velocidade = 0, tempo = 0, ultimo = 0, passos = 0;
   let resolver, rejeitar;
   const pronto = new Promise((ok, erro) => { resolver = ok; rejeitar = erro; });
@@ -45,6 +50,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
   const eventoQuadro = new CustomEvent('viagem-quadro', { detail: { p: 0 } });
   const estacoes = [];
   const cargas = [], historico = [], intervalos = [], guarda = [], luts = new Set();
+  const aquecidos = new Map(), buscas = new Set();
   const movimentos = matchMedia('(prefers-reduced-motion: reduce)');
   const conexao = navigator.connection;
   let amostras = 0, renderizador = null;
@@ -75,28 +81,57 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
   function preferencias() {
     if (movimentos.matches || conexao?.saveData) falhar(new Error('Preferência pelo caminho estático.'));
   }
+  // Busca o arquivo inteiro antes do robô: o cache HTTP (/media/* com max-age em _headers) entrega a leitura do
+  // próprio robô na hora. ponytail: o robô (robos/base.js) aborta a carga dele em 15 s de duração total; esta busca
+  // não tem prazo total, só desiste quando a rede para de mandar bytes por SEM_PROGRESSO_MS.
+  function aquecer(url) {
+    if (aquecidos.has(url)) return aquecidos.get(url);
+    const promessa = (async () => {
+      const controle = new AbortController();
+      buscas.add(controle);
+      let parado;
+      const vigia = () => { clearTimeout(parado); parado = setTimeout(() => controle.abort(new Error(`Sem progresso ao carregar ${url}.`)), SEM_PROGRESSO_MS); };
+      try {
+        vigia();
+        const resposta = await fetch(url, { signal: controle.signal });
+        if (!resposta.ok) throw new Error(`Falha ${resposta.status} ao carregar ${url}`);
+        const leitor = resposta.body.getReader();
+        for (;;) { vigia(); const { done } = await leitor.read(); if (done) break; }
+      } catch (erro) { throw controle.signal.aborted && controle.signal.reason instanceof Error ? controle.signal.reason : erro; }
+      finally { clearTimeout(parado); buscas.delete(controle); }
+    })();
+    aquecidos.set(url, promessa);
+    return promessa;
+  }
   function carregar(i) {
     const e = estacoes[i];
     if (!e || e.pedido || descartado) return;
     e.pedido = true;
     cargas.push({ id: ESTACOES[i].id, p: alvoP, evento: 'inicio', ms: performance.now() });
-    // ponytail: prazo da integração também cobre um GLB que nunca responde.
-    const prazo = setTimeout(() => falhar(new Error('Tempo esgotado ao carregar estação.')), 15000);
-    e.prazo = prazo;
-    e.promessa = e.robo.carregar().then(() => {
-      clearTimeout(prazo);
+    // Rede de fato (erro HTTP, bloqueio ou bytes parados) leva ao estático; um robô lento só aparece mais tarde.
+    e.promessa = Promise.all([aquecer(ESTACOES[i].glb), aquecer(ANIMACOES)]).catch((erro) => {
+      if (!descartado) falhar(erro);
+      throw erro;
+    }).then(() => {
       if (descartado) return;
-      e.carregado = true;
-      observarLut(e.robo.raiz);
-      e.robo.raiz.traverse((o) => {
-        for (const m of [o.material ?? []].flat()) {
-          if (!e.materiais.has(m)) e.materiais.set(m, { opacidade: m.opacity, transparente: m.transparent });
-          pontilhar(m);
-        }
+      cargas.push({ id: ESTACOES[i].id, evento: 'baixado', ms: performance.now() });
+      return e.robo.carregar().then(() => {
+        if (descartado) return;
+        e.carregado = true;
+        observarLut(e.robo.raiz);
+        e.robo.raiz.traverse((o) => {
+          for (const m of [o.material ?? []].flat()) {
+            if (!e.materiais.has(m)) e.materiais.set(m, { opacidade: m.opacity, transparente: m.transparent });
+            pontilhar(m);
+          }
+        });
+        cargas.push({ id: ESTACOES[i].id, evento: 'pronto', ms: performance.now() });
+        pedir();
+      }, (erro) => {
+        // Arquivo baixado mas o robô não montou (ex.: prazo interno sem cache): só esta estação fica sem robô.
+        if (!descartado) cargas.push({ id: ESTACOES[i].id, evento: 'sem-robo', erro: String(erro?.message ?? erro), ms: performance.now() });
       });
-      cargas.push({ id: ESTACOES[i].id, evento: 'pronto', ms: performance.now() });
-      pedir();
-    }).catch((erro) => { clearTimeout(prazo); if (!descartado) falhar(erro); });
+    }).catch(() => {});
   }
   function carregarConformeScroll() {
     carregar(0);
@@ -127,9 +162,10 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     inicio.set(-0.18, 2.4, distanciaPorta);
     ESTACOES.forEach((e, i) => {
       const [x, , z] = e.posicao;
-      const angulo = [-0.55, 0.5, 0.18, 0.65][i];
+      // Rematrícula mais alta e mais de lado: o tablet na palma esquerda aparece em 3/4, não de perfil.
+      const angulo = [-0.55, 0.5, 0.18, 0.95][i];
       const distancia = i === 2 ? 2.7 : 3.15;
-      posicoes[i].set(x + Math.sin(angulo) * distancia, i === 2 ? 1.8 : 1.9, z + Math.cos(angulo) * distancia);
+      posicoes[i].set(x + Math.sin(angulo) * distancia, [1.9, 1.9, 1.8, 2.7][i], z + Math.cos(angulo) * distancia);
       miras[i].set(x, retrato ? 1.25 : 1.15, z + 0.15);
       recuos[i].subVectors(posicoes[i], miras[i]).setY(0).normalize().multiplyScalar(0.55);
     });
@@ -137,8 +173,17 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     // 30 m dele (a Agenda já está oculta neste trecho); no retrato estreito as bordas do telão podem ficar de fora.
     const fracao = retrato ? 0.94 : camera.aspect > 1.9 ? 0.46 : 0.55;
     const distanciaTela = Math.min(30, MUNDO.tela.largura / 2 / (meiaH * fracao));
-    finalTela.set(0, MUNDO.tela.posicao[1] + 0.1, MUNDO.tela.posicao[2] + distanciaTela);
-    controleTela.set(posicoes[3].x * 0.55, 3.1, (posicoes[3].z + finalTela.z) / 2);
+    // Altura final: a reta da câmera até a base do telão passa acima da Rematrícula e das barras dela, que ficam
+    // embaixo do telão no quadro em vez de cobri-lo (vale para qualquer distância, inclusive a do retrato).
+    const zTela = MUNDO.tela.posicao[2], zCamera = zTela + distanciaTela, baseTela = MUNDO.tela.posicao[1] - MUNDO.tela.altura / 2;
+    let alturaTela = MUNDO.tela.posicao[1] + 0.1;
+    for (const { topo, dz } of OBSTACULOS_TELA) {
+      const f = (zCamera - (ESTACOES[3].posicao[2] + dz)) / (zCamera - zTela);
+      if (f > 0) alturaTela = Math.max(alturaTela, (topo + 0.15 - baseTela * f) / (1 - f));
+    }
+    finalTela.set(0, alturaTela, zCamera);
+    // Controle acima do fim: a câmera sobe por cima do robô logo no começo do recuo e depois assenta.
+    controleTela.set(posicoes[3].x * 0.55, alturaTela + 1.4, (posicoes[3].z + finalTela.z) / 2);
     pedir();
   }
   // Olhar com que a estação i termina: a mira dela puxada para o peito do robô (zero até ele aparecer).
@@ -221,10 +266,14 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     posicionar();
     porta.atualizar(local(p, TRECHOS.porta));
     porta.raiz.visible = p < TRECHOS.atendimento[0];
-    const [luz] = porta.luzes();
+    const [luz, derrame] = porta.luzes(), { abertura } = porta.info();
+    // Sem pós o ACES sai de cada material, não da soma: o véu aditivo (sem tom) e as luzes da porta estouravam a
+    // travessia no baixo. Atenua o véu conforme a porta abre e as luzes em 30%; com pós fica tudo como aprovado.
+    const semPos = !QUALIDADE[nivel].posProcessamento, fatorLuz = semPos ? 0.7 : 1;
+    if (veu) veu.material.blendAlpha = semPos ? 1 - 0.7 * abertura : 1;
     const d2 = camera.position.distanceToSquared(luz.position);
-    luz.intensity = porta.raiz.visible ? (5 + 20 * porta.info().abertura) * Math.min(1, d2 / 4) : 0;
-    porta.luzes()[1].intensity = porta.raiz.visible ? 200 * porta.info().abertura : 0;
+    luz.intensity = porta.raiz.visible ? (5 + 20 * abertura) * Math.min(1, d2 / 4) * fatorLuz : 0;
+    derrame.intensity = porta.raiz.visible ? 200 * abertura * fatorLuz : 0;
     ambiente.destacar(atual < 0 ? null : estacoes[atual].robo.raiz.position, atual < 0 ? 0 : suave(estacoes[atual].fade));
     ambiente.atualizar(tempo, p);
     // O telão liga (abre na vertical) só na virada para o último trecho: antes ele apareceria aceso atrás da Rematrícula.
@@ -255,6 +304,9 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     aoTrocarQualidade?.(proximo);
     if (proximo === 'estatico') { falhar(new Error('Guarda de desempenho esgotada.')); return; }
     nivel = proximo;
+    // ponytail: porta e robôs não têm troca de nível depois de criados (o nível só dimensiona o mapa de sombra
+    // da porta, que o ambiente desliga no baixo); a guarda troca sala, partículas, pós, razão de pixels, vizinhos
+    // desenhados, luzes da porta no caminho sem pós e as texturas do telão.
     ambiente.definirQualidade(nivel);
     if (tela.info().largura === 1440) {
       // A guarda também reduz a VRAM do telão, inclusive se a carga de 1440 px já estava em voo.
@@ -283,6 +335,9 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
   function progresso(valor) {
     alvoP = limitar(valor);
     if (descartado) return;
+    // A primeira posição chega sem mola: montada no meio da página (recarga, volta do bfcache), a câmera começa
+    // no ponto certo em vez de atravessar a viagem desde a porta.
+    if (!seguiu) { seguiu = true; p = alvoP; velocidade = 0; }
     if (!primeiro) carregarConformeScroll();
     pedir();
   }
@@ -296,7 +351,8 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     movimentos.removeEventListener('change', preferencias);
     conexao?.removeEventListener('change', preferencias);
     renderer?.domElement.removeEventListener('webglcontextlost', perderContexto);
-    for (const e of estacoes) { clearTimeout(e.prazo); e.robo.descartar(); }
+    for (const controle of buscas) controle.abort(new Error('Viagem descartada.'));
+    for (const e of estacoes) e.robo.descartar();
     tela?.descartar(); porta?.descartar(); ambiente?.descartar();
     cena.environment = null; reflexo?.dispose();
     for (const textura of new Set([...luts].map((u) => u.value))) textura?.dispose();
@@ -323,6 +379,10 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     cena.environment = reflexo.texture; cena.environmentIntensity = 0.06;
     ambiente = criarAmbiente({ renderer, cena, camera, qualidade: nivel });
     porta = criarPorta(cena, { qualidade: nivel }); observarLut(porta.raiz);
+    // Mesmo aditivo do véu (fator 1), agora com uma constante que o caminho sem pós pode baixar.
+    veu = porta.raiz.getObjectByName('veu');
+    if (veu) Object.assign(veu.material, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneFactor, blendAlpha: 1 });
     cena.traverse((o) => { for (const m of [o.material ?? []].flat()) pontilhar(m); });
     // O contrato da tela escolhe 720 px no baixo. A sala mantém seu nível independente desta textura.
     tela = criarTela(cena, { renderer, qualidade: nivel === 'alto' ? 'alto' : 'baixo' });
