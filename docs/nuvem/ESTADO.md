@@ -4,22 +4,11 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 
 ## Resumo (topo: pronto, falta, próximo comando)
 
-**Retomado em 28/10 21:03 UTC (novo /goal).** Ordem de construtores (usuário, 21:40): 1) Gemini 4 Argon High pelo Antigravity CLI (`agy`) enquanto houver limite; 2) quando acabar, Codex; 3) se o Codex estiver no limite, agentes Claude Code, testando o Codex a cada lançamento e voltando a ele assim que liberar. Revisor continua Claude Opus 5.5 (Agent), novo a cada revisão. O construtor Opus 5.5 da correção 1 da `robos` morreu com a interrupção das 20:50 (só `base.js` parcial, commitado em `addd0c8`); a correção 1 foi relançada às 21:31 com o Gemini 4 Argon High. O lançamento com `--dangerously-skip-permissions` foi autorizado pelo usuário (o classificador do modo auto tinha barrado; sem o flag, o `agy` headless nega leitura de arquivos).
-
-- Pronto: `tela` (merge `0ecb083`), `ambiente` (merge `8a3ec25`, PASS `8ec472e`) e `porta` (merge `ddec0bd`, PASS `ab8b890` na correção 1) integradas em `feat/porta-3d`, com prints em `docs/nuvem/prints/<t>/`.
-- Em andamento no momento da pausa: `robos`, **correção 1** (de no máximo 2), com um construtor Claude Opus 5.5 (Agent, esforço alto) em segundo plano no worktree `~/wt/robos`, a partir de `120f9ab`. O Codex está no limite de uso desde as 20:39 (volta ~00:32).
-- Falta: terminar `robos` → onda 2 (`integracao`) → onda 3 (`estacoes`) → verificação final (seção 6-4).
-
-### Retomar exatamente daqui
-
-1. Ver se o construtor da `robos` (correção 1) terminou: `git -C ~/wt/robos log --oneline -3` e `git status --short` (topo novo depois de `120f9ab`, árvore limpa). Se ainda rodar, esperar; não lançar outro nem interromper.
-2. Com o commit novo: `~/bin/verifica.sh robos de7f3a03f1283d83a92a5034a6c38f021d87c1a0 check-lab-robos.mjs` + os 7 arquivos de "May change" (cópia em `docs/nuvem/ferramentas/verifica.sh`).
-3. Revisor Opus **novo** (revisão 2 da `robos`), com `prompt-revisor.sh` + nota: correção 1, achados anteriores em `docs/nuvem/revisoes/robos-revisao-1.txt`, foco na qualidade de movimento.
-4. PASS → `~/bin/integra.sh robos <sha7> <print1> <print2>`, ESTADO, push de `feat/porta-3d` e `dispatch/viagem-3d/robos`, remover o worktree. FAIL → correção 2 pelo **mesmo** agente (SendMessage), com os achados; se reprovar de novo, escalada (construtor Opus novo, depois o orquestrador).
-5. Onda 2: worktree `git worktree add -b dispatch/viagem-3d/integracao ~/wt/integracao feat/porta-3d` + link `node_modules`; prompt pronto em `docs/nuvem/ferramentas/prompt-integracao.tmpl` (trocar `__HEAD__` e `__NOTAS_ROBOS__`). Construtor: GPT 6.1 Sol se o Codex já tiver voltado (testar antes); senão Claude Opus 5.5 pelo Agent.
-6. Se o container tiver sido reciclado: refazer a seção 0-3 (Node 22.23.4 pelo nvm, `npm ci`, `~/chrome-nuvem`, `~/rov-env.sh`, `info/exclude`), copiar `docs/nuvem/ferramentas/*.sh` para `~/bin/` e recriar `~/wt/robos` a partir de `dispatch/viagem-3d/robos` (o que o construtor não commitou se perde).
-
-- Próximo comando: o usuário diz "continue" (ou reenvia o `/goal`), e o orquestrador retoma do passo 1 acima.
+- Pronto: onda 1 inteira integrada em `feat/porta-3d` com revisão PASS: `tela` (`0ecb083`), `ambiente` (`8a3ec25`), `porta` (`ddec0bd`), `robos` (`40b7ad2`, PASS na correção 2). Prints em `docs/nuvem/prints/<t>/`.
+- Em andamento: onda 2, `integracao`, com GPT 6.1 Sol (Codex) desde 29/10 03:13, no worktree `~/wt/integracao` (base `9e68802`).
+- Falta: `integracao` → `estacoes` (onda 3) → verificação final (6-4).
+- Construtores (ordem do usuário): Gemini 4 Argon (sem cota até ~31/10 19:00) → Codex (em uso) → agentes Claude Code se o Codex bater no limite, voltando ao Codex assim que liberar. Revisor: Claude Opus 5.5 novo a cada revisão.
+- Próximo comando: nenhum; o orquestrador segue sozinho (`/goal` ativo).
 
 ## Estado inicial
 
@@ -55,7 +44,7 @@ Diferenças em relação ao comando (uma por linha):
 | robos | integrada | GPT 6.1 Sol + Argon + Opus (partes) | `6b0a67a` (merge `40b7ad2`) | PASS na correção 2 | 2 | 29/10 03:16 | 4 notas baixas; prints em `docs/nuvem/prints/robos/` |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
-| integracao | planejada | — | — | — | 0 | — | onda 2 |
+| integracao | lançada (rodada 1) | GPT 6.1 Sol (Codex) | base `9e68802` | — | 0 | 29/10 03:13 | onda 2; Argon sem cota |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
 ## Decisões do orquestrador
