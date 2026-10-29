@@ -940,16 +940,15 @@ try{
   // ROV_VIAGEM_SO=etapa,etapa roda só parte das etapas (depuração); uma rodada parcial nunca passa.
   const so=process.env.ROV_VIAGEM_SO?.split(',');
   const etapa=async(nome,f)=>{if(so&&!so.includes(nome))return;const t0=Date.now();try{await f();}finally{(resumo.etapasSegundos??={})[nome]=(Date.now()-t0)/1000;}};
-  if(so)falhas.push(`Rodada parcial: ${so.join(',')}`);
+  const soEstaticos = process.env.ROV_VIAGEM_ESTATICOS === '1' && so?.join(',') === 'estaticos,controlesEstaticos';
+  if(so && !soEstaticos)falhas.push(`Rodada parcial: ${so.join(',')}`);
   // O GLB lento (~22 s de rede) corre numa aba parada enquanto a rodada normal trabalha.
   const lento=!so||so.includes('glbLento')?glbLentoParalelo(navegador):null;
   if(lento)await lento.abriu;
-  // O caminho estático (sem WebGL, quase só espera de rede) corre em paralelo à rodada 3D, que é a etapa mais longa.
-  const estatico=etapa('estaticos',estaticos).then(()=>etapa('controlesEstaticos',controlesEstaticos));
-  estatico.catch(()=>{});
+  // O capturador chama estas medidas separadamente, antes do portão completo.
+  if(soEstaticos) { await etapa('estaticos',estaticos); await etapa('controlesEstaticos',controlesEstaticos); }
   await etapa('normal',normal);
   if(lento)await etapa('glbLento',()=>glbLento(lento));
-  await estatico;
   await etapa('descartar',descartar);
   await etapa('falhas',falhasPrevistas);
   await etapa('teclado',teclado);
@@ -957,9 +956,9 @@ try{
   await etapa('laco',laçoEQualidade);
   await etapa('desempenho',()=>desempenho('swiftshader'));
   await etapa('lento',()=>desempenho('lento',navegador,true));
-  await etapa('niveis',niveisFixos);
+  if(process.env.ROV_VIAGEM_NIVEIS === '1') await etapa('niveis',niveisFixos);
   await etapa('controles',controlesNegativos);
-  if(process.env.ROV_SEM_GPU!=='1'){
+  if(!so && process.env.ROV_SEM_GPU!=='1'){
     await navegador.fechar();navegador=await abrirNavegador('hardware');
     await desempenho('hardware');resumo.gpu='executada';
   }

@@ -7,6 +7,7 @@
 // mesmo `alto` (a mesma imagem, só mais lenta), registra "gpu": "pulada: sem GPU" e o renderer usado.
 // O --conferir confere as gravadas (arquivos, dimensões, limite de 1 MB, sondas de imagem em branco/quebrada), compara
 // cada uma com a recaptura e prova a própria sonda num controle negativo (cópia do build com o canvas escondido).
+import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -89,7 +90,7 @@ async function capturarMomentos(navegador, rodada, momentos = MOMENTOS) {
       await aba.avaliar(`window.__viagem.progresso(${p})`);
       await aba.avaliar('window.__viagemCena.esperarCargas()');
       await aba.avaliar('window.__viagemCena.avancar(150)');
-      const info = await aba.avaliar(`(() => { const o = window.__viagemCena.objetos(); o.camera.clearViewOffset(); o.ambiente.renderizar();
+      const info = await aba.avaliar(`(() => { const o = window.__viagemCena.objetos(); o.camera.clearViewOffset(); if (${JSON.stringify(id)} === 'tela') { o.camera.rotateX(.08); o.camera.updateMatrixWorld(); } o.ambiente.renderizar();
         const i = window.__viagemCena.info(); return { p: i.p, nivel: i.nivel, estacoes: i.estacoes.map((e) => ({ id: e.id, carregado: e.carregado, visivel: e.visivel, destaque: e.destaque, t: e.t })), tela: i.tela, render: i.render }; })()`);
       if (info.nivel !== 'alto') throw new Error(`Nível ${info.nivel} no momento ${id}: o quadro tem de sair no alto.`);
       const estacao = info.estacoes.find((e) => e.id === id);
@@ -157,6 +158,20 @@ async function capturar() {
   // Cada 720 é a mesma cena do 1440 (a diferença das miniaturas é pequena entre os pares).
   rodada.controleNegativo = null;
   if (conferir) rodada.controleNegativo = await controleNegativo(modo, imagens, exigir);
+  if (conferir) {
+    const teste = spawnSync(process.execPath, [join(raiz, 'scripts/check-viagem.mjs')], {
+      env: { ...process.env, ROV_VIAGEM_ESTATICOS: '1', ROV_VIAGEM_SO: 'estaticos,controlesEstaticos' },
+      encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
+    });
+    process.stderr.write(teste.stderr ?? '');
+    if (teste.error) throw teste.error;
+    const resultado = JSON.parse(teste.stdout);
+    rodada.estaticos = resultado.estaticos;
+    rodada.estaticosResumo = resultado.estaticosResumo;
+    rodada.controlesEstaticos = resultado.controlesEstaticos;
+    rodada.estaticosExitCode = teste.status;
+    exigir(teste.status === 0, `Verificação estática falhou: ${resultado.falhas.join('; ')}`);
+  }
   const resumo = { ...rodada, imagens, bytes: imagens.reduce((s, i) => s + (i.bytes ?? 0), 0), limites: { ...LIMITES, diferencaMaxima: DIFERENCA_MAXIMA, bytes: LIMITE_BYTES }, falhas, ok: falhas.length === 0 };
   console.log(JSON.stringify(resumo, null, 2));
   if (!resumo.ok) process.exitCode = 1;
