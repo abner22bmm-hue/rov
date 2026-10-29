@@ -45,7 +45,7 @@ Diferenças em relação ao comando (uma por linha):
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | integrada | Codex + Opus 5.5 | `a930d8c` (merge `fdb6a91`) | PASS na correção 1 | 1 | 29/10 12:50 | 5 notas baixas (`docs/nuvem/revisoes/integracao-revisao-2.txt`); prints em `docs/nuvem/prints/integracao/` |
-| estacoes | verificada (1 falha), em revisão | Sonnet 5.5 + GPT 6.1 Terra | `38eaac2` | — | 0 | 29/10 16:41 | 6/7 exit 0; check-viagem exit 1: prazo global de 19 min esgotado (1141 s) |
+| estacoes | FAIL → correção 1 | GPT 6.1 Terra (Codex) | `38eaac2` | FAIL (1 high: check-viagem estoura o prazo; 1 medium) | 1 | 29/10 16:49 | imagens e caminho estático aprovados; falta o check caber com folga (`docs/nuvem/revisoes/estacoes-revisao-1.txt`) |
 
 ## Decisões do orquestrador
 

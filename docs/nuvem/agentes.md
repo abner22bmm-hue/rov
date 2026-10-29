@@ -47,3 +47,4 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 29/10 15:18 | estacoes | GPT 6.1 Terra (`gpt-6.1-terra`, high) | construtor, continua de `fe169ab` (Codex de volta) | `~/evid/estacoes/codex-2.log` |
 | 29/10 16:14 | estacoes | GPT 6.1 Terra (Codex) | rodada concluída: `38eaac2`, árvore limpa | `~/evid/estacoes/codex-2.log` |
 | 29/10 16:41 | estacoes | Claude Opus 5.5 (Agent, high) | revisor 1 de `38eaac2` (check-viagem estourou o prazo de 19 min na verificação) | prompt no transcript |
+| 29/10 16:49 | estacoes | GPT 6.1 Terra (`gpt-6.1-terra`, high) | construtor, correção 1 | `~/evid/estacoes/codex-3.log` |
