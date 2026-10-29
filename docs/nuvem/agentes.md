@@ -33,3 +33,5 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 29/10 03:13 | integracao | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, rodada 1 (onda 2; Argon sem cota) | `~/evid/integracao/codex-1.log` |
 | 29/10 03:38 | integracao | GPT 6.1 Sol (Codex) | rodada 1 parou: "You've hit your usage limit" (volta 05:51); 3 arquivos commitados em `6775fcf` | `~/evid/integracao/codex-1.log` |
 | 29/10 03:45 | integracao | Claude Opus 5.5 (Agent, high) | construtor, continua de `6775fcf` (Codex no limite) | prompt `~/evid/integracao/prompt-2-claude.md` |
+| 29/10 ~04:25 | integracao | Claude Opus 5.5 (Agent) | parou no limite de 5 h do Claude; parcial commitado em `6b271a6` | — |
+| 29/10 09:33 | integracao | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, continua de `6b271a6` (Codex de volta) | `~/evid/integracao/codex-3.log` |
