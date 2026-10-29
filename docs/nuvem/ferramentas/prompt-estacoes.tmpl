@@ -1,0 +1,17 @@
+Tarefa estacoes do despacho viagem-3d. Leia inteiro /home/user/rov/docs/nuvem/briefs/estacoes.md (no checkout principal; caminhos `docs/nuvem/...` citados no brief também estão lá, em /home/user/rov/docs/nuvem/). Ele define escopo, aceite e verificação.
+
+Worktree: ~/wt/estacoes (= /root/wt/estacoes), branch dispatch/viagem-3d/estacoes, HEAD __HEAD__ (base integrada da onda 3: feat/porta-3d com tela, ambiente, porta, robos e integracao integrados, cada um com revisão PASS). Trabalhe só ali e só nos arquivos de "May change".
+
+Ponto de partida: tarefa nova (onda 3). A página /teste-3d/viagem/ (src/pages/teste-3d/viagem.astro + src/scripts/viagem3d.js) e o check scripts/check-viagem.mjs já existem e passam; leia-os antes de mudar. Mudanças em viagem.astro e check-viagem.mjs só no que esta tarefa pede (caminho estático com as imagens fixas, desempenho), mantendo o check passando.
+__NOTAS__
+Ambiente: Linux na nuvem, sem GPU (WebGL2 roda no SwiftShader; tempos de quadro não valem como medida de desempenho de placa). Comece todo comando com `. ~/rov-env.sh &&` (define REPO, PATH do Node 22.23.4, CHROME_PATH=~/chrome-nuvem e ROV_SEM_GPU=1). Rode build e checks de navegador com `flock /tmp/rov-pesado.lock timeout -k 30s 20m <comando>`. Prévia só em `npm run build` + `npx astro preview --port 4615`, nunca `astro dev`.
+
+Sem placa de vídeo: o script de captura (`scripts/capturar-estacoes-viagem.mjs`) pede o renderer de hardware no `alto`; com `ROV_SEM_GPU=1` ele captura no SwiftShader no `alto` (mesma imagem, só mais lento), registra `"gpu": "pulada: sem GPU"` e o renderer usado. Sem a variável, comporta-se como o brief pede (hardware, no PC Windows do usuário). As 14 WebP vão commitadas. O passe de desempenho em `ambiente.js` usa as medidas do SwiftShader comparando antes e depois no mesmo ambiente (o brief diz "on the SwiftShader run where possible"); não afrouxe nenhuma sonda.
+
+O revisor independente vai cobrar a seção "Evidence the independent reviewer will demand" do brief inteira: os 5 tamanhos (1440x900, 1366x768, 768x1024, 375x812, 812x375) no caminho estático com as 7 imagens e os cartões, CLS medido, imagens com tamanho certo por tela (srcset, width/height, lazy menos a primeira, alt descrevendo o gesto de cada robô), os caminhos de falha do check da viagem continuando a passar, e um controle negativo para cada medida numérica nova (quebre a coisa uma vez numa cópia do build e mostre que a medida falha). Abra você mesmo as 14 imagens e os prints com a ferramenta de imagem e descreva-os em `inspecaoVisual`. Textos só do roteiro.js; paleta da marca (sem azul, roxo ou verde). Cada WebP até 1 MB.
+
+Commit: Conventional Commit em português, terminando com
+Co-Authored-By: GPT 6.1 Terra <noreply@openai.com>
+Só commits novos (nunca amend), árvore limpa no fim. Se o sandbox bloquear git, Chrome ou build, diga exatamente o que bloqueou e entregue o código assim mesmo. Sem push, sem merge e sem criar agentes.
+
+Entregue a seção "Required output" do brief.

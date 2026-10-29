@@ -5,9 +5,9 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 ## Resumo (topo: pronto, falta, próximo comando)
 
 - Pronto: onda 1 inteira integrada em `feat/porta-3d` com revisão PASS: `tela` (`0ecb083`), `ambiente` (`8a3ec25`), `porta` (`ddec0bd`), `robos` (`40b7ad2`, PASS na correção 2). Prints em `docs/nuvem/prints/<t>/`.
-- Em andamento: onda 2, `integracao`, com GPT 6.1 Sol (Codex) desde 29/10 03:13, no worktree `~/wt/integracao` (base `9e68802`).
+- Em andamento: onda 2, `integracao`: o Codex escreveu os 3 arquivos e parou no limite de uso às 03:38 (volta 05:51); desde 03:45 um construtor Claude Opus 5.5 (Agent) termina a partir de `6775fcf`.
 - Falta: `integracao` → `estacoes` (onda 3) → verificação final (6-4).
-- Construtores (ordem do usuário): Gemini 4 Argon (sem cota até ~31/10 19:00) → Codex (em uso) → agentes Claude Code se o Codex bater no limite, voltando ao Codex assim que liberar. Revisor: Claude Opus 5.5 novo a cada revisão.
+- Construtores (ordem do usuário): Gemini 4 Argon (sem cota até ~31/10 19:00) → Codex (no limite até 05:51) → agentes Claude Code se o Codex bater no limite, voltando ao Codex assim que liberar. Revisor: Claude Opus 5.5 novo a cada revisão.
 - Próximo comando: nenhum; o orquestrador segue sozinho (`/goal` ativo).
 
 ## Estado inicial
@@ -44,7 +44,7 @@ Diferenças em relação ao comando (uma por linha):
 | robos | integrada | GPT 6.1 Sol + Argon + Opus (partes) | `6b0a67a` (merge `40b7ad2`) | PASS na correção 2 | 2 | 29/10 03:16 | 4 notas baixas; prints em `docs/nuvem/prints/robos/` |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
-| integracao | lançada (rodada 1) | GPT 6.1 Sol (Codex) | base `9e68802` | — | 0 | 29/10 03:13 | onda 2; Argon sem cota |
+| integracao | em construção | Codex (limite 03:38) → Opus 5.5 (Agent) | `6775fcf` | — | 0 | 29/10 03:45 | Codex parou no limite (volta 05:51) |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
 ## Decisões do orquestrador
