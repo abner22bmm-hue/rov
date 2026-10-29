@@ -5,9 +5,9 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 ## Resumo (topo: pronto, falta, próximo comando)
 
 - Pronto: onda 2 (`integracao`, merge `fdb6a91`, PASS na correção 1) e onda 1 inteira integradas em `feat/porta-3d` com revisão PASS: `tela` (`0ecb083`), `ambiente` (`8a3ec25`), `porta` (`ddec0bd`), `robos` (`40b7ad2`, PASS na correção 2). Prints em `docs/nuvem/prints/<t>/`.
-- Em andamento: onda 3, `estacoes`, com Claude Sonnet 5.5 (Agent) desde 29/10 12:53 (Codex no limite até 14:32).
+- Em andamento: onda 3, `estacoes`: o Sonnet gerou as 14 imagens e parou com uma interrupção (parcial em `fe169ab`); desde 29/10 15:18 o GPT 6.1 Terra (Codex) termina.
 - Falta: `estacoes` (onda 3) → verificação final (6-4).
-- Construtores (ordem do usuário): Gemini 4 Argon (sem cota até ~31/10 19:00) → Codex (no limite até 14:32) → agentes Claude Code se o Codex bater no limite, voltando ao Codex assim que liberar. Revisor: Claude Opus 5.5 novo a cada revisão.
+- Construtores (ordem do usuário): Gemini 4 Argon (sem cota até ~31/10 19:00) → Codex (em uso) → agentes Claude Code se o Codex bater no limite, voltando ao Codex assim que liberar. Revisor: Claude Opus 5.5 novo a cada revisão.
 - Próximo comando: nenhum; o orquestrador segue sozinho (`/goal` ativo).
 
 ## Estado inicial
@@ -45,7 +45,7 @@ Diferenças em relação ao comando (uma por linha):
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | integrada | Codex + Opus 5.5 | `a930d8c` (merge `fdb6a91`) | PASS na correção 1 | 1 | 29/10 12:50 | 5 notas baixas (`docs/nuvem/revisoes/integracao-revisao-2.txt`); prints em `docs/nuvem/prints/integracao/` |
-| estacoes | lançada (rodada 1) | Claude Sonnet 5.5 (Agent) | base `71f775e` | — | 0 | 29/10 12:53 | onda 3; Codex no limite até 14:32 |
+| estacoes | em construção | Sonnet 5.5 (parcial) → GPT 6.1 Terra (Codex) | `fe169ab` | — | 0 | 29/10 15:18 | Sonnet parou com a interrupção; Codex de volta |
 
 ## Decisões do orquestrador
 

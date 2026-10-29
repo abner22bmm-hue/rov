@@ -43,3 +43,5 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 29/10 12:15 | integracao | Claude Opus 5.5 (Agent) | correção 1 concluída: `a930d8c` | — |
 | 29/10 12:38 | integracao | Claude Opus 5.5 (Agent, high) | revisor 2 de `a930d8c` (correção 1) | prompt no transcript |
 | 29/10 12:53 | estacoes | Claude Sonnet 5.5 (Agent, high) | construtor, rodada 1 (onda 3; Codex no limite até 14:32 → regra Terra → Sonnet) | prompt `~/evid/estacoes/prompt-1-claude.md` |
+| 29/10 15:14 | estacoes | Claude Sonnet 5.5 (Agent) | parou com a interrupção da conversa; parcial (14 WebP + código) commitado em `fe169ab` | — |
+| 29/10 15:18 | estacoes | GPT 6.1 Terra (`gpt-6.1-terra`, high) | construtor, continua de `fe169ab` (Codex de volta) | `~/evid/estacoes/codex-2.log` |
