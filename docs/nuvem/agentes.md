@@ -37,3 +37,4 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 29/10 09:33 | integracao | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, continua de `6b271a6` (Codex de volta) | `~/evid/integracao/codex-3.log` |
 | 29/10 10:19 | integracao | GPT 6.1 Sol (Codex) | parou no limite de uso (volta 14:32), no meio da verificação final; parcial em `d89f643`; check órfão encerrado | `~/evid/integracao/codex-3.log` |
 | 29/10 10:24 | integracao | Claude Opus 5.5 (Agent, high) | construtor, continua de `d89f643` | prompt `~/evid/integracao/prompt-4-claude.md` |
+| 29/10 10:51 | integracao | Claude Opus 5.5 (Agent) | terminou sem mudar código: `d89f643` passa a Verification dele (8/8 exit 0); notas em `notas-viagem.json` no scratchpad | — |

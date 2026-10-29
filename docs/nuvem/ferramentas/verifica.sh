@@ -18,6 +18,11 @@ roda npm-run-check-overflow npm run check:overflow
 roda npm-run-check-a11y npm run check:a11y
 n=$((n+1)); nn=$(printf %02d $n); echo '$ git checkout -- verificacao/a11y/axe.json' > "$d/$nn-git-checkout-axe.log"
 git checkout -- verificacao/a11y/axe.json >> "$d/$nn-git-checkout-axe.log" 2>&1; echo "$nn git-checkout-axe exit=$?" >> "$d/resumo.txt"
+if [ "${TECLADO:-0}" = 1 ]; then
+  roda npm-run-check-teclado npm run check:teclado
+  n=$((n+1)); nn=$(printf %02d $n); echo '$ git checkout -- verificacao/a11y/teclado.json verificacao/a11y/teclado.md' > "$d/$nn-git-checkout-teclado.log"
+  git checkout -- verificacao/a11y/teclado.json verificacao/a11y/teclado.md >> "$d/$nn-git-checkout-teclado.log" 2>&1; echo "$nn git-checkout-teclado exit=$?" >> "$d/resumo.txt"
+fi
 roda "node-$(basename "$chk" .mjs)" node "scripts/$chk"
 # conferências extras
 git diff --name-only "$base..HEAD" > "$d/escopo.txt"
