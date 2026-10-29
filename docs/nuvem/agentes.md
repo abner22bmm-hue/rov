@@ -29,3 +29,4 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 29/10 02:24 | robos | Gemini 4 Argon High (`agy`) | correção 2 parou: "Individual quota reached" (volta em ~41 h); parcial commitado em `af16a9f` | `~/evid/robos/agy-5.log` |
 | 29/10 02:32 | robos | GPT 6.1 Sol (`gpt-6.1-sol`, high) | construtor, termina a correção 2 a partir de `af16a9f` | `~/evid/robos/codex-6.log` |
 | 29/10 02:56 | robos | GPT 6.1 Sol (Codex) | correção 2 concluída: `6b0a67a`, árvore limpa | `~/evid/robos/codex-6.log` |
+| 29/10 03:07 | robos | Claude Opus 5.5 (Agent, high) | revisor 3 de `6b0a67a` (correção 2) | prompt no transcript (modelo `prompt-revisor.sh` + nota) |
