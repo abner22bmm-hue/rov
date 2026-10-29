@@ -1,0 +1,6 @@
+VEREDITO: PASS (revisor Opus 5.5, rodada 3, sobre 6b0a67a — correção 2)
+low | src/pages/teste-3d/lab/robos.astro:31-32 | rótulos "Gesto"/"Pausar" fixos no lab; botão não troca para "Retomar" | trocar texto pelo estado; explicar exceção com // ponytail:
+low | scripts/check-lab-robos.mjs:878 | inspecaoVisual "pendente" na rodada sem argumentos; --notas exige hashes da própria rodada | no PC, registrar notas com --registrar-inspecao após abrir as capturas; documentar
+low | src/scripts/viagem/robos/agenda.js:157 | arco de 16 cm de profundidade parece fileira reta na câmera do lab; cápsulas ~20 px a 1440 | conferir legibilidade na câmera da viagem ao integrar
+low | scripts/check-lab-robos.mjs:90 | limite (a) 60 °/s por quadro com conta registrada, referência 90° em 0,4 s é escolha de projeto; agenda a 84% | rever margem se a GPU mudar a medida
+Medidas: (a) 40,6/43,3/50,7/33,4; (b) ≤1,1e-6 m; (c) cabeça antes da mão nos 4; (d) 0,41/1,56/1,18/2,72°; (e) 23–26°; (f) ≤0,00018°. Atenção: 1 pulso, pico 9–11,2°, volta a 0°. Draw calls 3/4/5/3.
