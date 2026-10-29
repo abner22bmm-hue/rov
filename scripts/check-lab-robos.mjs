@@ -14,11 +14,11 @@ const IDS = ['atendimento', 'pagamento', 'agenda', 'rematricula'];
 const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
 const FOLHAS_INSPECAO = [
   ...IDS.map((id) => `${id}-folha.png`),
+  ...[[1440, 900], [375, 812], [812, 375]].flatMap(([w, h]) => [0.5, 1].map((t) => `agenda-${w}x${h}-t${t}.png`)),
   ...TELAS.map(([w, h]) => `telas-${w}x${h}.png`),
   ...TELAS.map(([w, h]) => `referencias-${w}x${h}.png`),
   ...TELAS.map(([w, h]) => `falhas-${w}x${h}.png`),
 ];
-const NOTAS_PADRAO = join(tmpdir(), 'rov-lab-robos-notas.json');
 
 function validarInspecaoVisual(pasta, config) {
   const divergencias = [];
@@ -50,7 +50,7 @@ function validarInspecaoVisual(pasta, config) {
     }
   }
   return {
-    estado: divergencias.length === 0 ? 'verificada por sha256' : 'divergente',
+    estado: divergencias.length === 0 ? 'inspecionada nesta rodada' : 'divergente',
     ok: divergencias.length === 0,
     metodo: config?.metodo ?? 'Inspeção direta das capturas geradas na rodada.',
     arquivosAbertos,
@@ -81,18 +81,14 @@ const exigir = (ok, mensagem) => { if (!ok) falhas.push(mensagem); return ok; };
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const resumo = {
   pagina: PAGINA, pasta: PASTA, gpu: process.env.ROV_SEM_GPU === '1' ? 'pulada: sem GPU' : 'pendente de hardware',
-  // Derivação do limite de continuidade de velocidade angular (60 °/s por quadro a 60 Hz = 3600 °/s²):
-  // 1) Mola criticamente amortecida (tau = 0,18 s, omega_n = 1/tau = 5,56 rad/s) seguindo rampa de 1 s (60 passos):
-  //    |v_t| <= 1,0 s^-1 e |a_t| <= omega_n * du_max ≈ 5,56 s^-2.
-  // 2) Smoothstep cúbico suave(a, b, t) na janela do gesto (dT = b - a ≈ 0,76 s):
-  //    |ds/dt| <= 1,5 / dT ≈ 1,97 s^-1 e |d²s/dt²| <= 6 / dT² ≈ 10,4 s^-2.
-  // 3) Jacobiano do IK de 2 ossos (segmento L ≈ 0,25 m, corda C ≈ 0,45 m, braço mínimo h_min = sqrt(L² - (C/2)²) ≈ 0,11 m):
-  //    dtheta/ds ≈ C / h_min ≈ 4,1 rad (235°); aceleração angular de pico |alpha_max| = |(dtheta/ds)*a_s + (d²theta/ds²)*v_s²|
-  //    ≈ 235° * 10,4 s^-2 + 115° * (1,97 s^-1)² ≈ 2890 °/s²; com margem de 25% da camada aditiva de captura => alpha_limite = 3600 °/s².
-  // 4) Conversão por quadro a f = 60 Hz: d_omega_limite = alpha_limite / f = 3600 / 60 = 60 °/s por quadro (1,0°/quadro²).
+  // Orçamento cinemático: rotação de referência de 90° suavizada em 0,4 s.
+  // Smoothstep cúbico: max |d²theta/dt²| = 6 * 90 / 0,4² = 3375 °/s².
+  // Margem de 6,67% para as camadas sobrepostas: 3600 °/s².
+  // A 60 Hz isso equivale a delta de velocidade de 60 °/s por quadro, ou 1 °/quadro².
+  // É um limite de projeto; o check mede todos os ossos, inclusive a reversão e o settle.
   limites: {
     deltaVelocidadeAngularGrausSegundoPorQuadro: 60,
-    derivacaoDeltaVelocidadeAngular: 'tau=0.18s (omega_n=5.56 rad/s), smoothstep dT=0.76s (|ds/dt|<=1.97/s, |d2s/dt2|<=10.4/s2), IK 2 ossos L=0.25m C=0.45m h_min=0.11m (dtheta/ds=235 deg) => |alpha_max|=235*10.4+115*1.97^2=2890 deg/s2 (+25% margem mocap = 3600 deg/s2) / 60 Hz = 60 deg/s por quadro',
+    derivacaoDeltaVelocidadeAngular: 'Referência de projeto: smoothstep de 90 graus em 0.4 s => alpha=6*90/0.4^2=3375 graus/s²; margem de 6.67% => 3600 graus/s²; a 60 Hz => delta omega=60 graus/s por quadro (1 grau/quadro²).',
     derivaPesMetros: 0.01,
     convergenciaGraus: 0.5,
     overshootGraus: 3,
@@ -877,15 +873,6 @@ async function verificar() {
     const configInspecao = JSON.parse(readFileSync(caminhoNotas, 'utf8'));
     resumo.inspecaoVisual = validarInspecaoVisual(PASTA, configInspecao);
     exigir(resumo.inspecaoVisual.ok, `Inspeção visual divergente: ${resumo.inspecaoVisual.divergencias.join('; ')}`);
-  } else if (existsSync(NOTAS_PADRAO)) {
-    const tentativa = validarInspecaoVisual(PASTA, JSON.parse(readFileSync(NOTAS_PADRAO, 'utf8')));
-    resumo.inspecaoVisual = tentativa.ok ? tentativa : {
-      estado: 'pendente',
-      ok: null,
-      instrucao: 'As notas anteriores não correspondem aos hashes desta rodada; abra as capturas geradas e passe --notas <arquivo.json> ou --registrar-inspecao <resumo.json> <notas.json>.',
-      arquivosGerados: FOLHAS_INSPECAO.map((nome) => join(PASTA, nome)),
-      hashesDaRodada,
-    };
   } else {
     resumo.inspecaoVisual = {
       estado: 'pendente',

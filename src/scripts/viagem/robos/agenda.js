@@ -122,7 +122,7 @@ function criarGeometriaMolduraVaga(largura, altura, raio, borda, profundidade) {
     return p;
   };
   const forma = new THREE.Shape(contorno(largura, altura, raio).getPoints(12));
-  forma.holes.push(contorno(largura - borda * 2, altura - borda * 2, Math.max(0.002, raio - borda)).toPath ? contorno(largura - borda * 2, altura - borda * 2, Math.max(0.002, raio - borda)) : new THREE.Path(contorno(largura - borda * 2, altura - borda * 2, Math.max(0.002, raio - borda)).getPoints(12)));
+  forma.holes.push(contorno(largura - borda * 2, altura - borda * 2, Math.max(0.002, raio - borda)));
   const geo = new THREE.ExtrudeGeometry(forma, { depth: profundidade, bevelEnabled: false, curveSegments: 8 });
   geo.translate(0, 0, -profundidade / 2);
   return geo;
@@ -131,7 +131,7 @@ function criarGeometriaMolduraVaga(largura, altura, raio, borda, profundidade) {
 export function criar(cena, opcoes) {
   return criarEstacao('agenda', cena, opcoes, ({ b, raiz, modelo, ik, ancorar, focarCabeca }) => {
     const original = separarAnel(modelo, b.Head);
-    // Cápsulas em areia (#b3a894) com borda bronze (#6e4f28) para contraste nítido tanto sobre o corpo branco
+    // Cápsulas em areia (#b3a894) com borda grafite (#17140f) para contraste nítido tanto sobre o corpo branco
     // quanto sobre o fundo grafite (#17140f), num arco amplo na altura do peito, mais a moldura vazada da vaga vazia.
     const geoCapsula = new RoundedBoxGeometry(0.048, 0.028, 0.011, 3, 0.007);
     const matPainel = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
@@ -149,8 +149,8 @@ export function criar(cena, opcoes) {
     const ambar = new THREE.Color(AMBAR);
     const bronze = new THREE.Color(0x8f5a12);
     const areia = new THREE.Color(0xb3a894);
-    const bordaEscura = new THREE.Color(0x6e4f28);
-    const pontoInativo = new THREE.Color(0x6e5330);
+    const bordaEscura = new THREE.Color(0x17140f);
+    const pontoInativo = new THREE.Color(0x8f5a12);
     const cor = new THREE.Color();
     const desvioOlhar = new THREE.Vector3(-0.02, -0.05, 0);
     const avancoFace = new THREE.Vector3();
