@@ -102,9 +102,14 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     carregar(0);
     for (let i = 0; i < ESTACOES.length - 1; i++) if (alvoP >= TRECHOS[ESTACOES[i].id][0]) carregar(i + 1);
     if (alvoP >= TRECHOS.rematricula[0] && !tela.pedido) {
-      tela.pedido = true;
+      const solicitada = tela;
+      solicitada.pedido = true;
       cargas.push({ id: 'tela', evento: 'inicio', p: alvoP, ms: performance.now() });
-      tela.carregar().then(() => { if (!descartado) { cargas.push({ id: 'tela', evento: 'pronto', ms: performance.now() }); pedir(); } }).catch((erro) => { if (!descartado) falhar(erro); });
+      solicitada.carregar().then(() => {
+        if (!descartado && tela === solicitada) {
+          cargas.push({ id: 'tela', evento: 'pronto', ms: performance.now() }); pedir();
+        }
+      }).catch((erro) => { if (!descartado && tela === solicitada) falhar(erro); });
     }
   }
   function redimensionar() {
@@ -192,7 +197,8 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     // No telão a "estação" atual é a tela: só a Rematrícula segue como vizinha (a Agenda ficaria atrás da câmera).
     const vizinho = p < TRECHOS.atendimento[0] ? 0 : p >= TRECHOS.tela[0] ? ESTACOES.length : atual;
     estacoes.forEach((e, i) => {
-      const perto = Math.abs(i - vizinho) <= 1;
+      // No baixo a estação atual basta; poupa as vizinhas para respeitar metade do orçamento.
+      const perto = Math.abs(i - vizinho) <= (nivel === 'baixo' ? 0 : 1);
       const t = local(p, TRECHOS[ESTACOES[i].id]);
       const forca = i === atual ? suave(Math.min(1, t / 0.3)) : 0;
       e.robo.posar(suave(t));
@@ -250,6 +256,13 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     if (proximo === 'estatico') { falhar(new Error('Guarda de desempenho esgotada.')); return; }
     nivel = proximo;
     ambiente.definirQualidade(nivel);
+    if (tela.info().largura === 1440) {
+      // A guarda também reduz a VRAM do telão, inclusive se a carga de 1440 px já estava em voo.
+      const anterior = tela;
+      tela = criarTela(cena, { renderer, qualidade: 'baixo' });
+      anterior.descartar();
+      carregarConformeScroll();
+    }
   }
   function ativo() { return !descartado && visivel && !document.hidden && !manual; }
   function animar(agora) {
@@ -329,7 +342,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
   } catch (erro) { falhar(erro); }
   if (teste) window.__viagemCena = {
     info() {
-      return { p, alvoP, nivel, manual, guarda: !semGuarda, descartado, falhou, passos, visivel, quadro: !!quadro,
+      return { p, alvoP, nivel, manual, guardaAtiva: !semGuarda, descartado, falhou, passos, visivel, quadro: !!quadro,
         camera: camera.position.toArray(), olhar: olhar.toArray(), cargas, historico, intervalos, guarda,
         render: renderer ? { ...renderer.info.render } : null, memoria: renderer ? { ...renderer.info.memory } : null,
         ambiente: ambiente?.info(), porta: porta?.info(), tela: tela?.info(),
@@ -341,6 +354,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     avancar(n = 150) { if (descartado) return; for (let i = 0; i < n; i++) simular(1 / 60); desenhar(); },
     async esperarCargas() { await Promise.all(estacoes.filter((e) => e.promessa).map((e) => e.promessa)); if (tela.pedido) await tela.carregar().catch(() => {}); },
     perderContexto() { renderer.forceContextLoss(); },
+    medirGuarda(ms) { vigiar(ms); },
     objetos: () => ({ renderer, cena, camera, estacoes, ambiente, porta, tela }),
   };
   function projetar(v) {

@@ -14,7 +14,7 @@ import { inflateSync } from 'node:zlib';
 import { createServer } from 'node:http';
 import { dist } from './lib/navegador.mjs';
 import { abrirNavegador, dormir, hash } from './capturar-site-viagem.mjs';
-import { ESTACOES, TRECHOS, ORCAMENTO, GUARDA_MS } from '../src/scripts/viagem/roteiro.js';
+import { ESTACOES, MUNDO, TRECHOS, ORCAMENTO, GUARDA_MS } from '../src/scripts/viagem/roteiro.js';
 
 function validarNotas(notas) {
   const divergencias = [];
@@ -47,6 +47,7 @@ if (indiceNotas >= 0) {
     metodo: notas.metodo ?? null, folhas: resultado.conferidas ?? {}, divergencias: resultado.divergencias,
     controleNegativo: { hashTrocado: primeira ?? null, rejeitou: !negativo.ok } };
   resumo.okInspecao = resultado.ok && !negativo.ok;
+  if (resumo.sumario) resumo.sumario.inspecaoVisual = resumo.inspecaoVisual.estado;
   if (resultado.rodada) writeFileSync(notas.rodada, JSON.stringify(resumo, null, 2));
   process.stdout.write(JSON.stringify(resumo, null, 2) + '\n');
   process.exit(resumo.ok && resumo.okInspecao ? 0 : 1);
@@ -56,8 +57,10 @@ const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
 const ROTA = '/teste-3d/viagem/';
 const CONSULTA = '?verificar=1&manual=1&qualidade=alto';
 const pasta = mkdtempSync(join(tmpdir(), 'rov-viagem-'));
+const iniciado = Date.now();
 const falhas = [];
 const resumo = { pagina: ROTA, pasta, gpu: process.env.ROV_SEM_GPU === '1' ? 'pulada: sem GPU' : 'solicitada',
+  build: { paginaSha256: hash(readFileSync(join(dist, 'teste-3d/viagem/index.html'))), checkSha256: hash(readFileSync(new URL(import.meta.url))) },
   orcamento: ORCAMENTO, telas: {}, carga: [], falhasPrevistas: {}, descarte: [], desempenho: {}, controlesNegativos: {}, inspecaoVisual: {}, falhas };
 const exigir = (ok, msg) => { if (!ok) falhas.push(msg); return Boolean(ok); };
 let navegador, negativo, servidorLento;
@@ -77,7 +80,7 @@ const INSTRUMENTAR = `(() => {
 })();`;
 const bitmapsOk = (b) => b.criados > 0 && b.abertos === 0 && b.repetidos === 0 && b.umaVez === b.criados;
 const memoriaOk = (r) => r.memoria.geometries === 0 && r.memoria.textures === 0 && r.canvas === 0 && bitmapsOk(r.bitmaps);
-const orcamentoOk = (r) => r.calls > 0 && r.calls <= ORCAMENTO.chamadas && r.triangles > 0 && r.triangles <= ORCAMENTO.triangulos;
+const orcamentoOk = (r, fator = 1) => r.calls > 0 && r.calls <= ORCAMENTO.chamadas * fator && r.triangles > 0 && r.triangles <= ORCAMENTO.triangulos * fator;
 const quantil = (a, q) => [...a].sort((a, b) => a - b)[Math.min(a.length - 1, Math.floor(a.length * q))] ?? null;
 async function esperar(a, expressao, ms = 45000) {
   const fim = Date.now() + ms;
@@ -152,6 +155,27 @@ function diferenca(f1, f2) {
   for (let i = 0; i < a.px.length; i += a.bpp) if (Math.max(...[0, 1, 2].map(k => Math.abs(a.px[i + k] - b.px[i + k]))) > 12) n++;
   return n;
 }
+// Região interna do telão, projetada pela mesma câmera; exclui o cartão HTML e as bordas da moldura.
+const REGIAO_TELA = `(() => {
+  const { camera } = window.__viagemCena.objetos();
+  const [cx,cy,cz] = ${JSON.stringify(MUNDO.tela.posicao)};
+  const projetar = (x,y) => { const v=camera.position.clone().set(cx+x,cy+y,cz).project(camera); return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]; };
+  const a=projetar(-5.6,2.2), b=projetar(5.6,-2.2);
+  return {x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),right:Math.max(a[0],b[0]),bottom:Math.max(a[1],b[1])};
+})()`;
+function conteudoTela(arquivo, regiao, cartao) {
+  const { w,h,bpp,px } = png(readFileSync(arquivo));
+  let soma=0, quadrados=0, amostras=0;
+  for(let y=Math.max(80,Math.ceil(regiao.y));y<Math.min(h,regiao.bottom);y+=2) {
+    for(let x=Math.max(0,Math.ceil(regiao.x));x<Math.min(w,regiao.right);x+=2) {
+      if(x>=cartao.x&&x<cartao.right&&y>=cartao.y&&y<cartao.bottom)continue;
+      const i=(y*w+x)*bpp, l=px[i]*.2126+px[i+1]*.7152+px[i+2]*.0722;
+      soma+=l;quadrados+=l*l;amostras++;
+    }
+  }
+  const variancia=amostras?quadrados/amostras-(soma/amostras)**2:0;
+  return {regiao,amostras,variancia,passou:amostras>100&&variancia>100};
+}
 // Contraste calculado a partir das cores efetivas; os cartões têm fundo opaco.
 const CARTAO = `(() => {
   const c = document.querySelector('.cartao.atual') ?? document.querySelector('.cartao');
@@ -195,7 +219,7 @@ async function normal() {
     const a = await abrir(w, h), r = resumo.telas[vp] = { ida: [], volta: [] };
     await a.avaliar('window.__viagemCena.esperarCargas()');
     const fotos = [];
-    for (const p of [0, .124, .13, ...ESTACOES.map(e => TRECHOS[e.id][0] + (TRECHOS[e.id][1] - TRECHOS[e.id][0]) * .76), 1]) {
+    for (const p of [0, .124, .13, ...ESTACOES.map(e => TRECHOS[e.id][0] + (TRECHOS[e.id][1] - TRECHOS[e.id][0]) * .76), .87, .93, 1]) {
       await ir(a, p);
       const info = await a.avaliar('window.__viagemCena.info()'), cartao = await a.avaliar(CARTAO);
       const captura = await foto(a, `${vp}-ida-${p.toFixed(4)}`);
@@ -223,15 +247,32 @@ async function normal() {
         registro.luzVao = luz;
         exigir(luz < .2 && medida.fracaoSaturada < .15, `${vp}: travessia estourada`);
       }
+      if (p === 1) {
+        registro.tela = { ...info.tela, conteudo: conteudoTela(captura.arquivo, await a.avaliar(REGIAO_TELA), cartao) };
+        await a.avaliar('(()=>{const o=window.__viagemCena.objetos();o.tela.raiz.visible=false;o.ambiente.renderizar()})()');
+        const sem = await foto(a, `${vp}-sem-tela`);
+        registro.tela.pixelsDaTela = diferenca(captura.arquivo, sem.arquivo);
+        exigir(registro.tela.conteudo.passou && registro.tela.pixelsDaTela>100 && info.tela.pagina==='/contato/', `${vp}: telão vazio ou sem chamada final`);
+        await a.avaliar('(()=>{const o=window.__viagemCena.objetos();o.tela.raiz.visible=true;o.ambiente.renderizar()})()');
+      }
     }
     for (const anterior of [...r.ida].reverse()) {
       await ir(a, anterior.p);
       const info = await a.avaliar('window.__viagemCena.info()');
       const erro = Math.hypot(...info.camera.map((n, i) => n - anterior.camera[i]));
       const c = await foto(a, `${vp}-volta-${anterior.p.toFixed(4)}`);
-      r.volta.push({ p: anterior.p, erroCameraMetros: erro, captura: c, render: info.render });
+      const cartao = await a.avaliar(CARTAO), medida = pixels(c.arquivo, [cartao]);
+      const registro = { p: anterior.p, erroCameraMetros: erro, captura: c, render: info.render, cartao, pixels: medida };
+      r.volta.push(registro);
       exigir(erro < .03 && Math.abs(info.p - anterior.progressoReal) < .0001, `${vp} p${anterior.p}: câmera não reverte`);
       exigir(orcamentoOk(info.render), `${vp}: orçamento na volta`);
+      exigir(medida.passou, `${vp} p${anterior.p}: render vazio na volta`);
+      if(anterior.p<.1||anterior.p>=.16)exigir(cartaoOk(cartao),`${vp} ${cartao.id}: cartão ilegível na volta`);
+      if(anterior.robo){
+        const e=registro.robo=info.estacoes.find(e=>e.id===anterior.robo.id);
+        exigir(e.visivel&&e.destaque>.95&&e.t>.7&&enquadrado(e,cartao,w,h),`${vp} ${e.id}: robô fora do quadro ou sem destaque na volta`);
+        if(e.id==='agenda')exigir(e.capsulaPx>=4,`${vp}: Agenda ilegível na volta`);
+      }
     }
     r.estrutura = await a.avaliar(`({ noindex:document.querySelector('meta[name=robots]').content, overflow:document.documentElement.scrollWidth>innerWidth,
       canvas:document.querySelectorAll('canvas').length, erros:window.__erros, rede:window.__rede,
@@ -246,6 +287,7 @@ async function normal() {
     const pesados=r.estrutura.recursos.filter(e=>/three|viagem3d|\\.glb/.test(e.url));
     exigir(pintura < cs[0].ms && pesados.every(e=>e.inicio>=pintura), `${vp}: 3D bloqueou primeira pintura`);
     r.folha = await folha(a, `folha-${vp}`, fotos);
+    r.folhaVolta = await folha(a, `volta-${vp}`, r.volta.map(r=>({...r.captura,legenda:`Volta / p = ${r.p.toFixed(4)}`})));
     process.stderr.write(`Captura para inspeção: ${r.folha.arquivo}\n`);
     writeFileSync(join(pasta,'parcial.json'),JSON.stringify(resumo,null,2));
     await fechar(a);
@@ -287,10 +329,15 @@ async function falhasPrevistas() {
     if(layoutAntes){const depois=await a.avaliar('window.__viagem.info()');r.layout={antes:{altura:layoutAntes.altura,depois:layoutAntes.depois},depois:{altura:depois.altura,depois:depois.depois}};exigir(layoutAntes.altura===depois.altura&&layoutAntes.depois===depois.depois,`${caso}: deslocou layout`);}
     for(const [w,h] of TELAS){
       await a.tamanho(w,h);
+      // Sem JS o compositor ainda estabiliza o resize, mesmo se o navegador suspender callbacks rAF.
+      if(caso==='semJs')await a.cdp('Page.captureScreenshot',{format:'png'});
       const estatico=await a.avaliar(`(async()=>{
         const s=document.querySelector('#viagem'), imagens=[...s.querySelectorAll('img')];imagens.forEach(i=>i.loading='eager');await Promise.all(imagens.map(i=>i.decode().catch(()=>{})));
+        if('${caso}'!=='semJs')await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
         const cartoes=[...s.querySelectorAll('.cartao')].map(c=>{const r=c.getBoundingClientRect();return {id:c.dataset.cartao,y:r.y+scrollY,h:r.height,texto:c.innerText,visivel:getComputedStyle(c).opacity==='1'};});
         const c=s.querySelector('[data-cartao=agenda]');c.scrollIntoView({block:'center',behavior:'instant'});
+        if('${caso}'!=='semJs')await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+        c.scrollIntoView({block:'center',behavior:'instant'});
         return {estado:s.dataset.estado,canvas:s.querySelectorAll('canvas').length,cartoes,overflow:document.documentElement.scrollWidth>innerWidth,
           imagens:imagens.map(i=>i.naturalWidth),info:window.__viagem?.info(),rede:performance.getEntriesByType('resource').filter(e=>/three|viagem3d|\\.glb/.test(e.name)).map(e=>e.name),erros:window.__erros??[]};
       })()`);
@@ -352,7 +399,36 @@ async function laçoEQualidade(){
     const c=await abrir(w,h,{consulta:'?verificar=1&manual=1',antes});
     await ir(c,1);const info=await c.avaliar('window.__viagemCena.info()');
     resumo.qualidadeInicial.push({tela:`${w}x${h}`,modesto,nivel:info.nivel,larguraTela:info.tela.largura,bytesGpuTela:info.tela.bytesGpu});
-    exigir(info.nivel===esperado&&info.tela.largura===(esperado==='alto'?1440:720),'Seleção inicial/texturas incorretas');await fechar(c);
+    exigir(info.nivel===esperado&&info.tela.largura===(esperado==='alto'?1440:720),'Seleção inicial/texturas incorretas');
+    if(esperado==='baixo'){
+      const fotos=[];resumo.baixo={quadros:[],antialias:await c.avaliar('window.__viagemCena.objetos().renderer.getContext().getContextAttributes().antialias')};
+      for(const p of [0,.124,.13,...ESTACOES.map(e=>TRECHOS[e.id][0]+(TRECHOS[e.id][1]-TRECHOS[e.id][0])*.76),1]){
+        await ir(c,p);const i=await c.avaliar('window.__viagemCena.info()'),captura=await foto(c,`baixo-${p.toFixed(4)}`);
+        resumo.baixo.quadros.push({p,render:i.render,captura});fotos.push({...captura,legenda:`Baixo / p = ${p.toFixed(4)}`});
+        exigir(orcamentoOk(i.render,.5),'Baixo excedeu metade do orçamento');
+      }
+      resumo.baixo.folha=await folha(c,'baixo',fotos);
+    }
+    await fechar(c);
+  }
+  resumo.reducaoTexturas=[];
+  for(const momento of ['duranteCarga','depoisDaCarga']){
+    const c=await abrir(375,812);
+    if(momento==='depoisDaCarga')await ir(c,1);
+    const r=await c.avaliar(`(async()=>{
+      if('${momento}'==='duranteCarga')window.__viagem.progresso(1);
+      const antes=window.__viagemCena.info().tela;
+      for(let i=0;i<30;i++)window.__viagemCena.medirGuarda(80);
+      await window.__viagemCena.esperarCargas();window.__viagemCena.avancar();
+      const info=window.__viagemCena.info();
+      window.__viagem.descartar();
+      return {antes,depois:info.tela,nivel:info.nivel,guarda:info.guarda,
+        descarte:{memoria:window.__viagemCena.info().memoria,canvas:document.querySelectorAll('canvas').length,bitmaps:window.__bitmapsInfo()},erros:window.__erros};
+    })()`);
+    resumo.reducaoTexturas.push({momento,...r});
+    exigir(r.antes.largura===1440&&r.antes.pronto===(momento==='depoisDaCarga')&&r.depois.largura===720&&r.depois.pronto
+      &&r.nivel==='medio'&&r.guarda.length===1&&memoriaOk(r.descarte)&&!r.erros.length,`Redução das texturas ${momento} falhou`);
+    await fechar(c);
   }
 }
 async function folhasFalhas(){
@@ -394,11 +470,15 @@ async function controlesNegativos() {
     gesto:`const o=window.__viagemCena.objetos();o.estacoes.forEach(e=>{const f=e.robo.posar;e.robo.posar=()=>f(0)});window.__viagemCena.avancar();`,
     robo:`const o=window.__viagemCena.objetos();Object.defineProperty(o.estacoes[0].robo.raiz,'visible',{get:()=>false,set:()=>{}});o.ambiente.renderizar();`,
     orcamento:`const o=window.__viagemCena.objetos();for(let i=0;i<8;i++)o.renderer.render(o.cena,o.camera);`,
+    orcamentoBaixo:`const o=window.__viagemCena.objetos();o.ambiente.definirQualidade('baixo');for(let i=0;i<8;i++)o.renderer.render(o.cena,o.camera);`,
     reversao:`const v=window.__viagem.instancia(),f=v.progresso;v.progresso=p=>{if(p>.5)f(p)};`,
     memoria:`const o=window.__viagemCena.objetos();o.estacoes.forEach(e=>e.robo.descartar=()=>{});`,
     canvas:`const o=window.__viagemCena.objetos();o.renderer.domElement.remove=()=>{};`,
     bitmaps:`ImageBitmap.prototype.close=function(){};`,
     layout:`document.querySelector('#viagem').style.height='2000px';`,
+    telaAusente:`const o=window.__viagemCena.objetos();o.tela.raiz.visible=false;o.ambiente.renderizar();`,
+    telaVazia:`const o=window.__viagemCena.objetos();o.tela.raiz.children.forEach(m=>{if(m.material.isShaderMaterial){m.material.fragmentShader='void main(){gl_FragColor=vec4(0.,0.,0.,1.);}';m.material.needsUpdate=true;}});o.ambiente.renderizar();`,
+    telaPequena:`const o=window.__viagemCena.objetos();o.camera.fov=170;o.camera.updateProjectionMatrix();o.ambiente.renderizar();`,
   };
   const dados=resumo.controlesNegativos;
   negativo=await abrirNavegador('swiftshader',copia);
@@ -406,7 +486,7 @@ async function controlesNegativos() {
     process.stderr.write(`Controle negativo ${nome}\n`);
     writeFileSync(pagina,original.replace('</head>',`<script>window.__quebrar=()=>{${js}};</script></head>`));
     const a=await abrir(375,812,{nav:negativo});
-    const p=nome==='agenda'?.6016:nome==='travessia'?.124:.2816;
+    const p=nome.startsWith('tela')?1:nome==='agenda'?.6016:nome==='travessia'?.124:.2816;
     await ir(a,p);
     const antes=await a.avaliar('window.__viagemCena.info()'), layout=await a.avaliar('window.__viagem.info()');
     const f=await foto(a,`negativo-${nome}-antes`);
@@ -430,8 +510,9 @@ async function controlesNegativos() {
       const s=await foto(a,'negativo-robo-sem');
       await a.avaliar('window.__viagemCena.objetos().estacoes[0].robo.raiz.visible=true;window.__viagemCena.objetos().ambiente.renderizar()');
       const c=await foto(a,'negativo-robo-com');valor=diferenca(s.arquivo,c.arquivo);rejeitou=valor<=100;
-    }else if(nome==='orcamento'){
-      valor=await a.avaliar('window.__viagemCena.info().render');rejeitou=!orcamentoOk(valor)&&valor.calls>ORCAMENTO.chamadas&&valor.triangles>ORCAMENTO.triangulos;
+    }else if(nome==='orcamento'||nome==='orcamentoBaixo'){
+      const fator=nome==='orcamentoBaixo'?.5:1;
+      valor=await a.avaliar('window.__viagemCena.info().render');rejeitou=!orcamentoOk(valor,fator)&&valor.calls>ORCAMENTO.chamadas*fator&&valor.triangles>ORCAMENTO.triangulos*fator;
     }else if(nome==='reversao'){
       await ir(a,.76);const b=await a.avaliar('window.__viagemCena.info().camera');await ir(a,p);
       const c=await a.avaliar('window.__viagemCena.info().camera');valor=Math.hypot(...c.map((n,i)=>n-antes.camera[i]));rejeitou=valor>=.03;
@@ -439,8 +520,18 @@ async function controlesNegativos() {
       await a.avaliar('window.__viagem.descartar()');valor=await a.avaliar('({memoria:window.__viagemCena.info().memoria,canvas:document.querySelectorAll("canvas").length,bitmaps:window.__bitmapsInfo()})');rejeitou=!memoriaOk(valor);
     }else if(nome==='layout'){
       valor=await a.avaliar('window.__viagem.info()');rejeitou=valor.altura!==layout.altura||valor.depois!==layout.depois;
+    }else if(nome==='telaAusente'){
+      const sem=await foto(a,'negativo-tela-ausente');
+      await a.avaliar('(()=>{const o=window.__viagemCena.objetos();o.tela.raiz.visible=false;o.ambiente.renderizar()})()');
+      const repetida=await foto(a,'negativo-tela-ausente-repetida');
+      valor=diferenca(sem.arquivo,repetida.arquivo);rejeitou=valor<=100;
+    }else if(nome==='telaVazia'||nome==='telaPequena'){
+      const c=await foto(a,`negativo-${nome}-medida`);
+      valor=conteudoTela(c.arquivo,await a.avaliar(REGIAO_TELA),await a.avaliar(CARTAO));
+      rejeitou=!valor.passou&&(nome==='telaVazia'?valor.variancia<=100:valor.amostras<=100);
     }
-    dados[nome]={copia,sha256Html:hash(readFileSync(pagina)),valor,rejeitou};
+    dados[nome]={copia,sha256Html:hash(readFileSync(pagina)),valor,rejeitou,
+      antes:f,depois:await foto(a,`negativo-${nome}-depois`)};
     exigir(rejeitou,`Controle negativo ${nome} foi aceito`);
     await fechar(a);
   }
@@ -452,6 +543,13 @@ async function controlesNegativos() {
   const textura=await abrir(375,812,{nav:negativo,consulta:'?verificar=1&manual=1',antes:"Object.defineProperty(navigator,'deviceMemory',{value:8});Object.defineProperty(navigator,'hardwareConcurrency',{value:8});"});
   await ir(textura,1);const medidaTextura=await textura.avaliar('window.__viagemCena.info().tela');
   dados.textura={copia,chunk,sha256:hashTextura,largura:medidaTextura.largura,bytesGpu:medidaTextura.bytesGpu,rejeitou:medidaTextura.largura!==720};exigir(dados.textura.rejeitou,'Controle de textura passou');await fechar(textura);
+  const hashReducao=trocarFonte(/[\w$]+\.info\(\)\.largura===1440/,'false');
+  const reducao=await abrir(375,812,{nav:negativo});await ir(reducao,1);
+  await reducao.avaliar('for(let i=0;i<30;i++)window.__viagemCena.medirGuarda(80)');
+  const medidaReducao=await reducao.avaliar('window.__viagemCena.info()');
+  dados.reducaoTexturas={copia,chunk,sha256:hashReducao,nivel:medidaReducao.nivel,largura:medidaReducao.tela.largura,
+    rejeitou:medidaReducao.nivel==='medio'&&medidaReducao.tela.largura!==720};
+  exigir(dados.reducaoTexturas.rejeitou,'Controle da redução de texturas passou');await fechar(reducao);
   const hashLaco=trocarFonte(/return!([\w$]+)&&([\w$]+)&&!document.hidden&&!([\w$]+)/,'return!$1&&!$3');
   const laco=await abrir(375,812,{nav:negativo,consulta:'?verificar=1&qualidade=baixo&guarda=0'});
   await laco.avaliar('scrollTo({top:document.querySelector("#viagem-depois").offsetTop+innerHeight,behavior:"instant"})');await esperar(laco,'!window.__viagemCena.info().visivel');
@@ -482,7 +580,8 @@ async function controlesNegativos() {
 }
 function inspecionar(){
   // Folhas que a pessoa abre: a viagem e os caminhos de falha de cada tamanho.
-  resumo.folhasInspecao=TELAS.flatMap(([w,h])=>{const vp=`${w}x${h}`;return [resumo.telas[vp]?.folha,resumo.folhasFalhas?.[vp]].filter(Boolean).map(f=>({tela:vp,...f}));});
+  resumo.folhasInspecao=TELAS.flatMap(([w,h])=>{const vp=`${w}x${h}`;return [resumo.telas[vp]?.folha,resumo.telas[vp]?.folhaVolta,resumo.folhasFalhas?.[vp]].filter(Boolean).map(f=>({tela:vp,...f}));});
+  if(resumo.baixo?.folha)resumo.folhasInspecao.push({tela:'baixo / 375x812',...resumo.baixo.folha});
   const modelo=join(pasta,'notas-modelo.json');
   writeFileSync(modelo,JSON.stringify({rodada:join(pasta,'resumo.json'),metodo:'Folhas abertas com a ferramenta de imagem; nota escrita depois de ver cada uma.',
     folhas:Object.fromEntries(resumo.folhasInspecao.map(f=>[f.arquivo,{sha256:f.sha256,nota:'pendente'}]))},null,2));
@@ -517,6 +616,25 @@ async function finalizar(){
   for(const a of abertos){try{await a.fechar()}catch{}}abertos.clear();
   servidorLento?.closeAllConnections();if(servidorLento?.listening)await new Promise(ok=>servidorLento.close(ok));
   for(const n of [negativo,navegador]){try{await n?.fechar()}catch(e){falhas.push(`Limpeza: ${e.message}`)}}negativo=navegador=null;
-  resumo.ok=falhas.length===0;writeFileSync(join(pasta,'resumo.json'),JSON.stringify(resumo,null,2));
+  resumo.ok=falhas.length===0;
+  resumo.sumario={
+    ok:resumo.ok, gpu:resumo.gpu, duracaoSegundos:(Date.now()-iniciado)/1000,
+    telas:Object.keys(resumo.telas),
+    capturasIda:Object.values(resumo.telas).reduce((n,t)=>n+t.ida.length,0),
+    capturasVolta:Object.values(resumo.telas).reduce((n,t)=>n+t.volta.length,0),
+    chamadasMax:Math.max(0,...Object.values(resumo.telas).flatMap(t=>[...t.ida,...t.volta].map(r=>r.render.calls))),
+    triangulosMax:Math.max(0,...Object.values(resumo.telas).flatMap(t=>[...t.ida,...t.volta].map(r=>r.render.triangles))),
+    chamadasBaixoMax:Math.max(0,...(resumo.baixo?.quadros??[]).map(r=>r.render.calls)),
+    triangulosBaixoMax:Math.max(0,...(resumo.baixo?.quadros??[]).map(r=>r.render.triangles)),
+    contrasteMinimo:Math.min(...Object.values(resumo.telas).flatMap(t=>t.ida.map(r=>r.cartao.contrasteMinimo))),
+    ciclosDescarte:resumo.descarte.length,
+    caminhosFalha:Object.keys(resumo.falhasPrevistas),
+    controlesNegativos:Object.values(resumo.controlesNegativos).filter(c=>c.rejeitou).length,
+    nivelSwiftShader:resumo.desempenho.swiftshader?.nivelQueSegurou??null,
+    caminhoLento:resumo.desempenho.lento?.nivelQueSegurou??null,
+    inspecaoVisual:resumo.inspecaoVisual.estado??'pendente',
+    relatorio:join(pasta,'resumo.json'),falhas,
+  };
+  writeFileSync(join(pasta,'resumo.json'),JSON.stringify(resumo,null,2));
   process.stdout.write(JSON.stringify(resumo,null,2)+'\n');process.exitCode=resumo.ok?0:1;
 }

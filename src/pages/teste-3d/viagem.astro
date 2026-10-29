@@ -142,6 +142,7 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   let viagem: any, modulo: any, encerrado = false, falhas = 0, motivo = '', alvo = 0, renderP = 0;
   const qualidades: string[] = [];
   let observador: ResizeObserver;
+  let pintura: PerformanceObserver;
   function estatico(erro: any) {
     if (encerrado) return;
     encerrado = true;
@@ -149,6 +150,7 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
     viagem?.descartar();
     secao.classList.add('estatica'); secao.dataset.estado = 'estatico';
     observador?.disconnect();
+    pintura?.disconnect();
     cartoes.forEach((c) => c.style.removeProperty('--opacidade'));
   }
   function preferencias() { if (reduzido.matches || conexao?.saveData) estatico('Preferência pelo caminho estático.'); }
@@ -205,17 +207,29 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   conexao?.addEventListener('change', preferencias);
   addEventListener('scroll', rolar, { passive: true });
   addEventListener('resize', () => { medirCartoes(); rolar(); });
-  addEventListener('pagehide', () => { viagem?.descartar(); observador?.disconnect(); }, { once: true });
+  addEventListener('pagehide', () => { viagem?.descartar(); observador?.disconnect(); pintura?.disconnect(); }, { once: true });
   if (secao.classList.contains('ativa')) {
     medirCartoes();
-    observador = new ResizeObserver(medirCartoes); observador.observe(secao.querySelector('.cartao__texto')!);
-    // Primeira pintura do HTML antecede importação, PMREM, texturas e GLB.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!encerrado) {
+      observador = new ResizeObserver(medirCartoes);
+      cartoes.forEach((c) => observador.observe(c.querySelector('.cartao__texto')!));
+      document.fonts.ready.then(medirCartoes);
+    }
+    // Dois rAF sozinhos não garantem FCP: fontes ainda podem estar chegando. Espera a pintura real do HTML.
+    const agendar = () => requestAnimationFrame(() => requestAnimationFrame(() => {
       if (encerrado) return;
       const iniciar = () => montar().catch(estatico);
       if ('requestIdleCallback' in window) (window as any).requestIdleCallback(iniciar, { timeout: 1200 });
       else setTimeout(iniciar, 50);
     }));
+    if (performance.getEntriesByName('first-contentful-paint').length) agendar();
+    else if ('PerformanceObserver' in window && PerformanceObserver.supportedEntryTypes?.includes('paint')) {
+      pintura = new PerformanceObserver((lista) => {
+        if (!lista.getEntries().some((e) => e.name === 'first-contentful-paint')) return;
+        pintura.disconnect(); agendar();
+      });
+      pintura.observe({ type: 'paint', buffered: true });
+    } else document.fonts.ready.then(agendar);
   }
   if (teste) (window as any).__viagem = {
     info: () => ({ estado: secao.dataset.estado, falhas, motivo, alvo, renderP, qualidades, encerrado,
