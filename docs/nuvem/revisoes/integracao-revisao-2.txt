@@ -1,0 +1,7 @@
+VEREDITO: PASS (revisor Opus 5.5, rodada 2, sobre a930d8c — correção 1)
+low | src/pages/teste-3d/viagem.astro:106-107 | no estático ligado depois da carga, cartões centrados em linhas de 1/6 da trilha: oferta com ~480 px vazios acima e botões na dobra (desempenho-lento.png) | alinhar cartões ao início da linha mantendo a altura
+low | src/scripts/viagem3d.js:174-175 | em p=0,87 o telão passa das bordas (retrato, 812x375, topo em 1440); em 1440/1366 o cartão cobre a direita do telão; p≥0,93 cabe | reduzir fração/distância no começo do trecho tela ou atrasar o cartão
+low | src/scripts/viagem3d.js:130-133 (causa em robos/base.js:407-410) | sem cache HTTP na segunda leitura, GLB > 15 s deixa a estação sem robô para sempre | registrar defeito de base.js (prazo sem progresso de bytes); conferir cabeçalhos de cache no deploy
+low | scripts/check-viagem.mjs:98-99,328 | rodada normal desliga cache: GLBs baixados 2x, animações 5x na linha do tempo | medir reaproveitamento do cache numa aba com cache
+low | scripts/check-viagem.mjs:230-232 | sonda de oclusão só considera a Rematrícula e as barras dela | opcional: incluir todas as barras visíveis
+Achados high/medium da revisão 1: todos resolvidos com prova (bfcache real, travessia no baixo 0,48% canal 255, oclusão 0, GLB lento 21,4 s com a viagem em 3D).
