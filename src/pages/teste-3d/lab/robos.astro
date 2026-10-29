@@ -1,6 +1,6 @@
 ---
 import '@fontsource-variable/instrument-sans';
-import { ESTACOES, TEXTOS } from '../../../scripts/viagem/roteiro.js';
+import { ESTACOES } from '../../../scripts/viagem/roteiro.js';
 const inicial = ESTACOES[0];
 ---
 <!doctype html>
@@ -18,7 +18,7 @@ const inicial = ESTACOES[0];
         <h1 id="titulo">{inicial.nome}</h1>
         <p id="estado" role="status">{inicial.frase}</p>
       </header>
-      <div id="palco" role="img" aria-label={TEXTOS.porta.titulo}>
+      <div id="palco" role="img" aria-label={inicial.nome}>
         <div id="fallback" hidden>
           <p class="rotulo"></p>
           <h2></h2>
@@ -26,10 +26,10 @@ const inicial = ESTACOES[0];
           <p class="nota" hidden></p>
         </div>
       </div>
-      <form aria-label={TEXTOS.porta.titulo}>
+      <form aria-label={inicial.nome}>
         <label><span id="rotulo-robo">{inicial.rotulo}</span> <select id="robo" name="robo">{ESTACOES.map(({ id, rotulo, nome }) => <option value={id}>{rotulo} · {nome}</option>)}</select></label>
-        <label class="progresso"><span id="rotulo-gesto">{inicial.gesto ?? inicial.base}</span> <input id="t" type="range" min="0" max="1" step="0.01" value="0" /><output for="t" id="valor">0%</output></label>
-        <button type="button" id="pausa" aria-pressed="false">{inicial.base}</button>
+        <label class="progresso"><span id="rotulo-gesto">Gesto</span> <input id="t" type="range" min="0" max="1" step="0.01" value="0" /><output for="t" id="valor">0%</output></label>
+        <button type="button" id="pausa" aria-pressed="false">Pausar</button>
       </form>
       <noscript><style is:inline>#palco, form, #estado { display: none !important; } main { display: block !important; height: auto !important; } noscript ul { padding: 24px 48px; } noscript li { margin-bottom: 20px; }</style><ul>{ESTACOES.map(({ rotulo, nome, frase, nota }) => <li><strong>{rotulo} · {nome}</strong> — {frase}{nota ? ` ${nota}` : ''}</li>)}</ul></noscript>
     </main>
@@ -74,10 +74,10 @@ const inicial = ESTACOES[0];
   import { ESTACOES } from '../../../scripts/viagem/roteiro.js';
 
   const palco = document.querySelector('#palco');
+  const formulario = document.querySelector('form');
   const titulo = document.querySelector('#titulo');
   const estado = document.querySelector('#estado');
   const rotuloRobo = document.querySelector('#rotulo-robo');
-  const rotuloGesto = document.querySelector('#rotulo-gesto');
   const selecao = document.querySelector('#robo');
   const slider = document.querySelector('#t');
   const valor = document.querySelector('#valor');
@@ -97,8 +97,8 @@ const inicial = ESTACOES[0];
     titulo.textContent = estacao.nome;
     estado.textContent = estacao.nota ? `${estacao.frase} ${estacao.nota}` : estacao.frase;
     rotuloRobo.textContent = estacao.rotulo;
-    rotuloGesto.textContent = estacao.gesto ?? estacao.base;
-    pausa.textContent = estacao.base;
+    if (palco.hasAttribute('aria-label')) palco.setAttribute('aria-label', estacao.nome);
+    formulario?.setAttribute('aria-label', estacao.nome);
   }
   function observarLut(objeto) {
     objeto.traverse((o) => {

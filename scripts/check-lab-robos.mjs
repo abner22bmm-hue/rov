@@ -10,33 +10,70 @@ import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
 import { dist } from './lib/navegador.mjs';
 
+const IDS = ['atendimento', 'pagamento', 'agenda', 'rematricula'];
+const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
+const FOLHAS_INSPECAO = [
+  ...IDS.map((id) => `${id}-folha.png`),
+  ...TELAS.map(([w, h]) => `telas-${w}x${h}.png`),
+  ...TELAS.map(([w, h]) => `referencias-${w}x${h}.png`),
+  ...TELAS.map(([w, h]) => `falhas-${w}x${h}.png`),
+];
+const NOTAS_PADRAO = join(tmpdir(), 'rov-lab-robos-notas.json');
+
+function validarInspecaoVisual(pasta, config) {
+  const divergencias = [];
+  const arquivosAbertos = [];
+  const hashesConferidos = {};
+  for (const [w, h] of TELAS) {
+    const tela = `${w}x${h}`;
+    if (!config?.telas?.[tela] || /pendente/i.test(config.telas[tela])) divergencias.push(`Nota ausente ou pendente para tela ${tela}`);
+  }
+  for (const id of IDS) {
+    if (!config?.robos?.[id] || /pendente/i.test(config.robos[id])) divergencias.push(`Nota ausente ou pendente para robô ${id}`);
+  }
+  for (const nome of FOLHAS_INSPECAO) {
+    const caminho = join(pasta, nome);
+    if (!existsSync(caminho)) {
+      divergencias.push(`Captura ausente: ${nome}`);
+      continue;
+    }
+    const buffer = readFileSync(caminho);
+    if (buffer.length < 1024) divergencias.push(`Captura inválida: ${nome}`);
+    const atual = createHash('sha256').update(buffer).digest('hex');
+    arquivosAbertos.push(caminho);
+    hashesConferidos[nome] = atual;
+    const esperado = config?.hashesEsperados?.[nome];
+    if (!esperado || !/^[0-9a-f]{64}$/.test(esperado)) {
+      divergencias.push(`Hash sha256 ausente para ${nome}`);
+    } else if (atual !== esperado) {
+      divergencias.push(`Hash divergente em ${nome}: esperado ${esperado}, obtido ${atual}`);
+    }
+  }
+  return {
+    estado: divergencias.length === 0 ? 'verificada por sha256' : 'divergente',
+    ok: divergencias.length === 0,
+    metodo: config?.metodo ?? 'Inspeção direta das capturas geradas na rodada.',
+    arquivosAbertos,
+    hashesConferidos,
+    robos: config?.robos ?? {},
+    telas: config?.telas ?? {},
+    divergencias,
+  };
+}
+
 // Acrescenta a inspeção humana ao mesmo relatório, sem repetir ou alterar as medidas.
 if (process.argv[2] === '--registrar-inspecao') {
   const arquivo = resolve(process.argv[3]);
   const relatorio = JSON.parse(readFileSync(arquivo, 'utf8'));
   const notas = JSON.parse(readFileSync(process.argv[4], 'utf8'));
-  const capturas = new Map();
-  function listar(o) {
-    if (!o || typeof o !== 'object') return;
-    if (o.caminho && o.sha256) capturas.set(o.caminho,o.sha256);
-    for (const v of Object.values(o)) listar(v);
-  }
-  listar(relatorio);
-  for (const caminho of notas.arquivosAbertos) {
-    if (capturas.get(caminho) !== createHash('sha256').update(readFileSync(caminho)).digest('hex')) throw new Error(`Captura ausente ou alterada: ${caminho}`);
-  }
-  for (const tela of ['1440x900','1366x768','768x1024','375x812','812x375']) if (!notas.telas[tela]) throw new Error(`Inspeção ausente: ${tela}`);
-  for (const id of ['atendimento','pagamento','agenda','rematricula']) {
-    if (!notas.robos[id] || !notas.arquivosAbertos.includes(relatorio.movimento[id].folha.caminho)) throw new Error(`Folha não inspecionada: ${id}`);
-  }
-  relatorio.inspecaoVisual = notas;
-  writeFileSync(arquivo,JSON.stringify(relatorio,null,2));
-  console.log(JSON.stringify(relatorio,null,2));
+  const inspecao = validarInspecaoVisual(relatorio.pasta, notas);
+  if (!inspecao.ok) throw new Error(`Inspeção visual inválida: ${inspecao.divergencias.join('; ')}`);
+  relatorio.inspecaoVisual = inspecao;
+  writeFileSync(arquivo, JSON.stringify(relatorio, null, 2));
+  console.log(JSON.stringify(relatorio, null, 2));
   process.exit(relatorio.ok ? 0 : 1);
 }
 
-const IDS = ['atendimento', 'pagamento', 'agenda', 'rematricula'];
-const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
 const PAGINA = '/teste-3d/lab/robos/';
 const PASTA = mkdtempSync(join(tmpdir(), 'rov-lab-robos-capturas-'));
 const falhas = [];
@@ -44,10 +81,18 @@ const exigir = (ok, mensagem) => { if (!ok) falhas.push(mensagem); return ok; };
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const resumo = {
   pagina: PAGINA, pasta: PASTA, gpu: process.env.ROV_SEM_GPU === '1' ? 'pulada: sem GPU' : 'pendente de hardware',
-  // Mola criticamente amortecida (tau = 0,18 s, omega = 5,56 rad/s) + IK de dois ossos (L ~ 0,25 m, r_min ~ 0,14 m):
-  // aceleracao angular teorica <= 3600 graus/s^2 => 60 graus/s por quadro a 60 Hz (1,0 grau/quadro^2).
+  // Derivação do limite de continuidade de velocidade angular (60 °/s por quadro a 60 Hz = 3600 °/s²):
+  // 1) Mola criticamente amortecida (tau = 0,18 s, omega_n = 1/tau = 5,56 rad/s) seguindo rampa de 1 s (60 passos):
+  //    |v_t| <= 1,0 s^-1 e |a_t| <= omega_n * du_max ≈ 5,56 s^-2.
+  // 2) Smoothstep cúbico suave(a, b, t) na janela do gesto (dT = b - a ≈ 0,76 s):
+  //    |ds/dt| <= 1,5 / dT ≈ 1,97 s^-1 e |d²s/dt²| <= 6 / dT² ≈ 10,4 s^-2.
+  // 3) Jacobiano do IK de 2 ossos (segmento L ≈ 0,25 m, corda C ≈ 0,45 m, braço mínimo h_min = sqrt(L² - (C/2)²) ≈ 0,11 m):
+  //    dtheta/ds ≈ C / h_min ≈ 4,1 rad (235°); aceleração angular de pico |alpha_max| = |(dtheta/ds)*a_s + (d²theta/ds²)*v_s²|
+  //    ≈ 235° * 10,4 s^-2 + 115° * (1,97 s^-1)² ≈ 2890 °/s²; com margem de 25% da camada aditiva de captura => alpha_limite = 3600 °/s².
+  // 4) Conversão por quadro a f = 60 Hz: d_omega_limite = alpha_limite / f = 3600 / 60 = 60 °/s por quadro (1,0°/quadro²).
   limites: {
     deltaVelocidadeAngularGrausSegundoPorQuadro: 60,
+    derivacaoDeltaVelocidadeAngular: 'tau=0.18s (omega_n=5.56 rad/s), smoothstep dT=0.76s (|ds/dt|<=1.97/s, |d2s/dt2|<=10.4/s2), IK 2 ossos L=0.25m C=0.45m h_min=0.11m (dtheta/ds=235 deg) => |alpha_max|=235*10.4+115*1.97^2=2890 deg/s2 (+25% margem mocap = 3600 deg/s2) / 60 Hz = 60 deg/s por quadro',
     derivaPesMetros: 0.01,
     convergenciaGraus: 0.5,
     overshootGraus: 3,
@@ -59,7 +104,7 @@ const resumo = {
   },
   intervalosCaptura: { atendimento: [0.65, 2.05], pagamento: [0.55, 2.50], agenda: [0.15, 1.55], rematricula: null },
   referenciasCodigo: [
-    'src/scripts/robo3d.js (IK, telefone; encaixe na lateral do capacete com folga de 1,5 mm)',
+    'src/scripts/robo3d.js (IK de dois ossos e encaixe do telefone na lateral do capacete)',
     'src/scripts/robo-pagamento3d.js (pulso [0.1,1.35,0.39], relógio no dorso do pulso esquerdo)',
     'src/scripts/robo-rematricula3d.js (IK, encaixe de tablet na mão esquerda e toque da mão direita)',
   ],
@@ -182,13 +227,13 @@ function pixels(buffer) {
     dados[i] = (cru[y * (linha + 1) + 1 + x] + preditor) & 255;
   }
   let total = 0, robo = 0, ambar = 0;
-  for (let y = Math.round(h * 0.18); y < h * 0.72; y += 2) for (let x = Math.round(w * 0.25); x < w * 0.75; x += 2) {
+  for (let y = Math.round(h * 0.16); y < h * 0.64; y += 2) for (let x = Math.round(w * 0.34); x < w * 0.66; x += 2) {
     const i = (y * w + x) * canais, r = dados[i], g = dados[i + 1], b = dados[i + 2];
     total++;
     if (Math.max(Math.abs(r - 23), Math.abs(g - 20), Math.abs(b - 15)) > 24) robo++;
     if (r > 140 && r - b > 65 && g > r * 0.4 && g < r * 0.94) ambar++;
   }
-  return { regiao: 'metade central horizontal; 18% a 72% da altura', robo: robo / total, ambar: ambar / total, passou: robo / total > 0.015 && ambar / total > 0.00015 };
+  return { regiao: 'faixa central do tronco e acessórios (34%–66% horizontal; 16%–64% vertical)', robo: robo / total, ambar: ambar / total, passou: robo / total > 0.02 && ambar / total > 0.00025 };
 }
 const angulo = (a, b) => {
   const norma = Math.hypot(...a) * Math.hypot(...b);
@@ -366,17 +411,18 @@ async function folha(aba, id) {
   }
   const fontes = quadros.map((f) => `data:image/png;base64,${readFileSync(f.caminho).toString('base64')}`);
   const data = await aba.avaliar(`(async () => {
-    const c = document.createElement('canvas'); c.width=1440; c.height=900; const ctx=c.getContext('2d');
+    const c = document.createElement('canvas'); c.width=1440; c.height=1800; const ctx=c.getContext('2d');
     ctx.fillStyle='#17140f'; ctx.fillRect(0,0,c.width,c.height);
     const fontes=${JSON.stringify(fontes)};
     for(let i=0;i<fontes.length;i++) {
       const img=new Image(); img.src=fontes[i]; await img.decode();
-      const x=(i%4)*360, y=Math.floor(i/4)*225;
-      // Recorte centralizado no robô (560x700 da captura 1440x900) para leitura nítida de tronco, mãos e acessórios, sem cabeçalho.
-      ctx.drawImage(img, 440, 96, 560, 700, x + 90, y + 3, 180, 219);
-      ctx.fillStyle='#17140f'; ctx.fillRect(x,y,105,22);
-      ctx.fillStyle='#f6f1e7'; ctx.font='12px sans-serif';
-      ctx.fillText(i<12?'t = '+(i/11).toFixed(2):'idle '+(i-11)+' ('+((i-12)*25)+'%)',x+8,y+15);
+      const x=(i%4)*360, y=Math.floor(i/4)*450;
+      // Recorte justo (380x475 nos quadros do gesto e 456x570 no corpo inteiro do idle) desenhado em 360x450 por quadro.
+      if (i < 12) ctx.drawImage(img, 530, 175, 380, 475, x, y, 360, 450);
+      else ctx.drawImage(img, 492, 175, 456, 570, x, y, 360, 450);
+      ctx.fillStyle='#17140f'; ctx.fillRect(x,y,130,26);
+      ctx.fillStyle='#f6f1e7'; ctx.font='14px sans-serif';
+      ctx.fillText(i<12?'t = '+(i/11).toFixed(2):'idle '+(i-11)+' ('+((i-12)*25)+'%)',x+8,y+18);
     }
     return c.toDataURL('image/png').split(',')[1];
   })()`);
@@ -431,104 +477,35 @@ async function capturarEstado(aba, nome) {
 async function referenciasAprovadas(aba) {
   const paginas = { atendimento: ['robo', '.robo', 'robo'], pagamento: ['robo-pagamento', '[data-robo-pagamento]', 'estado'], rematricula: ['robo-rematricula', '[data-robo-rematricula]', 'roboRematricula'] };
   const referencias = {};
-  for (const [id, [pagina, seletor, atributo]] of Object.entries(paginas)) {
-    referencias[id] = {};
-    for (const [w, h] of TELAS) {
-      await aba.tamanho(w, h);
-      await aba.comando('Page.navigate', { url: 'about:blank' });
-      await aba.esperar('location.href === "about:blank"');
-      await aba.comando('Page.navigate', { url: `${resumo.base}/teste-3d/${pagina}/` });
-      await aba.esperar(`document.querySelector('${seletor}')?.dataset.${atributo} === 'pronto'`, 60000);
-      await aba.avaliar(`(() => { const s=document.createElement('style'); s.textContent='*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(s); document.body.offsetHeight; })()`);
-      const fotos = [];
-      for (const t of [0, 0.5, 1]) {
-        await aba.avaliar(`(() => { const s=document.querySelector('${seletor}'); scrollTo({top:s.getBoundingClientRect().top+scrollY+${t}*(s.offsetHeight-innerHeight),behavior:'instant'}); })()`);
-        await aba.avaliar('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))');
-        fotos.push({ t, ...await aba.foto(`referencia-${id}-${w}x${h}-t${t}`) });
+  const estiloDeterministico = await aba.comando('Page.addScriptToEvaluateOnNewDocument', {
+    source: `document.addEventListener('DOMContentLoaded', () => {
+      const s = document.createElement('style');
+      s.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}::-webkit-scrollbar{display:none!important}';
+      document.head.appendChild(s);
+    });`,
+  });
+  try {
+    for (const [id, [pagina, seletor, atributo]] of Object.entries(paginas)) {
+      referencias[id] = {};
+      for (const [w, h] of TELAS) {
+        await aba.tamanho(w, h);
+        await aba.comando('Page.navigate', { url: 'about:blank' });
+        await aba.esperar('location.href === "about:blank"');
+        await aba.comando('Page.navigate', { url: `${resumo.base}/teste-3d/${pagina}/` });
+        await aba.esperar(`document.querySelector('${seletor}')?.dataset.${atributo} === 'pronto'`, 60000);
+        const fotos = [];
+        for (const t of [0, 0.5, 1]) {
+          await aba.avaliar(`(() => { const s=document.querySelector('${seletor}'); scrollTo({top:s.getBoundingClientRect().top+scrollY+${t}*(s.offsetHeight-innerHeight),behavior:'instant'}); })()`);
+          await aba.avaliar('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))');
+          fotos.push({ t, ...await aba.foto(`referencia-${id}-${w}x${h}-t${t}`) });
+        }
+        referencias[id][`${w}x${h}`] = fotos;
       }
-      referencias[id][`${w}x${h}`] = fotos;
     }
+  } finally {
+    await aba.comando('Page.removeScriptToEvaluateOnNewDocument', estiloDeterministico);
   }
   return referencias;
-}
-
-// Notas de inspeção visual do construtor vinculadas aos hashes sha256 das folhas e capturas da rodada.
-const INSPECAO_VISUAL_VERIFICADA = {
-  metodo: 'Inspeção direta pelo construtor (read_file nas imagens PNG geradas pelo check: 4 folhas de contato recortadas no robô com 12 quadros de gesto + 4 de idle espaçados em ciclo completo, 5 folhas de viewports, 5 folhas de referências aprovadas e 5 folhas de falhas previstas).',
-  robos: {
-    atendimento: 'Folha atendimento-folha.png inspecionada: nos quadros t = 0.00..1.00 a cabeça vira e inclina antes do braço direito; o celular sobe da frente da cintura por arco limpo até encostar na lateral direita do capacete com folga constante de 1,5 mm e cotovelo abaixo do ombro; nos 4 quadros de idle (0%, 25%, 50%, 75% do ciclo ouvir) o tronco e os ombros mostram balanço visível com pés plantados e visor âmbar #d9952b.',
-    pagamento: 'Folha pagamento-folha.png inspecionada: usa o clipe relogio nativo no braço esquerdo (sem espelhamento), elevando o pulso esquerdo até a frente do peito com mostrador âmbar legível no dorso e olhar antecipando a chegada; nos 4 quadros de idle o peso transfere suavemente no tronco com pés fixos.',
-    agenda: 'Folha agenda-folha.png inspecionada: arco compacto de 12 cápsulas claras (areia/off-white) curvo em profundidade à frente do peito, abaixo dos ombros; a vaga 3 aparece como moldura vazada antes de preencher em âmbar #d9952b quando a mão direita alcança à frente do peito, seguida pelos 5 pontos de avaliação acesos em sequência; o anel da cabeça gira no próprio plano sem oscilar.',
-    rematricula: 'Folha rematricula-folha.png inspecionada: sem clipe de gesto em robo-animacoes.glb; sobre a captura ouvir, a mão esquerda ergue o tablet com tela âmbar legível enquanto a cabeça antecipa o foco e a mão direita avança em arco até o toque com pequeno settle no punho.',
-  },
-  telas: {
-    '1440x900': 'telas-1440x900.png, referencias-1440x900.png e falhas-1440x900.png inspecionadas: os 4 robôs em t=0, t=0.5 e t=1 estão bem enquadrados no desktop largo, sem corte de cabeça, pés ou acessórios, cabeçalho e formulário alinhados com paleta da marca (#17140f, #d9952b, #8f5a12, #f6f1e7, #b3a894) e zero rolagem horizontal.',
-    '1366x768': 'telas-1366x768.png, referencias-1366x768.png e falhas-1366x768.png inspecionadas: enquadramento completo em notebook 1366x768 em t=0, t=0.5 e t=1 nos 4 robôs, acessórios legíveis e controles íntegros.',
-    '768x1024': 'telas-768x1024.png, referencias-768x1024.png e falhas-768x1024.png inspecionadas: proporção retrato de tablet mantém corpo inteiro e acessórios visíveis no centro do palco, sem sobreposição com cabeçalho ou controles.',
-    '375x812': 'telas-375x812.png, referencias-375x812.png e falhas-375x812.png inspecionadas: mobile retrato com controles quebrando linha de forma limpa, alvos de toque >= 44px e robôs inteiros visíveis em t=0, t=0.5 e t=1 sem overflow horizontal.',
-    '812x375': 'telas-812x375.png, referencias-812x375.png e falhas-812x375.png inspecionadas: mobile paisagem compacto preserva o palco central (>= 120px) com os 4 robôs inteiros e controles acessíveis.',
-  },
-  hashesEsperados: {
-    'atendimento-folha.png': 'a475327232fbc687a8716fae92b8abf160e7140ce4aa08e99c7c6e48d09744d0',
-    'pagamento-folha.png': 'c617481b34e90a3c55aae9211a95b7699abae502e083b24faca74c764e69c5bd',
-    'agenda-folha.png': '20ab12bd452208af113515eadecc6666c0850f3b192d9384fbeb28916a66ae23',
-    'rematricula-folha.png': '6c76189abbdf225e207c1aa77a008055d12588c9955287f4220d3cb0cb65a546',
-    'telas-1440x900.png': '496938ef3d0dd17c63584f99e7d846ab6b4d72fb2eb96a8f2b6a737009342c47',
-    'telas-1366x768.png': '842230f48436589023a5476c9ac28b6b96d211abd768b3a71663c04c4dc67cd4',
-    'telas-768x1024.png': 'af95167b0292eda63f3ac07626065bdd1a6c6ec546a0d707e7a39cb96bc8b0f1',
-    'telas-375x812.png': '0cae846fd3b49b7a7cd0c711309f54d9dab9d52253de2c01ca5a9ecdd70bbb34',
-    'telas-812x375.png': 'a50e5c8a87ba252c4954e096381b455f182d75fe505cbabf5bb1c12659193be7',
-    'referencias-1440x900.png': 'dinamico:referencia-legada',
-    'referencias-1366x768.png': 'dinamico:referencia-legada',
-    'referencias-768x1024.png': 'dinamico:referencia-legada',
-    'referencias-375x812.png': 'dinamico:referencia-legada',
-    'referencias-812x375.png': 'dinamico:referencia-legada',
-    'falhas-1440x900.png': 'e79bd15f9adc890ee36e93ee5d8ad96310bc96c6b4d0af17e6c22ac37582f6af',
-    'falhas-1366x768.png': '9d94e4bbafc43f70261837d91315e678b3383f9803e9f4f858d89cb39b166d68',
-    'falhas-768x1024.png': 'f47b9f86c8966ed085ad23ef7a12e3e7a31cc64fc2f9436a5ee0e70f925c69b7',
-    'falhas-375x812.png': '5f6f45b65846dc9586173e348c185c6584ca5bc37cc3e37b43b623b45faf0d0c',
-    'falhas-812x375.png': 'f3a8257f0c1fce5fb13f01a5165302a7672bf76448646dcb347a8ad3fe21dfab',
-  },
-};
-
-function validarInspecaoVisual(pasta, config) {
-  const divergencias = [];
-  const arquivosAbertos = [];
-  const hashesConferidos = {};
-  for (const tela of ['1440x900', '1366x768', '768x1024', '375x812', '812x375']) {
-    if (!config.telas?.[tela] || /pendente/i.test(config.telas[tela])) divergencias.push(`Nota ausente ou pendente para tela ${tela}`);
-  }
-  for (const id of IDS) {
-    if (!config.robos?.[id] || /pendente/i.test(config.robos[id])) divergencias.push(`Nota ausente ou pendente para robô ${id}`);
-  }
-  const entradas = Object.entries(config.hashesEsperados ?? {});
-  if (entradas.length < 19) divergencias.push(`Quantidade insuficiente de hashes conferidos (${entradas.length})`);
-  for (const [nome, esperado] of entradas) {
-    const caminho = join(pasta, nome);
-    if (!existsSync(caminho)) {
-      divergencias.push(`Captura ausente: ${nome}`);
-      continue;
-    }
-    const buffer = readFileSync(caminho);
-    const atual = createHash('sha256').update(buffer).digest('hex');
-    arquivosAbertos.push(caminho);
-    hashesConferidos[nome] = atual;
-    if (esperado === 'dinamico:referencia-legada') {
-      if (buffer.length < 1024) divergencias.push(`Referência inválida em ${nome}`);
-    } else if (atual !== esperado) {
-      divergencias.push(`Hash divergente em ${nome}: esperado ${esperado}, obtido ${atual}`);
-    }
-  }
-  return {
-    estado: divergencias.length === 0 ? 'verificada por sha256' : 'divergente',
-    ok: divergencias.length === 0,
-    metodo: config.metodo,
-    arquivosAbertos,
-    hashesConferidos,
-    robos: config.robos,
-    telas: config.telas,
-    divergencias,
-  };
 }
 function adulterarBuild() {
   const tipo = new URLSearchParams(location.search).get('negativo');
@@ -629,7 +606,7 @@ async function controlesNegativos(aba, copia) {
     let medida, passou;
     if (tipo === 'ambar') {
       const foto = await aba.foto('controle-negativo-sem-ambar');
-      medida = { ...foto, pixels: pixels(readFileSync(foto.caminho)) }; passou = medida.pixels.ambar <= 0.00015 && medida.pixels.robo > 0.015;
+      medida = { ...foto, pixels: pixels(readFileSync(foto.caminho)) }; passou = !medida.pixels.passou && medida.pixels.ambar <= 0.00025 && medida.pixels.robo > 0.02;
     } else if (tipo === 'chamadas') {
       await aba.avaliar('window.__labRobos.desenhar()');
       medida = await aba.avaliar('window.__labRobos.amostra().render'); passou = medida.calls > 6;
@@ -891,13 +868,38 @@ async function verificar() {
   // Os erros esperados de WebGL e fetch pertencem às provas negativas acima.
   exigir(!(hardware?.erros.length), `Console hardware: ${hardware?.erros.join('; ')}`);
   exigir(!aba.erros.some((e) => !/WebGL|fetch|Failed to|context|Error creating/i.test(e)), `Console: ${aba.erros.join('; ')}`);
-  const notas = process.argv.indexOf('--notas');
-  const configInspecao = notas >= 0 ? JSON.parse(readFileSync(process.argv[notas + 1], 'utf8')) : INSPECAO_VISUAL_VERIFICADA;
-  resumo.inspecaoVisual = validarInspecaoVisual(PASTA, configInspecao);
-  exigir(resumo.inspecaoVisual.ok, `Inspeção visual divergente: ${resumo.inspecaoVisual.divergencias.join('; ')}`);
+  const hashesDaRodada = Object.fromEntries(
+    FOLHAS_INSPECAO.map((nome) => [nome, createHash('sha256').update(readFileSync(join(PASTA, nome))).digest('hex')]),
+  );
+  const argNotas = process.argv.indexOf('--notas');
+  const caminhoNotas = argNotas >= 0 ? resolve(process.argv[argNotas + 1]) : process.env.ROV_NOTAS_INSPECAO ? resolve(process.env.ROV_NOTAS_INSPECAO) : null;
+  if (caminhoNotas) {
+    const configInspecao = JSON.parse(readFileSync(caminhoNotas, 'utf8'));
+    resumo.inspecaoVisual = validarInspecaoVisual(PASTA, configInspecao);
+    exigir(resumo.inspecaoVisual.ok, `Inspeção visual divergente: ${resumo.inspecaoVisual.divergencias.join('; ')}`);
+  } else if (existsSync(NOTAS_PADRAO)) {
+    const tentativa = validarInspecaoVisual(PASTA, JSON.parse(readFileSync(NOTAS_PADRAO, 'utf8')));
+    resumo.inspecaoVisual = tentativa.ok ? tentativa : {
+      estado: 'pendente',
+      ok: null,
+      instrucao: 'As notas anteriores não correspondem aos hashes desta rodada; abra as capturas geradas e passe --notas <arquivo.json> ou --registrar-inspecao <resumo.json> <notas.json>.',
+      arquivosGerados: FOLHAS_INSPECAO.map((nome) => join(PASTA, nome)),
+      hashesDaRodada,
+    };
+  } else {
+    resumo.inspecaoVisual = {
+      estado: 'pendente',
+      ok: null,
+      instrucao: 'Abra as capturas geradas e passe --notas <arquivo.json> ou --registrar-inspecao <resumo.json> <notas.json>.',
+      arquivosGerados: FOLHAS_INSPECAO.map((nome) => join(PASTA, nome)),
+      hashesDaRodada,
+    };
+  }
   const negInspecao = validarInspecaoVisual(PASTA, {
-    ...INSPECAO_VISUAL_VERIFICADA,
-    hashesEsperados: { ...INSPECAO_VISUAL_VERIFICADA.hashesEsperados, 'agenda-folha.png': '0'.repeat(64) },
+    metodo: 'Controle negativo de sha256 da inspeção visual.',
+    robos: Object.fromEntries(IDS.map((id) => [id, `Nota de teste ${id}`])),
+    telas: Object.fromEntries(TELAS.map(([w, h]) => [`${w}x${h}`, `Nota de teste ${w}x${h}`])),
+    hashesEsperados: { ...hashesDaRodada, 'agenda-folha.png': '0'.repeat(64) },
   });
   resumo.controlesNegativos.inspecaoVisual = { divergencias: negInspecao.divergencias, passou: !negInspecao.ok };
   exigir(resumo.controlesNegativos.inspecaoVisual.passou, 'Controle negativo de inspecaoVisual não detectado');

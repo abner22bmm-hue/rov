@@ -131,26 +131,15 @@ function criarGeometriaMolduraVaga(largura, altura, raio, borda, profundidade) {
 export function criar(cena, opcoes) {
   return criarEstacao('agenda', cena, opcoes, ({ b, raiz, modelo, ik, ancorar, focarCabeca }) => {
     const original = separarAnel(modelo, b.Head);
-    // Cápsulas claras (areia/off-white #f6f1e7 com aro escuro quente #2b2015 para contraste sobre o peito claro)
-    // num arco curvo em profundidade à frente do peito, mais a moldura vazada da vaga vazia.
-    const geoCapsula = new RoundedBoxGeometry(0.058, 0.034, 0.014, 3, 0.010);
-    const normaisCapsula = geoCapsula.attributes.normal;
-    const coresVertices = new Float32Array(normaisCapsula.count * 3);
-    const corFrente = new THREE.Color(0xf6f1e7), corBorda = new THREE.Color(0x2b2015), corVertice = new THREE.Color();
-    for (let i = 0; i < normaisCapsula.count; i++) {
-      const nz = normaisCapsula.getZ(i);
-      corVertice.copy(corBorda).lerp(corFrente, suave(0.45, 0.82, nz));
-      coresVertices[i * 3] = corVertice.r;
-      coresVertices[i * 3 + 1] = corVertice.g;
-      coresVertices[i * 3 + 2] = corVertice.b;
-    }
-    geoCapsula.setAttribute('color', new THREE.BufferAttribute(coresVertices, 3));
-    const matPainel = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false });
-    const capsulas = new THREE.InstancedMesh(geoCapsula, matPainel, 12);
-    const geoMoldura = criarGeometriaMolduraVaga(0.064, 0.040, 0.011, 0.0055, 0.014);
+    // Cápsulas em areia (#b3a894) com borda bronze (#6e4f28) para contraste nítido tanto sobre o corpo branco
+    // quanto sobre o fundo grafite (#17140f), num arco amplo na altura do peito, mais a moldura vazada da vaga vazia.
+    const geoCapsula = new RoundedBoxGeometry(0.048, 0.028, 0.011, 3, 0.007);
+    const matPainel = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    const capsulas = new THREE.InstancedMesh(geoCapsula, matPainel, 24);
+    const geoMoldura = criarGeometriaMolduraVaga(0.052, 0.031, 0.008, 0.0055, 0.012);
     const matMoldura = new THREE.MeshBasicMaterial({ color: 0x8f5a12, toneMapped: false });
     const molduraVaga = new THREE.Mesh(geoMoldura, matMoldura);
-    const geoPonto = new THREE.SphereGeometry(0.015, 14, 10);
+    const geoPonto = new THREE.SphereGeometry(0.014, 14, 10);
     const matPonto = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
     const pontos = new THREE.InstancedMesh(geoPonto, matPonto, 5);
     capsulas.frustumCulled = molduraVaga.frustumCulled = pontos.frustumCulled = false;
@@ -159,28 +148,31 @@ export function criar(cena, opcoes) {
     const objeto = new THREE.Object3D();
     const ambar = new THREE.Color(AMBAR);
     const bronze = new THREE.Color(0x8f5a12);
-    const ocupado = new THREE.Color(0xf6f1e7);
-    const pontoInativo = new THREE.Color(0x5c4628);
+    const areia = new THREE.Color(0xb3a894);
+    const bordaEscura = new THREE.Color(0x6e4f28);
+    const pontoInativo = new THREE.Color(0x6e5330);
     const cor = new THREE.Color();
-    // Arco compacto (46 cm de largura) e curvo em profundidade (z até 0,45 m) e altura à frente do peito, abaixo dos ombros.
+    const desvioOlhar = new THREE.Vector3(-0.02, -0.05, 0);
+    const avancoFace = new THREE.Vector3();
+    // Arco de 12 vagas separadas (corda de 0,80 m) na altura do peito (y de 1,30 a 1,38 m) com 16 cm de curva real em profundidade (z de 0,43 a 0,59 m).
     const slots = Array.from({ length: 12 }, (_, i) => {
       const u = (i - 5.5) / 5.5;
-      const angulo = u * 0.80;
+      const curva = 1 - u * u;
       return new THREE.Vector3(
-        Math.sin(angulo) * 0.32,
-        1.23 - Math.cos(angulo) * 0.10,
-        0.28 + Math.cos(angulo) * 0.17,
+        u * 0.40 + curva * 0.035,
+        1.38 - curva * 0.08,
+        0.43 + curva * 0.16,
       );
     });
     const escolhido = 3;
     const alvo = new THREE.Vector3(), pulso = new THREE.Vector3(), pInicio = new THREE.Vector3(), pControle = new THREE.Vector3(), pFim = new THREE.Vector3();
     const polo = new THREE.Vector3(), capturado = new THREE.Vector3();
     const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.02, -0.44, 0.14));
-    const controle = new THREE.Vector3(-0.18, 1.03, 0.32);
-    // A mão direita alcança à frente do peito, um pouco abaixo dos ombros, pairando junto à vaga escolhida.
-    const fim = slots[escolhido].clone().add(new THREE.Vector3(-0.015, -0.055, -0.065));
+    const controle = new THREE.Vector3(-0.20, 1.18, 0.40);
+    // A mão direita alcança à frente na altura do peito, pairando junto à vaga escolhida.
+    const fim = slots[escolhido].clone().add(new THREE.Vector3(-0.018, -0.058, -0.088));
     const dedosLocal = new THREE.Vector3(0, 1, 0), palmaLocal = new THREE.Vector3(-0.56, 0, 0.83).normalize();
-    const dedos = new THREE.Vector3(0.08, 0.55, 0.83).normalize(), palma = new THREE.Vector3(0.12, 0.82, -0.56).normalize();
+    const dedos = new THREE.Vector3(0.06, 0.44, 0.89).normalize(), palma = new THREE.Vector3(0.12, 0.86, -0.49).normalize();
     const qInicio = new THREE.Quaternion(), qFim = new THREE.Quaternion(), qMao = new THREE.Quaternion();
     ik.dobrar(b.RightArm, b.RightForeArm, b.RightHand, raiz.localToWorld(pulso.copy(inicio)), new THREE.Vector3(-0.35, -0.9, -0.3));
     b.RightHand.getWorldQuaternion(qInicio);
@@ -202,20 +194,20 @@ export function criar(cena, opcoes) {
           .addScaledVector(pControle, 2 * chegada * (1 - chegada))
           .addScaledVector(pFim, chegada * chegada);
         pulso.lerp(capturado, Math.sin(Math.PI * chegada) * 0.18);
-        polo.set(-0.30, -0.92, -0.32).transformDirection(raiz.matrixWorld);
+        polo.set(-0.32, -0.88, -0.30).transformDirection(raiz.matrixWorld);
         ik.dobrar(b.RightArm, b.RightForeArm, b.RightHand, pulso, polo);
         qMao.slerpQuaternions(qInicio, qFim, chegada);
         ik.orientar(b.RightHand, qMao);
         focarCabeca(olhar);
-        ancorar(alvo.copy(slots[escolhido]).add(new THREE.Vector3(-0.02, -0.12, 0)), alvo, 1);
+        ancorar(alvo.copy(slots[escolhido]).add(desvioOlhar), alvo, 1);
         ik.olhar(b.Head, b.neck, alvo, olhar, 0.55);
 
         const preenchimentoAmbar = suave(0.55, 0.85, t);
         for (let i = 0; i < slots.length; i++) {
           const entrada = Math.max(0.001, suave(0.02 + i * 0.012, 0.28 + i * 0.012, t));
-          const angulo = ((i - 5.5) / 5.5) * 0.80;
+          const u = (i - 5.5) / 5.5;
           objeto.position.copy(slots[i]);
-          objeto.rotation.set(-0.26, angulo * 0.55, 0);
+          objeto.rotation.set(-0.16, u * 0.32, -u * 0.10);
           if (i === escolhido) {
             molduraVaga.position.copy(objeto.position);
             molduraVaga.rotation.copy(objeto.rotation);
@@ -223,20 +215,33 @@ export function criar(cena, opcoes) {
             molduraVaga.material.color.copy(bronze).lerp(ambar, preenchimentoAmbar);
             // Enquanto vazia (t < 0,55) só aparece a moldura vazada; depois o núcleo âmbar preenche a vaga.
             objeto.scale.setScalar(Math.max(0.001, entrada * preenchimentoAmbar));
-            cor.copy(ambar);
+            objeto.updateMatrix();
+            capsulas.setMatrixAt(i, objeto.matrix);
+            capsulas.setColorAt(i, ambar);
+            objeto.scale.setScalar(0.0001);
+            objeto.updateMatrix();
+            capsulas.setMatrixAt(i + 12, objeto.matrix);
+            capsulas.setColorAt(i + 12, ambar);
           } else {
             objeto.scale.setScalar(entrada);
-            cor.copy(ocupado);
+            objeto.updateMatrix();
+            capsulas.setMatrixAt(i, objeto.matrix);
+            capsulas.setColorAt(i, bordaEscura);
+            avancoFace.set(0, 0, 0.0014).applyEuler(objeto.rotation);
+            objeto.position.add(avancoFace);
+            objeto.scale.set(entrada * 0.82, entrada * 0.72, entrada * 1.04);
+            objeto.updateMatrix();
+            capsulas.setMatrixAt(i + 12, objeto.matrix);
+            capsulas.setColorAt(i + 12, areia);
           }
-          objeto.updateMatrix();
-          capsulas.setMatrixAt(i, objeto.matrix);
-          capsulas.setColorAt(i, cor);
         }
         let acesos = 0;
+        const escalaPontos = Math.max(0.001, suave(0.20, 0.48, t));
         for (let i = 0; i < 5; i++) {
           const luz = suave(0.84 + i * 0.025, 0.89 + i * 0.025, t);
-          objeto.position.set(-0.02 + i * 0.044, 1.00 - Math.abs(i - 2) * 0.006, 0.46);
-          objeto.scale.setScalar(Math.max(0.001, suave(0.40, 0.68, t)));
+          // Cinco pontos ao lado esquerdo superior do arco, fora da silhueta do corpo branco.
+          objeto.position.set(-0.41 + i * 0.042, 1.47 - i * 0.010, 0.44 + i * 0.024);
+          objeto.scale.setScalar(escalaPontos);
           objeto.rotation.set(0, 0, 0);
           objeto.updateMatrix();
           pontos.setMatrixAt(i, objeto.matrix);

@@ -10,6 +10,10 @@ export function suave(a, b, t) {
   const x = limitar((t - a) / (b - a));
   return x * x * (3 - 2 * x);
 }
+function suaveC2(a, b, t) {
+  const x = limitar((t - a) / (b - a));
+  return x * x * x * (10 + x * (-15 + 6 * x));
+}
 
 // Recursos podem aparecer em vários materiais e em várias chamadas de descarte.
 const liberados = new WeakSet();
@@ -325,10 +329,10 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       for (let i = 0; i < poseIdle.length; i++) poseIdle[i].copy(referenciaIdle[i]);
       hipsIdle.copy(hipsReferencia);
     }
-    // 2. Gesto capturado percorrido por t com suavização ease-in-out: braço do gesto em cross-fade;
+    // 2. Gesto capturado percorrido por t com suavização ease-in-out: braço do gesto em cross-fade C2;
     //    tronco, quadril e o braço livre recebem o gesto como camada aditiva sobre o idle.
     const sGesto = suave(0.02, 0.94, t);
-    const pesoBraco = trilhasGesto.length ? suave(0.02, 0.50, t) : 0;
+    const pesoBraco = trilhasGesto.length ? suaveC2(0.02, 0.78, t) : 0;
     const pesoTronco = trilhasGesto.length ? sGesto : 0;
     if (pesoTronco > 0 || pesoBraco > 0) {
       amostrar(trilhasGesto, THREE.MathUtils.lerp(perfil.faixa[0], perfil.faixa[1], sGesto), poseGesto, hipsGesto, 0.06);

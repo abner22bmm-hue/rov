@@ -14,7 +14,7 @@ export function criar(cena, opcoes) {
       desenho.beginPath(); desenho.roundRect(26, 30 + i * 42, largura, 12, 6); desenho.fill();
     });
     const textura = new THREE.CanvasTexture(c); textura.colorSpace = THREE.SRGBColorSpace;
-    const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.224, 0.314), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: textura, emissiveIntensity: 1.0, roughness: 0.12 }));
+    const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.224, 0.314), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: textura, emissiveIntensity: 1.15, roughness: 0.12 }));
     tela.position.z = 0.0056;
     tablet.add(tela);
     function eixos(mao, sinal) {
