@@ -867,6 +867,8 @@ async function controlesEstaticos() {
     preguica: { tag: 'preguiça:', modo: 'reduzido', w: 1440, h: 900, html: (h) => h.replace(/loading="lazy"/g, 'loading="eager"') },
     borrada: { tag: 'borrada:', modo: 'reduzido', w: 1440, h: 900, dpr: 2, html: (h) => h.replace(/srcset="([^"]*?) 720w, [^"]*? 1440w"/g, 'srcset="$1 720w"') },
     desperdicio: { tag: 'desperdício:', modo: 'reduzido', w: 375, h: 812, html: (h) => h.replace(/srcset="[^"]*? 720w, ([^"]*?) 1440w"/g, 'srcset="$1 1440w"') },
+    proporcao: { tag: 'proporção:', modo: 'reduzido', w: 1440, h: 900, html: estilo('.cartao__imagem{height:200px!important;aspect-ratio:auto!important}') },
+    largura: { tag: 'largura:', modo: 'reduzido', w: 375, h: 812, html: estilo('.cartao__figura{width:150vw!important;max-width:none!important}') },
     alt: { tag: 'alt:', modo: 'reduzido', w: 1440, h: 900, html: (h) => h.replace(/(<img class="cartao__imagem" src="\/media\/viagem\/estacao-[^"]*" srcset="[^"]*" )alt="[^"]*"/g, '$1alt="Robô"') },
     // O centro antigo: linhas de 1/6 da trilha com o cartão centrado (480 px vazios acima da oferta).
     centrado: { tag: 'vazio:', modo: 'bloqueado', w: 1440, h: 900, html: estilo('#viagem.ativa.estatica .viagem__cartoes{align-content:normal!important;grid-template-rows:repeat(6,minmax(0,1fr))!important}#viagem.ativa.estatica .cartao{align-self:stretch!important;min-height:80svh!important;align-items:center!important}') },
