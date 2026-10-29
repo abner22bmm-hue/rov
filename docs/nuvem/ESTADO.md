@@ -5,9 +5,9 @@ Atualizado pelo orquestrador a cada passo. Horários em UTC.
 ## Resumo (topo: pronto, falta, próximo comando)
 
 - Pronto: onda 1 inteira integrada em `feat/porta-3d` com revisão PASS: `tela` (`0ecb083`), `ambiente` (`8a3ec25`), `porta` (`ddec0bd`), `robos` (`40b7ad2`, PASS na correção 2). Prints em `docs/nuvem/prints/<t>/`.
-- Em andamento: onda 2, `integracao`: Codex e depois Opus pararam em limites de uso (parciais em `6775fcf` e `6b271a6`); desde 29/10 09:33 o GPT 6.1 Sol (Codex) termina a tarefa.
+- Em andamento: onda 2, `integracao`: três construtores pararam em limites de uso (parciais `6775fcf`, `6b271a6`, `d89f643`); desde 29/10 10:24 um construtor Claude Opus 5.5 (Agent) termina. Codex volta às 14:32.
 - Falta: `integracao` → `estacoes` (onda 3) → verificação final (6-4).
-- Construtores (ordem do usuário): Gemini 4 Argon (sem cota até ~31/10 19:00) → Codex (em uso) → agentes Claude Code se o Codex bater no limite, voltando ao Codex assim que liberar. Revisor: Claude Opus 5.5 novo a cada revisão.
+- Construtores (ordem do usuário): Gemini 4 Argon (sem cota até ~31/10 19:00) → Codex (no limite até 14:32) → agentes Claude Code se o Codex bater no limite, voltando ao Codex assim que liberar. Revisor: Claude Opus 5.5 novo a cada revisão.
 - Próximo comando: nenhum; o orquestrador segue sozinho (`/goal` ativo).
 
 ## Estado inicial
@@ -44,7 +44,7 @@ Diferenças em relação ao comando (uma por linha):
 | robos | integrada | GPT 6.1 Sol + Argon + Opus (partes) | `6b0a67a` (merge `40b7ad2`) | PASS na correção 2 | 2 | 29/10 03:16 | 4 notas baixas; prints em `docs/nuvem/prints/robos/` |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
-| integracao | em construção | Codex → Opus (limites) → GPT 6.1 Sol (Codex) | `6b271a6` | — | 0 | 29/10 09:33 | Opus parou no limite de 5 h do Claude; Codex de volta |
+| integracao | em construção | Codex/Opus (limites) → Opus 5.5 (Agent) | `d89f643` | — | 0 | 29/10 10:24 | Codex no limite até 14:32; Opus termina |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
 ## Decisões do orquestrador
