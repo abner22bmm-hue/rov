@@ -52,7 +52,7 @@ Diferenças em relação ao comando (uma por linha):
 | Tarefa | Status | Construtor | Último commit | Veredito | Correções | Hora | Nota |
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
-| robos | correção 2 verificada, em revisão | Argon → GPT 6.1 Sol (Codex) | `6b0a67a` | FAIL na correção 1 | 2 | 29/10 03:07 | Verification 6/6 exit 0, escopo ok, árvore limpa |
+| robos | integrada | GPT 6.1 Sol + Argon + Opus (partes) | `6b0a67a` (merge `40b7ad2`) | PASS na correção 2 | 2 | 29/10 03:16 | 4 notas baixas; prints em `docs/nuvem/prints/robos/` |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
@@ -110,5 +110,6 @@ Lista preenchida pelo orquestrador: por tarefa, o comando exato (Windows) da rod
 
 Em todas: no PowerShell, na raiz do repositório, em `feat/porta-3d`, sem a variável `ROV_SEM_GPU` (se existir: `Remove-Item Env:ROV_SEM_GPU`), primeiro `npm run build`.
 
+- `robos`: `node scripts/check-lab-robos.mjs`. Metas: renderer da AMD no JSON; até 6 chamadas por robô; medidas (a)–(f) dentro dos limites; depois de abrir as capturas, registrar as notas com `node scripts/check-lab-robos.mjs --registrar-inspecao <resumo.json> <notas.json>`.
 - `porta`: `node scripts/check-lab-porta.mjs`. Metas: renderer da AMD no JSON; até 12 chamadas; quadro p50 < 16 ms no `alto` a 1440×900.
 - `ambiente`: `node scripts/check-lab-ambiente.mjs`. Metas: renderer da AMD (não SwiftShader) no JSON; ambiente sozinho com quadro p50 < 10 ms no `alto` a 1440×900; p50/p95 por nível; rever o serrilhado das barras com dpr 1.
