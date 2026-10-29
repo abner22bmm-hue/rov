@@ -22,3 +22,4 @@ Um registro por lançamento (Codex ou Agent). Horários em UTC. Logs em `~/evid/
 | 28/10 20:42 | robos | Claude Opus 5.5 (Agent, high) | construtor, correção 1 (regra do limite: Sol → Opus) | prompt `~/evid/robos/prompt-3-claude.md` |
 | 28/10 20:50 | robos | Claude Opus 5.5 (Agent) | construtor da correção 1 morreu com a interrupção da sessão; `base.js` parcial commitado em `addd0c8` | — |
 | 28/10 21:31 | robos | Gemini 4 Argon High (`agy`, `gemini-4-argon-high`) | construtor, correção 1 (retomada de `addd0c8`) | `~/evid/robos/agy-4.log`; log do agy em `~/.gemini/antigravity-cli/log/` |
+| 29/10 01:06 | robos | Gemini 4 Argon High (`agy`) | correção 1 terminou: `16e548d`, árvore limpa (a sessão do orquestrador reiniciou no meio; o construtor concluiu) | `~/evid/robos/agy-4.log` |
