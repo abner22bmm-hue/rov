@@ -44,7 +44,7 @@ Diferenças em relação ao comando (uma por linha):
 | robos | integrada | GPT 6.1 Sol + Argon + Opus (partes) | `6b0a67a` (merge `40b7ad2`) | PASS na correção 2 | 2 | 29/10 03:16 | 4 notas baixas; prints em `docs/nuvem/prints/robos/` |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
-| integracao | correção 1 em verificação | Opus 5.5 (Agent) | `a930d8c` | FAIL na rodada 1 | 1 | 29/10 12:16 | bfcache, travessia no baixo, oclusão do telão e GLB lento tratados |
+| integracao | correção 1 verificada, em revisão | Opus 5.5 (Agent) | `a930d8c` | FAIL na rodada 1 | 1 | 29/10 12:38 | Verification 8/8 exit 0, escopo ok, árvore limpa |
 | estacoes | planejada | — | — | — | 0 | — | onda 3 |
 
 ## Decisões do orquestrador
