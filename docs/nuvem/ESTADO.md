@@ -45,7 +45,7 @@ Diferenças em relação ao comando (uma por linha):
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | integrada | Codex + Opus 5.5 | `a930d8c` (merge `fdb6a91`) | PASS na correção 1 | 1 | 29/10 12:50 | 5 notas baixas (`docs/nuvem/revisoes/integracao-revisao-2.txt`); prints em `docs/nuvem/prints/integracao/` |
-| estacoes | em construção | Sonnet 5.5 (parcial) → GPT 6.1 Terra (Codex) | `fe169ab` | — | 0 | 29/10 15:18 | Sonnet parou com a interrupção; Codex de volta |
+| estacoes | em verificação | Sonnet 5.5 + GPT 6.1 Terra | `38eaac2` | — | 0 | 29/10 16:16 | construtor terminou (árvore limpa); check-viagem ~18,6 min, perto do teto de 20 min do lock |
 
 ## Decisões do orquestrador
 

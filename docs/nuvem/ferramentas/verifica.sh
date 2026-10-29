@@ -13,6 +13,7 @@ roda() { n=$((n+1)); local nn; nn=$(printf %02d $n); local nome=$1; shift
   flock /tmp/rov-pesado.lock timeout -k 30s 20m "$@" >> "$d/$nn-$nome.log" 2>&1; local rc=$?
   echo "$nn $nome exit=$rc" >> "$d/resumo.txt"; }
 roda npm-run-build npm run build
+[ "${CONFERIR:-0}" = 1 ] && roda node-capturar-estacoes-conferir node scripts/capturar-estacoes-viagem.mjs --conferir
 roda npm-run-check-links npm run check:links
 roda npm-run-check-overflow npm run check:overflow
 roda npm-run-check-a11y npm run check:a11y
