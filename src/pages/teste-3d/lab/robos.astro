@@ -1,0 +1,272 @@
+---
+import '@fontsource-variable/instrument-sans';
+import { ESTACOES } from '../../../scripts/viagem/roteiro.js';
+const inicial = ESTACOES[0];
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{inicial.nome}</title>
+    <link rel="icon" href="/media/brand/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1 id="titulo">{inicial.nome}</h1>
+        <p id="estado" role="status">{inicial.frase}</p>
+      </header>
+      <div id="palco" role="img" aria-label={inicial.nome}>
+        <div id="fallback" hidden>
+          <p class="rotulo"></p>
+          <h2></h2>
+          <p class="frase"></p>
+          <p class="nota" hidden></p>
+        </div>
+      </div>
+      <form aria-label={inicial.nome}>
+        <label><span id="rotulo-robo">{inicial.rotulo}</span> <select id="robo" name="robo">{ESTACOES.map(({ id, rotulo, nome }) => <option value={id}>{rotulo} · {nome}</option>)}</select></label>
+        <label class="progresso"><span id="rotulo-gesto">Gesto</span> <input id="t" type="range" min="0" max="1" step="0.01" value="0" /><output for="t" id="valor">0%</output></label>
+        <button type="button" id="pausa" aria-pressed="false">Pausar</button>
+      </form>
+      <noscript><style is:inline>#palco, form, #estado { display: none !important; } main { display: block !important; height: auto !important; } noscript ul { padding: 24px 48px; } noscript li { margin-bottom: 20px; }</style><ul>{ESTACOES.map(({ rotulo, nome, frase, nota }) => <li><strong>{rotulo} · {nome}</strong> — {frase}{nota ? ` ${nota}` : ''}</li>)}</ul></noscript>
+    </main>
+  </body>
+</html>
+<style>
+  :global(*) { box-sizing: border-box; }
+  :global(html) { color-scheme: dark; background: #17140f; color: #f6f1e7; font-family: 'Instrument Sans Variable', sans-serif; }
+  :global(body) { margin: 0; }
+  :global(::selection) { background: #d9952b; color: #17140f; }
+  main { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(200px, 1fr) auto; height: 100svh; }
+  header { padding: 20px 28px 0; display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: clamp(1.15rem, 2.5vw, 1.7rem); font-weight: 550; letter-spacing: -0.025em; }
+  p { margin: 0; color: #b3a894; font-size: 0.875rem; }
+  #palco { min-height: 0; position: relative; }
+  #fallback { position: absolute; inset: 20%; max-width: 45ch; margin: auto; height: fit-content; display: grid; gap: 8px; }
+  #fallback[hidden] { display: none; }
+  #fallback h2 { margin: 0; color: #d9952b; }
+  #fallback .rotulo { color: #d9952b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  #fallback .nota { color: #f6f1e7; }
+  #palco :global(canvas) { display: block; width: 100%; height: 100%; }
+  form { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 24px; padding: 18px 28px 24px; }
+  select { min-width: 0; max-width: 100%; }
+  label { min-width: 0; display: flex; gap: 10px; align-items: center; font-size: 0.875rem; }
+  select, button { min-height: 44px; border: 1px solid #8f5a12; border-radius: 6px; background: #17140f; color: #f6f1e7; padding: 8px 12px; font: inherit; }
+  button { cursor: pointer; }
+  button:hover { border-color: #d9952b; }
+  :is(button, select, input):focus-visible { outline: 2px solid #d9952b; outline-offset: 4px; }
+  input { accent-color: #d9952b; min-width: 0; width: clamp(90px, 22vw, 280px); min-height: 44px; }
+  output { min-width: 4ch; font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) { header { padding: 16px 18px 0; gap: 6px; } form { padding: 10px 18px 18px; gap: 8px 16px; } label { flex: 1; } .progresso { flex: 1 1 100%; order: 3; } input { flex: 1; width: auto; } button { font-size: 0.8rem; } }
+  @media (max-height: 450px) {
+    header { padding-top: 8px; }
+    form { padding-block: 4px; gap: 8px 16px; }
+    label { font-size: 0.75rem; }
+    select { max-width: 260px; }
+    input { width: 140px; }
+    main { grid-template-rows: auto minmax(120px, 1fr) auto; }
+  }
+</style>
+<script>
+  import * as THREE from 'three';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+  import { criar as atendimento } from '../../../scripts/viagem/robos/atendimento.js';
+  import { criar as pagamento } from '../../../scripts/viagem/robos/pagamento.js';
+  import { criar as agenda } from '../../../scripts/viagem/robos/agenda.js';
+  import { criar as rematricula } from '../../../scripts/viagem/robos/rematricula.js';
+  import { liberar } from '../../../scripts/viagem/robos/base.js';
+  import { ESTACOES } from '../../../scripts/viagem/roteiro.js';
+
+  const palco = document.querySelector('#palco');
+  const formulario = document.querySelector('form');
+  const titulo = document.querySelector('#titulo');
+  const estado = document.querySelector('#estado');
+  const rotuloRobo = document.querySelector('#rotulo-robo');
+  const selecao = document.querySelector('#robo');
+  const slider = document.querySelector('#t');
+  const valor = document.querySelector('#valor');
+  const pausa = document.querySelector('#pausa');
+  const modulos = { atendimento, pagamento, agenda, rematricula };
+  const parametros = new URLSearchParams(location.search);
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let renderer, robo, ambiente, observador, pedido = 0, encerrado = false, manual = parametros.has('manual');
+  let falhas = 0, versao = 0, pausado = false;
+  const cena = new THREE.Scene(); cena.background = new THREE.Color(0x17140f);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
+  const timer = new THREE.Timer(); timer.connect(document);
+  const frames = [];
+  const luts = new Set();
+  function sincronizarTextos(estacao) {
+    document.title = estacao.nome;
+    titulo.textContent = estacao.nome;
+    estado.textContent = estacao.nota ? `${estacao.frase} ${estacao.nota}` : estacao.frase;
+    rotuloRobo.textContent = estacao.rotulo;
+    if (palco.hasAttribute('aria-label')) palco.setAttribute('aria-label', estacao.nome);
+    formulario?.setAttribute('aria-label', estacao.nome);
+  }
+  function observarLut(objeto) {
+    objeto.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        const anterior = m.onBeforeCompile;
+        m.onBeforeCompile = function (shader, contexto) {
+          anterior.call(this, shader, contexto);
+          if (shader.uniforms.dfgLUT) luts.add(shader.uniforms.dfgLUT);
+        };
+      }
+    });
+  }
+  function aoFalhar(erro) {
+    if (encerrado) return;
+    falhas++;
+    const estacao = ESTACOES.find(({ id }) => id === selecao.value) ?? ESTACOES[0];
+    sincronizarTextos(estacao);
+    const fallback = document.querySelector('#fallback');
+    fallback.querySelector('.rotulo').textContent = estacao.rotulo;
+    fallback.querySelector('h2').textContent = estacao.nome;
+    fallback.querySelector('.frase').textContent = estacao.frase;
+    const nota = fallback.querySelector('.nota');
+    nota.textContent = estacao.nota ?? '';
+    nota.hidden = !estacao.nota;
+    fallback.hidden = false;
+    palco.removeAttribute('role'); palco.removeAttribute('aria-label');
+    document.body.dataset.estado = 'falha';
+    document.body.dataset.erro = erro?.message ?? String(erro);
+    destruir();
+  }
+  function desenhar() { if (renderer && !encerrado) renderer.render(cena, camera); }
+  function tamanho() {
+    if (!renderer || encerrado) return;
+    const w = palco.clientWidth, h = palco.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    // No celular deitado o palco mostra o gesto e o tronco, mantendo as vagas distinguíveis.
+    const deitado = palco.clientHeight < 300 && camera.aspect > 1.8;
+    const d = deitado ? 2.4 : Math.max(4.4, 1.6 / Math.max(0.25, camera.aspect));
+    const id = selecao.value;
+    const angulo = id === 'atendimento' ? -0.75 : id === 'rematricula' ? 1.05 : id === 'pagamento' ? 0.65 : 0.28;
+    camera.position.set(Math.sin(angulo) * d, deitado ? 1.85 : id === 'rematricula' || id === 'pagamento' ? 2.5 : 1.8, Math.cos(angulo) * d);
+    camera.lookAt(0, deitado ? 1.35 : 1.0, 0.1);
+    desenhar();
+  }
+  function quadro(agora) {
+    if (encerrado) return;
+    timer.update(agora);
+    const dt = timer.getDelta();
+    if (!manual && !pausado) robo?.atualizar(dt);
+    if (!manual) desenhar();
+    if (frames.length < 600 && dt > 0) frames.push(dt * 1000);
+    pedido = requestAnimationFrame(quadro);
+  }
+  async function montar(id, reduzido = media.matches, semIdle = false) {
+    if (encerrado) return;
+    const atual = ++versao;
+    robo?.descartar();
+    selecao.value = id in modulos ? id : 'atendimento';
+    const estacao = ESTACOES.find((item) => item.id === selecao.value) ?? ESTACOES[0];
+    sincronizarTextos(estacao);
+    const instancia = modulos[selecao.value](cena, { renderer, qualidade: 'medio', movimentoReduzido: reduzido, semIdle });
+    robo = instancia;
+    document.body.dataset.estado = 'carregando';
+    try {
+      await instancia.carregar();
+      if (atual !== versao || encerrado) return;
+      observarLut(instancia.raiz);
+      instancia.posar(Number(slider.value)); instancia.destacar(1);
+      // Na conferência o tempo é avançado explicitamente, sem depender da GPU.
+      if (manual) for (let i = 0; i < 120; i++) instancia.atualizar(1 / 60);
+      instancia.raiz.visible = true;
+      tamanho(); desenhar();
+      document.body.dataset.estado = 'pronto';
+    } catch (erro) { if (atual === versao && !encerrado) aoFalhar(erro); }
+  }
+  function destruir() {
+    if (encerrado) return;
+    encerrado = true; versao++; cancelAnimationFrame(pedido);
+    document.querySelectorAll('form button, form input, form select').forEach((el) => { el.disabled = true; });
+    observador?.disconnect(); media.removeEventListener('change', mudancaMovimento);
+    robo?.descartar(); liberar(cena); cena.environment = null; ambiente?.dispose(); timer.dispose();
+    // O three r186 compartilha a DFG_LUT dos materiais PBR. Só o último renderer do lab a libera.
+    for (const textura of new Set([...luts].map((uniforme) => uniforme.value))) textura?.dispose();
+    luts.clear();
+    renderer?.dispose();
+    if (renderer && !renderer.getContext().isContextLost()) renderer.forceContextLoss();
+    renderer?.domElement.remove();
+  }
+  const mudancaMovimento = () => montar(selecao.value, media.matches);
+  slider.value = String(Math.max(0, Math.min(1, Number(parametros.get('t')) || 0)));
+  valor.textContent = `${Math.round(Number(slider.value) * 100)}%`;
+  selecao.value = parametros.get('robo') in modulos ? parametros.get('robo') : 'atendimento';
+  slider.addEventListener('input', () => { valor.textContent = `${Math.round(Number(slider.value) * 100)}%`; robo?.posar(Number(slider.value)); desenhar(); });
+  selecao.addEventListener('change', () => montar(selecao.value));
+  pausa.addEventListener('click', () => { pausado = !pausado; pausa.setAttribute('aria-pressed', String(pausado)); });
+  media.addEventListener('change', mudancaMovimento);
+  window.addEventListener('pagehide', destruir, { once: true });
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.domElement.setAttribute('aria-hidden', 'true'); palco.append(renderer.domElement);
+    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); aoFalhar(new Error('Contexto WebGL perdido.')); });
+    const pmrem = new THREE.PMREMGenerator(renderer), sala = new RoomEnvironment();
+    observarLut(sala);
+    ambiente = pmrem.fromScene(sala, 0.04); sala.dispose(); pmrem.dispose();
+    cena.environment = ambiente.texture; cena.environmentIntensity = 0.5;
+    const chave = new THREE.DirectionalLight(0xfff1dc, 2.2); chave.position.set(-2.5, 4, 4);
+    const recorte = new THREE.DirectionalLight(0xf6f1e7, 3); recorte.position.set(3, 3, -3.5);
+    const ambar = new THREE.DirectionalLight(0xd9952b, 1.6); ambar.position.set(-3.5, 2, -3);
+    cena.add(chave, recorte, ambar, new THREE.HemisphereLight(0xf6f1e7, 0x17140f, 0.35));
+    observador = new ResizeObserver(tamanho); observador.observe(palco);
+    tamanho(); pedido = requestAnimationFrame(quadro);
+    montar(selecao.value);
+  } catch (erro) { aoFalhar(erro); }
+
+  // API somente do laboratório; a integração usa diretamente o contrato dos módulos.
+  window.__labRobos = {
+    pronto: () => document.body.dataset.estado === 'pronto',
+    montar,
+    avancar(dt, passos = 1, renderizar = true) { manual = true; for (let i = 0; i < passos; i++) robo?.atualizar(dt); if (renderizar) desenhar(); },
+    posar(t) { slider.value = String(t); valor.textContent = `${Math.round(t * 100)}%`; robo?.posar(t); },
+    destacar(t) { robo?.destacar(t); },
+    desenhar,
+    zerarFrames() { frames.length = 0; },
+    amostra() {
+      const ossos = {}, pes = {}, mundo = {};
+      robo?.raiz.traverse((o) => {
+        if (o.isBone) { ossos[o.name] = o.quaternion.toArray(); mundo[o.name] = o.getWorldPosition(new THREE.Vector3()).toArray(); }
+        if (/^(Left|Right)(Foot|ToeBase)$/.test(o.name)) pes[o.name] = o.getWorldPosition(new THREE.Vector3()).toArray();
+      });
+      const pontos = robo?.pontos();
+      return { info: structuredClone(robo?.info()), ossos, pes, mundo, cabeca: pontos?.cabeca.toArray(), mao: pontos?.mao.toArray(), render: { ...renderer.info.render }, memoria: { ...renderer.info.memory } };
+    },
+    async ciclos(id) {
+      manual = true; robo?.descartar(); desenhar(); renderer.renderLists.dispose();
+      const base = { ...renderer.info.memory }, ciclos = [];
+      for (let i = 0; i < 3; i++) {
+        await montar(id); desenhar(); const carregado = { ...renderer.info.memory };
+        robo.descartar(); robo.descartar(); desenhar(); renderer.renderLists.dispose();
+        const depois = { ...renderer.info.memory };
+        const rejeitou = await robo.carregar().then(() => false, () => true);
+        const bitmaps = window.__bitmaps;
+        const fechamentos = bitmaps ? bitmaps.criados.map((b) => bitmaps.fechamentos.get(b)) : [];
+        ciclos.push({ carregado, depois, rejeitou, bitmaps: { criados: fechamentos.length, abertos: fechamentos.filter((n) => n === 0).length, duplicados: fechamentos.filter((n) => n > 1).length } });
+      }
+      return { base, ciclos };
+    },
+    async cancelar(id) {
+      const instancia = modulos[id](cena, { renderer });
+      const promessa = instancia.carregar(); instancia.descartar();
+      return promessa.then(() => false, (e) => e.name === 'CenaDescartada');
+    },
+    ocultar() { robo.raiz.visible = false; desenhar(); },
+    // Somente a conferência do laboratório recebe acesso aos objetos para adulterar o build temporário.
+    depurar: () => ({ robo, renderer, cena, THREE }),
+    descartar: destruir,
+    contexto() { renderer.forceContextLoss(); },
+    info() {
+      const gl = renderer?.getContext(); const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      return { falhas, visivel: !document.hidden, manual, pausado, encerrado, memoria: renderer ? { ...renderer.info.memory } : null, canvases: palco.querySelectorAll('canvas').length, frames, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER) };
+    },
+  };
+</script>
