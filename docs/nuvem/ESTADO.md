@@ -52,7 +52,7 @@ Diferenças em relação ao comando (uma por linha):
 | Tarefa | Status | Construtor | Último commit | Veredito | Correções | Hora | Nota |
 |---|---|---|---|---|---|---|---|
 | tela | integrada | GPT 6.1 Sol + Opus 5.5 | `e0b1788` (merge `0ecb083`) | PASS | 0 | 28/10 11:29 | 3 notas baixas, abaixo |
-| robos | FAIL na correção 1 → correção 2 lançada | Gemini 4 Argon High (agy) | `16e548d` | FAIL (1 high: gesto da Agenda; 1 medium: inspeção presa a hashes) | 2 | 29/10 01:26 | movimento dos outros 3 robôs aprovado pelo revisor (`docs/nuvem/revisoes/robos-revisao-2.txt`) |
+| robos | correção 2 em construção | Argon (parou na cota) → GPT 6.1 Sol (Codex) | `af16a9f` | FAIL (1 high: gesto da Agenda; 1 medium: inspeção presa a hashes) | 2 | 29/10 01:26 | movimento dos outros 3 robôs aprovado pelo revisor (`docs/nuvem/revisoes/robos-revisao-2.txt`) |
 | ambiente | integrada | GPT 6.1 Sol (Codex) | `8ec472e` (merge `8a3ec25`) | PASS | 0 | 28/10 19:58 | 6 notas baixas (abaixo); prints em `docs/nuvem/prints/ambiente/` |
 | porta | integrada | GPT 6.1 Terra (Codex) | `ab8b890` (merge `ddec0bd`) | PASS na correção 1 | 1 | 28/10 20:33 | 8 notas baixas (abaixo); prints em `docs/nuvem/prints/porta/` |
 | integracao | planejada | — | — | — | 0 | — | onda 2 |
@@ -69,6 +69,10 @@ Diferenças em relação ao comando (uma por linha):
 
 - `agy` 1.4.9 em `~/.local/bin`, login Google feito. Flags validadas (teste em worktree descartável: commit, Node, localhost e `node_modules` ok): `cd ~/wt/<t> && agy -p "$(cat ~/evid/<t>/prompt-<n>.md)" --model gemini-4-argon-high --dangerously-skip-permissions --print-timeout 0 > ~/evid/<t>/agy-<n>.log 2>&1`. Opus pelo `agy`: `--model claude-opus-5-5-high`.
 - Trailer do código do Gemini: `Co-Authored-By: Gemini 4 Argon <noreply@google.com>`.
+
+## Cota do Argon
+
+- 29/10 02:24: Gemini 4 Argon esgotou a cota ("Individual quota reached", volta em ~41 h). Pela ordem do usuário, os construtores passam ao Codex (de volta desde 01:13); se o Codex bater no limite, agentes Claude Code, voltando ao Codex assim que liberar.
 
 ## Limite do Codex
 
