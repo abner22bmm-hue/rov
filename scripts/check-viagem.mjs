@@ -59,6 +59,11 @@ if (indiceNotas >= 0) {
 }
 
 const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
+// Progresso p a uma fração f de um trecho; os p do portão saem do roteiro, nunca de números soltos (a trilha cresce
+// quando entra um trecho novo). P_TELA_FIM é o último instante do telão (p = 1 já é o fim da vitrine).
+const ate = (nome, f) => TRECHOS[nome][0] + (TRECHOS[nome][1] - TRECHOS[nome][0]) * f;
+const P_TRAVESSIA = ate('travessia', .4), P_SALA = ate('travessia', .5), P_TELA_FIM = TRECHOS.tela[1] - 1e-4;
+const T_VITRINE = [.06, .18, .4, .6, .72, .88, 1];
 const ROTA = '/teste-3d/viagem/';
 const CONSULTA = '?verificar=1&manual=1&qualidade=alto';
 const pasta = mkdtempSync(join(tmpdir(), 'rov-viagem-'));
@@ -260,20 +265,24 @@ async function normal() {
     const a = await abrir(w, h), r = resumo.telas[vp] = { ida: [], volta: [] };
     await a.avaliar('window.__viagemCena.esperarCargas()');
     const fotos = [];
-    for (const p of [0, .124, .13, ...ESTACOES.map(e => TRECHOS[e.id][0] + (TRECHOS[e.id][1] - TRECHOS[e.id][0]) * .76), .87, .93, 1]) {
+    for (const p of [0, P_TRAVESSIA, P_SALA, ...ESTACOES.map(e => ate(e.id, .76)), ate('tela', .35), ate('tela', .65), P_TELA_FIM, ...T_VITRINE.map(t => ate('vitrine', t))]) {
       await ir(a, p);
+      const emVitrine = p >= TRECHOS.vitrine[0], tv = emVitrine ? (p - TRECHOS.vitrine[0]) / (TRECHOS.vitrine[1] - TRECHOS.vitrine[0]) : 0;
       const info = await a.avaliar('window.__viagemCena.info()'), cartao = await a.avaliar(CARTAO);
       const captura = await foto(a, `${vp}-ida-${p.toFixed(4)}`);
       const medida = pixels(captura.arquivo, [cartao]);
       const registro = { p, progressoReal: info.alvoP, camera: info.camera, render: info.render, cartao, pixels: medida, captura };
-      r.ida.push(registro); fotos.push({ ...captura, legenda: p === 0 ? 'Porta / oferta' : p === 1 ? 'Site / chamada para ação' : cartao.id });
+      registro.t = emVitrine ? tv : null;
+      r.ida.push(registro); fotos.push({ ...captura, legenda: p === 0 ? 'Porta / oferta' : emVitrine ? `Vitrine t = ${tv.toFixed(2)}` : p === P_TELA_FIM ? 'Telão / contato' : cartao.id });
       exigir(orcamentoOk(info.render), `${vp} p${p}: orçamento ${JSON.stringify(info.render)}`);
       exigir(medida.passou, `${vp} p${p}: render vazio`);
-      if (p < .1 || p >= .16) exigir(cartaoOk(cartao), `${vp} ${cartao.id}: cartão/contraste ${JSON.stringify(cartao)}`);
+      // Sem cartão na travessia, no fim do telão (o cartão já saiu) e no começo da vitrine (entra com 20% do trecho).
+      const comCartao = !(p > TRECHOS.travessia[0] && p < TRECHOS.atendimento[0]) && p !== P_TELA_FIM && !(emVitrine && tv < .36);
+      if (comCartao) exigir(cartaoOk(cartao), `${vp} ${cartao.id}: cartão/contraste ${JSON.stringify(cartao)}`);
       const i = ESTACOES.findIndex(e => e.id === cartao.id);
-      if (i >= 0 && p !== .13) {
+      if (i >= 0 && p !== P_SALA) {
         const e = registro.robo = info.estacoes[i];
-        exigir(e.carregado && e.visivel && e.destaque > .95 && e.t > .7 && e.atencao.pulsos > 0, `${vp} ${e.id}: gesto/destaque não chegou`);
+        exigir(e.carregado && e.visivel && e.destaque > .95 && e.t > .7 && e.atencao.progresso > .7, `${vp} ${e.id}: gesto/destaque não chegou`);
         exigir(enquadrado(e, cartao, w, h), `${vp} ${e.id}: cabeça/peito fora do quadro ou cobertos`);
         if (e.id === 'agenda') exigir(e.capsulaPx >= 4, `${vp}: cápsulas da Agenda menores que 4 px`);
         exigir(info.estacoes.filter(e => e.visivel).length <= 3, `${vp}: mais que estação e vizinhas`);
@@ -283,22 +292,54 @@ async function normal() {
         exigir(registro.pixelsDoRobo > 100, `${vp} ${e.id}: robô ausente nos pixels`);
         await a.avaliar(`(() => { const o=window.__viagemCena.objetos();o.estacoes[${i}].robo.raiz.visible=true;o.ambiente.renderizar(); })()`);
       }
-      if (p === .124) {
+      if (p === P_TRAVESSIA) {
         const luz = await a.avaliar('window.__viagemCena.objetos().porta.luzes()[0].intensity');
         registro.luzVao = luz;
         exigir(travessiaOk(luz, medida), `${vp}: travessia estourada`);
       }
-      if (p > TRECHOS.tela[0]) {
+      if (p > TRECHOS.tela[0] && p <= P_TELA_FIM) {
         registro.oclusao = await a.avaliar(OCLUSAO);
         exigir(oclusaoOk(registro.oclusao), `${vp} p${p}: Rematrícula ou barras cobrindo o telão ${JSON.stringify(registro.oclusao)}`);
       }
-      if (p === 1) {
+      if (p === P_TELA_FIM) {
         registro.tela = { ...info.tela, conteudo: conteudoTela(captura.arquivo, await a.avaliar(REGIAO_TELA), cartao) };
         await a.avaliar('(()=>{const o=window.__viagemCena.objetos();o.tela.raiz.visible=false;o.ambiente.renderizar()})()');
         const sem = await foto(a, `${vp}-sem-tela`);
         registro.tela.pixelsDaTela = diferenca(captura.arquivo, sem.arquivo);
         exigir(registro.tela.conteudo.passou && registro.tela.pixelsDaTela>100 && info.tela.pagina==='/contato/', `${vp}: telão vazio ou sem chamada final`);
         await a.avaliar('(()=>{const o=window.__viagemCena.objetos();o.tela.raiz.visible=true;o.ambiente.renderizar()})()');
+      }
+      if (emVitrine) {
+        const v = registro.vitrine = info.vitrine;
+        // O telão apaga no começo da vitrine: fechado (e invisível) a partir de 15% do trecho.
+        if (tv >= .18) exigir(!(await a.avaliar('window.__viagemCena.objetos().tela.raiz.visible')), `${vp} vitrine t=${tv}: telão ainda aceso`);
+        if (tv >= .18) {
+          // A vitrine aparece nos pixels: o mesmo quadro sem ela tem de diferir.
+          await a.avaliar('(()=>{const o=window.__viagemCena.objetos();o.vitrine.raiz.visible=false;o.ambiente.renderizar()})()');
+          const sem = await foto(a, `${vp}-vitrine-${tv.toFixed(2)}-sem`);
+          registro.pixelsDaVitrine = diferenca(captura.arquivo, sem.arquivo);
+          await a.avaliar('(()=>{const o=window.__viagemCena.objetos();o.vitrine.raiz.visible=true;o.ambiente.renderizar()})()');
+          exigir(registro.pixelsDaVitrine > 1000, `${vp} vitrine t=${tv}: vitrine ausente nos pixels (${registro.pixelsDaVitrine})`);
+        }
+        exigir(v.pronto && v.texturas === 2 && v.visivel, `${vp} vitrine t=${tv}: sem capturas reais ${JSON.stringify({ pronto: v.pronto, texturas: v.texturas })}`);
+        // Montagem pela rolagem: os blocos entram aos poucos (nenhum no começo, todos no fim) e a página vira a captura.
+        if (tv < .3) exigir(v.blocosMontados === 0, `${vp} vitrine t=${tv}: blocos já montados`);
+        if (tv >= .72) exigir(v.blocosMontados === v.blocos && v.revelado <= (tv >= .88 ? 1 : 1), `${vp} vitrine t=${tv}: montagem incompleta ${v.blocosMontados}/${v.blocos}`);
+        if (tv === .4 || tv === .6) exigir(v.blocosMontados > 0 && v.blocosMontados < v.blocos, `${vp} vitrine t=${tv}: montagem não está em andamento (${v.blocosMontados}/${v.blocos})`);
+        if (tv >= .88) exigir(v.revelado >= .99 && v.notebook < -.5 && v.celularY > 0, `${vp} vitrine t=${tv}: notebook e celular lado a lado não chegaram ${JSON.stringify({ revelado: v.revelado, notebook: v.notebook, celularY: v.celularY })}`);
+        // Enquadramento: telas do notebook e do celular dentro do quadro e fora do cartão (quando a página já existe).
+        if (tv >= .4) {
+          const projetado = await a.avaliar(`(() => { const { camera } = window.__viagemCena.objetos(); const P = camera.position.constructor;
+            const v = window.__viagemCena.info().vitrine.pontos;
+            return Object.fromEntries(Object.entries(v).map(([k, pts]) => [k, pts.map(([x, y, z]) => { const q = new P(x, y, z).project(camera); return [(q.x + 1) * innerWidth / 2, (1 - q.y) * innerHeight / 2, q.z]; })])); })()`);
+          registro.projetado = projetado;
+          for (const [nome, pts] of Object.entries(projetado)) {
+            if (nome === 'celular' && tv < .88) continue;
+            const caixa = { x: Math.min(...pts.map(q => q[0])), y: Math.min(...pts.map(q => q[1])), right: Math.max(...pts.map(q => q[0])), bottom: Math.max(...pts.map(q => q[1])) };
+            exigir(pts.every(([x, y, z]) => x > 8 && x < w - 8 && y > 70 && y < h - 8 && z > -1 && z < 1) && !cruza(caixa, cartao),
+              `${vp} vitrine t=${tv}: ${nome} fora do quadro ou sob o cartão ${JSON.stringify(caixa)}`);
+          }
+        }
       }
     }
     for (const anterior of [...r.ida].reverse()) {
@@ -312,7 +353,11 @@ async function normal() {
       exigir(erro < .03 && Math.abs(info.p - anterior.progressoReal) < .0001, `${vp} p${anterior.p}: câmera não reverte`);
       exigir(orcamentoOk(info.render), `${vp}: orçamento na volta`);
       exigir(medida.passou, `${vp} p${anterior.p}: render vazio na volta`);
-      if(anterior.p<.1||anterior.p>=.16)exigir(cartaoOk(cartao),`${vp} ${cartao.id}: cartão ilegível na volta`);
+      if(anterior.cartao&&cartaoOk(anterior.cartao))exigir(cartaoOk(cartao),`${vp} ${cartao.id}: cartão ilegível na volta`);
+      if(anterior.vitrine){
+        const v=registro.vitrine=info.vitrine;
+        exigir(v.blocosMontados===anterior.vitrine.blocosMontados&&Math.abs(v.revelado-anterior.vitrine.revelado)<1e-3&&Math.abs(v.notebook-anterior.vitrine.notebook)<1e-3,`${vp} p${anterior.p}: vitrine não reverte (${v.blocosMontados} x ${anterior.vitrine.blocosMontados})`);
+      }
       if(anterior.robo){
         const e=registro.robo=info.estacoes.find(e=>e.id===anterior.robo.id);
         exigir(e.visivel&&e.destaque>.95&&e.t>.7&&enquadrado(e,cartao,w,h),`${vp} ${e.id}: robô fora do quadro ou sem destaque na volta`);
@@ -325,10 +370,11 @@ async function normal() {
       pinturas:performance.getEntriesByType('paint').map(e=>({nome:e.name,inicio:e.startTime})), cargas:window.__viagemCena.info().cargas })`);
     exigir(!r.estrutura.overflow && r.estrutura.noindex === 'noindex' && r.estrutura.canvas === 1 && !r.estrutura.erros.length, `${vp}: estrutura/console`);
     r.estrutura.figurasOcultas = await a.avaliar(`[...document.querySelectorAll('.cartao__figura, .estacao-sala')].map(f => getComputedStyle(f).display)`);
-    exigir(r.estrutura.figurasOcultas.length === 7 && r.estrutura.figurasOcultas.every((d) => d === 'none'), `${vp}: quadros fixos aparecem na viagem 3D`);
+    exigir(r.estrutura.figurasOcultas.length === 8 && r.estrutura.figurasOcultas.every((d) => d === 'none'), `${vp}: quadros fixos aparecem na viagem 3D`);
     const cs = r.estrutura.cargas.filter(c => c.evento === 'inicio');
-    exigir(cs.length === 5 && cs[0].id === 'atendimento' && cs[0].p < TRECHOS.porta[1]
-      && ESTACOES.slice(1).every((e,i) => cs.find(c=>c.id===e.id)?.p >= TRECHOS[ESTACOES[i].id][0]), `${vp}: carga progressiva fora de ordem`);
+    exigir(cs.length === 6 && cs[0].id === 'atendimento' && cs[0].p < TRECHOS.porta[1]
+      && ESTACOES.slice(1).every((e,i) => cs.find(c=>c.id===e.id)?.p >= TRECHOS[ESTACOES[i].id][0])
+      && cs.find(c=>c.id==='vitrine')?.p >= TRECHOS.tela[0], `${vp}: carga progressiva fora de ordem`);
     const pintura = r.estrutura.pinturas.find(p=>p.nome==='first-contentful-paint')?.inicio;
     exigir(r.estrutura.rede.filter(r=>ESTACOES.some(e=>e.glb===r.url)).every(r=>r.inicio>=cs.find(c=>ESTACOES.find(e=>e.glb===r.url).id===c.id).ms-1), `${vp}: GLB antecipado na rede`);
     const pesados=r.estrutura.recursos.filter(e=>/three|viagem3d|\\.glb/.test(e.url));
@@ -340,11 +386,44 @@ async function normal() {
     await fechar(a);
   }
 }
+// Caminho da câmera da saída da Rematrícula até o palco: nunca mais perto do robô do que no começo, sempre se
+// afastando dele na primeira metade do telão, sem solavanco (passo e variação de passo limitados) e com o robô
+// saindo de quadro. Só matemática da câmera (`trajeto`), sem desenhar: 600 amostras por tamanho de tela.
+async function caminho() {
+  process.stderr.write('Caminho da câmera\n');
+  resumo.caminho = {};
+  const [rx, , rz] = ESTACOES[ESTACOES.length - 1].posicao;
+  for (const [w, h] of [[1440, 900], [375, 812]]) {
+    const vp = `${w}x${h}`, a = await abrir(w, h);
+    await ir(a, ate('tela', .1));
+    const inicio = TRECHOS.rematricula[1] - .03, n = 600;
+    const ps = Array.from({ length: n + 1 }, (_, i) => inicio + (1 - inicio) * i / n);
+    const tr = await a.avaliar(`window.__viagemCena.trajeto(${JSON.stringify(ps)})`);
+    const dHoriz = tr.map(([x, , z]) => Math.hypot(x - rx, z - rz));
+    // Distância ao corpo do robô (eixo vertical de 0 a 1,95 m).
+    const dCorpo = tr.map(([x, y, z], i) => Math.hypot(dHoriz[i], Math.max(0, y - 1.95)));
+    const passos = tr.slice(1).map((q, i) => Math.hypot(q[0] - tr[i][0], q[1] - tr[i][1], q[2] - tr[i][2]));
+    const variacao = passos.slice(1).map((d, i) => Math.abs(d - passos[i]));
+    const i0 = ps.findIndex(p => p >= TRECHOS.tela[0]), iMeio = ps.findIndex(p => p >= ate('tela', .5)), iSaida = ps.findIndex(p => p >= ate('tela', .3));
+    const recuo = dCorpo.slice(i0, iMeio).every((d, i, v) => !i || d >= v[i - 1] - 1e-3);
+    const cabeca = tr[iSaida].slice(6, 9), peito = tr[iSaida].slice(9, 12);
+    const fora = ([x, y]) => x < 0 || x > w || y < 0 || y > h;
+    const r = resumo.caminho[vp] = { amostras: tr.length, distanciaMinimaAoCorpo: Math.min(...dCorpo), distanciaNoComeco: dCorpo[i0], recuoMonotono: recuo,
+      passoMaximo: Math.max(...passos), variacaoMaxima: Math.max(...variacao), cabecaEmTelaT03: cabeca, peitoEmTelaT03: peito,
+      alturaMinimaSobreARematricula: Math.min(...tr.filter(([x, , z]) => Math.hypot(x - rx, z - rz) < 3).map(q => q[1])) };
+    exigir(r.distanciaMinimaAoCorpo >= r.distanciaNoComeco - .02, `${vp}: câmera chega mais perto do robô que no começo da saída (${r.distanciaMinimaAoCorpo.toFixed(2)} m)`);
+    exigir(recuo, `${vp}: câmera não se afasta do robô na primeira metade do telão`);
+    exigir(r.passoMaximo < 0.5 && r.variacaoMaxima < 0.08, `${vp}: câmera dá solavanco (passo ${r.passoMaximo.toFixed(3)} m, variação ${r.variacaoMaxima.toFixed(3)} m)`);
+    exigir(fora(cabeca) && fora(peito), `${vp}: robô ainda no quadro com 30% do telão ${JSON.stringify({ cabeca, peito })}`);
+    exigir(r.alturaMinimaSobreARematricula >= 1.7, `${vp}: câmera baixa demais ao passar pela Rematrícula (${r.alturaMinimaSobreARematricula.toFixed(2)} m)`);
+    await fechar(a);
+  }
+}
 async function descartar() {
   const a = await abrir(375,812);
   for (let i=0;i<3;i++) {
     if (i) await a.avaliar('window.__viagem.montar()');
-    for (const p of [.28,.44,.6,.76,1]) await ir(a,p);
+    for (const p of [...ESTACOES.map(e=>ate(e.id,.5)),ate('tela',.5),ate('vitrine',.5),1]) await ir(a,p);
     const antes = await a.avaliar('window.__viagemCena.info().memoria');
     await a.avaliar('window.__viagem.descartar();window.__viagem.descartar()');
     const depois = await a.avaliar('({memoria:window.__viagemCena.info().memoria,canvas:document.querySelectorAll("canvas").length,bitmaps:window.__bitmapsInfo()})');
@@ -389,10 +468,10 @@ async function falhasPrevistas() {
           imagens:imagens.map(i=>i.naturalWidth),info:window.__viagem?.info(),rede:performance.getEntriesByType('resource').filter(e=>/three|viagem3d|\\.glb/.test(e.name)).map(e=>e.name),erros:window.__erros??[]};
       })()`);
       const contrastes=[];
-      for(const id of ['porta',...ESTACOES.map(e=>e.id),'tela']){const js=CARTAO.replace("document.querySelector('.cartao.atual') ?? document.querySelector('.cartao')",`document.querySelector('[data-cartao=${id}]')`);const m=await a.avaliar(js);contrastes.push({id,contrasteMinimo:m.contrasteMinimo});}
+      for(const id of ['porta',...ESTACOES.map(e=>e.id),'tela','vitrine']){const js=CARTAO.replace("document.querySelector('.cartao.atual') ?? document.querySelector('.cartao')",`document.querySelector('[data-cartao=${id}]')`);const m=await a.avaliar(js);contrastes.push({id,contrasteMinimo:m.contrasteMinimo});}
       exigir(contrastes.every(c=>c.contrasteMinimo>=4.5),`${caso} ${w}x${h}: contraste estático`);
       r.telas[`${w}x${h}`]={...estatico,contrastes,captura:await foto(a,`${caso}-${w}x${h}`)};
-      exigir(estatico.estado==='estatico' && estatico.canvas===0 && estatico.cartoes.length===6 && estatico.cartoes.every(c=>c.visivel&&c.h>0) && estatico.imagens.every(n=>n>0) && !estatico.overflow, `${caso} ${w}x${h}: sequência estática inválida`);
+      exigir(estatico.estado==='estatico' && estatico.canvas===0 && estatico.cartoes.length===7 && estatico.cartoes.every(c=>c.visivel&&c.h>0) && estatico.imagens.every(n=>n>0) && !estatico.overflow, `${caso} ${w}x${h}: sequência estática inválida`);
       if(['semWebGL2','reduzidoAntes','saveData','semJs'].includes(caso)) exigir(estatico.rede.length===0, `${caso}: pediu Three/GLB`);
       if(caso==='contexto') exigir(estatico.info.falhas===1, 'aoFalhar deve ocorrer uma vez');
       exigir(!estatico.erros.length, `${caso}: exceção residual ${estatico.erros}`);
@@ -408,7 +487,7 @@ async function teclado() {
     await a.avaliar('document.querySelector(".viagem__pular").focus()');
     // Tab físico alcança todos os botões na ordem do DOM e acende cada cartão pelo foco.
     const ordem=[];
-    for(let i=0;i<8;i++){
+    for(let i=0;i<10;i++){
       await a.cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
       await a.cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
       const f=await a.avaliar(`(()=>{const el=document.activeElement,r=el.getBoundingClientRect(),c=el.closest('.cartao'),css=getComputedStyle(el),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:c?.dataset.cartao,texto:el.textContent.trim(),visivel:c?getComputedStyle(c).opacity==='1':false,cabe:r.x>=0&&r.y>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,coberto:top!==el&&!el.contains(top),foco:el.matches(':focus-visible')&&parseFloat(css.outlineWidth)>=2}})()`);
@@ -449,15 +528,15 @@ async function laçoEQualidade(){
     exigir(info.nivel===esperado&&info.tela.largura===(esperado==='alto'?1440:720),'Seleção inicial/texturas incorretas');
     if(esperado==='baixo'){
       const fotos=[];resumo.baixo={quadros:[],antialias:await c.avaliar('window.__viagemCena.objetos().renderer.getContext().getContextAttributes().antialias')};
-      for(const p of [0,.124,.13,...ESTACOES.map(e=>TRECHOS[e.id][0]+(TRECHOS[e.id][1]-TRECHOS[e.id][0])*.76),.87,1]){
+      for(const p of [0,P_TRAVESSIA,P_SALA,...ESTACOES.map(e=>ate(e.id,.76)),ate('tela',.65),P_TELA_FIM,ate('vitrine',.5),1]){
         await ir(c,p);const i=await c.avaliar('window.__viagemCena.info()'),captura=await foto(c,`baixo-${p.toFixed(4)}`);
         const quadro={p,render:i.render,captura};resumo.baixo.quadros.push(quadro);fotos.push({...captura,legenda:`Baixo / p = ${p.toFixed(4)}`});
         exigir(orcamentoOk(i.render,.5),'Baixo excedeu metade do orçamento');
-        if(p===.124){
+        if(p===P_TRAVESSIA){
           quadro.pixels=pixels(captura.arquivo,[await c.avaliar(CARTAO)]);quadro.luzVao=await c.avaliar('window.__viagemCena.objetos().porta.luzes()[0].intensity');
           exigir(travessiaOk(quadro.luzVao,quadro.pixels),`Baixo: travessia estourada ${JSON.stringify(quadro.pixels)}`);
         }
-        if(p>TRECHOS.tela[0]){quadro.oclusao=await c.avaliar(OCLUSAO);exigir(oclusaoOk(quadro.oclusao),'Baixo: telão coberto');}
+        if(p>TRECHOS.tela[0]&&p<=P_TELA_FIM){quadro.oclusao=await c.avaliar(OCLUSAO);exigir(oclusaoOk(quadro.oclusao),'Baixo: telão coberto');}
       }
       resumo.baixo.folha=await folha(c,'baixo',fotos);
     }
@@ -512,7 +591,7 @@ async function provarBfcache(nav, rotulo) {
   const a = await abrir(375, 812, { nav, consulta: '?verificar=1&qualidade=baixo&guarda=0',
     antes: "window.__retornos=[];addEventListener('pageshow',e=>window.__retornos.push(e.persisted),true);" });
   try {
-    await a.avaliar('window.__viagem.progresso(.44)');
+    await a.avaliar(`window.__viagem.progresso(${ate('pagamento', .75)})`);
     await esperar(a, 'Math.abs(window.__viagem.info().renderP-window.__viagem.info().alvo)<.002', 60000);
     const antes = await a.avaliar('window.__viagem.info()');
     await a.avaliar("location.href='/contato/'");
@@ -565,7 +644,7 @@ async function provarGlbLento(nav, quebrar = false, { aberto = () => {}, vez = P
   const antes = `const f0=window.fetch;let n0=0;window.fetch=(u,op)=>String(u).includes('robo-atendimento.glb')?f0('${url}',${quebrar ? "n0++?{...op,cache:'no-store'}:op" : 'op'}):f0(u,op);`;
   const a = await abrir(375, 812, { nav, consulta: '?verificar=1&manual=1&qualidade=baixo', antes, cache: true });
   try {
-    await ir(a, .2816, false);
+    await ir(a, ate('atendimento', .76), false);
     aberto();
     const inicio = Date.now();
     await dormir(17000);
@@ -625,6 +704,8 @@ async function controlesNegativos() {
     telaAusente:`window.__viagemCena.avancar();`,
     telaVazia:`const o=window.__viagemCena.objetos();o.tela.raiz.children.forEach(m=>{if(m.material.isShaderMaterial){m.material.fragmentShader='void main(){gl_FragColor=vec4(0.,0.,0.,1.);}';m.material.needsUpdate=true;}});o.ambiente.renderizar();`,
     telaPequena:`const o=window.__viagemCena.objetos();o.camera.fov=170;o.camera.updateProjectionMatrix();o.ambiente.renderizar();`,
+    // Vitrine que não desenha nada (todas as malhas ocultas e sem atualização): a sonda de pixels tem de reprovar.
+    vitrineVazia:`const o=window.__viagemCena.objetos();o.vitrine.raiz.traverse(m=>{if(m.isMesh)m.visible=false});o.vitrine.atualizar=()=>{};o.ambiente.renderizar();`,
   };
   const dados=resumo.controlesNegativos;
   negativo=await abrirNavegador('swiftshader',copia);
@@ -636,7 +717,7 @@ async function controlesNegativos() {
     const desdeACarga=nome==='telaAusente'?`const prender=setInterval(()=>{const o=window.__viagemCena?.objetos();if(!o?.tela)return;clearInterval(prender);Object.defineProperty(o.tela.raiz,'visible',{get:()=>false,set:()=>{}});},5);`:'';
     writeFileSync(pagina,original.replace('</head>',`<script>${desdeACarga}window.__quebrar=()=>{${js}};</script></head>`));
     const a=await abrir(375,812,{nav:negativo,consulta:nome==='travessiaBaixo'?'?verificar=1&manual=1&qualidade=baixo':CONSULTA});
-    const p=nome.startsWith('tela')||nome==='oclusao'?1:nome==='agenda'?.6016:nome.startsWith('travessia')?.124:.2816;
+    const p=nome.startsWith('tela')||nome==='oclusao'?P_TELA_FIM:nome==='agenda'?ate('agenda',.76):nome.startsWith('travessia')?P_TRAVESSIA:nome.startsWith('vitrine')?ate('vitrine',.88):ate('atendimento',.76);
     await ir(a,p);
     const antes=await a.avaliar('window.__viagemCena.info()'), layout=await a.avaliar('window.__viagem.info()');
     const f=await foto(a,`negativo-${nome}-antes`);
@@ -667,7 +748,7 @@ async function controlesNegativos() {
       const fator=nome==='orcamentoBaixo'?.5:1;
       valor=await a.avaliar('window.__viagemCena.info().render');rejeitou=!orcamentoOk(valor,fator)&&valor.calls>ORCAMENTO.chamadas*fator&&valor.triangles>ORCAMENTO.triangulos*fator;
     }else if(nome==='reversao'){
-      await ir(a,.76);const b=await a.avaliar('window.__viagemCena.info().camera');await ir(a,p);
+      await ir(a,ate('rematricula',.5));const b=await a.avaliar('window.__viagemCena.info().camera');await ir(a,p);
       const c=await a.avaliar('window.__viagemCena.info().camera');valor=Math.hypot(...c.map((n,i)=>n-antes.camera[i]));rejeitou=valor>=.03;
     }else if(['memoria','canvas','bitmaps'].includes(nome)){
       await a.avaliar('window.__viagem.descartar()');valor=await a.avaliar('({memoria:window.__viagemCena.info().memoria,canvas:document.querySelectorAll("canvas").length,bitmaps:window.__bitmapsInfo()})');rejeitou=!memoriaOk(valor);
@@ -681,6 +762,10 @@ async function controlesNegativos() {
       const sem=await foto(a,'negativo-tela-ausente-sem');
       valor={conteudo,pixelsDaTela:diferenca(cap.arquivo,sem.arquivo),info:(await a.avaliar('window.__viagemCena.info()')).tela};
       rejeitou=!(valor.conteudo.passou&&valor.pixelsDaTela>100);
+    }else if(nome==='vitrineVazia'){
+      const com=await foto(a,'negativo-vitrine-com');
+      await a.avaliar('(()=>{const o=window.__viagemCena.objetos();o.vitrine.raiz.visible=false;o.ambiente.renderizar()})()');
+      const sem=await foto(a,'negativo-vitrine-sem');valor=diferenca(com.arquivo,sem.arquivo);rejeitou=valor<=1000;
     }else if(nome==='telaVazia'||nome==='telaPequena'){
       const c=await foto(a,`negativo-${nome}-medida`);
       valor=conteudoTela(c.arquivo,await a.avaliar(REGIAO_TELA),await a.avaliar(CARTAO));
@@ -743,10 +828,10 @@ async function controlesNegativos() {
   await negativo.fechar();negativo=null;
 }
 // ---- Caminho estático com os 7 quadros: tamanho por tela, carga preguiçosa, CLS e posição dos blocos ----
-const IDS_ESTATICO = ['porta', 'sala', ...ESTACOES.map(e => e.id), 'tela'];
+const IDS_ESTATICO = ['porta', 'sala', ...ESTACOES.map(e => e.id), 'tela', 'vitrine'];
 // O alt tem de descrever o que o quadro mostra (para cada robô, o gesto).
 const ALT_ESPERADO = { porta: [/porta/i, /fechada/i], sala: [/sala/i], atendimento: [/ouvido/i, /ligação/i], pagamento: [/pulso/i, /relógio/i],
-  agenda: [/mão aberta/i, /horário/i], rematricula: [/tablet/i], tela: [/telão/i, /site/i] };
+  agenda: [/mão aberta/i, /horário/i], rematricula: [/tablet/i], tela: [/telão/i, /site/i], vitrine: [/notebook/i, /celular/i, /site/i] };
 const LIMITE_CLS = 0.01;
 // Mede a página estática já carregada: atributos, tamanho escolhido por tela, pedidos antes de rolar, CLS depois de rolar
 // tudo com latência nos pedidos novos (as imagens preguiçosas chegam com a imagem já à vista, o pior caso para o layout).
@@ -852,7 +937,7 @@ async function estaticosEm(nav) {
     }
   }
   const todos = Object.values(resumo.estaticos);
-  resumo.estaticosResumo = { paginas: todos.length, clsMax: Math.max(...todos.map(e => e.cls)), limiteCls: LIMITE_CLS, imagensPorPagina: 7,
+  resumo.estaticosResumo = { paginas: todos.length, clsMax: Math.max(...todos.map(e => e.cls)), limiteCls: LIMITE_CLS, imagensPorPagina: IDS_ESTATICO.length,
     arquivosPorTela: Object.fromEntries(Object.entries(resumo.estaticos).filter(([k]) => k.startsWith('reduzido')).map(([k, e]) => [k, [...new Set(e.imagens.map(i => i.arquivo))].join('/')])) };
 }
 // Controles negativos do caminho estático: cada quebra, numa cópia do build, tem de violar a condição esperada.
@@ -948,6 +1033,7 @@ try{
   // O capturador chama estas medidas separadamente, antes do portão completo.
   if(soEstaticos) { await etapa('estaticos',estaticos); await etapa('controlesEstaticos',controlesEstaticos); }
   await etapa('normal',normal);
+  await etapa('caminho',caminho);
   if(lento)await etapa('glbLento',()=>glbLento(lento));
   await etapa('descartar',descartar);
   await etapa('falhas',falhasPrevistas);
@@ -987,7 +1073,7 @@ async function finalizar(){
     caminhoLento:resumo.desempenho.lento?.nivelQueSegurou??null,
     bfcache:resumo.bfcache?{passou:resumo.bfcache.passou,persistida:resumo.bfcache.persistida,estado:resumo.bfcache.depois.estado}:null,
     glbLento:resumo.glbLento?{passou:resumo.glbLento.passou,segundosAtePronto:resumo.glbLento.segundosAtePronto,estado:resumo.glbLento.estado}:null,
-    travessiaCanal255Max:Math.max(0,...Object.values(resumo.telas).flatMap(t=>t.ida.filter(r=>r.p===.124).map(r=>r.pixels.fracaoCanal255)),...(resumo.baixo?.quadros??[]).filter(q=>q.pixels).map(q=>q.pixels.fracaoCanal255)),
+    travessiaCanal255Max:Math.max(0,...Object.values(resumo.telas).flatMap(t=>t.ida.filter(r=>r.p===P_TRAVESSIA).map(r=>r.pixels.fracaoCanal255)),...(resumo.baixo?.quadros??[]).filter(q=>q.pixels).map(q=>q.pixels.fracaoCanal255)),
     oclusaoTelaMax:Math.max(0,...Object.values(resumo.telas).flatMap(t=>t.ida.filter(r=>r.oclusao).map(r=>Math.max(r.oclusao.roboCobre,r.oclusao.barrasCobrem))),...(resumo.baixo?.quadros??[]).filter(q=>q.oclusao).map(q=>Math.max(q.oclusao.roboCobre,q.oclusao.barrasCobrem))),
     estaticos:resumo.estaticosResumo??null,
     controlesEstaticos:Object.values(resumo.controlesEstaticos??{}).filter(c=>c.rejeitou).length,
