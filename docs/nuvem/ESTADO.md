@@ -28,7 +28,8 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 |---|---|---|---|---|---|
 | movimento | integrada (`2a2f525`) | Codex GPT 6.1 Sol | `940977e` | parado < 0,00001°, 86°/s, 146°/s, 30 dedos, brilho ≤ 0,12 % | 06:20 |
 | camera-luz | integrada (`7a4f0d9`) | Codex GPT 6.1 Terra | `4ef7e3d` | close 0,27–0,31, holofote ok (rodada cortada pelo limite do Codex) | 06:22 |
-| cenario | em construção | agy Gemini 3.8 Flash → Claude Opus 5.5 (Agent) | `4905cc8` (parcial) | — | 05:01 |
+| cenario | integrada | agy Gemini 3.8 Flash → Claude Opus 5.5 (Agent) | `255a3ae` | parede 219,2 (era 15,5), orçamento ok, labs porta e ambiente ok | 06:14 |
+| luz (robôs iluminados no close) | em construção | Claude Opus 5.5 (Agent) | — | integração: exposição do robô 6–31 (meta ≥ 40), 1,3–3,3 % do quadro estourado | 06:20 |
 | vitrine (depois do telão) | em construção | Claude Sonnet 5.5 (Agent) | — | — | 06:24 |
 | home-3d (home = viagem) | aguarda onda 1 | — | — | — | — |
 
