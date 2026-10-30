@@ -19,15 +19,17 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 - 04:47 agy: Gemini 3.8 Flash (high) esgotou (volta em ~167 h); 05:00 Claude Opus 4.6 e Sonnet 4.6 do agy também.
   Só o Gemini 3.8 Flash (medium) ainda respondeu, de forma instável. O cenário passa a um agente Claude Opus 5.5.
 - 05:00 Codex: 5 h com 46 % (renova 08:54 UTC).
+- 06:12 Codex: 5 h esgotado, semanal 22 % (acima de 10 %: reset guardado). Até 08:54 os construtores são agentes Claude Code.
+- Nota de polimento: o fosco do movimento deixou os robôs pretos com cara de plástico cinza; próxima rodada: preto acetinado.
 - O agy encerra a sessão não interativa quando o modelo para com um comando em segundo plano: build sem lock e
   lock próprio do Chrome (`/tmp/rov-pesado-2.lock`) para o segundo construtor.
 
 | Tarefa | Status | Construtor | Último commit | Portão | Hora |
 |---|---|---|---|---|---|
-| movimento | lançada | Codex GPT 6.1 Sol | — | — | — |
-| camera-luz | lançada | Codex GPT 6.1 Terra | — | — | — |
+| movimento | integrada (`2a2f525`) | Codex GPT 6.1 Sol | `940977e` | parado < 0,00001°, 86°/s, 146°/s, 30 dedos, brilho ≤ 0,12 % | 06:20 |
+| camera-luz | integrada (`7a4f0d9`) | Codex GPT 6.1 Terra | `4ef7e3d` | close 0,27–0,31, holofote ok (rodada cortada pelo limite do Codex) | 06:22 |
 | cenario | em construção | agy Gemini 3.8 Flash → Claude Opus 5.5 (Agent) | `4905cc8` (parcial) | — | 05:01 |
-| vitrine (depois do telão) | aguarda camera-luz | — | — | — | — |
+| vitrine (depois do telão) | em construção | Claude Sonnet 5.5 (Agent) | — | — | 06:24 |
 | home-3d (home = viagem) | aguarda onda 1 | — | — | — | — |
 
 ## Histórico da viagem 3D (antes da rodada noturna)
