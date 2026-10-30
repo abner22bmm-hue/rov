@@ -2,6 +2,31 @@
 
 Atualizado pelo orquestrador a cada passo. Horários em UTC.
 
+## Rodada noturna (30/10, a partir de 04:00 UTC)
+
+Pedido do dono do site: site inteiro em 3D; parede externa da porta branca; sala bem trabalhada depois da porta;
+robôs que só se mexem com a rolagem, sem movimento brusco, com dedos, cotovelos e ombros; sem reflexo branco;
+câmera em close no busto; holofote de cima que acende quando a câmera chega; depois do telão, algo que mostre
+que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude Code só se precisar.
+
+- Branch de integração: `claude/vigilant-cannon-t3l305` (= `feat/porta-3d` + `estacoes` correção 1, `7a68255`).
+  `feat/porta-3d` fica como estava.
+- Briefs: `docs/nuvem/briefs/noite-*.md`. Portão de medidas: `~/evid/noite/gate.mjs` (fora do repo).
+- Linha de base (Atendimento): parado 18,8°, rolagem normal 216°/s, rápida 362°/s, tranco 59°/s por quadro,
+  0 ossos de dedo.
+- Cota: Codex 5 h 100 %, semanal 38 % às 04:00. Regra: semanal < 10 % e 5 h esgotado → `/usage` → "Redeem reset".
+  Gemini 4 Argon: fora da lista do `agy models` às 04:00; conferido a cada lançamento.
+
+| Tarefa | Status | Construtor | Último commit | Portão | Hora |
+|---|---|---|---|---|---|
+| movimento | lançada | Codex GPT 6.1 Sol | — | — | — |
+| camera-luz | lançada | Codex GPT 6.1 Terra | — | — | — |
+| cenario | lançada | agy Gemini 3.8 Flash (high) | — | — | — |
+| vitrine (depois do telão) | aguarda camera-luz | — | — | — | — |
+| home-3d (home = viagem) | aguarda onda 1 | — | — | — | — |
+
+## Histórico da viagem 3D (antes da rodada noturna)
+
 ## Resumo (topo: pronto, falta, próximo comando)
 
 - Pronto: onda 2 (`integracao`, merge `fdb6a91`, PASS na correção 1) e onda 1 inteira integradas em `feat/porta-3d` com revisão PASS: `tela` (`0ecb083`), `ambiente` (`8a3ec25`), `porta` (`ddec0bd`), `robos` (`40b7ad2`, PASS na correção 2). Prints em `docs/nuvem/prints/<t>/`.
