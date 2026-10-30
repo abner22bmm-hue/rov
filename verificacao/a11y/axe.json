@@ -8,7 +8,7 @@
     "wcag22aa",
     "best-practice"
   ],
-  "data": "2026-10-30T09:34:47.669Z",
+  "data": "2026-10-30T11:00:57.494Z",
   "execucoes": [
     {
       "pagina": "/",
@@ -632,14 +632,7 @@
           "id": "color-contrast",
           "help": "Elements must meet minimum color contrast ratio thresholds",
           "nodes": [
-            "li:nth-child(1) > a[href$=\"solucoes/\"]",
-            "li:nth-child(2) > a[href$=\"agentes/\"]",
-            "li:nth-child(3) > a[href$=\"sobre/\"]",
-            "li:nth-child(4) > a[href$=\"contato/\"]",
-            "#menu-principal > .botao--ambar.botao[rel=\"noopener\"]",
-            ".porta3d__dica",
             "#porta3d-titulo",
-            ".porta3d__lead",
             ".botao--contorno.botao[rel=\"noopener\"]"
           ]
         }
@@ -723,23 +716,9 @@
     {
       "pagina": "/teste-3d/viagem/",
       "cenario": "1440px",
-      "regras": 92,
+      "regras": 91,
       "violacoes": [],
-      "revisar": [
-        {
-          "id": "color-contrast",
-          "help": "Elements must meet minimum color contrast ratio thresholds",
-          "nodes": [
-            "li:nth-child(1) > a[href$=\"solucoes/\"]",
-            "li:nth-child(2) > a[href$=\"agentes/\"]",
-            "li:nth-child(3) > a[href$=\"sobre/\"]",
-            "li:nth-child(4) > a[href$=\"contato/\"]",
-            ".botao--ambar",
-            "#viagem-titulo",
-            ".cartao--porta > .cartao__texto > p"
-          ]
-        }
-      ]
+      "revisar": []
     },
     {
       "pagina": "/ (viagem 3D)",

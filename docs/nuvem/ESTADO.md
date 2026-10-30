@@ -2,6 +2,19 @@
 
 Atualizado pelo orquestrador a cada passo. Horários em UTC.
 
+## Resumo da noite (11:25 UTC)
+
+- Pronto, no branch `claude/vigilant-cannon-t3l305` (verificado: build, links, overflow, a11y, teclado,
+  conferência dos 16 quadros estáticos, check-viagem e portão, todos com exit 0):
+  home = viagem 3D; porta numa parede branca; sala em galeria; robôs que só se mexem com a rolagem, com 30 ossos
+  de dedo, gestos em sino (52–78°/s na rolagem normal), braço livre relaxado, contraposto e olhar; close no busto
+  com holofote branco quente de cima que acende na chegada; preto acetinado sem reflexo branco estourado;
+  transições em arco; telão com páginas reais; vitrine de sites depois do telão.
+- Falta: rodada com placa de vídeo no PC (desempenho real; tudo aqui foi medido no SwiftShader); revisão humana
+  do visual; as páginas internas (Soluções, Agentes, Sobre, Contato, Legal) continuam planas.
+- Próximo comando (PC, PowerShell, na pasta do projeto): `git fetch origin`, `git checkout claude/vigilant-cannon-t3l305`,
+  `npm ci; npm run build; npx vercel deploy --yes` (preview).
+
 ## Rodada noturna (30/10, a partir de 04:00 UTC)
 
 Pedido do dono do site: site inteiro em 3D; parede externa da porta branca; sala bem trabalhada depois da porta;
@@ -25,6 +38,8 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 - 10:04 Verificação final na integração (`~/evid/noite/verif-1/`): build, links, overflow, a11y, teclado,
   conferência das 16 imagens e portão com exit 0. check-viagem: 1 falha, GLB lento (21,3 s contra 17 s) com outro
   Chrome rodando em paralelo; a repetir com a máquina livre.
+- 11:25 Verificação final 2 com a máquina livre (`~/evid/noite/verif-2/`): as 11 etapas com exit 0, inclusive
+  check-viagem e o portão (0 falhas). O GLB lento era carga da máquina.
 - Nota de polimento: o fosco do movimento deixou os robôs pretos com cara de plástico cinza; próxima rodada: preto acetinado (feito na `luz`).
 - 08:19 Portão na integração (`391cd7c`): passa inteiro, 0 falhas (`~/evid/noite/int4/gate.json`).
 - O agy encerra a sessão não interativa quando o modelo para com um comando em segundo plano: build sem lock e
@@ -39,6 +54,7 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 | vitrine (depois do telão) | integrada | Claude Sonnet 5.5 (Agent) | `e935652` | check-viagem exit 0; saída da Rematrícula sem encostar; trilha 13,4 telas | 07:18 |
 | home-3d (home = viagem) | integrada | Claude Sonnet 5.5 (Agent) | `a265ca0` | links, overflow, a11y, teclado ok; check-viagem: 1 falha anterior (travessiaBaixo) | 08:03 |
 | movimento-2 (polimento dos gestos) | integrada | Codex GPT 6.1 Sol | ver merge | normal 52–78°/s sem cortes, portão ok, lab ok | 09:36 |
+| transicoes (entre estações) | integrada | Codex GPT 6.1 Terra | `13bcfe2` | robô anterior cobre 6–16 % do quadro (era 13–54 %) | 10:58 |
 | acabamento (porta, telas, retrato) | integrada | Codex GPT 6.1 Terra | ver merge | portão ok, check-viagem ok | 09:32 |
 | final (capturas e estáticos) | integrada | Claude Sonnet 5.5 (Agent) | `a10a687` | build, links, overflow, a11y, teclado, check-viagem e portão: exit 0 | 09:05 |
 
