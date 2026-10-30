@@ -31,7 +31,8 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 | cenario | integrada | agy Gemini 3.8 Flash → Claude Opus 5.5 (Agent) | `255a3ae` | parede 219,2 (era 15,5), orçamento ok, labs porta e ambiente ok | 06:14 |
 | luz (robôs iluminados no close) | em construção | Claude Opus 5.5 (Agent) | — | integração: exposição do robô 6–31 (meta ≥ 40), 1,3–3,3 % do quadro estourado | 06:20 |
 | vitrine (depois do telão) | integrada | Claude Sonnet 5.5 (Agent) | `e935652` | check-viagem exit 0; saída da Rematrícula sem encostar; trilha 13,4 telas | 07:18 |
-| home-3d (home = viagem) | em construção | Claude Sonnet 5.5 (Agent) | — | — | 07:24 |
+| home-3d (home = viagem) | integrada | Claude Sonnet 5.5 (Agent) | `a265ca0` | links, overflow, a11y, teclado ok; check-viagem: 1 falha anterior (travessiaBaixo) | 08:20 |
+| final (capturas e estáticos) | aguarda luz | — | — | telão e vitrine com capturas da home antiga; estacao-*.webp da cena antiga; travessiaBaixo; relatórios a11y | — |
 
 ## Histórico da viagem 3D (antes da rodada noturna)
 
