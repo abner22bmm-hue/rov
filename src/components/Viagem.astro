@@ -1,0 +1,352 @@
+---
+import { links } from '../lib/site';
+import { ESTACOES, TEXTOS, TRILHA_TELAS } from '../scripts/viagem/roteiro.js';
+// Quadros fixos de cada momento (scripts/capturar-estacoes-viagem.mjs): a mesma cena 3D, em duas larguras.
+// ponytail: o alt descreve o que a imagem mostra (o gesto de cada robô); não é texto de marca, por isso não vem do roteiro.js.
+const LARGURA = 1440, ALTURA = 900;
+const alts: Record<string, string> = {
+  porta: 'Porta em arco da ROV ainda fechada, com a luminária acesa no topo, fios de luz âmbar ao redor e o brilho do vão refletido no chão.',
+  sala: 'Interior da sala escura, com partículas no ar e barras de luz âmbar; o robô do Atendimento está em pé e outro robô aparece ao fundo.',
+  atendimento: 'Robô do Agente de Atendimento com a mão erguida junto ao ouvido, no gesto de atender uma ligação, ao lado de uma barra de luz âmbar.',
+  pagamento: 'Robô do Pagamento em Dia inclinado, olhando para o pulso com a palma da mão aberta, no gesto de conferir o relógio.',
+  agenda: 'Robô branco da Agenda Sem Falta com a mão aberta estendida à frente, oferecendo um horário, e marcadores de calendário flutuando ao redor.',
+  rematricula: 'Robô da Rematrícula segurando um tablet com as duas mãos e olhando para a tela, diante de uma barra de luz âmbar.',
+  tela: 'Telão no fundo da sala mostrando uma página do site da ROV, com título, texto e botões âmbar, sobre o fundo escuro com partículas.',
+  vitrine: 'Notebook e celular em 3D lado a lado sobre uma plataforma escura, mostrando páginas reais do site da ROV, diante de um arco de luz âmbar.',
+};
+const quadro = (id: string, eager = false) => ({
+  src: `/media/viagem/estacao-${id}-${LARGURA}.webp`,
+  srcset: `/media/viagem/estacao-${id}-720.webp 720w, /media/viagem/estacao-${id}-${LARGURA}.webp ${LARGURA}w`,
+  alt: alts[id], width: LARGURA, height: ALTURA, loading: eager ? 'eager' : 'lazy', decoding: 'async',
+  fetchpriority: eager ? 'high' : undefined,
+});
+// Largura que cada imagem ocupa em cada layout do caminho estático (acompanha o CSS; o check mede o candidato escolhido).
+// --p do CSS = clamp(1rem, 6vw, 5rem): margem lateral. Paisagem curta: figura de 46% da largura útil; coluna: até 44rem; lado a lado: o que sobra do cartão de 31rem, no máximo 44rem (o 720 cobre a tela de 1440 sem sobra).
+const MARGEM = 'clamp(1rem, 6vw, 5rem)';
+const SIZES_CARTAO = `(max-height: 500px) and (min-width: 601px) calc((100vw - 2 * ${MARGEM}) * .46), (max-width: 1099px) min(100vw - 2 * ${MARGEM}, 44rem), (max-aspect-ratio: 5/4) min(100vw - 2 * ${MARGEM}, 44rem), min(calc(100vw - 2 * ${MARGEM} - 4vw - 31rem), 44rem)`;
+const SIZES_SALA = `min(100vw - 2 * ${MARGEM}, 60rem, (100svh - 2rem) * 1.6)`;
+---
+<section id="viagem" class="viagem noite" aria-labelledby="viagem-titulo" style={`--trilha:${TRILHA_TELAS}`} data-estado="estatico">
+  <script is:inline>
+    // Decisão antes da pintura; nenhuma dependência 3D entra no caminho estático.
+    (() => {
+      const s = document.currentScript.parentElement;
+      try {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+        const c = document.createElement('canvas'), gl = c.getContext('webgl2');
+        if (!gl) return;
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        s.classList.add('ativa'); s.dataset.estado = 'aguardando';
+      } catch {}
+    })();
+  </script>
+  <div class="viagem__palco">
+    <a class="viagem__pular" href="#viagem-depois">Pular animação</a>
+    <div class="viagem__cena" data-cena aria-hidden="true"></div>
+    <div class="viagem__cartoes">
+      <article class="cartao cartao--porta" data-cartao="porta">
+        <figure class="cartao__figura"><img class="cartao__imagem" {...quadro('porta', true)} sizes={SIZES_CARTAO} /></figure>
+        <div class="cartao__texto">
+          <h1 id="viagem-titulo">{TEXTOS.porta.titulo}</h1>
+          <p>{TEXTOS.porta.texto}</p>
+          <div class="viagem__acoes">
+            <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+            <a class="botao viagem__botao viagem__botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+          </div>
+        </div>
+      </article>
+      <figure class="estacao-sala"><img class="cartao__imagem" {...quadro('sala')} sizes={SIZES_SALA} /></figure>
+      {ESTACOES.map((e) => (
+        <article class="cartao" data-cartao={e.id}>
+          <figure class="cartao__figura"><img class="cartao__imagem" {...quadro(e.id)} sizes={SIZES_CARTAO} /></figure>
+          <div class="cartao__texto">
+            <p class="cartao__rotulo">{e.rotulo}</p>
+            <h2>{e.nome}</h2>
+            <p>{e.frase}</p>
+            {e.nota && <p class="cartao__nota">{e.nota}</p>}
+            <div class="viagem__acoes"><a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a></div>
+          </div>
+        </article>
+      ))}
+      <article class="cartao" data-cartao="tela">
+        <figure class="cartao__figura"><img class="cartao__imagem" {...quadro('tela')} sizes={SIZES_CARTAO} /></figure>
+        <div class="cartao__texto">
+          <h2>{TEXTOS.tela.titulo}</h2>
+          <p>{TEXTOS.tela.texto}</p>
+          <div class="viagem__acoes">
+            <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+            <a class="botao viagem__botao viagem__botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+          </div>
+        </div>
+      </article>
+      <article class="cartao cartao--vitrine" data-cartao="vitrine">
+        <figure class="cartao__figura"><img class="cartao__imagem" {...quadro('vitrine')} sizes={SIZES_CARTAO} /></figure>
+        <div class="cartao__texto">
+          <p class="cartao__rotulo">{TEXTOS.vitrine.rotulo}</p>
+          <h2>{TEXTOS.vitrine.titulo}</h2>
+          <p>{TEXTOS.vitrine.texto}</p>
+          <p class="cartao__chamada">{TEXTOS.vitrine.chamada}</p>
+          <div class="viagem__acoes">
+            <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+            <a class="botao viagem__botao viagem__botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+<section id="viagem-depois" class="viagem__depois noite" tabindex="-1" aria-labelledby="viagem-final">
+  <div class="container">
+    <h2 id="viagem-final">{TEXTOS.vitrine.chamada}</h2>
+    <p>{TEXTOS.vitrine.texto}</p>
+    <div class="viagem__acoes">
+      <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+      <a class="botao viagem__botao viagem__botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+    </div>
+  </div>
+</section>
+<style>
+  .viagem { background: #17140f; color: #f6f1e7; position: relative; }
+  .viagem__palco { position: relative; }
+  .viagem__cena { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .viagem__cena :global(canvas) { display: block; width: 100%; height: 100%; }
+
+  /* Fachada branca: com a cena pronta, o cabeçalho (no alto da página, sobre a parede) passa a grafite e o cartão
+     da porta fica claro. Carregando, no estático ou com o menu móvel aberto (painel grafite), tudo segue o site. */
+  :global(body:has(.viagem.ativa:not(.estatica)[data-estado='pronto']) .topo--sobre-hero:not(:has(.menu.aberto))) {
+    --papel: #17140f;
+    --linha-escura: rgb(23 20 15 / 0.3);
+  }
+  :global(body:has(.viagem.ativa:not(.estatica)[data-estado='pronto']) .topo--sobre-hero:not(:has(.menu.aberto)) :focus-visible) {
+    outline-color: #8f5a12;
+  }
+  :global(body:has(.viagem.ativa:not(.estatica)[data-estado='pronto']) .topo--sobre-hero:not(:has(.menu.aberto)) .marca) {
+    background: url('/media/brand/rov-logo-on-light.svg') no-repeat left center / auto 2.125rem;
+  }
+  :global(body:has(.viagem.ativa:not(.estatica)[data-estado='pronto']) .topo--sobre-hero:not(:has(.menu.aberto)) .marca img) {
+    opacity: 0;
+  }
+  :global(body:has(.viagem.ativa:not(.estatica)[data-estado='pronto']) .topo--sobre-hero .menu .botao--ambar:hover) {
+    color: #f6f1e7;
+  }
+  .ativa:not(.estatica) .cartao--porta .cartao__texto {
+    background: rgb(251 248 242 / 0.95);
+    border-color: rgb(23 20 15 / 0.14);
+    box-shadow: 0 1.75rem 3.5rem -1.75rem rgb(23 20 15 / 0.38);
+  }
+  .ativa:not(.estatica) .cartao--porta h1 { color: #17140f; }
+  .ativa:not(.estatica) .cartao--porta p { color: #3b342a; }
+  .ativa:not(.estatica) .cartao--porta :focus-visible { outline-color: #8f5a12; }
+  /* Sem JS o menu do celular fica sempre aberto e, sobreposto, cobriria o cartão da porta: o cabeçalho entra no fluxo
+     (o grafite dele emenda no da seção) e o cartão dispensa a faixa reservada para ele. Decidido na própria <html>
+     (a classe js vem do <head>), então não há deslocamento depois da pintura. */
+  :global(html:not(.js) .topo--sobre-hero) { position: relative; background: var(--grafite); }
+  :global(html:not(.js)) .viagem .cartao--porta { padding-top: 1.5rem; }
+  .viagem__pular { position: absolute; z-index: 5; top: 5.5rem; left: 1rem; padding: .6rem .9rem; background: #17140f; color: #f6f1e7; border: 1px solid #d9952b; border-radius: 2rem; font-size: .8rem; }
+  /* Como na porta: "Pular animação" só aparece com foco (não cobre o telão nem a sala). */
+  .viagem__pular:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .viagem__cartoes { position: relative; display: grid; }
+  .cartao { min-height: 80svh; padding: 6rem max(6vw, 1.25rem); display: flex; gap: 4vw; align-items: center; justify-content: space-between; }
+  .cartao__figura { flex: 1 1 0; min-width: 0; max-width: 44rem; margin: 0; }
+  .cartao__texto { background: #17140f; padding: clamp(1rem, 2.2vw, 2rem); border: 1px solid #51402a; border-radius: 1rem; width: min(100%, 31rem); flex-shrink: 0; }
+  .cartao h1, .cartao h2 { font-size: clamp(1.4rem, 2.6vw, 2.6rem); font-weight: 500; line-height: 1.08; margin: 0 0 1rem; letter-spacing: -.035em; color: #f6f1e7; }
+  .cartao h1 { font-size: clamp(1.65rem, 3.1vw, 3.1rem); }
+  .cartao p { font-size: clamp(.875rem, 1.1vw, 1rem); line-height: 1.5; color: #f6f1e7; margin: 0 0 1rem; }
+  .cartao .cartao__rotulo { color: #d9952b; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; }
+  .cartao .cartao__nota { color: #b3a894; font-size: .78rem; }
+  /* Chamada final da viagem: a pergunta que antecede os botões, em destaque no cartão da vitrine. */
+  .cartao .cartao__chamada { font-size: clamp(1rem, 1.35vw, 1.2rem); font-weight: 600; line-height: 1.3; letter-spacing: -.01em; margin-bottom: 1.1rem; }
+  .cartao--vitrine .cartao__texto { border-color: #d9952b; }
+  .viagem__acoes { display: flex; flex-wrap: wrap; gap: .65rem; }
+  .viagem__botao { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: .7rem 1rem; border: 1px solid #d9952b; border-radius: 2rem; color: #17140f; background: #d9952b; font-size: .8rem; font-weight: 600; line-height: 1.2; text-decoration: none; }
+  .viagem__botao--contorno { background: #17140f; color: #f6f1e7; }
+  /* Quadros fixos: a proporção vem do CSS e dos atributos width/height (16:10), então a imagem reserva o espaço antes de chegar. */
+  .cartao__imagem { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 900; object-fit: cover; border-radius: 1rem; background: #0d0b08; box-shadow: 0 0 0 1px #51402a; }
+  .estacao-sala { margin: 0; padding: 0 var(--margem); }
+  .estacao-sala .cartao__imagem { width: min(100%, 60rem, (100svh - 2rem) * 1.6); margin-inline: auto; }
+  .ativa { height: calc(var(--trilha) * 100svh); }
+  .ativa:not(.estatica) .viagem__palco { height: 100svh; position: sticky; top: 0; }
+  .ativa:not(.estatica) .viagem__cartoes { height: 100%; pointer-events: none; }
+  .ativa:not(.estatica) .cartao { position: absolute; inset: 0; min-height: 0; padding: 7rem 5vw 2rem; opacity: var(--opacidade, 0); pointer-events: none; justify-content: flex-end; }
+  .ativa:not(.estatica) .cartao--porta { --opacidade: 1; }
+  .ativa:not(.estatica) .cartao__texto { pointer-events: auto; }
+  .ativa:not(.estatica) .cartao:not(.atual):not(:focus-within) .cartao__texto { pointer-events: none; }
+  .ativa:not(.estatica) .cartao:focus-within { opacity: 1 !important; z-index: 3; }
+  .ativa:not(.estatica) :is(.cartao__figura, .estacao-sala) { display: none; }
+  .ativa.estatica .viagem__palco, .ativa.estatica .viagem__cartoes { height: 100%; }
+  /* Estático depois da carga: a trilha mantém a altura de 10 telas (sem deslocar o layout); os sete blocos ficam no início
+     de cada espaço e o que sobra da trilha se reparte entre eles, em vez de centrar cada cartão numa linha de 1/6. */
+  .ativa.estatica .viagem__cartoes { align-content: space-between; }
+  .ativa.estatica .cartao, .ativa.estatica .estacao-sala { align-self: start; }
+  .ativa.estatica .viagem__cena { display: none; }
+  /* Caminho estático (sem a viagem): margem lateral única, blocos compactos; o cartão da porta deixa espaço para o cabeçalho. */
+  .viagem { --margem: clamp(1rem, 6vw, 5rem); }
+  .viagem:is(:not(.ativa), .estatica) .cartao { min-height: 0; padding: 2.5rem var(--margem); justify-content: center; }
+  .viagem:is(:not(.ativa), .estatica) .cartao--porta { padding-top: 6.5rem; }
+  @media (max-width: 1099px), (max-aspect-ratio: 5/4) {
+    .viagem:is(:not(.ativa), .estatica) .cartao { flex-direction: column; align-items: center; justify-content: flex-start; gap: 1.25rem; }
+    .viagem:is(:not(.ativa), .estatica) .cartao__figura { flex: 0 0 auto; width: min(100%, 44rem); }
+  }
+  /* Chamada final: o miolo segue o mesmo contêiner do rodapé (na home ela fica logo acima dele). */
+  .viagem__depois { padding-block: 5rem; background: #17140f; color: #f6f1e7; }
+  .viagem__depois h2 { font-size: clamp(1.7rem, 3vw, 3rem); margin-bottom: 1rem; }
+  .viagem__depois p { margin-bottom: 1.5rem; }
+  :is(.viagem, .viagem__depois) :global(a:focus-visible), .viagem__depois:focus { outline: 3px solid #f6f1e7; outline-offset: 5px; }
+  @media (max-width: 600px), (max-aspect-ratio: 4/5) {
+    .cartao { flex-direction: column; justify-content: center; padding: 5rem 1rem 2rem; }
+    .ativa:not(.estatica) .cartao { padding: 6rem 1rem 1rem; justify-content: flex-end; }
+    .cartao__texto { padding: 1rem; }
+    .cartao h1 { font-size: 1.6rem; }
+    .cartao h2 { font-size: 1.45rem; }
+    .cartao p { font-size: .875rem; }
+    .viagem__pular { top: 5rem; }
+  }
+  @media (max-height: 500px) and (min-width: 601px) {
+    .ativa:not(.estatica) .cartao { padding: 4.6rem 1rem .6rem; }
+    .cartao__texto { width: 49%; padding: .75rem; border-radius: .6rem; }
+    .cartao h1 { font-size: 1.35rem; }
+    .cartao h2 { font-size: 1.3rem; }
+    .cartao h1, .cartao h2, .cartao p { margin-bottom: .45rem; }
+    .cartao p { font-size: .76rem; line-height: 1.32; }
+    .cartao .cartao__rotulo { margin-bottom: .25rem; }
+    .viagem__botao { font-size: .72rem; padding: .5rem .65rem; }
+    .viagem__acoes { gap: .4rem; }
+    .viagem__pular { top: 4.8rem; font-size: .7rem; padding: .4rem .65rem; }
+    /* Estático em paisagem curta: figura e cartão lado a lado para o bloco caber na altura da tela. */
+    .viagem:is(:not(.ativa), .estatica) .cartao { flex-direction: row; justify-content: space-between; gap: 4vw; padding-block: 1.5rem; }
+    .viagem:is(:not(.ativa), .estatica) .cartao--porta { padding-top: 5rem; }
+    .viagem:is(:not(.ativa), .estatica) .cartao__figura { flex: 0 0 46%; width: auto; }
+  }
+</style>
+<script>
+  import { TRECHOS, local, suave, trechoDe } from '../scripts/viagem/roteiro.js';
+  const secao = document.querySelector<HTMLElement>('#viagem')!;
+  const palco = secao.querySelector<HTMLElement>('[data-cena]')!;
+  const cartoes = [...secao.querySelectorAll<HTMLElement>('[data-cartao]')];
+  const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
+  const conexao = (navigator as any).connection;
+  const teste = new URLSearchParams(location.search).get('verificar') === '1';
+  let viagem: any, modulo: any, encerrado = false, falhas = 0, motivo = '', alvo = 0, renderP = 0, geracao = 0, retornos = 0;
+  const qualidades: string[] = [];
+  let observador: ResizeObserver;
+  let pintura: PerformanceObserver;
+  function estatico(erro: any) {
+    if (encerrado) return;
+    encerrado = true;
+    motivo = erro?.message ?? String(erro);
+    viagem?.descartar();
+    secao.classList.add('estatica'); secao.dataset.estado = 'estatico';
+    observador?.disconnect();
+    pintura?.disconnect();
+    cartoes.forEach((c) => c.style.removeProperty('--opacidade'));
+  }
+  function preferencias() { if (reduzido.matches || conexao?.saveData) estatico('Preferência pelo caminho estático.'); }
+  function medirCartoes() {
+    if (encerrado || !secao.classList.contains('ativa')) return;
+    const maximo = Math.max(...cartoes.map((c) => c.querySelector('.cartao__texto')!.getBoundingClientRect().height));
+    if (maximo + (innerHeight < 500 ? 82 : 130) > innerHeight) estatico('Conteúdo maior que a tela compacta.');
+  }
+  function mostrar(p: number) {
+    const nome = trechoDe(p);
+    cartoes.forEach((c) => {
+      const id = c.dataset.cartao as keyof typeof TRECHOS;
+      const t = local(p, TRECHOS[id]);
+      const ativo = nome === id;
+      // O último cartão (a vitrine) fica até o fim e só entra quando a página começa a se montar (20% do trecho).
+      const entrada = id === 'vitrine' ? suave(Math.min(1, Math.max(0, (t - .2) / .12))) : suave(Math.min(1, t / .12));
+      const opacidade = ativo ? id === 'porta' ? 1 - suave(Math.max(0, (t - .55) / .45)) : entrada * (id === 'vitrine' ? 1 : 1 - suave(Math.max(0, (t - .9) / .1))) : 0;
+      c.style.setProperty('--opacidade', String(opacidade)); c.classList.toggle('atual', ativo);
+    });
+  }
+  function rolar() {
+    if (encerrado || !secao.classList.contains('ativa')) return;
+    const r = secao.getBoundingClientRect();
+    alvo = Math.min(1, Math.max(0, -r.top / (secao.offsetHeight - innerHeight)));
+    viagem?.progresso(alvo);
+    // O cartão segue o mesmo progresso amortecido da câmera por eventos do próprio laço.
+    if (!viagem) mostrar(alvo);
+  }
+  // O evento é emitido somente após um quadro, sem um segundo laço rAF na página.
+  palco.addEventListener('viagem-quadro', (e: any) => { renderP = e.detail.p; mostrar(renderP); });
+  async function montar() {
+    if (encerrado || reduzido.matches || conexao?.saveData) return;
+    const minha = ++geracao;
+    modulo ??= await import('../scripts/viagem3d.js');
+    if (encerrado || minha !== geracao || reduzido.matches || conexao?.saveData) return;
+    // Cada montagem tem sua geração: uma viagem descartada ao sair da página não manda a nova para o estático.
+    const atual = modulo.montarViagem(palco, {
+      aoFalhar: (e: any) => { if (minha !== geracao) return; falhas++; estatico(e); },
+      aoTrocarQualidade: (nivel: string) => { qualidades.push(nivel); secao.dataset.qualidade = nivel; },
+    });
+    if (minha !== geracao) { atual.descartar(); return; }
+    viagem = atual;
+    try { await atual.pronto; } catch (erro) { if (minha !== geracao) return; throw erro; }
+    if (encerrado || minha !== geracao) return;
+    secao.dataset.estado = 'pronto';
+    rolar();
+  }
+  // bfcache: ao sair, libera a GPU e deixa os cartões seguirem o scroll; ao voltar, remonta a viagem.
+  function suspender() {
+    if (encerrado || !secao.classList.contains('ativa')) return;
+    geracao++;
+    viagem?.descartar(); viagem = null;
+    secao.dataset.estado = 'suspenso';
+  }
+  function retomar(e: PageTransitionEvent) {
+    if (!e.persisted || encerrado || !secao.classList.contains('ativa')) return;
+    retornos++;
+    rolar();
+    if (reduzido.matches || conexao?.saveData) { estatico('Preferência pelo caminho estático.'); return; }
+    secao.dataset.estado = 'aguardando';
+    montar().catch(estatico);
+  }
+  secao.querySelector<HTMLAnchorElement>('.viagem__pular')!.addEventListener('click', () => {
+    const destino = document.querySelector<HTMLElement>('#viagem-depois')!;
+    destino.focus({ preventScroll: true }); destino.scrollIntoView({ behavior: 'instant' });
+  });
+  cartoes.forEach((c) => c.addEventListener('focusin', () => {
+    if (encerrado || !secao.classList.contains('ativa')) return;
+    const trecho = TRECHOS[c.dataset.cartao as keyof typeof TRECHOS];
+    // A vitrine vai ao fim do trecho (página pronta e botões à vista); os demais, ao pico do gesto.
+    const p = trecho[0] + (trecho[1] - trecho[0]) * (c.dataset.cartao === 'vitrine' ? .97 : .65);
+    window.scrollTo({ top: secao.offsetTop + p * (secao.offsetHeight - innerHeight), behavior: 'instant' });
+    rolar();
+  }));
+  reduzido.addEventListener('change', preferencias);
+  conexao?.addEventListener('change', preferencias);
+  addEventListener('scroll', rolar, { passive: true });
+  addEventListener('resize', () => { medirCartoes(); rolar(); });
+  addEventListener('pagehide', suspender);
+  addEventListener('pageshow', retomar);
+  if (secao.classList.contains('ativa')) {
+    medirCartoes();
+    if (!encerrado) {
+      observador = new ResizeObserver(medirCartoes);
+      cartoes.forEach((c) => observador.observe(c.querySelector('.cartao__texto')!));
+      document.fonts.ready.then(medirCartoes);
+    }
+    // Dois rAF sozinhos não garantem FCP: fontes ainda podem estar chegando. Espera a pintura real do HTML.
+    const agendar = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (encerrado) return;
+      const iniciar = () => montar().catch(estatico);
+      if ('requestIdleCallback' in window) (window as any).requestIdleCallback(iniciar, { timeout: 1200 });
+      else setTimeout(iniciar, 50);
+    }));
+    if (performance.getEntriesByName('first-contentful-paint').length) agendar();
+    else if ('PerformanceObserver' in window && PerformanceObserver.supportedEntryTypes?.includes('paint')) {
+      pintura = new PerformanceObserver((lista) => {
+        if (!lista.getEntries().some((e) => e.name === 'first-contentful-paint')) return;
+        pintura.disconnect(); agendar();
+      });
+      pintura.observe({ type: 'paint', buffered: true });
+    } else document.fonts.ready.then(agendar);
+  }
+  if (teste) (window as any).__viagem = {
+    info: () => ({ estado: secao.dataset.estado, falhas, motivo, alvo, renderP, qualidades, encerrado, retornos,
+      canvas: palco.querySelectorAll('canvas').length, altura: secao.offsetHeight, depois: document.querySelector('#viagem-depois')!.getBoundingClientRect().top + scrollY }),
+    async montar() { viagem?.descartar(); viagem = null; encerrado = false; await montar(); },
+    instancia: () => viagem,
+    descartar: () => viagem?.descartar(),
+    progresso(p: number) { window.scrollTo({ top: secao.offsetTop + p * (secao.offsetHeight - innerHeight), behavior: 'instant' }); rolar(); },
+  };
+</script>

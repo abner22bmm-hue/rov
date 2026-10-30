@@ -10,6 +10,8 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } 
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { abrirNavegador } from './capturar-site-viagem.mjs';
+import { TRECHOS } from '../src/scripts/viagem/roteiro.js';
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(raiz, 'dist');
@@ -172,7 +174,40 @@ try {
     }
   }
 
-  console.log(`check:overflow: ${paginas.length} páginas x ${larguras.join('/')} px, ${medicoes} medições (com e sem menu aberto).`);
+  // A home (/) é a viagem 3D. As medições acima rodam logo depois do load (cena ainda carregando ou já caída para o
+  // caminho estático); aqui a mesma largura com a cena pronta, laço congelado e nível fixo (SwiftShader): p = 0 com e
+  // sem menu aberto e o meio de cada trecho (cada cartão no tamanho que ele tem na viagem).
+  const progressos = [0, ...Object.values(TRECHOS).map(([a, b]) => (a + b) / 2)];
+  const nav3d = await abrirNavegador('swiftshader');
+  let medicoes3d = 0;
+  try {
+    for (const largura of larguras) {
+      const aba = await nav3d.aba();
+      await aba.cdp('Emulation.setDeviceMetricsOverride', { width: largura, height: alturaDe(largura), deviceScaleFactor: 1, mobile: true });
+      await aba.cdp('Emulation.setScrollbarsHidden', { hidden: true });
+      await aba.ir('/?verificar=1&manual=1&qualidade=alto');
+      let estado = '';
+      for (let i = 0; i < 600 && estado !== 'pronto' && estado !== 'falhou'; i++) {
+        estado = await aba.avaliar(`(() => { const i = window.__viagem?.info(); return !i ? 'carregando' : i.estado === 'pronto' ? 'pronto' : i.encerrado ? 'falhou' : 'carregando'; })()`);
+        if (estado === 'carregando') await new Promise((ok) => setTimeout(ok, 100));
+      }
+      if (estado !== 'pronto') { falhas.push(`${largura}px  /  viagem 3D não ficou pronta (${estado})`); await aba.fechar(); continue; }
+      for (const p of progressos) {
+        await aba.avaliar(`window.__viagem.progresso(${p})`);
+        await aba.avaliar('window.__viagemCena.esperarCargas().then(() => window.__viagemCena.avancar())');
+        for (const menu of p === 0 ? [false, true] : [false]) {
+          const r = await aba.avaliar(`${medir}(${menu})`);
+          if (!r) continue;
+          medicoes3d++;
+          if (r.sw > r.cw) falhas.push(`${largura}px${menu ? ' (menu aberto)' : ''}  / (viagem 3D, p = ${p.toFixed(3)})  scrollWidth ${r.sw} > clientWidth ${r.cw}  ${r.culpados.join(', ')}`);
+          if (menu) await aba.avaliar(`document.querySelector('.menu-botao').click()`);
+        }
+      }
+      await aba.fechar();
+    }
+  } finally { await nav3d.fechar(); }
+
+  console.log(`check:overflow: ${paginas.length} páginas x ${larguras.join('/')} px, ${medicoes} medições (com e sem menu aberto); home em 3D: ${medicoes3d} medições (${progressos.length} progressos).`);
   if (falhas.length) {
     console.error(`${falhas.length} com rolagem horizontal:\n  ${falhas.join('\n  ')}`);
     process.exitCode = 1;
