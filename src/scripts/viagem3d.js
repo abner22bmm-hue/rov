@@ -163,8 +163,8 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     ESTACOES.forEach((e, i) => {
       const [x, , z] = e.posicao;
       // Rematrícula mais alta e mais de lado: o tablet na palma esquerda aparece em 3/4, não de perfil.
-      const angulo = [-0.55, 0.5, 0.18, 0.95][i];
-      const distancia = retrato ? 1.8 : 1.55;
+      const angulo = [-0.55, 0.2, 0.18, 0.95][i];
+      const distancia = retrato ? 1.2 : 1.55;
       posicoes[i].set(x + Math.sin(angulo) * distancia, [1.65, 1.65, 1.65, 1.75][i], z + Math.cos(angulo) * distancia);
       miras[i].set(x, 1.55, z + 0.15);
       recuos[i].subVectors(posicoes[i], miras[i]).setY(0).normalize().multiplyScalar(0.55);
@@ -179,7 +179,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     let alturaTela = MUNDO.tela.posicao[1] + 0.1;
     for (const { topo, dz } of OBSTACULOS_TELA) {
       const f = (zCamera - (ESTACOES[3].posicao[2] + dz)) / (zCamera - zTela);
-      if (f > 0) alturaTela = Math.max(alturaTela, (topo + 0.15 - baseTela * f) / (1 - f));
+      if (f > 0) alturaTela = Math.max(alturaTela, (topo + 0.4 - baseTela * f) / (1 - f));
     }
     finalTela.set(0, alturaTela, zCamera);
     // Controle acima do fim: a câmera sobe por cima do robô logo no começo do recuo e depois assenta.
@@ -212,14 +212,20 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       posicao.lerpVectors(i ? posicoes[i - 1] : entrada, posicoes[i], aproximacao);
       posicao.x += Math.sin(Math.PI * aproximacao) * (i % 2 ? -0.65 : 0.65);
       posicao.addScaledVector(recuos[i], aproximacao * (1 - suave(local(t, [0.45, 1]))));
-      olhar.lerpVectors(i ? olharFinal(i - 1, olharAnterior) : alvoEntrada, miras[i], aproximacao);
+      // A mira encontra a próxima estação antes da câmera, mantendo o robô visível na aproximação estreita.
+      const giro = suave(Math.min(1, t / 0.24));
+      olhar.lerpVectors(i ? olharFinal(i - 1, olharAnterior) : alvoEntrada, miras[i], giro);
     }
     camera.position.copy(posicao);
     camera.lookAt(olhar);
     // Reservar espaço real para o cartão sem cobrir o robô: deslocamento óptico, sem girar a pose.
+    // Nos closes horizontais, eleva também o busto no quadro; entra e sai sem saltos.
+    const alturaClose = trecho === 'tela' ? 1 - suave(Math.min(1, t / 0.35))
+      : trecho === 'porta' || trecho === 'travessia' ? 0
+      : trecho === ESTACOES[0].id ? suave(Math.min(1, t / 0.48)) : 1;
     camera.setViewOffset(palco.clientWidth, palco.clientHeight,
       retrato ? 0 : palco.clientWidth * 0.18,
-      retrato ? palco.clientHeight * 0.18 : 0, palco.clientWidth, palco.clientHeight);
+      palco.clientHeight * (retrato ? 0.18 : 0.15 * alturaClose), palco.clientWidth, palco.clientHeight);
     camera.updateMatrixWorld();
   }
   function simular(dt) {
@@ -267,6 +273,8 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     derrame.intensity = porta.raiz.visible ? 200 * abertura * fatorLuz : 0;
     const foco = atual < 0 ? 0 : suave(local(p, [TRECHOS[ESTACOES[atual].id][0], TRECHOS[ESTACOES[atual].id][0] + 0.075]))
       * (1 - suave(local(p, [TRECHOS[ESTACOES[atual].id][1] - 0.025, TRECHOS[ESTACOES[atual].id][1]])));
+    // Reflexão difusa mais presente no acabamento preto do Pagamento, sem depender de realces pontuais.
+    cena.environmentIntensity = 0.01 + (atual === 1 ? foco * 0.09 : 0);
     ambiente.destacar(atual < 0 ? null : estacoes[atual].robo.raiz.position, foco);
     ambiente.atualizar(p, p);
     // O telão liga (abre na vertical) só na virada para o último trecho: antes ele apareceria aceso atrás da Rematrícula.
@@ -369,7 +377,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     const pmrem = new THREE.PMREMGenerator(renderer), sala = new RoomEnvironment();
     try { observarLut(sala); reflexo = pmrem.fromScene(sala, 0.04); }
     finally { sala.dispose(); pmrem.dispose(); }
-    cena.environment = reflexo.texture; cena.environmentIntensity = 0.035;
+    cena.environment = reflexo.texture; cena.environmentIntensity = 0.01;
     ambiente = criarAmbiente({ renderer, cena, camera, qualidade: nivel });
     porta = criarPorta(cena, { qualidade: nivel }); observarLut(porta.raiz);
     // Mesmo aditivo do véu (fator 1), agora com uma constante que o caminho sem pós pode baixar.

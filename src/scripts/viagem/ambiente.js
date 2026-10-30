@@ -84,7 +84,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   });
   grupo.add(reflexos, barras);
   const preenchimento = new THREE.HemisphereLight(0xf6f1e7, 0x17140f, 0.22);
-  const chave = new THREE.SpotLight(0xf6f1e7, 0, 12, 0.34, 0.85, 2);
+  const chave = new THREE.SpotLight(0xd9952b, 0, 12, 0.34, 0.85, 2);
   chave.shadow.radius = 3.2;
   chave.shadow.bias = -0.00015;
   chave.shadow.normalBias = 0.018;
@@ -103,7 +103,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const pos = criarPos({ renderer, cena, camera });
   const tamanho = renderer.getSize(new THREE.Vector2());
   const trechoEntrada = [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.05];
-  let nivel, config, descartado = false, forcaAlvo = 0, forcaAtual = 0;
+  let nivel, config, descartado = false, forcaAlvo = 0, forcaAtual = 0, potenciaChave = 45;
   let entrada = 0, tela = 0, ultimoP = 0;
   let chamadas = 0, triangulos = 0, chamadasParticulas = 0;
   particulas.pontos.onBeforeRender = () => { chamadasParticulas++; };
@@ -141,6 +141,8 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     if (descartado) return;
     forcaAlvo = alvo ? THREE.MathUtils.clamp(Number.isFinite(forca) ? forca : 0, 0, 1) : 0;
     if (!alvo) return;
+    // O acabamento escuro do Pagamento concentra realces mais fortes que os demais.
+    potenciaChave = Math.abs(alvo.z - ESTACOES[1].posicao[2]) < 0.01 ? 17 : 45;
     // Holofote quase vertical, dirigido à cabeça e aos ombros.
     chave.position.set(alvo.x + 0.35, alvo.y + 5.4, alvo.z + 0.4);
     chave.target.position.set(alvo.x, alvo.y + 1.45, alvo.z);
@@ -155,11 +157,11 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     entrada = suave(local(ultimoP, trechoEntrada));
     tela = suave(local(ultimoP, TRECHOS.tela));
     forcaAtual = forcaAlvo;
-    chave.intensity = forcaAtual * 65;
-    recorte.intensity = forcaAtual * 8;
+    chave.intensity = forcaAtual * potenciaChave;
+    recorte.intensity = forcaAtual * (potenciaChave === 17 ? 0.5 : 8);
     luzTela.intensity = tela * 16;
-    preenchimento.intensity = 0.07 + entrada * 0.18 + tela * 0.035;
-    for (const luz of luzes) luz.intensity = (1.5 + entrada * 7) * (1 - tela * 0.2);
+    preenchimento.intensity = 0.12 + entrada * 0.23 + tela * 0.035;
+    luzes.forEach((luz, i) => { luz.intensity = (1.5 + entrada * 7) * (i === 1 ? 0.1 : 1) * (1 - tela * 0.2); });
     nevoa.density = 0.034 - entrada * 0.008 + tela * 0.003;
     particulas.atualizar(tempo, 0.3 + entrada * 0.7);
     pos.atualizar(tempo);
