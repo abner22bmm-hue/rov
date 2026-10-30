@@ -63,6 +63,9 @@ const TELAS = [[1440, 900], [1366, 768], [768, 1024], [375, 812], [812, 375]];
 // quando entra um trecho novo). P_TELA_FIM é o último instante do telão (p = 1 já é o fim da vitrine).
 const ate = (nome, f) => TRECHOS[nome][0] + (TRECHOS[nome][1] - TRECHOS[nome][0]) * f;
 const P_TRAVESSIA = ate('travessia', .4), P_SALA = ate('travessia', .5), P_TELA_FIM = TRECHOS.tela[1] - 1e-4;
+// Porta aberta e câmera ainda do lado de fora, diante do vão: é onde o véu aditivo e a luz do vão enchem o quadro de âmbar e
+// estouram sem pós-processamento. No meio do vão (P_TRAVESSIA) a sala, agora uma galeria escura, não estoura nem sem as compensações.
+const P_VAO = ate('travessia', .05);
 const T_VITRINE = [.06, .18, .4, .6, .72, .88, 1];
 const ROTA = '/teste-3d/viagem/';
 const CONSULTA = '?verificar=1&manual=1&qualidade=alto';
@@ -214,6 +217,8 @@ const enquadrado = (e, c, w, h) => [e.enquadramento, e.peito].every(([x, y, z]) 
 const cartaoOk = c => c.cabe && c.opacidade >= .95 && c.contrasteMinimo >= 4.5;
 // Travessia: luz do vão apagada perto da câmera e no máximo 3% dos pixels com algum canal em 255.
 const travessiaOk = (luz, m) => luz < .2 && m.fracaoSaturada < .15 && m.fracaoCanal255 < .03;
+// Diante do vão aberto a luz da porta está acesa de propósito: só os pixels contam (a mesma fração de canal em 255).
+const vaoOk = (m) => m.fracaoSaturada < .15 && m.fracaoCanal255 < .03;
 // Oclusão do telão: retângulo projetado da Rematrícula (caixa da malha com a pose atual) e das barras de luz da
 // estação dela contra o retângulo projetado do telão; fração da área do telão coberta.
 const OCLUSAO = `(() => {
@@ -732,10 +737,14 @@ async function laçoEQualidade(){
     exigir(info.nivel===esperado&&info.tela.largura===(esperado==='alto'?1440:720),'Seleção inicial/texturas incorretas');
     if(esperado==='baixo'){
       const fotos=[];resumo.baixo={quadros:[],antialias:await c.avaliar('window.__viagemCena.objetos().renderer.getContext().getContextAttributes().antialias')};
-      for(const p of [0,P_TRAVESSIA,P_SALA,...ESTACOES.map(e=>ate(e.id,.76)),ate('tela',.65),P_TELA_FIM,ate('vitrine',.5),1]){
+      for(const p of [0,P_VAO,P_TRAVESSIA,P_SALA,...ESTACOES.map(e=>ate(e.id,.76)),ate('tela',.65),P_TELA_FIM,ate('vitrine',.5),1]){
         await ir(c,p);const i=await c.avaliar('window.__viagemCena.info()'),captura=await foto(c,`baixo-${p.toFixed(4)}`);
         const quadro={p,render:i.render,captura};resumo.baixo.quadros.push(quadro);fotos.push({...captura,legenda:`Baixo / p = ${p.toFixed(4)}`});
         exigir(orcamentoOk(i.render,.5),'Baixo excedeu metade do orçamento');
+        if(p===P_VAO){
+          quadro.pixels=pixels(captura.arquivo,[await c.avaliar(CARTAO)]);
+          exigir(vaoOk(quadro.pixels),`Baixo: vão da porta estourado ${JSON.stringify(quadro.pixels)}`);
+        }
         if(p===P_TRAVESSIA){
           quadro.pixels=pixels(captura.arquivo,[await c.avaliar(CARTAO)]);quadro.luzVao=await c.avaliar('window.__viagemCena.objetos().porta.luzes()[0].intensity');
           exigir(travessiaOk(quadro.luzVao,quadro.pixels),`Baixo: travessia estourada ${JSON.stringify(quadro.pixels)}`);
@@ -889,7 +898,9 @@ async function controlesNegativos() {
     enquadramento:`const o=window.__viagemCena.objetos();o.camera.position.x=100;o.camera.lookAt(100,1,-12);o.camera.updateMatrixWorld();o.ambiente.renderizar();`,
     tamanho:`const o=window.__viagemCena.objetos();o.camera.position.set(-1.6,1.8,48);o.camera.lookAt(-1.6,1.3,-12);o.camera.updateMatrixWorld();o.ambiente.renderizar();`,
     travessia:`const o=window.__viagemCena.objetos();o.porta.luzes()[0].intensity=50000;o.ambiente.renderizar();`,
-    // Baixo sem as compensações (véu com fator preso em 1 e luzes da porta sem o corte de 30%), como antes da correção.
+    // Baixo sem as compensações (véu com fator preso em 1 e luzes da porta sem o corte de 30%), como antes da correção. Medido diante
+    // do vão aberto (P_VAO): ali o quadro quebrado passa de 3% dos pixels com um canal em 255 e o bom fica em 0. No meio do vão
+    // (P_TRAVESSIA) a sala escura atual deixa a mesma quebra em ~1%, abaixo do limite, e o controle deixava de provar a medida.
     travessiaBaixo:`const o=window.__viagemCena.objetos(),m=o.porta.raiz.getObjectByName('veu').material;Object.defineProperty(m,'blendAlpha',{get:()=>1,set:()=>{}});
       for(const l of o.porta.luzes()){let v=l.intensity;Object.defineProperty(l,'intensity',{get:()=>v,set:x=>{v=x/.7}});}window.__viagemCena.avancar();`,
     // Câmera final baixa, como antes da correção: Rematrícula e barras dela na frente do telão.
@@ -921,7 +932,7 @@ async function controlesNegativos() {
     const desdeACarga=nome==='telaAusente'?`const prender=setInterval(()=>{const o=window.__viagemCena?.objetos();if(!o?.tela)return;clearInterval(prender);Object.defineProperty(o.tela.raiz,'visible',{get:()=>false,set:()=>{}});},5);`:'';
     writeFileSync(pagina,original.replace('</head>',`<script>${desdeACarga}window.__quebrar=()=>{${js}};</script></head>`));
     const a=await abrir(375,812,{nav:negativo,consulta:nome==='travessiaBaixo'?'?verificar=1&manual=1&qualidade=baixo':CONSULTA});
-    const p=nome.startsWith('tela')||nome==='oclusao'?P_TELA_FIM:nome==='agenda'?ate('agenda',.76):nome.startsWith('travessia')?P_TRAVESSIA:nome.startsWith('vitrine')?ate('vitrine',.88):ate('atendimento',.76);
+    const p=nome.startsWith('tela')||nome==='oclusao'?P_TELA_FIM:nome==='agenda'?ate('agenda',.76):nome==='travessiaBaixo'?P_VAO:nome.startsWith('travessia')?P_TRAVESSIA:nome.startsWith('vitrine')?ate('vitrine',.88):ate('atendimento',.76);
     await ir(a,p);
     const antes=await a.avaliar('window.__viagemCena.info()'), layout=await a.avaliar('window.__viagem.info()');
     const f=await foto(a,`negativo-${nome}-antes`);
@@ -936,8 +947,13 @@ async function controlesNegativos() {
     }else if(nome==='tamanho'){
       const i=await a.avaliar('window.__viagemCena.info()');valor=Math.hypot(i.estacoes[0].enquadramento[0]-i.estacoes[0].peito[0],i.estacoes[0].enquadramento[1]-i.estacoes[0].peito[1]);rejeitou=valor<28&&!enquadrado(i.estacoes[0],await a.avaliar(CARTAO),375,812);
     }else if(nome==='travessia'||nome==='travessiaBaixo'){
-      const f=await foto(a,`negativo-${nome}`);valor=pixels(f.arquivo,[await a.avaliar(CARTAO)]);const luz=await a.avaliar('window.__viagemCena.objetos().porta.luzes()[0].intensity');valor.luz=luz;
-      rejeitou=!travessiaOk(luz,valor)&&(nome==='travessia'?luz>=.2&&valor.fracaoSaturada>=.15:valor.fracaoCanal255>=.03);
+      const q=await foto(a,`negativo-${nome}`),cartao=await a.avaliar(CARTAO);valor=pixels(q.arquivo,[cartao]);const luz=await a.avaliar('window.__viagemCena.objetos().porta.luzes()[0].intensity');valor.luz=luz;
+      if(nome==='travessia')rejeitou=!travessiaOk(luz,valor)&&luz>=.2&&valor.fracaoSaturada>=.15;
+      else{
+        // O quadro sem a quebra passa na medida e o quebrado reprova na mesma medida, no mesmo p.
+        valor.antes=pixels(f.arquivo,[cartao]);
+        rejeitou=vaoOk(valor.antes)&&!vaoOk(valor)&&valor.fracaoCanal255>=.03;
+      }
     }else if(nome==='oclusao'){
       valor=await a.avaliar(OCLUSAO);rejeitou=!oclusaoOk(valor)&&(valor.roboCobre>=.005||valor.barrasCobrem>=.005);
     }else if(nome==='agenda'){

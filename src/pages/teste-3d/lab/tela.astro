@@ -1,5 +1,8 @@
 ---
 import { TEXTOS, PAGINAS_TELA } from '../../../scripts/viagem/roteiro.js';
+// Rótulo de cada página do telão e captura da primeira (a imagem enquanto o telão 3D não carrega).
+const ROTULOS: Record<string, string> = { '/solucoes/': 'Soluções', '/agentes/': 'Agentes', '/sobre/': 'Sobre', '/contato/': 'Contato' };
+const primeira = PAGINAS_TELA[0].split('/').filter(Boolean)[0];
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -18,13 +21,13 @@ import { TEXTOS, PAGINAS_TELA } from '../../../scripts/viagem/roteiro.js';
         <p>{TEXTOS.tela.texto}</p>
       </header>
       <div id="palco" data-estado="estatico">
-        <img id="alternativa" src="/media/viagem/site-inicio-720.webp" alt="Página inicial do site da ROV" width="720" height="2048" />
+        <img id="alternativa" src={`/media/viagem/site-${primeira}-720.webp`} alt={`Página ${ROTULOS[PAGINAS_TELA[0]] ?? primeira} do site da ROV`} width="720" height="1668" />
       </div>
       <footer>
         <label for="progresso">Percorrer páginas</label>
         <input id="progresso" type="range" min="0" max="1" step="0.001" value="0" />
         <nav aria-label="Páginas reais exibidas no telão">
-          {PAGINAS_TELA.map((url, i) => <a href={url}>{['Início', 'Soluções', 'Agentes', 'Contato'][i]}</a>)}
+          {PAGINAS_TELA.map((url) => <a href={url}>{ROTULOS[url] ?? url}</a>)}
         </nav>
       </footer>
     </main>

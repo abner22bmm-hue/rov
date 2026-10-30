@@ -4,6 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dist } from './lib/navegador.mjs';
 import { abrirNavegador, dormir, hash } from './capturar-site-viagem.mjs';
+import { PAGINAS_TELA } from '../src/scripts/viagem/roteiro.js';
+
+// Arquivos do telão em dist/media/viagem: o primeiro trecho do caminho de cada página (o mesmo de tela.js).
+const NOMES = PAGINAS_TELA.map((pagina) => pagina.split('/').filter(Boolean)[0] || 'inicio');
 
 const pasta = mkdtempSync(join(tmpdir(), 'rov-lab-tela-evidencias-'));
 const resumo = { pasta, telas: {}, desempenho: {}, falhasDeCarga: {}, descarte: null, controleNegativo: null, inspecaoVisual: {} };
@@ -30,7 +34,7 @@ function medir(amostra) {
   return { media, variancia: l.reduce((s, n) => s + (n - media) ** 2, 0) / l.length };
 }
 // Bytes das texturas em dist/: o que info().bytes tem de somar em cada qualidade.
-const bytesDist = (largura) => ['inicio', 'solucoes', 'agentes', 'contato']
+const bytesDist = (largura) => NOMES
   .reduce((soma, nome) => soma + statSync(join(dist, `media/viagem/site-${nome}-${largura}.webp`)).size, 0);
 const diferenca = (a, b) => a.reduce((s, n, i) => s + Math.abs(n - b[i]), 0) / a.length;
 const bitmapsOk = (b) => b.criados > 0 && b.umaVez === b.criados && b.abertos === 0 && b.repetidos === 0;
@@ -171,7 +175,7 @@ try {
   const preto = await aba.avaliar(`(() => { const c = document.createElement('canvas'); c.width = 1440; c.height = 4096; const x = c.getContext('2d'); x.fillRect(0,0,c.width,c.height); return c.toDataURL('image/webp').split(',')[1]; })()`);
   await aba.fechar();
   cpSync(dist, copia, { recursive: true });
-  for (const nome of ['inicio', 'solucoes', 'agentes', 'contato']) for (const w of [720, 1440]) writeFileSync(join(copia, `media/viagem/site-${nome}-${w}.webp`), Buffer.from(preto, 'base64'));
+  for (const nome of NOMES) for (const w of [720, 1440]) writeFileSync(join(copia, `media/viagem/site-${nome}-${w}.webp`), Buffer.from(preto, 'base64'));
   let negativo;
   try {
     negativo = await abrirNavegador('swiftshader', copia);

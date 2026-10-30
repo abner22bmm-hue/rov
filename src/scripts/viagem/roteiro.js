@@ -127,18 +127,29 @@ export const TEXTOS = {
   },
 };
 
-/** Páginas reais do site da ROV mostradas no telão (capturadas do build por scripts/capturar-site-viagem.mjs). */
-export const PAGINAS_TELA = ['/', '/solucoes/', '/agentes/', '/contato/'];
+/**
+ * Páginas reais do site da ROV mostradas no telão (capturadas do build por scripts/capturar-site-viagem.mjs).
+ * A home (`/`) não entra: ela é a própria viagem. Cada página precisa de um primeiro trecho de caminho diferente
+ * (`/solucoes/`, `/agentes/`...), porque o telão acha o arquivo `site-<primeiro trecho>-<largura>.webp`.
+ */
+export const PAGINAS_TELA = ['/solucoes/', '/agentes/', '/sobre/', '/contato/'];
 
 /**
- * Capturas reais que a vitrine mostra nos aparelhos (as mesmas do telão). `recorte` é a região da captura de 1440 px
- * de largura que vira textura: [x, y, largura, altura] em px (a de 720 usa a metade). O notebook mostra a página
- * inicial de cima para baixo; o celular, só a coluna da esquerda da página de contato (título, texto e botões),
- * no formato exato da tela dele.
+ * Capturas reais que a vitrine mostra nos aparelhos. Mostram a página do site institucional (`/solucoes/site/`, a
+ * que a ROV vende), que não está no telão: o notebook, no computador; o celular, na versão de celular da mesma
+ * página, como o visitante a vê. `pagina` é o nome do arquivo `site-<pagina>-<largura>.webp` e `url` é a página
+ * capturada (`scripts/capturar-site-viagem.mjs` tira também estas capturas).
+ *
+ * `recorte` é a região da captura que vira textura: [x, y, largura, altura] em px do arquivo de 1440 (o de 720 usa a
+ * metade). O notebook (página de 1440 px de largura) rola de cima para baixo até o fim do recorte: vai do topo da
+ * página até o fim da seção "O que você recebe" (texto, foto e lista), que é o que fica na tela quando ele para.
+ * O celular usa `viewport` [largura, altura, escala]: a página renderizada em 390 x 840 px com escala 1,6, no formato
+ * exato da tela dele, sem rolagem (a primeira tela do celular). O arquivo "1440" dele tem 624 x 1344 px: a largura é
+ * a da tela do aparelho, não 1440.
  */
 export const CAPTURAS_VITRINE = {
-  notebook: { pagina: 'inicio', recorte: [0, 0, 1440, 3300] },
-  celular: { pagina: 'contato', recorte: [90, 0, 590, 1274] },
+  notebook: { pagina: 'solucoes-site', url: '/solucoes/site/', recorte: [0, 0, 1440, 1410] },
+  celular: { pagina: 'solucoes-site-celular', url: '/solucoes/site/', viewport: [390, 840, 1.6], recorte: [0, 0, 624, 1344] },
 };
 
 /**
