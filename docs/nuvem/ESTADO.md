@@ -16,12 +16,17 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
   0 ossos de dedo.
 - Cota: Codex 5 h 100 %, semanal 38 % às 04:00. Regra: semanal < 10 % e 5 h esgotado → `/usage` → "Redeem reset".
   Gemini 4 Argon: fora da lista do `agy models` às 04:00; conferido a cada lançamento.
+- 04:47 agy: Gemini 3.8 Flash (high) esgotou (volta em ~167 h); 05:00 Claude Opus 4.6 e Sonnet 4.6 do agy também.
+  Só o Gemini 3.8 Flash (medium) ainda respondeu, de forma instável. O cenário passa a um agente Claude Opus 5.5.
+- 05:00 Codex: 5 h com 46 % (renova 08:54 UTC).
+- O agy encerra a sessão não interativa quando o modelo para com um comando em segundo plano: build sem lock e
+  lock próprio do Chrome (`/tmp/rov-pesado-2.lock`) para o segundo construtor.
 
 | Tarefa | Status | Construtor | Último commit | Portão | Hora |
 |---|---|---|---|---|---|
 | movimento | lançada | Codex GPT 6.1 Sol | — | — | — |
 | camera-luz | lançada | Codex GPT 6.1 Terra | — | — | — |
-| cenario | lançada | agy Gemini 3.8 Flash (high) | — | — | — |
+| cenario | em construção | agy Gemini 3.8 Flash → Claude Opus 5.5 (Agent) | `4905cc8` (parcial) | — | 05:01 |
 | vitrine (depois do telão) | aguarda camera-luz | — | — | — | — |
 | home-3d (home = viagem) | aguarda onda 1 | — | — | — | — |
 
