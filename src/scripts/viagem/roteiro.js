@@ -43,8 +43,8 @@ export const MUNDO = {
   // Câmera de cada estação: de onde olha quando o robô está em destaque (t = 1 na estação).
   tela: { posicao: [0, 4.2, -58], largura: 16, altura: 9 },
   // Palco da vitrine: no chão, entre a Rematrícula e o telão (que se apaga quando a vitrine entra). A câmera
-  // enquadra a página em montagem (`pagina`, largura em m) e depois o notebook com o celular (`grupo`, largura em m).
-  vitrine: { posicao: [0, 0, -54.5], foco: [0, 1.0], pagina: 2.8, grupo: 4.3 },
+  // enquadra a página em montagem (`pagina`, largura e altura em m) e depois o notebook com o celular (`grupo`).
+  vitrine: { posicao: [0, 0, -54.5], foco: [0, 1.0], pagina: 2.8, paginaAltura: 1.9, grupo: 4.3, grupoAltura: 2.5 },
 };
 
 /** Clipes de captura de movimento (só esqueleto) usados por todos os robôs. */

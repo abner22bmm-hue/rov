@@ -288,6 +288,7 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
   const escala = largura / 1440;
   const abortar = new AbortController();
   let descartado = false, pronto = false, promessa, bytes = 0, bytesGpu = 0, t = 0, montados = 0, pedido = false;
+  let ultimoT = -1, ultimoPronto = false;
 
   const metal = (hex, rugosidade, metalico, intensidade = 1) => guardarM(new THREE.MeshStandardMaterial({
     color: hex, roughness: rugosidade, metalness: metalico, envMap: reflexo, envMapIntensity: intensidade }));
@@ -361,11 +362,13 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
   pagina.add(telaN);
 
   // Blocos: um InstancedMesh com atributos por instância (forma, cor/alfa, sombra) e matriz atualizada por quadro.
+  // As primeiras nB instâncias são o esboço (o lugar de cada bloco, em areia translúcido, some quando o bloco chega);
+  // as nB seguintes são os blocos.
   const blocos = blocosDaPagina();
   const nB = blocos.length;
-  const aForma = new THREE.InstancedBufferAttribute(new Float32Array(nB * 4), 4);
-  const aCor = new THREE.InstancedBufferAttribute(new Float32Array(nB * 4), 4);
-  const aSombra = new THREE.InstancedBufferAttribute(new Float32Array(nB), 1);
+  const aForma = new THREE.InstancedBufferAttribute(new Float32Array(nB * 8), 4);
+  const aCor = new THREE.InstancedBufferAttribute(new Float32Array(nB * 8), 4);
+  const aSombra = new THREE.InstancedBufferAttribute(new Float32Array(nB * 2), 1);
   aCor.setUsage(THREE.DynamicDrawUsage);
   const geometriaBloco = guardarG(new THREE.PlaneGeometry(2, 2));
   geometriaBloco.setAttribute('aForma', aForma);
@@ -374,14 +377,17 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
   const uBlocos = { uMargem: { value: 0.07 }, uLuz: { value: BRILHO_TELA } };
   const malhaBlocos = new THREE.InstancedMesh(geometriaBloco, guardarM(new THREE.ShaderMaterial({
     uniforms: uBlocos, vertexShader: VERTICE_BLOCOS, fragmentShader: FRAGMENTO_BLOCOS,
-    transparent: true, depthWrite: false, toneMapped: false })), nB);
+    transparent: true, depthWrite: false, toneMapped: false })), nB * 2);
   malhaBlocos.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   malhaBlocos.frustumCulled = false;
   malhaBlocos.renderOrder = 4;
   blocos.forEach((b, i) => {
-    aForma.setXYZW(i, b.w / 2, b.h / 2, b.raio, b.tipo);
-    aCor.setXYZW(i, ...cor(b.cor));
-    aSombra.setX(i, b.sombra);
+    // O esboço de uma imagem em arco é um arco liso (sem a foto).
+    aForma.setXYZW(i, b.w / 2, b.h / 2, b.raio, Math.min(b.tipo, 1));
+    aCor.setXYZW(i, ...cor(AREIA, 0));
+    aForma.setXYZW(nB + i, b.w / 2, b.h / 2, b.raio, b.tipo);
+    aCor.setXYZW(nB + i, ...cor(b.cor));
+    aSombra.setX(nB + i, b.sombra);
   });
   pagina.add(malhaBlocos);
   const topoConteudo = TAMPA[1] / 2 + TELA_N[1] / 2 - TELA_N[1] * BARRA_NAVEGADOR;
@@ -408,9 +414,12 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
 
   const filhos = [disco, aneis, brilhoChao, brilhoCelular, sombraC, sombraN, arcos, base, teclas, casco, bisel, telaN, malhaBlocos, corpoC, telaC];
 
-  function atualizar(valor) {
+  // `forcar` refaz tudo mesmo com o mesmo t (depois da carga das capturas). Sem mudança de t, nada a fazer por quadro.
+  function atualizar(valor, forcar = false) {
     if (descartado) return;
     t = Number.isFinite(valor) ? Math.min(1, Math.max(0, valor)) : 0;
+    if (!forcar && t === ultimoT && pronto === ultimoPronto) return;
+    ultimoT = t; ultimoPronto = pronto;
     const e = (nome) => suave(local(t, ETAPAS[nome]));
     const aPalco = e('palco'), aPagina = e('pagina'), aMoldura = e('moldura'), aNote = e('notebook'), aCaptura = e('captura'), aCel = e('celular');
     // Palco: o disco cresce do centro, os arcos acendem.
@@ -431,11 +440,15 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
     blocos.forEach((b, i) => {
       const u = suave(local(t, b.janela));
       if (u >= 0.999) completos++;
-      const alfa = u * (1 - (pronto ? aCaptura : 0));
-      aCor.setW(i, alfa);
+      const revelada = pronto ? aCaptura : 0;
+      aCor.setW(nB + i, u * (1 - revelada));
       pos.set(b.x + b.de[0] * (1 - u), topoConteudo - b.v + b.de[1] * (1 - u), 0.008 + 0.0006 * i + b.de[2] * (1 - u));
       const k = 0.9 + 0.1 * u;
       matriz.compose(pos, quat, esc.set(k, k, 1));
+      malhaBlocos.setMatrixAt(nB + i, matriz);
+      // Esboço: o lugar do bloco, no chão da página, até o bloco chegar.
+      aCor.setW(i, 0.3 * aPagina * (1 - u) * (1 - revelada));
+      matriz.compose(pos.set(b.x, topoConteudo - b.v, 0.006), quat, esc.set(1, 1, 1));
       malhaBlocos.setMatrixAt(i, matriz);
     });
     montados = completos;
@@ -510,7 +523,7 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
         uTelaN.uJanela.value = Math.min(1, wn * (ALTURA_CONTEUDO / TELA_N[0]) / hn);
         uTelaC.uJanela.value = Math.min(1, wc * (TELA_C[1] / TELA_C[0]) / hc);
         pronto = true;
-        atualizar(t);
+        atualizar(t, true);
       } catch (erro) {
         descartar();
         throw erro;
@@ -534,7 +547,7 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
   const cantos = (malha, w, h) => { raiz.updateMatrixWorld(true);
     return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => malha.localToWorld(ponto.set(x / 2, y / 2, 0)).toArray()); };
   cena.add(raiz);
-  atualizar(0);
+  atualizar(0, true);
 
   return {
     raiz, carregar, atualizar, descartar, aquecer,

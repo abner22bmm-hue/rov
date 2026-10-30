@@ -204,17 +204,25 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       if (f > 0) alturaTela = Math.max(alturaTela, (topo + 0.4 - baseTela * f) / (1 - f));
     }
     finalTela.set(0, alturaTela, zCamera);
-    // Saída da Rematrícula: a câmera se afasta do robô na direção em que o olha (3,5 m) e sobe 1,6 m, sempre
-    // mais longe dele a cada quadro; depois segue para o recuo final. O robô sai de quadro pela esquerda.
-    saidaTela.copy(recuos[3]).normalize().multiplyScalar(3.5).add(posicoes[3]);
-    saidaTela.y += 1.6;
+    // Saída da Rematrícula: a câmera se afasta do robô na direção em que o olha (3 m) e sobe 3,2 m, sempre mais
+    // longe dele a cada quadro (a altura também afasta as barras de luz do telão, como no recuo final); depois segue
+    // para o recuo final. O robô sai de quadro pela esquerda.
+    saidaTela.copy(recuos[3]).normalize().multiplyScalar(3).add(posicoes[3]);
+    saidaTela.y += 3.2;
     saidaDelta.subVectors(saidaTela, posicoes[3]);
     chegadaDelta.subVectors(finalTela, saidaTela);
-    // Vitrine: a câmera voa por cima da Rematrícula até enquadrar a página em montagem (largura da página a
-    // 50% do quadro, 90% no retrato) e, no fim, recua um pouco para o notebook e o celular lado a lado.
+    // Vitrine: a câmera voa por cima da Rematrícula até enquadrar a página em montagem e, no fim, recua um pouco
+    // para o notebook e o celular lado a lado.
     const V = MUNDO.vitrine, zPalco = V.posicao[2];
-    // As distâncias são até o plano da tela do notebook (0,7 m atrás do centro do palco).
-    const dPagina = V.pagina / 2 / (meiaH * (retrato ? 0.86 : 0.54)) - 0.7, dGrupo = V.grupo / 2 / (meiaH * (retrato ? 0.8 : 0.5)) - 0.5;
+    // O conteúdo cabe na faixa livre ao lado do cartão (e abaixo do cabeçalho): a largura livre vem da posição real do
+    // cartão da vitrine, simétrica em torno do centro da cena (a câmera desloca a cena 18% da largura para a esquerda),
+    // e a altura livre desconta o cabeçalho. As distâncias são até o plano da tela do notebook (0,7 m atrás do palco).
+    const cartao = palco.parentElement?.querySelector('[data-cartao="vitrine"] .cartao__texto');
+    const esquerdaCartao = cartao ? cartao.getBoundingClientRect().left - palco.getBoundingClientRect().left : 0.62 * w;
+    const livreH = retrato ? 0.9 : Math.min(0.32 * w, esquerdaCartao - 24 - 0.32 * w) * 2 / w;
+    const livreV = Math.max(0.3, 1 - 156 / h);
+    const distancia = (largura, altura, folga) => Math.max(largura / 2 / (meiaH * Math.max(0.3, livreH * folga)), altura / 2 / (meiaV * livreV * folga));
+    const dPagina = distancia(V.pagina, V.paginaAltura, retrato ? 0.95 : 0.94) - 0.7, dGrupo = distancia(V.grupo, V.grupoAltura, retrato ? 0.9 : 0.94) - 0.5;
     focoPalco.set(V.foco[0], V.foco[1], zPalco);
     montagemVitrine.set(V.posicao[0], V.foco[1] + 0.2 * dPagina, zPalco + dPagina);
     finalVitrine.set(V.posicao[0], V.foco[1] + 0.2 * dGrupo, zPalco + dGrupo);
@@ -245,14 +253,14 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       posicao.lerpVectors(mira.set(0, 1.65, 3.8), entrada, suave(t));
       olhar.lerpVectors(mira.set(0, 1.65, -1), alvoEntrada, suave(t));
     } else if (trecho === 'tela') {
-      // Saída da Rematrícula em duas rampas suaves que se somam: primeiro recua e sobe (0 a 50%), depois segue
-      // para o recuo final (30 a 100%). A mira gira pela direção até o telão enquanto o robô sai pela esquerda.
-      posicao.copy(posicoes[3]).addScaledVector(saidaDelta, suave(local(t, [0, 0.5]))).addScaledVector(chegadaDelta, suave(local(t, [0.3, 1])));
-      mirarEntre(olharFinal(3, olharAnterior), centroTela, suave(local(t, [0, 0.5])));
+      // Saída da Rematrícula em duas rampas suaves que se somam: primeiro recua e sobe (0 a 45%), depois segue
+      // para o recuo final (10 a 100%). A mira gira pela direção até o telão (0 a 35%) enquanto o robô sai pela esquerda.
+      posicao.copy(posicoes[3]).addScaledVector(saidaDelta, suave(local(t, [0, 0.45]))).addScaledVector(chegadaDelta, suave(local(t, [0.1, 1])));
+      mirarEntre(olharFinal(3, olharAnterior), centroTela, suave(local(t, [0, 0.35])));
     } else if (trecho === 'vitrine') {
-      // Espera o telão apagar (0 a 6%), voa por cima do chão da sala até a página em montagem (6 a 36%) e, no
+      // Espera o telão apagar (0 a 8%), voa por cima do chão da sala até a página em montagem (8 a 36%) e, no
       // fim da montagem, recua para enquadrar o notebook e o celular (74 a 90%). Curva de Bézier quadrática.
-      const s = suave(local(t, [0.06, 0.36])), u = 1 - s;
+      const s = suave(local(t, [0.08, 0.36])), u = 1 - s;
       posicao.copy(finalTela).multiplyScalar(u * u).addScaledVector(controleVitrine, 2 * u * s).addScaledVector(montagemVitrine, s * s)
         .addScaledVector(dollyVitrine, suave(local(t, [0.74, 0.9])));
       mirarEntre(centroTela, focoPalco, s);
@@ -332,8 +340,8 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     // Na vitrine ele apaga como uma tela antiga: fecha na vertical e depois na horizontal, até sumir.
     const duracaoTela = TRECHOS.tela[1] - TRECHOS.tela[0], tVitrine = local(p, TRECHOS.vitrine);
     const ligar = suave(local(p, [TRECHOS.tela[0] - 0.1 * duracaoTela, TRECHOS.tela[0] + 0.3 * duracaoTela]));
-    const telaAberta = ligar * (1 - suave(local(tVitrine, [0, 0.07])));
-    const largura = 1 - suave(local(tVitrine, [0.06, 0.12]));
+    const telaAberta = ligar * (1 - suave(local(tVitrine, [0, 0.1])));
+    const largura = 1 - suave(local(tVitrine, [0.09, 0.15]));
     tela.raiz.visible = telaAberta > 0 && largura > 0;
     tela.raiz.scale.set(Math.max(0.001, largura), Math.max(0.01, telaAberta), 1);
     // Contato ainda no alto da página: termina na chamada para ação, antes do rodapé.
