@@ -166,7 +166,7 @@ export function criar(cena, opcoes) {
     });
     const escolhido = 3;
     const alvo = new THREE.Vector3(), pulso = new THREE.Vector3(), pInicio = new THREE.Vector3(), pControle = new THREE.Vector3(), pFim = new THREE.Vector3();
-    const polo = new THREE.Vector3(), capturado = new THREE.Vector3();
+    const polo = new THREE.Vector3();
     const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.02, -0.44, 0.14));
     const controle = new THREE.Vector3(-0.20, 1.18, 0.40);
     // A mão direita alcança à frente na altura do peito, pairando junto à vaga escolhida.
@@ -185,22 +185,21 @@ export function criar(cena, opcoes) {
     };
     return {
       posar(t) {
-        const chegada = suave(0.16, 0.84, t), olhar = suave(0.01, 0.36, t);
-        b.RightHand.getWorldPosition(capturado);
+        const chegada = 0.25 + 0.75 * suave(0, 1, t), olhar = suave(0.01, 0.36, t);
         ancorar(inicio, pInicio, 0.85);
         ancorar(controle, pControle, 0.65);
         ancorar(fim, pFim, 0.35);
         pulso.copy(pInicio).multiplyScalar((1 - chegada) ** 2)
           .addScaledVector(pControle, 2 * chegada * (1 - chegada))
           .addScaledVector(pFim, chegada * chegada);
-        pulso.lerp(capturado, Math.sin(Math.PI * chegada) * 0.18);
+
         polo.set(-0.32, -0.88, -0.30).transformDirection(raiz.matrixWorld);
         ik.dobrar(b.RightArm, b.RightForeArm, b.RightHand, pulso, polo);
-        qMao.slerpQuaternions(qInicio, qFim, chegada);
+        qMao.slerpQuaternions(qInicio, qFim, 0.30 + 0.70 * suave(0.06, 1, t));
         ik.orientar(b.RightHand, qMao);
         focarCabeca(olhar);
         ancorar(alvo.copy(slots[escolhido]).add(desvioOlhar), alvo, 1);
-        ik.olhar(b.Head, b.neck, alvo, olhar, 0.55);
+        ik.olhar(b.Head, b.neck, alvo, olhar, THREE.MathUtils.degToRad(12));
 
         const preenchimentoAmbar = suave(0.55, 0.85, t);
         for (let i = 0; i < slots.length; i++) {

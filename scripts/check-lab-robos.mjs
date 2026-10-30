@@ -241,6 +241,7 @@ async function medirMovimento(aba, id) {
   const dados = await aba.avaliar(`(async () => {
     const lab = window.__labRobos;
     await lab.montar('${id}', false);
+    lab.posar(0.55); lab.avancar(1/60,300,false); const foco = lab.amostra();
     const series = {};
     for (const [nome, quadros] of [['normal',120],['rapida',24],['volta',120]]) {
       const voltar = nome === 'volta';
@@ -274,7 +275,7 @@ async function medirMovimento(aba, id) {
         oscilacaoPlanoAnelGraus = Math.max(oscilacaoPlanoAnelGraus,Math.acos(Math.min(1,Math.abs(n0.dot(nk))))*180/Math.PI);
       }
     }
-    return {series,inicio,parado,meio,retorno,retornoMeio,antesDestaque,depoisDestaque,oscilacaoPlanoAnelGraus};
+    return {series,foco,inicio,parado,meio,retorno,retornoMeio,antesDestaque,depoisDestaque,oscilacaoPlanoAnelGraus};
   })()`);
   let deriva = 0, convergencia = 0, parado = 0, destaque = 0;
   const dedos = Object.keys(dados.inicio.ossos).filter(n => /Thumb|Index|Middle|Ring|Pinky/.test(n));
@@ -299,22 +300,28 @@ async function medirMovimento(aba, id) {
       for(const n of Object.keys(inicio.pes)) deriva=Math.max(deriva,distancia(inicio.pes[n],f.pes[n]));
       anterior=f;
     }
-    series[nome]={velocidadeMax:max,trancoMax:tranco,assentadoGrausS:cauda,giroDedos: giro};
+    const cortes = frames.at(-1).info.amortecimento.cortesVelocidade - inicio.info.amortecimento.cortesVelocidade;
+    series[nome]={velocidadeMax:max,trancoMax:tranco,assentadoGrausS:cauda,giroDedos: giro,cortesVelocidade:cortes};
+    if (nome === 'normal') {
+      exigir(max < 80, `${id} normal: pico sem margem ${max}`);
+      exigir(cortes === 0, `${id} normal: limitador de velocidade atuou ${cortes} vezes`);
+    }
     exigir(max <= (nome==='rapida'?150:90), `${id} ${nome}: velocidade angular ${max}`);
     exigir(tranco<=12,`${id} ${nome}: salto de velocidade ${tranco}`);
     exigir(cauda<=0.5,`${id} ${nome}: não assenta ${cauda}`);
   }
   const frames=dados.series.normal.frames, inicio=dados.series.normal.inicio, final=frames.at(-1);
   const lado=id==='pagamento'?'LeftHand':'RightHand';
-  const headTotal=angulo(inicio.ossos.Head,final.ossos.Head), handTotal=distancia(inicio.mundo[lado],final.mundo[lado]);
-  const olhar=frames.findIndex(f=>angulo(f.ossos.Head,final.ossos.Head)<Math.max(4,headTotal*.25));
+  const headTotal=angulo(inicio.ossos.Head,dados.foco.ossos.Head), handTotal=distancia(inicio.mundo[lado],final.mundo[lado]);
+  const olhar=frames.findIndex(f=>angulo(f.ossos.Head,dados.foco.ossos.Head)<Math.max(1.5,headTotal*.25));
   const mao=frames.findIndex(f=>distancia(f.mundo[lado],final.mundo[lado])<Math.max(.03,handTotal*.25));
   exigir(parado<=0.05,`${id}: amplitude idle ${parado}`);
   exigir(destaque<=0.05,`${id}: destaque move ossos ${destaque}`);
   exigir(convergencia<0.05,`${id}: pose não converge ${convergencia}`);
   exigir(deriva<0.01,`${id}: pés deslizam ${deriva} m`);
   exigir(dedos.length>=20 && Math.max(...Object.values(series).map(s=>s.giroDedos))>=20,`${id}: dedos insuficientes ou imóveis`);
-  exigir(olhar>=0 && mao>=0 && olhar<mao,`${id}: cabeça não antecipa a mão (${olhar}/${mao})`);
+  exigir(final.info.atencao.graus <= 12, `${id}: contato com visitante excede 12 graus`);
+  exigir(headTotal>=2 && olhar>=0 && mao>=0 && olhar<mao,`${id}: cabeça não antecipa a mão (${olhar}/${mao})`);
   if(id==='agenda') exigir(dados.oscilacaoPlanoAnelGraus<=0.5,`agenda: plano do anel oscila ${dados.oscilacaoPlanoAnelGraus}`);
   return {series,dedos:dedos.length,deltaVelocidadeAngularMax:Math.max(...Object.values(series).map(s=>s.trancoMax)),
     derivaPesMetros:deriva,convergenciaGraus:convergencia,amplitudeIdleGraus:parado,destaqueGraus:destaque,

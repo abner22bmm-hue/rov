@@ -341,7 +341,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     for (const r of repouso) { r.osso.position.copy(r.posicao); r.osso.quaternion.copy(r.quaternion); }
     const vivo = !reduzido && !semIdle;
     // 1. Idle: `ouvir` com peso real; no movimento reduzido (ou sem idle) fica a pose fixa da fase inicial.
-    const instante = (perfil.fase + t * perfil.ritmo * 1.4) % cicloIdle;
+    const instante = (perfil.fase + t * perfil.ritmo * 0.55) % cicloIdle;
     if (vivo) {
       amostrarIdle(instante, poseIdle, hipsIdle);
     } else {
@@ -351,8 +351,8 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     // 2. Gesto capturado percorrido por t com suavização ease-in-out: braço do gesto em cross-fade C2;
     //    tronco, quadril e o braço livre recebem o gesto como camada aditiva sobre o idle.
     const sGesto = suave(0.02, 0.94, t);
-    const pesoBraco = trilhasGesto.length ? suaveC2(0.02, 0.78, t) : 0;
-    const pesoTronco = trilhasGesto.length ? sGesto : 0;
+    const pesoBraco = trilhasGesto.length ? suaveC2(0, 1, t) * 0.35 : 0;
+    const pesoTronco = trilhasGesto.length ? sGesto * 0.30 : 0;
     if (pesoTronco > 0 || pesoBraco > 0) {
       amostrar(trilhasGesto, THREE.MathUtils.lerp(perfil.faixa[0], perfil.faixa[1], sGesto), poseGesto, hipsGesto, 0.06);
     }
@@ -375,13 +375,24 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       base.y + (hipsIdle.y - 97.32) * escala * PESO_IDLE + (perfil.alturaHips - 0.015) / contexto.unidade + (hipsGesto.y - hipsRefGesto.y) * escala * pesoTronco,
       base.z + (hipsIdle.z - hipsMedio.z) * xz,
     );
+    // Contraposto pequeno: apoio à direita/esquerda, cintura e peito em contrapeso.
+    // Tudo depende de t; a expansão do peito não usa tempo de parede.
+    const apoio = perfil.lado === 'Right' ? 1 : -1;
+    const peso = suave(0, 1, t), respiracao = Math.sin(Math.PI * peso);
+    ik.girar(b.Hips, contexto.eixoZ, apoio * (0.022 + peso * 0.012));
+    ik.girar(b.Spine, contexto.eixoZ, -apoio * (0.030 + peso * 0.012));
+    ik.girar(b.Spine02, contexto.eixoZ, apoio * 0.012);
+    ik.girar(b.Spine, contexto.eixoX, -respiracao * 0.009);
+    ik.girar(b.Spine02, contexto.eixoX, respiracao * 0.014);
+    // O ombro inicia o arco antes de cotovelo, punho e falanges.
+    ik.girar(b[`${perfil.lado}Shoulder`], contexto.eixoX, -suave(0, 0.88, t) * 0.035);
     raiz.updateWorldMatrix(true, true);
     // Quadro do peito (Spine02) relativo à pose de referência: base dos alvos que acompanham o corpo.
     inversaRaiz.copy(raiz.matrixWorld).invert();
     peitoAgora.multiplyMatrices(inversaRaiz, b.Spine02.matrixWorld);
     peitoDelta.multiplyMatrices(peitoAgora, peitoRepouso);
-    // 3. Atenção reversível: no começo da rolagem olha o visitante e depois volta à tarefa.
-    const envelope = reduzido ? 0 : suave(0, 0.18, t) * (1 - suave(0.20, 0.48, t));
+    // Contato ao terminar a tarefa: a cabeça volta ao visitante em um arco discreto.
+    const envelope = suave(0.68, 1, t);
     // Ponto do visitante no corredor central (+z): funciona tanto na viagem (raiz em estacao.posicao) quanto no lab (raiz na origem).
     raiz.getWorldPosition(camera);
     const corredorX = Math.abs(camera.x) > 0.05 ? 0 : -estacao.posicao[0];
@@ -401,6 +412,20 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       estado.atencaoGraus = 2 * Math.acos(Math.min(1, Math.abs(qSemAtencao.dot(qComAtencao))));
       // Se a estação ancora acessório na cabeça (atendimento), reacomoda o braço sem alterar a cabeça.
       gesto?.acompanharCabeca?.(t);
+    }
+    // Braço livre com cotovelo dobrado e punho solto, acompanhando o peso do tronco.
+    if (id !== 'rematricula') {
+      const lado = perfil.lado === 'Right' ? 'Left' : 'Right';
+      const sinal = lado === 'Left' ? 1 : -1;
+      b[`${lado}Arm`].getWorldPosition(alvoPe);
+      v.set(sinal * 0.035, -0.49, 0.12 + respiracao * 0.012);
+      const alcance = v.length();
+      alvoPe.add(v.transformDirection(raiz.matrixWorld).multiplyScalar(alcance));
+      poloMundo.set(sinal * 0.55, -0.75, -0.3).transformDirection(raiz.matrixWorld);
+      ik.dobrar(b[`${lado}Arm`], b[`${lado}ForeArm`], b[`${lado}Hand`], alvoPe, poloMundo);
+      v.set(sinal * 0.10, -1, 0.06).transformDirection(raiz.matrixWorld);
+      camera.set(-sinal, 0, 0.18).transformDirection(raiz.matrixWorld);
+      ik.orientarMao(b[`${lado}Hand`], contexto.dedosLivre, contexto.palmaLivre, v, camera);
     }
     plantarPes();
     gesto?.atualizar?.(vivo ? t * 2 : 0, t);
@@ -496,6 +521,9 @@ export function criarEstacao(id, cena, opcoes, preparar) {
             b, raiz, modelo, repouso, renderer, qualidade, ik: articulador(raiz), ancorar, focarCabeca,
             unidade: b.Hips.parent.getWorldScale(new THREE.Vector3()).y,
             iHips: repouso.findIndex((r) => r.osso === b.Hips), escalaHips: b.Hips.position.y / 97.32,
+            dedosLivre: new THREE.Vector3(0, 1, 0),
+            palmaLivre: id === 'agenda' ? new THREE.Vector3(0.9, 0, -0.44).normalize()
+              : id === 'pagamento' ? new THREE.Vector3(0.6, 0, 0.8).normalize() : new THREE.Vector3(0.56, 0, 0.83).normalize(),
             eixoX: new THREE.Vector3(1, 0, 0), eixoY: new THREE.Vector3(0, 1, 0), eixoZ: new THREE.Vector3(0, 0, 1),
           };
           animacoes = await ler(ANIMACOES);
@@ -586,8 +614,8 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     },
     info() {
       return {
-        dedos: dedos?.info, id, carregado: pronto && !descartado, descartado, t, alvo, velocidade, destaque,
-        tempo, faseIdle: (perfil.fase + t * perfil.ritmo * 1.4) % cicloIdle,
+        amortecimento: amortecer?.info(), dedos: dedos?.info, id, carregado: pronto && !descartado, descartado, t, alvo, velocidade, destaque,
+        tempo, faseIdle: (perfil.fase + t * perfil.ritmo * 0.55) % cicloIdle,
         ritmoIdle: perfil.ritmo, duracaoIdle: cicloIdle, faixaGesto: perfil.faixa, espelhado: perfil.espelhar,
         ladoGesto: perfil.lado, escalaHips: contexto?.escalaHips ?? null,
         alturaHips: perfil.alturaHips, movimentoReduzido: reduzido, semIdle,
