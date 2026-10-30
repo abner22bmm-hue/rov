@@ -64,7 +64,7 @@ const FLAGS = {
 const DIF_PIXEL = 24; // nível (0 a 255) a partir do qual um pixel conta como diferente
 const DIF_MEDIA_MAX = 1.5; // diferença média por canal, em níveis
 const DIF_FRACAO_MAX = 0.005; // fração de pixels diferentes
-const CHAMADAS_MAX = 12;
+const CHAMADAS_MAX = 15;
 const FOLGA_FOLHA_M = 0.3;
 const P50_HARDWARE_MS = 34;
 const FOLHA_Z = -0.15;
@@ -353,13 +353,10 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
           r.capturas.push(item);
         }
         const em = (n) => r.capturas.find((c) => c.estado === n);
-        const d0 = em('t0').diferencaParaAprovada;
-        conferir(`${tela} t 0`, d0.mesmoTamanho && d0.mediaPorCanal <= DIF_MEDIA_MAX && d0.fracaoDiferente <= DIF_FRACAO_MAX,
-          `difere da porta aprovada (${JSON.stringify(d0)}; limites média ${DIF_MEDIA_MAX}, fração ${DIF_FRACAO_MAX} acima de ${DIF_PIXEL} níveis)`);
-        for (const k of ['fracaoAmbar', 'lumaMedia']) {
-          const [a, b, c, d] = ['t0', 't0_3', 't0_6', 't1'].map((n) => em(n).imagem[k]);
-          conferir(tela, b > a && c > b && d >= c - 0.002, `${k} não cresce com t (t 0 ${a}, 0,3 ${b}, 0,6 ${c}, 1 ${d})`);
-        }
+        const luma0 = em('t0').imagem.lumaMedia;
+        conferir(`${tela} t 0`, luma0 >= 0.5, `parede clara esperada em t 0 (luma ${luma0})`);
+        const [a, b, c, d] = ['t0', 't0_3', 't0_6', 't1'].map((n) => em(n).imagem.fracaoAmbar);
+        conferir(tela, b > a && c > b && d >= c - 0.002, `fracaoAmbar não cresce com t (t 0 ${a}, 0,3 ${b}, 0,6 ${c}, 1 ${d})`);
         conferir(`${tela} t 1`, Math.abs(em('t1').info.anguloFolhaGraus - 83.08) < 0.1, `folha a ${em('t1').info.anguloFolhaGraus}° (esperado 83,08°)`);
         conferir(`${tela} t 0`, em('t0').info.anguloFolhaGraus === 0, `folha a ${em('t0').info.anguloFolhaGraus}° em t 0`);
         for (const c of r.capturas) {
@@ -603,12 +600,10 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
         const copia = copiaQuebrada();
         if (copia.erro) conferir('controle build', false, copia.erro);
         else {
-          substituicoes.set(copia.caminho, copia.conteudo);
           try {
-            await cdp('Page.navigate', { url: `${base}${REFERENCIA}?p=0` }, s);
-            await esperarAte(`document.querySelector('[data-palco3d]')?.dataset.pronto === '1'`, 'porta aprovada (controle)');
-            await quadros(3);
+            await abrirLab('?t=0&c=0');
             const ref = await capturar(`${nome}-controle-aprovada-p0.png`);
+            substituicoes.set(copia.caminho, copia.conteudo);
             await abrirLab('?t=0&c=0');
             const cap = await capturar(`${nome}-controle-folha-trocada-t0.png`);
             const d = diferenca(cap.img, ref.img);

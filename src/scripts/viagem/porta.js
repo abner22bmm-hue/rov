@@ -300,6 +300,107 @@ export function criarPorta(cena, { qualidade = 'alto' } = {}) {
     return m;
   };
 
+  // Parede externa branca (#f6f1e7) com acabamento arquitetônico (painéis grandes, rodapé e junta)
+  const texParede = textura(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#f6f1e7';
+    ctx.fillRect(0, 0, w, h);
+
+    const rad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w / 2, h / 2));
+    rad.addColorStop(0, '#faf7f2');
+    rad.addColorStop(0.7, '#f6f1e7');
+    rad.addColorStop(1, '#ece5d8');
+    ctx.fillStyle = rad;
+    ctx.fillRect(1, 1, w - 2, h - 2);
+
+    ctx.strokeStyle = '#d6cdbd';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(2, h - 2);
+    ctx.lineTo(2, 2);
+    ctx.lineTo(w - 2, 2);
+    ctx.stroke();
+
+    const idata = ctx.getImageData(0, 0, w, h);
+    const d = idata.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (Math.random() - 0.5) * 4;
+      d[i] = Math.min(255, Math.max(0, d[i] + n));
+      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+    }
+    ctx.putImageData(idata, 0, 0);
+  });
+  texParede.wrapS = texParede.wrapT = THREE.RepeatWrapping;
+
+  const R_PORTAL = FAIXAS[0].W / 2;
+  const paredeShape = new THREE.Shape();
+  paredeShape.moveTo(-22, 0);
+  paredeShape.lineTo(22, 0);
+  paredeShape.lineTo(22, 24);
+  paredeShape.lineTo(-22, 24);
+  paredeShape.lineTo(-22, 0);
+
+  const furoArco = new THREE.Path();
+  furoArco.moveTo(R_PORTAL, 0);
+  furoArco.lineTo(R_PORTAL, CENTRO);
+  furoArco.absarc(0, CENTRO, R_PORTAL, 0, Math.PI, false);
+  furoArco.lineTo(-R_PORTAL, 0);
+  paredeShape.holes.push(furoArco);
+
+  const geoParedeBase = new THREE.ShapeGeometry(paredeShape, 32);
+  const posParede = geoParedeBase.attributes.position;
+  const uvParede = new Float32Array(posParede.count * 2);
+  for (let i = 0; i < posParede.count; i++) {
+    uvParede[i * 2] = posParede.getX(i) / 2.4;
+    uvParede[i * 2 + 1] = posParede.getY(i) / 1.2;
+  }
+  geoParedeBase.setAttribute('uv', new THREE.BufferAttribute(uvParede, 2));
+
+  const largRodape = 22 - R_PORTAL;
+  const pecasParede = [
+    geoParedeBase.translate(0, 0, FAIXAS[0].z0),
+    new THREE.BoxGeometry(largRodape, 0.12, 0.04).translate(-(22 + R_PORTAL) / 2, 0.06, FAIXAS[0].z0 + 0.02).toNonIndexed(),
+    new THREE.BoxGeometry(largRodape, 0.12, 0.04).translate((22 + R_PORTAL) / 2, 0.06, FAIXAS[0].z0 + 0.02).toNonIndexed(),
+  ];
+  const geoParedeTotal = mergeGeometries(pecasParede.map((g) => (g.index ? g.toNonIndexed() : g)));
+  for (const g of pecasParede) g.dispose();
+
+  const matParede = new THREE.MeshBasicMaterial({ map: texParede, toneMapped: true });
+  const parede = new THREE.Mesh(geoParedeTotal, matParede);
+  parede.name = 'parede-externa';
+  raiz.add(parede);
+
+  // Piso externo arquitetônico em frente à porta
+  const texChaoExt = textura(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#efebe0';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ded7c7';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+    const idata = ctx.getImageData(0, 0, w, h);
+    const d = idata.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (Math.random() - 0.5) * 5;
+      d[i] = Math.min(255, Math.max(0, d[i] + n));
+      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+    }
+    ctx.putImageData(idata, 0, 0);
+  });
+  texChaoExt.wrapS = texChaoExt.wrapT = THREE.RepeatWrapping;
+  texChaoExt.repeat.set(44 / 1.5, 18 / 1.5);
+
+  const geoChaoExt = new THREE.PlaneGeometry(44, 18).rotateX(-Math.PI / 2);
+  const matChaoExt = new THREE.MeshBasicMaterial({ map: texChaoExt, toneMapped: true });
+  const chaoExt = new THREE.Mesh(geoChaoExt, matChaoExt);
+  chaoExt.name = 'chao-externo';
+  chaoExt.position.set(0, -0.001, (-0.85 + 18) / 2);
+  raiz.add(chaoExt);
+
   // Três faixas + base + degrau: mesmo material, uma geometria só.
   const pecasGrafite = FAIXAS.map((f) => extrudar(faixa(f.W, f.w), f.d, 0.022).translate(0, 0, f.zc));
   pecasGrafite.push(new THREE.BoxGeometry(FAIXAS[0].W - 0.54, 0.07, 1.35).translate(0, 0.035, 0.12).toNonIndexed());

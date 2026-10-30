@@ -94,6 +94,47 @@ const SIZES_SALA = `min(100vw - 2 * ${MARGEM}, 60rem, (100svh - 2rem) * 1.6)`;
   .viagem__palco { position: relative; }
   .viagem__cena { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .viagem__cena :global(canvas) { display: block; width: 100%; height: 100%; }
+
+  /* Cabeçalho e contraste sobre o branco da parede externa */
+  :global(.topo) {
+    transition: color 0.3s ease;
+  }
+  :global(.topo .marca img) {
+    content: url('/media/brand/rov-logo-on-light.svg');
+  }
+  :global(.topo .marca__texto) {
+    color: #17140f;
+  }
+  :global(.topo .menu a:not(.botao)) {
+    color: #17140f;
+  }
+  :global(.topo .menu a:not(.botao):hover),
+  :global(.topo .menu a[aria-current]) {
+    color: #17140f;
+    text-decoration-color: #d9952b;
+  }
+  :global(.topo--sobre-hero .menu .botao--ambar) {
+    background: #17140f;
+    color: #f6f1e7;
+    border-color: #17140f;
+  }
+  :global(.topo--sobre-hero .menu .botao--ambar:hover) {
+    background: #d9952b;
+    color: #17140f;
+    border-color: #d9952b;
+  }
+  :global(.topo .menu-botao) {
+    border-color: #17140f;
+    color: #17140f;
+  }
+  :global(.topo .menu-botao__icone) {
+    background: #17140f;
+  }
+
+  /* Cartão da porta com contraste e elevação sobre a parede branca */
+  .cartao--porta .cartao__texto {
+    box-shadow: 0 24px 56px -12px rgba(23, 20, 15, 0.45), 0 0 0 1px rgba(81, 64, 42, 0.45);
+  }
   .viagem__pular { position: absolute; z-index: 5; top: 5.5rem; left: 1rem; padding: .6rem .9rem; background: #17140f; color: #f6f1e7; border: 1px solid #d9952b; border-radius: 2rem; font-size: .8rem; }
   /* Como na porta: "Pular animação" só aparece com foco (não cobre o telão nem a sala). */
   .viagem__pular:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

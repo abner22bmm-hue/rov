@@ -255,7 +255,7 @@ const ic = icones();
           ctx.restore();
           pontilhar(ctx, w, h, sorteio(3));
         });
-        cena.background = fundo;
+        cena.background = new THREE.Color(PAPEL);
 
         const pmrem = new THREE.PMREMGenerator(renderer);
         const sala = new RoomEnvironment();
@@ -281,6 +281,7 @@ const ic = icones();
           new THREE.MeshStandardMaterial({ color: '#27221c', roughness: 0.42, metalness: 0, alphaMap: apagar, transparent: true, envMap: ambiente.texture, envMapIntensity: 0 }),
         );
         chao.position.z = 1.5;
+        chao.visible = false;
         chao.receiveShadow = true;
         const chave = new THREE.DirectionalLight('#fff1dc', 2.4);
         chave.position.set(-6, 7, 6);
