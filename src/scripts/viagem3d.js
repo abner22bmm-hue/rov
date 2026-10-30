@@ -3,11 +3,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { criarAmbiente } from './viagem/ambiente.js';
 import { criarPorta } from './viagem/porta.js';
 import { criarTela } from './viagem/tela.js';
+import { criarVitrine } from './viagem/vitrine.js';
 import { criar as atendimento } from './viagem/robos/atendimento.js';
 import { criar as pagamento } from './viagem/robos/pagamento.js';
 import { criar as agenda } from './viagem/robos/agenda.js';
 import { criar as rematricula } from './viagem/robos/rematricula.js';
-import { ANIMACOES, ESTACOES, MUNDO, TRECHOS, QUALIDADE, GUARDA_MS, local, suave, trechoDe } from './viagem/roteiro.js';
+import { ANIMACOES, ESTACOES, MUNDO, TRECHOS, QUALIDADE, GUARDA_MS, FATOR_TRECHO, local, suave, trechoDe } from './viagem/roteiro.js';
 
 const fabricas = [atendimento, pagamento, agenda, rematricula];
 const niveis = Object.keys(QUALIDADE);
@@ -29,7 +30,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
   const modesto = (navigator.deviceMemory ?? 8) <= 4 || navigator.hardwareConcurrency <= 4;
   let nivel = innerWidth < 600 && modesto ? 'baixo' : innerWidth < 900 || modesto ? 'medio' : 'alto';
   if (teste && niveis.includes(parametros.get('qualidade'))) nivel = parametros.get('qualidade');
-  let renderer, ambiente, porta, tela, reflexo, observador, intersecao, veu;
+  let renderer, ambiente, porta, tela, vitrine, reflexo, observador, intersecao, veu;
   let descartado = false, falhou = false, visivel = true, quadro = 0, primeiro = true, seguiu = false;
   let alvoP = 0, p = 0, velocidade = 0, tempo = 0, ultimo = 0, passos = 0;
   let resolver, rejeitar;
@@ -45,7 +46,11 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
   const posicoes = ESTACOES.map(() => new THREE.Vector3());
   const miras = ESTACOES.map(() => new THREE.Vector3());
   const recuos = ESTACOES.map(() => new THREE.Vector3());
-  const olharAnterior = new THREE.Vector3(), finalTela = new THREE.Vector3(), controleTela = new THREE.Vector3();
+  const olharAnterior = new THREE.Vector3(), finalTela = new THREE.Vector3();
+  // Saída da Rematrícula e vitrine: ponto de afastamento (recua e sobe), pontos de chegada e curva do voo.
+  const saidaTela = new THREE.Vector3(), saidaDelta = new THREE.Vector3(), chegadaDelta = new THREE.Vector3();
+  const montagemVitrine = new THREE.Vector3(), finalVitrine = new THREE.Vector3(), controleVitrine = new THREE.Vector3();
+  const dollyVitrine = new THREE.Vector3(), focoPalco = new THREE.Vector3(), mirarA = new THREE.Vector3(), mirarB = new THREE.Vector3();
   const centroTela = new THREE.Vector3().fromArray(MUNDO.tela.posicao);
   const eventoQuadro = new CustomEvent('viagem-quadro', { detail: { p: 0 } });
   const estacoes = [];
@@ -133,9 +138,26 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       });
     }).catch(() => {});
   }
+  // Vitrine: criada junto da cena, as duas capturas só são baixadas quando a viagem chega ao telão.
+  function criarVitrineDaCena(qualidadeTexturas) {
+    const nova = criarVitrine(cena, { renderer, qualidade: qualidadeTexturas, reflexo: reflexo?.texture ?? null });
+    observarLut(nova.raiz);
+    nova.raiz.traverse((o) => { for (const m of [o.material ?? []].flat()) pontilhar(m); });
+    return nova;
+  }
   function carregarConformeScroll() {
     carregar(0);
     for (let i = 0; i < ESTACOES.length - 1; i++) if (alvoP >= TRECHOS[ESTACOES[i].id][0]) carregar(i + 1);
+    if (alvoP >= TRECHOS.tela[0] && !vitrine.pedido) {
+      const solicitada = vitrine;
+      cargas.push({ id: 'vitrine', evento: 'inicio', p: alvoP, ms: performance.now() });
+      solicitada.carregar().then(() => {
+        if (descartado || vitrine !== solicitada) return;
+        cargas.push({ id: 'vitrine', evento: 'pronto', ms: performance.now() });
+        solicitada.aquecer(camera);
+        pedir();
+      }).catch((erro) => { if (!descartado && vitrine === solicitada) falhar(erro); });
+    }
     if (alvoP >= TRECHOS.rematricula[0] && !tela.pedido) {
       const solicitada = tela;
       solicitada.pedido = true;
@@ -182,14 +204,35 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       if (f > 0) alturaTela = Math.max(alturaTela, (topo + 0.4 - baseTela * f) / (1 - f));
     }
     finalTela.set(0, alturaTela, zCamera);
-    // Controle acima do fim: a câmera sobe por cima do robô logo no começo do recuo e depois assenta.
-    controleTela.set(posicoes[3].x * 0.55, alturaTela + 1.4, (posicoes[3].z + finalTela.z) / 2);
+    // Saída da Rematrícula: a câmera se afasta do robô na direção em que o olha (3,5 m) e sobe 1,6 m, sempre
+    // mais longe dele a cada quadro; depois segue para o recuo final. O robô sai de quadro pela esquerda.
+    saidaTela.copy(recuos[3]).normalize().multiplyScalar(3.5).add(posicoes[3]);
+    saidaTela.y += 1.6;
+    saidaDelta.subVectors(saidaTela, posicoes[3]);
+    chegadaDelta.subVectors(finalTela, saidaTela);
+    // Vitrine: a câmera voa por cima da Rematrícula até enquadrar a página em montagem (largura da página a
+    // 50% do quadro, 90% no retrato) e, no fim, recua um pouco para o notebook e o celular lado a lado.
+    const V = MUNDO.vitrine, zPalco = V.posicao[2];
+    // As distâncias são até o plano da tela do notebook (0,7 m atrás do centro do palco).
+    const dPagina = V.pagina / 2 / (meiaH * (retrato ? 0.86 : 0.54)) - 0.7, dGrupo = V.grupo / 2 / (meiaH * (retrato ? 0.8 : 0.5)) - 0.5;
+    focoPalco.set(V.foco[0], V.foco[1], zPalco);
+    montagemVitrine.set(V.posicao[0], V.foco[1] + 0.2 * dPagina, zPalco + dPagina);
+    finalVitrine.set(V.posicao[0], V.foco[1] + 0.2 * dGrupo, zPalco + dGrupo);
+    dollyVitrine.subVectors(finalVitrine, montagemVitrine);
+    // Controle alto: a câmera passa 1,4 m ou mais acima das barras da Rematrícula (3 m) antes de descer ao palco.
+    controleVitrine.set(0, Math.max(5.6, finalTela.y * 0.85), THREE.MathUtils.lerp(finalTela.z, montagemVitrine.z, 0.55));
     pedir();
   }
   // A mira fixa evita que o movimento próprio do modelo altere a câmera em repouso.
   function olharFinal(i, destino) {
     destino.copy(miras[i]);
     return destino;
+  }
+  // Mira entre dois pontos pela direção (não pelo ponto): o giro fica suave mesmo com a câmera perto de `a`.
+  function mirarEntre(a, b, k) {
+    mirarA.subVectors(a, posicao); mirarB.subVectors(b, posicao);
+    const distancia = THREE.MathUtils.lerp(mirarA.length(), mirarB.length(), k);
+    olhar.copy(mirarA.normalize().lerp(mirarB.normalize(), k).normalize().multiplyScalar(distancia).add(posicao));
   }
   function posicionar() {
     const trecho = trechoDe(p);
@@ -202,10 +245,17 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       posicao.lerpVectors(mira.set(0, 1.65, 3.8), entrada, suave(t));
       olhar.lerpVectors(mira.set(0, 1.65, -1), alvoEntrada, suave(t));
     } else if (trecho === 'tela') {
-      // Recuo em arco (Bézier quadrática): sobe e se afasta da Rematrícula enquanto o telão cresce no quadro.
-      const s = suave(t), u = 1 - s;
-      posicao.copy(posicoes[3]).multiplyScalar(u * u).addScaledVector(controleTela, 2 * u * s).addScaledVector(finalTela, s * s);
-      olhar.lerpVectors(olharFinal(3, olharAnterior), centroTela, suave(Math.min(1, t / 0.8)));
+      // Saída da Rematrícula em duas rampas suaves que se somam: primeiro recua e sobe (0 a 50%), depois segue
+      // para o recuo final (30 a 100%). A mira gira pela direção até o telão enquanto o robô sai pela esquerda.
+      posicao.copy(posicoes[3]).addScaledVector(saidaDelta, suave(local(t, [0, 0.5]))).addScaledVector(chegadaDelta, suave(local(t, [0.3, 1])));
+      mirarEntre(olharFinal(3, olharAnterior), centroTela, suave(local(t, [0, 0.5])));
+    } else if (trecho === 'vitrine') {
+      // Espera o telão apagar (0 a 6%), voa por cima do chão da sala até a página em montagem (6 a 36%) e, no
+      // fim da montagem, recua para enquadrar o notebook e o celular (74 a 90%). Curva de Bézier quadrática.
+      const s = suave(local(t, [0.06, 0.36])), u = 1 - s;
+      posicao.copy(finalTela).multiplyScalar(u * u).addScaledVector(controleVitrine, 2 * u * s).addScaledVector(montagemVitrine, s * s)
+        .addScaledVector(dollyVitrine, suave(local(t, [0.74, 0.9])));
+      mirarEntre(centroTela, focoPalco, s);
     } else {
       const i = ESTACOES.findIndex((e) => e.id === trecho);
       const aproximacao = suave(Math.min(1, t / 0.48));
@@ -220,7 +270,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     camera.lookAt(olhar);
     // Reservar espaço real para o cartão sem cobrir o robô: deslocamento óptico, sem girar a pose.
     // Nos closes horizontais, eleva também o busto no quadro; entra e sai sem saltos.
-    const alturaClose = trecho === 'tela' ? 1 - suave(Math.min(1, t / 0.35))
+    const alturaClose = trecho === 'vitrine' ? 0 : trecho === 'tela' ? 1 - suave(Math.min(1, t / 0.35))
       : trecho === 'porta' || trecho === 'travessia' ? 0
       : trecho === ESTACOES[0].id ? suave(Math.min(1, t / 0.48)) : 1;
     camera.setViewOffset(palco.clientWidth, palco.clientHeight,
@@ -271,18 +321,25 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     const d2 = camera.position.distanceToSquared(luz.position);
     luz.intensity = porta.raiz.visible ? (5 + 20 * abertura) * Math.min(1, d2 / 4) * fatorLuz : 0;
     derrame.intensity = porta.raiz.visible ? 200 * abertura * fatorLuz : 0;
-    const foco = atual < 0 ? 0 : suave(local(p, [TRECHOS[ESTACOES[atual].id][0], TRECHOS[ESTACOES[atual].id][0] + 0.075]))
-      * (1 - suave(local(p, [TRECHOS[ESTACOES[atual].id][1] - 0.025, TRECHOS[ESTACOES[atual].id][1]])));
+    // Rampas do holofote dadas em p no layout de 10 telas; FATOR_TRECHO leva ao comprimento atual da trilha.
+    const foco = atual < 0 ? 0 : suave(local(p, [TRECHOS[ESTACOES[atual].id][0], TRECHOS[ESTACOES[atual].id][0] + 0.075 * FATOR_TRECHO]))
+      * (1 - suave(local(p, [TRECHOS[ESTACOES[atual].id][1] - 0.025 * FATOR_TRECHO, TRECHOS[ESTACOES[atual].id][1]])));
     // Reflexão difusa mais presente no acabamento preto do Pagamento, sem depender de realces pontuais.
     cena.environmentIntensity = 0.01 + (atual === 1 ? foco * 0.09 : 0);
     ambiente.destacar(atual < 0 ? null : estacoes[atual].robo.raiz.position, foco);
     ambiente.atualizar(p, p);
-    // O telão liga (abre na vertical) só na virada para o último trecho: antes ele apareceria aceso atrás da Rematrícula.
-    const ligar = suave(local(p, [TRECHOS.tela[0] - 0.02, TRECHOS.tela[0] + 0.06]));
-    tela.raiz.visible = ligar > 0;
-    tela.raiz.scale.y = Math.max(0.01, ligar);
+    // O telão liga (abre na vertical) só na virada para o trecho dele: antes ele apareceria aceso atrás da Rematrícula.
+    // Na vitrine ele apaga como uma tela antiga: fecha na vertical e depois na horizontal, até sumir.
+    const duracaoTela = TRECHOS.tela[1] - TRECHOS.tela[0], tVitrine = local(p, TRECHOS.vitrine);
+    const ligar = suave(local(p, [TRECHOS.tela[0] - 0.1 * duracaoTela, TRECHOS.tela[0] + 0.3 * duracaoTela]));
+    const telaAberta = ligar * (1 - suave(local(tVitrine, [0, 0.07])));
+    const largura = 1 - suave(local(tVitrine, [0.06, 0.12]));
+    tela.raiz.visible = telaAberta > 0 && largura > 0;
+    tela.raiz.scale.set(Math.max(0.001, largura), Math.max(0.01, telaAberta), 1);
     // Contato ainda no alto da página: termina na chamada para ação, antes do rodapé.
     tela.atualizar(local(p, TRECHOS.tela) * 0.79);
+    vitrine.atualizar(tVitrine);
+    vitrine.raiz.visible = p >= TRECHOS.vitrine[0];
     passos++;
   }
   function desenhar() {
@@ -313,6 +370,12 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       // A guarda também reduz a VRAM do telão, inclusive se a carga de 1440 px já estava em voo.
       const anterior = tela;
       tela = criarTela(cena, { renderer, qualidade: 'baixo' });
+      anterior.descartar();
+      carregarConformeScroll();
+    }
+    if (vitrine.info().largura === 1440) {
+      const anterior = vitrine;
+      vitrine = criarVitrineDaCena('baixo');
       anterior.descartar();
       carregarConformeScroll();
     }
@@ -354,7 +417,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     renderer?.domElement.removeEventListener('webglcontextlost', perderContexto);
     for (const controle of buscas) controle.abort(new Error('Viagem descartada.'));
     for (const e of estacoes) e.robo.descartar();
-    tela?.descartar(); porta?.descartar(); ambiente?.descartar();
+    vitrine?.descartar(); tela?.descartar(); porta?.descartar(); ambiente?.descartar();
     cena.environment = null; reflexo?.dispose();
     for (const textura of new Set([...luts].map((u) => u.value))) textura?.dispose();
     luts.clear(); cena.clear(); timer.dispose();
@@ -387,6 +450,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     cena.traverse((o) => { for (const m of [o.material ?? []].flat()) pontilhar(m); });
     // O contrato da tela escolhe 720 px no baixo. A sala mantém seu nível independente desta textura.
     tela = criarTela(cena, { renderer, qualidade: nivel === 'alto' ? 'alto' : 'baixo' });
+    vitrine = criarVitrineDaCena(nivel === 'alto' ? 'alto' : 'baixo');
     ESTACOES.forEach((estacao, i) => {
       const robo = fabricas[i](cena, { renderer, qualidade: nivel });
       robo.raiz.position.fromArray(estacao.posicao);
@@ -406,17 +470,30 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       return { p, alvoP, nivel, manual, guardaAtiva: !semGuarda, descartado, falhou, passos, visivel, quadro: !!quadro,
         camera: camera.position.toArray(), olhar: olhar.toArray(), cargas, historico, intervalos, guarda,
         render: renderer ? { ...renderer.info.render } : null, memoria: renderer ? { ...renderer.info.memory } : null,
-        ambiente: ambiente?.info(), porta: porta?.info(), tela: tela?.info(),
+        ambiente: ambiente?.info(), porta: porta?.info(), tela: tela?.info(), vitrine: vitrine?.info(),
         estacoes: estacoes.map((e, i) => ({ ...e.robo.info(), visivel: e.robo.raiz.visible, fade: e.fade,
           posicao: e.robo.raiz.position.toArray(), enquadramento: projetar(e.robo.pontos().cabeca), peito: projetar(e.robo.pontos().peito),
           capsulaPx: i === 2 ? 0.048 * palco.clientHeight / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(e.robo.pontos().peito)) : null })),
         renderer: renderizador };
     },
     avancar(n = 150) { if (descartado) return; for (let i = 0; i < n; i++) simular(1 / 60); desenhar(); },
-    async esperarCargas() { await Promise.all(estacoes.filter((e) => e.promessa).map((e) => e.promessa)); if (tela.pedido) await tela.carregar().catch(() => {}); },
+    async esperarCargas() {
+      await Promise.all(estacoes.filter((e) => e.promessa).map((e) => e.promessa));
+      if (tela.pedido) await tela.carregar().catch(() => {});
+      if (vitrine.pedido) await vitrine.carregar().catch(() => {});
+    },
+    // Posição da câmera em cada p da lista, sem desenhar (medida do caminho: distância do robô, passos entre amostras).
+    trajeto(lista) {
+      const guardado = p;
+      const rematricula = estacoes[ESTACOES.length - 1].robo.pontos();
+      const caminho = lista.map((valor) => { p = limitar(valor); posicionar();
+        return [...camera.position.toArray(), ...olhar.toArray(), ...projetar(rematricula.cabeca), ...projetar(rematricula.peito)]; });
+      p = guardado; posicionar();
+      return caminho;
+    },
     perderContexto() { renderer.forceContextLoss(); },
     medirGuarda(ms) { vigiar(ms); },
-    objetos: () => ({ renderer, cena, camera, estacoes, ambiente, porta, tela }),
+    objetos: () => ({ renderer, cena, camera, estacoes, ambiente, porta, tela, vitrine }),
   };
   function projetar(v) {
     mira.copy(v).project(camera);

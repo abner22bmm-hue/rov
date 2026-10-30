@@ -13,6 +13,7 @@ const alts: Record<string, string> = {
   agenda: 'Robô branco da Agenda Sem Falta com a mão aberta estendida à frente, oferecendo um horário, e marcadores de calendário flutuando ao redor.',
   rematricula: 'Robô da Rematrícula segurando um tablet com as duas mãos e olhando para a tela, diante de uma barra de luz âmbar.',
   tela: 'Telão no fundo da sala mostrando uma página do site da ROV, com título, texto e botões âmbar, sobre o fundo escuro com partículas.',
+  vitrine: 'Notebook e celular em 3D lado a lado sobre uma plataforma escura, mostrando páginas reais do site da ROV, diante de um arco de luz âmbar.',
 };
 const quadro = (id: string, eager = false) => ({
   src: `/media/viagem/estacao-${id}-${LARGURA}.webp`,
@@ -80,13 +81,29 @@ const SIZES_SALA = `min(100vw - 2 * ${MARGEM}, 60rem, (100svh - 2rem) * 1.6)`;
             </div>
           </div>
         </article>
+        <article class="cartao cartao--vitrine" data-cartao="vitrine">
+          <figure class="cartao__figura"><img class="cartao__imagem" {...quadro('vitrine')} sizes={SIZES_CARTAO} /></figure>
+          <div class="cartao__texto">
+            <p class="cartao__rotulo">{TEXTOS.vitrine.rotulo}</p>
+            <h2>{TEXTOS.vitrine.titulo}</h2>
+            <p>{TEXTOS.vitrine.texto}</p>
+            <p class="cartao__chamada">{TEXTOS.vitrine.chamada}</p>
+            <div class="viagem__acoes">
+              <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+              <a class="botao viagem__botao viagem__botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+            </div>
+          </div>
+        </article>
       </div>
     </div>
   </section>
   <section id="viagem-depois" class="viagem__depois noite" tabindex="-1" aria-labelledby="viagem-final">
-    <h2 id="viagem-final">{TEXTOS.tela.titulo}</h2>
-    <p>{TEXTOS.tela.texto}</p>
-    <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+    <h2 id="viagem-final">{TEXTOS.vitrine.chamada}</h2>
+    <p>{TEXTOS.vitrine.texto}</p>
+    <div class="viagem__acoes">
+      <a class="botao viagem__botao" href={links.whatsapp} rel="noopener">Conversar no WhatsApp</a>
+      <a class="botao viagem__botao viagem__botao--contorno" href={links.diagnostico} rel="noopener">Agendar diagnóstico</a>
+    </div>
   </section>
 </Base>
 <style>
@@ -106,6 +123,9 @@ const SIZES_SALA = `min(100vw - 2 * ${MARGEM}, 60rem, (100svh - 2rem) * 1.6)`;
   .cartao p { font-size: clamp(.875rem, 1.1vw, 1rem); line-height: 1.5; color: #f6f1e7; margin: 0 0 1rem; }
   .cartao .cartao__rotulo { color: #d9952b; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; }
   .cartao .cartao__nota { color: #b3a894; font-size: .78rem; }
+  /* Chamada final da viagem: a pergunta que antecede os botões, em destaque no cartão da vitrine. */
+  .cartao .cartao__chamada { font-size: clamp(1rem, 1.35vw, 1.2rem); font-weight: 600; line-height: 1.3; letter-spacing: -.01em; margin-bottom: 1.1rem; }
+  .cartao--vitrine .cartao__texto { border-color: #d9952b; }
   .viagem__acoes { display: flex; flex-wrap: wrap; gap: .65rem; }
   .viagem__botao { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: .7rem 1rem; border: 1px solid #d9952b; border-radius: 2rem; color: #17140f; background: #d9952b; font-size: .8rem; font-weight: 600; line-height: 1.2; text-decoration: none; }
   .viagem__botao--contorno { background: #17140f; color: #f6f1e7; }
@@ -200,7 +220,9 @@ const SIZES_SALA = `min(100vw - 2 * ${MARGEM}, 60rem, (100svh - 2rem) * 1.6)`;
       const id = c.dataset.cartao as keyof typeof TRECHOS;
       const t = local(p, TRECHOS[id]);
       const ativo = nome === id;
-      const opacidade = ativo ? id === 'porta' ? 1 - suave(Math.max(0, (t - .55) / .45)) : suave(Math.min(1, t / .12)) * (id === 'tela' ? 1 : 1 - suave(Math.max(0, (t - .9) / .1))) : 0;
+      // O último cartão (a vitrine) fica até o fim e só entra quando a página começa a se montar (20% do trecho).
+      const entrada = id === 'vitrine' ? suave(Math.min(1, Math.max(0, (t - .2) / .12))) : suave(Math.min(1, t / .12));
+      const opacidade = ativo ? id === 'porta' ? 1 - suave(Math.max(0, (t - .55) / .45)) : entrada * (id === 'vitrine' ? 1 : 1 - suave(Math.max(0, (t - .9) / .1))) : 0;
       c.style.setProperty('--opacidade', String(opacidade)); c.classList.toggle('atual', ativo);
     });
   }
@@ -253,7 +275,8 @@ const SIZES_SALA = `min(100vw - 2 * ${MARGEM}, 60rem, (100svh - 2rem) * 1.6)`;
   cartoes.forEach((c) => c.addEventListener('focusin', () => {
     if (encerrado || !secao.classList.contains('ativa')) return;
     const trecho = TRECHOS[c.dataset.cartao as keyof typeof TRECHOS];
-    const p = trecho[0] + (trecho[1] - trecho[0]) * .65;
+    // A vitrine vai ao fim do trecho (página pronta e botões à vista); os demais, ao pico do gesto.
+    const p = trecho[0] + (trecho[1] - trecho[0]) * (c.dataset.cartao === 'vitrine' ? .97 : .65);
     window.scrollTo({ top: secao.offsetTop + p * (secao.offsetHeight - innerHeight), behavior: 'instant' });
     rolar();
   }));

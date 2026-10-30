@@ -2,19 +2,38 @@
 // dos textos, dos arquivos e dos níveis de qualidade. Todos os módulos de src/scripts/viagem/ leem daqui;
 // mudar um trecho, um texto ou uma posição é mudar só este arquivo.
 
-/** Trechos do progresso p (0 a 1) da seção. Cada um é [início, fim). */
-export const TRECHOS = {
-  porta: [0, 0.1],
-  travessia: [0.1, 0.16],
-  atendimento: [0.16, 0.32],
-  pagamento: [0.32, 0.48],
-  agenda: [0.48, 0.64],
-  rematricula: [0.64, 0.8],
-  tela: [0.8, 1],
+/**
+ * Duração de cada trecho, em alturas de tela de rolagem. As estações dos robôs têm 1,6 tela cada; a trilha cresce
+ * quando entra um trecho novo, as estações não encurtam.
+ */
+export const TELAS_POR_TRECHO = {
+  porta: 1,
+  travessia: 0.6,
+  atendimento: 1.6,
+  pagamento: 1.6,
+  agenda: 1.6,
+  rematricula: 1.6,
+  tela: 2,
+  vitrine: 3.4,
 };
 
 /** Altura da trilha de rolagem da seção, em múltiplos da altura da tela. */
-export const TRILHA_TELAS = 10;
+export const TRILHA_TELAS = Object.values(TELAS_POR_TRECHO).reduce((soma, telas) => soma + telas, 0);
+
+/** Quanto um trecho de p dura em relação ao layout original de 10 telas (para durações dadas em p). */
+export const FATOR_TRECHO = 10 / TRILHA_TELAS;
+
+/** Trechos do progresso p (0 a 1) da seção, derivados das telas de cada um. Cada um é [início, fim). */
+export const TRECHOS = (() => {
+  let acumulado = 0;
+  const trechos = {};
+  for (const [nome, telas] of Object.entries(TELAS_POR_TRECHO)) {
+    const inicio = acumulado / TRILHA_TELAS;
+    acumulado += telas;
+    trechos[nome] = [inicio, nome === 'vitrine' ? 1 : acumulado / TRILHA_TELAS];
+  }
+  return trechos;
+})();
 
 // Mundo em metros, y para cima, a câmera avança para -z. A porta fica em z = 0 com o vão aceso para dentro.
 // ponytail: posições fixas pensadas para 16:9; a integração ajusta enquadramento por proporção na câmera, não aqui.
@@ -23,6 +42,9 @@ export const MUNDO = {
   sala: { largura: 30, profundidade: 70, altura: 12 },
   // Câmera de cada estação: de onde olha quando o robô está em destaque (t = 1 na estação).
   tela: { posicao: [0, 4.2, -58], largura: 16, altura: 9 },
+  // Palco da vitrine: no chão, entre a Rematrícula e o telão (que se apaga quando a vitrine entra). A câmera
+  // enquadra a página em montagem (`pagina`, largura em m) e depois o notebook com o celular (`grupo`, largura em m).
+  vitrine: { posicao: [0, 0, -54.5], foco: [0, 1.0], pagina: 2.8, grupo: 4.3 },
 };
 
 /** Clipes de captura de movimento (só esqueleto) usados por todos os robôs. */
@@ -83,7 +105,10 @@ export const ESTACOES = [
   },
 ];
 
-/** Textos da porta e do telão (os botões vêm de src/lib/site.ts: links.whatsapp e links.diagnostico). */
+/**
+ * Textos da porta, do telão e da vitrine (os botões vêm de src/lib/site.ts: links.whatsapp e links.diagnostico).
+ * Os da vitrine só repetem o que já está em src/pages/solucoes/site.astro (lead, entregas e chamada).
+ */
 export const TEXTOS = {
   porta: {
     titulo: 'A sua empresa atende quando ninguém mais está atendendo.',
@@ -94,10 +119,27 @@ export const TEXTOS = {
     titulo: 'A ROV também entrega o seu site',
     texto: 'Um site rápido e claro, que apresenta a sua empresa e leva o visitante direto para o WhatsApp.',
   },
+  vitrine: {
+    rotulo: 'Site institucional',
+    titulo: 'Um site que apresenta a sua empresa e leva o cliente até você.',
+    texto: 'Rápido, claro e feito para o celular, com o WhatsApp sempre à mão e publicado no domínio da sua empresa.',
+    chamada: 'Vamos conversar sobre o site da sua empresa?',
+  },
 };
 
 /** Páginas reais do site da ROV mostradas no telão (capturadas do build por scripts/capturar-site-viagem.mjs). */
 export const PAGINAS_TELA = ['/', '/solucoes/', '/agentes/', '/contato/'];
+
+/**
+ * Capturas reais que a vitrine mostra nos aparelhos (as mesmas do telão). `recorte` é a região da captura de 1440 px
+ * de largura que vira textura: [x, y, largura, altura] em px (a de 720 usa a metade). O notebook mostra a página
+ * inicial de cima para baixo; o celular, só a coluna da esquerda da página de contato (título, texto e botões),
+ * no formato exato da tela dele.
+ */
+export const CAPTURAS_VITRINE = {
+  notebook: { pagina: 'inicio', recorte: [0, 0, 1440, 3300] },
+  celular: { pagina: 'contato', recorte: [90, 0, 590, 1274] },
+};
 
 /**
  * Níveis de qualidade. A integração escolhe o inicial pelo aparelho e a guarda de desempenho desce um nível
