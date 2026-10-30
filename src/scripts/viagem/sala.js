@@ -1,358 +1,366 @@
-// Arquitetura da sala 3D da viagem (/teste-3d/viagem/): piso com frisos âmbar,
-// plataformas redondas sob cada robô, colunas/arcos ritmados, paredes com painéis
-// e teto com sancas e linhas de luz na paleta da ROV.
+// Arquitetura da sala da viagem 3D (/teste-3d/viagem/): uma galeria escura e quente atrás da porta.
+// Paredes com nichos no desenho da porta da ROV (lavados de luz por baixo), fita de luz rente ao chão, sanca no
+// alto, teto com duas linhas de luz, colunas com um filete âmbar e vigas, a parede do fundo com o halo do telão,
+// piso de pedra escura polida com frisos âmbar e plataformas redondas iluminadas sob os robôs.
+// Orçamento: três desenhos (casca, piso, plataformas) e pouco mais de mil triângulos. Sem textura: a luz da
+// casca é calculada no shader (não depende das luzes da cena) e o piso reflete a casca, as colunas e as barras
+// das estações por traçado analítico (um raio por pixel contra planos conhecidos, sem segunda renderização).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ESTACOES, MUNDO } from './roteiro.js';
+import { ESTACOES, MUNDO, TRECHOS, local, suave, trechoDe } from './roteiro.js';
 
-// Paleta da marca
-const AMBAR = 0xd9952b;
-const AMBAR_ESCURO = 0x8f5a12;
-const GRAFITE = 0x17140f;
-const GRAFITE_CLARO = 0x26221b;
-const GRAFITE_MEDIO = 0x1e1a14;
+// Medidas em metros (a porta fica em z = 0 e a fachada no plano z = -0,85).
+export const SALA = Object.freeze({
+  meiaLargura: 9.5,
+  teto: 10,
+  frente: -0.85,
+  fundo: -62,
+  colunaX: 6.2,
+  colunaMeia: 0.225,
+  colunas: [-7, -17, -27, -37, -47],
+  plataformaRaio: 1.1,
+  plataformaAltura: 0.025,
+});
+// Barras de luz das estações (ambiente.js): dois filetes de 6 cm, 2,9 m de altura, ao lado e atrás de cada robô.
+export const BARRAS = Object.freeze({ dx: 1.65, dz: -1.3, base: 0.1, topo: 3.0, meia: 0.03, brilho: 2.8 });
 
-/** Textura procedural gerada em canvas (sem requisição de rede). */
-function criarTextura(largura, altura, pintar) {
-  const canvas = document.createElement('canvas');
-  canvas.width = largura;
-  canvas.height = altura;
-  pintar(canvas.getContext('2d'), largura, altura);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+const N = SALA.colunas.length;
+const PASSO_COLUNA = SALA.colunas[0] - SALA.colunas[1];
+const f = (v) => v.toFixed(4);
+
+// Funções comuns à casca e ao piso. `linha` é um filete com filtro de caixa (largura w, pegada f do pixel):
+// nítido de perto e, de longe, some pela média em vez de serrilhar.
+const COMUM = /* glsl */ `
+const vec3 AMBAR = vec3(0.693, 0.296, 0.024);
+const vec3 PAPEL = vec3(0.913, 0.871, 0.791);
+const vec3 QUENTE = vec3(0.80, 0.50, 0.20);
+const vec3 BASE = vec3(0.030, 0.023, 0.017);
+const float XP = ${f(SALA.meiaLargura)}, YT = ${f(SALA.teto)}, ZFUNDO = ${f(SALA.fundo)}, ZFRENTE = ${f(SALA.frente)};
+const float XC = ${f(SALA.colunaX)}, MC = ${f(SALA.colunaMeia)}, Z0C = ${f(SALA.colunas[0])}, PC = ${f(PASSO_COLUNA)};
+const float RN = 1.71, CN = 2.65;
+uniform float uTela;
+float linhaF(float d, float w, float f) {
+  f = max(f, 1e-5);
+  return max(0.0, min(d + 0.5 * f, w) - max(d - 0.5 * f, -w)) / f;
+}
+float dentroF(float s, float f) { return clamp(0.5 - s / max(f, 1e-5), 0.0, 1.0); }
+float caixa(vec2 p, vec2 meia) {
+  vec2 d = abs(p) - meia;
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+}
+// Nicho com o contorno da porta (meia largura 1,71 m, arco centrado a 2,65 m); negativo dentro.
+float arco(vec2 q) {
+  vec2 a = vec2(abs(q.x), q.y - CN);
+  return a.y > 0.0 ? length(a) - RN : max(a.x - RN, -q.y);
+}
+// Distância (em z) até a coluna mais próxima.
+float dzColuna(float z) {
+  float k = clamp(floor((Z0C - z) / PC + 0.5), 0.0, ${f(N - 1)});
+  return z - (Z0C - PC * k);
+}
+vec3 paredeLateral(float z, float y, float f) {
+  float k = clamp(floor((-4.5 - z) / 5.0 + 0.5), 0.0, 10.0);
+  vec2 q = vec2(z + 4.5 + 5.0 * k, y);
+  float s = arco(q);
+  vec3 cor = BASE * (1.0 + 0.6 * exp(-y / 1.6));
+  float meio = 1.0 - min(1.0, q.x * q.x / (RN * RN));
+  vec3 nicho = BASE * 0.5 + QUENTE * 0.30 * exp(-y / 1.25) * (0.3 + 0.7 * meio);
+  cor = mix(cor, nicho, dentroF(s, f));
+  cor += QUENTE * 0.12 * linhaF(s, 0.012, f) * exp(-y / 2.2);
+  cor += AMBAR * 1.8 * linhaF(y - 0.12, 0.012, f);
+  cor += AMBAR * 0.16 * exp(-(YT - y) / 0.45);
+  cor += PAPEL * 0.08 * uTela * exp(-abs(z + 58.0) / 7.0) * smoothstep(9.5, 1.0, y);
+  return cor;
+}
+vec3 teto(float x, float z, float f) {
+  vec3 cor = BASE * 0.55 + AMBAR * 0.15 * exp(-(XP - abs(x)) / 0.5);
+  cor += QUENTE * 1.4 * linhaF(abs(x) - 3.6, 0.02, f) * smoothstep(-1.2, -2.5, z) * smoothstep(ZFUNDO + 1.0, ZFUNDO + 2.5, z);
+  return cor;
+}
+vec3 fundo(float x, float y, float f) {
+  float d = caixa(vec2(x, y - ${f(MUNDO.tela.posicao[1])}), vec2(${f(MUNDO.tela.largura / 2 + 0.3)}, ${f(MUNDO.tela.altura / 2 + 0.3)}));
+  vec3 cor = BASE * 0.8 + QUENTE * (0.07 + 0.30 * uTela) * exp(-abs(d) / 1.3);
+  cor += AMBAR * 1.8 * linhaF(y - 0.12, 0.012, f);
+  cor += AMBAR * 0.16 * exp(-(YT - y) / 0.45);
+  return cor;
+}
+vec3 coluna(float y, float dz, float f, float interna) {
+  vec3 cor = BASE * 1.6 * (1.0 - 0.5 * smoothstep(1.0, 9.0, y)) + QUENTE * 0.28 * exp(-y / 0.7);
+  cor += interna * AMBAR * 2.2 * linhaF(dz, 0.014, f) * smoothstep(0.25, 0.4, y) * smoothstep(9.5, 9.35, y);
+  return cor;
+}`;
+
+const CASCA_VERTICE = /* glsl */ `
+attribute float tipo;
+varying vec3 vMundo;
+varying vec3 vNormal;
+varying float vTipo;
+#include <fog_pars_vertex>
+void main() {
+  vec4 mundo = modelMatrix * vec4(position, 1.0);
+  vMundo = mundo.xyz;
+  vNormal = normal;
+  vTipo = tipo;
+  vec4 mvPosition = viewMatrix * mundo;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+// tipo: 0 parede lateral, 1 teto, 2 fundo, 3 coluna, 4 viga.
+const CASCA_FRAGMENTO = /* glsl */ `
+varying vec3 vMundo;
+varying vec3 vNormal;
+varying float vTipo;
+#include <common>
+#include <fog_pars_fragment>
+${COMUM}
+void main() {
+  vec3 p = vMundo;
+  vec3 fw = fwidth(p);
+  vec3 cor;
+  if (vTipo < 0.5) cor = paredeLateral(p.z, p.y, max(fw.y, fw.z));
+  else if (vTipo < 1.5) cor = teto(p.x, p.z, fw.x);
+  else if (vTipo < 2.5) cor = fundo(p.x, p.y, max(fw.x, fw.y));
+  else if (vTipo < 3.5) cor = coluna(p.y, dzColuna(p.z), fw.z, step(0.5, -vNormal.x * sign(p.x)));
+  else cor = BASE * 0.9 + step(vNormal.y, -0.5) * QUENTE * 1.2 * linhaF(dzColuna(p.z), 0.012, fw.z);
+  gl_FragColor = vec4(cor, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+// Piso: MeshStandardMaterial (luzes das estações, sombra da chave) com juntas, frisos âmbar, halos das
+// plataformas e o reflexo polido da casca somados por onBeforeCompile.
+const PISO_PARS = /* glsl */ `
+varying vec3 vMundoSala;
+uniform float uReflexo;
+uniform float uBarras;
+uniform vec3 uPosBarras[4];
+uniform vec3 uEstacoes[${ESTACOES.length}];
+${COMUM}
+vec3 reflexoSala(vec3 F, vec3 V, float dCam) {
+  vec3 R = vec3(V.x, -V.y, V.z);
+  float rx = abs(R.x) > 1e-5 ? R.x : 1e-5;
+  float tx = (sign(rx) * XP - F.x) / rx;
+  float tz = R.z < 0.0 ? (ZFUNDO - F.z) / R.z : (ZFRENTE - F.z) / max(R.z, 1e-5);
+  float ty = (YT - F.y) / max(R.y, 1e-4);
+  float t = min(min(tx, tz), ty);
+  vec3 H = F + t * R;
+  float pegada = 0.0011 * (dCam + t) + 0.012 + 0.03 * t;
+  vec3 c = ty <= t ? teto(H.x, H.z, pegada) : tx <= t ? paredeLateral(H.z, H.y, pegada) : R.z < 0.0 ? fundo(H.x, H.y, pegada) : BASE;
+  float xi = sign(rx) * (XC - MC);
+  float tc = (xi - F.x) / rx;
+  if (abs(F.x) < XC - MC && tc > 0.0 && tc < t) {
+    vec3 C = F + tc * R;
+    float dz = dzColuna(C.z);
+    if (abs(dz) < MC && C.y < YT) { c = coluna(C.y, dz, 0.0011 * (dCam + tc) + 0.012 + 0.03 * tc, 1.0); t = tc; }
+  }
+  vec2 r2 = R.xz;
+  float rr = max(dot(r2, r2), 1e-6);
+  for (int i = 0; i < 4; i++) {
+    if (float(i) >= uBarras) break;
+    vec2 b = uPosBarras[i].xy;
+    float tb = dot(b - F.xz, r2) / rr;
+    if (tb <= 0.0 || tb > t) continue;
+    float yb = tb * R.y;
+    float d = length(F.xz + tb * r2 - b);
+    c += AMBAR * uPosBarras[i].z * linhaF(d, ${f(BARRAS.meia)}, 0.0011 * (dCam + tb) + 0.004 + 0.006 * tb)
+      * smoothstep(${f(BARRAS.base - 0.02)}, ${f(BARRAS.base + 0.1)}, yb) * smoothstep(${f(BARRAS.topo + 0.05)}, ${f(BARRAS.topo - 0.1)}, yb);
+  }
+  #ifdef FOG_EXP2
+  c *= exp(-fogDensity * fogDensity * t * t);
+  #endif
+  return c;
+}`;
+const PISO_JUNTAS = /* glsl */ `
+vec3 fwSala = fwidth(vMundoSala);
+float zSala = vMundoSala.z - ZFRENTE;
+float juntaSala = max(linhaF(vMundoSala.x - 0.6 - 1.2 * floor((vMundoSala.x - 0.6) / 1.2 + 0.5), 0.003, fwSala.x),
+  linhaF(zSala - 1.2 * floor(zSala / 1.2 + 0.5), 0.003, fwSala.z));
+diffuseColor.rgb *= 1.0 - 0.5 * juntaSala;`;
+const PISO_EMISSAO = /* glsl */ `
+{
+  vec3 F = vMundoSala;
+  vec3 olho = F - cameraPosition;
+  float dCam = length(olho);
+  vec3 V = olho / dCam;
+  float corredor = smoothstep(-1.2, -2.2, F.z) * smoothstep(ZFUNDO + 5.0, ZFUNDO + 6.5, F.z);
+  vec3 e = AMBAR * 0.5 * linhaF(abs(F.x) - 3.6, 0.012, fwSala.x) * corredor;
+  e += AMBAR * 0.3 * linhaF(dzColuna(F.z), 0.01, fwSala.z) * step(abs(F.x), XC);
+  float pegadaR = length(fwSala.xz);
+  for (int i = 0; i < ${ESTACOES.length}; i++) {
+    float d = length(F.xz - uEstacoes[i].xy);
+    if (d > ${f(SALA.plataformaRaio + 1.6)}) continue;
+    float a = uEstacoes[i].z;
+    e += AMBAR * (0.07 + 0.12 * a) * exp(-max(d - ${f(SALA.plataformaRaio)}, 0.0) / 0.22);
+    e += AMBAR * (0.22 + 0.22 * a) * linhaF(d - ${f(SALA.plataformaRaio + 0.4)}, 0.006, pegadaR);
+  }
+  float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(-V.y, 0.0, 1.0), 5.0);
+  if (uReflexo * fresnel > 0.045) e += reflexoSala(F, V, dCam) * fresnel * uReflexo;
+  totalEmissiveRadiance += e;
+}`;
+
+// Plataformas: disco de pedra escura polida com a borda acesa (mais forte na estação em destaque).
+// O tampo pega um pouco da luz da borda (mais perto dela, mais quente).
+const PLATAFORMA_VERTICE_PARS = /* glsl */ `
+attribute float aro;
+uniform float uAtivo[${ESTACOES.length}];
+varying float vAro;
+varying float vTampo;`;
+const PLATAFORMA_VERTICE = /* glsl */ `
+float ativo = uAtivo[gl_InstanceID];
+vAro = aro * (1.1 + 1.1 * ativo);
+vTampo = (1.0 - aro) * (0.035 + 0.045 * ativo) * smoothstep(${f(SALA.plataformaRaio * 0.45)}, ${f(SALA.plataformaRaio)}, length(position.xz));`;
+const PLATAFORMA_EMISSAO = /* glsl */ `
+totalEmissiveRadiance += vec3(0.693, 0.296, 0.024) * (vAro + vTampo);`;
+
+/** Peça plana da casca, já no mundo, com o tipo de superfície num atributo. */
+function peca(geometria, tipo) {
+  geometria.deleteAttribute('uv');
+  geometria.setAttribute('tipo', new THREE.BufferAttribute(new Float32Array(geometria.attributes.position.count).fill(tipo), 1));
+  return geometria;
 }
 
 /**
- * Cria a arquitetura completa da sala: piso estruturado, plataformas redondas,
- * pórticos/arcos ao longo do percurso, painéis de parede e sancas de teto.
+ * Cria a arquitetura da sala dentro de `grupo`. Reflexos e luzes da casca não dependem das luzes da cena.
  * @param {{ cena: THREE.Scene, grupo: THREE.Group, qualidade?: string }} opcoes
+ * @returns {{ atualizar: (tempo: number, p: number) => void, definirQualidade: (nivel: string) => void,
+ *   info: () => object, descartar: () => void }}
  */
 export function criarSala({ cena, grupo, qualidade = 'alto' }) {
-  const ambiente = cena.environment ?? null;
+  const { meiaLargura: XP, teto: YT, frente: ZF, fundo: ZB } = SALA;
+  const comprimento = ZF - ZB;
+  const zMeio = (ZF + ZB) / 2;
   const geometrias = [];
   const materiais = [];
-  const texturas = [];
+  const guardar = (lista) => (x) => { lista.push(x); return x; };
+  const geo = guardar(geometrias);
+  const mat = guardar(materiais);
 
-  const guardarGeo = (g) => { geometrias.push(g); return g; };
-  const guardarMat = (m) => { materiais.push(m); return m; };
-  const guardarTex = (t) => { texturas.push(t); return t; };
-
-  const { largura, profundidade, altura } = MUNDO.sala;
-
-  // 1. Textura do Piso: base grafite com grade arquitetônica e frisos âmbar sutis
-  const texPiso = guardarTex(criarTextura(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#1b1712';
-    ctx.fillRect(0, 0, w, h);
-
-    // Placas grandes de piso (juntas finas)
-    ctx.strokeStyle = 'rgba(45, 38, 29, 0.7)';
-    ctx.lineWidth = 2;
-    const passo = w / 4;
-    for (let x = 0; x <= w; x += passo) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
+  // 1. Casca: paredes, teto, fundo, colunas e vigas numa geometria só, com um ShaderMaterial (com névoa).
+  const pecas = [
+    peca(new THREE.PlaneGeometry(comprimento, YT).rotateY(Math.PI / 2).translate(-XP, YT / 2, zMeio), 0),
+    peca(new THREE.PlaneGeometry(comprimento, YT).rotateY(-Math.PI / 2).translate(XP, YT / 2, zMeio), 0),
+    peca(new THREE.PlaneGeometry(2 * XP, comprimento).rotateX(Math.PI / 2).translate(0, YT, zMeio), 1),
+    peca(new THREE.PlaneGeometry(2 * XP, YT).translate(0, YT / 2, ZB), 2),
+  ];
+  for (const z of SALA.colunas) {
+    for (const lado of [-1, 1]) {
+      pecas.push(peca(new THREE.BoxGeometry(2 * SALA.colunaMeia, YT, 2 * SALA.colunaMeia).translate(lado * SALA.colunaX, YT / 2, z), 3));
     }
-    for (let y = 0; y <= h; y += passo) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
+    pecas.push(peca(new THREE.BoxGeometry(2 * XP, 0.5, 2 * SALA.colunaMeia).translate(0, YT - 0.25, z), 4));
+  }
+  const uniformesCasca = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTela: { value: 0 } }]);
+  const casca = new THREE.Mesh(
+    geo(mergeGeometries(pecas)),
+    mat(new THREE.ShaderMaterial({ uniforms: uniformesCasca, vertexShader: CASCA_VERTICE, fragmentShader: CASCA_FRAGMENTO, fog: true })),
+  );
+  for (const g of pecas) g.dispose();
+  casca.name = 'sala-casca';
+  grupo.add(casca);
 
-    // Frisos âmbar elegantes nos eixos centrais
-    ctx.strokeStyle = 'rgba(217, 149, 43, 0.25)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(w / 2, 0);
-    ctx.lineTo(w / 2, h);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(217, 149, 43, 0.12)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(w / 4, 0);
-    ctx.lineTo(w / 4, h);
-    ctx.moveTo((3 * w) / 4, 0);
-    ctx.lineTo((3 * w) / 4, h);
-    ctx.stroke();
-
-    // Sutil ruído/grão de pedra nobre
-    const idata = ctx.getImageData(0, 0, w, h);
-    const d = idata.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const ruído = (Math.random() - 0.5) * 6;
-      d[i] = Math.min(255, Math.max(0, d[i] + ruído));
-      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + ruído));
-      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + ruído));
-    }
-    ctx.putImageData(idata, 0, 0);
-  }));
-  texPiso.wrapS = texPiso.wrapT = THREE.RepeatWrapping;
-  texPiso.repeat.set(6, 14);
-
-  const matPiso = guardarMat(new THREE.MeshStandardMaterial({
-    color: 0x241f18,
-    map: texPiso,
-    roughness: 0.38,
-    metalness: 0.35,
-    envMap: ambiente,
-    envMapIntensity: 0.65,
-  }));
-
-  const geoPiso = guardarGeo(new THREE.PlaneGeometry(largura, profundidade));
-  const piso = new THREE.Mesh(geoPiso, matPiso);
-  piso.rotation.x = -Math.PI / 2;
-  piso.position.set(0, 0, -profundidade / 2);
+  // 2. Piso: pedra escura polida (recebe a sombra da chave e as luzes das estações).
+  // O piso reflete as barras da estação atual e da seguinte (as de trás da câmera não aparecem no reflexo e as mais
+  // distantes somem na névoa): quatro por pixel em vez de oito.
+  const barras = ESTACOES.map(({ posicao: [x, , z] }) => [-1, 1].map((l) => new THREE.Vector3(x + l * BARRAS.dx, z + BARRAS.dz, BARRAS.brilho)));
+  const barrasVisiveis = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  const estacoes = ESTACOES.map(({ posicao: [x, , z] }) => new THREE.Vector3(x, z, 0));
+  const uniformesPiso = { uReflexo: { value: 1 }, uBarras: { value: 0 }, uPosBarras: { value: barrasVisiveis }, uEstacoes: { value: estacoes }, uTela: uniformesCasca.uTela };
+  let barrasLigadas = true;
+  const ambiente = cena.environment ?? null;
+  const pisoMat = mat(new THREE.MeshStandardMaterial({ color: 0x2a241d, roughness: 0.42, metalness: 0, envMap: ambiente, envMapIntensity: 0 }));
+  pisoMat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniformesPiso);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMundoSala;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvMundoSala = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', `${PISO_PARS}\nvoid main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${PISO_JUNTAS}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.85, juntaSala);')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${PISO_EMISSAO}`);
+  };
+  pisoMat.customProgramCacheKey = () => 'sala-piso';
+  const piso = new THREE.Mesh(geo(new THREE.PlaneGeometry(2 * XP, comprimento).rotateX(-Math.PI / 2).translate(0, 0, zMeio)), pisoMat);
+  piso.name = 'sala-piso';
   piso.receiveShadow = true;
   grupo.add(piso);
 
-  // 2. Plataformas redondas e iluminadas sob cada robô
-  const RAIO_PLAT = 1.45;
-  const ALTURA_PLAT = 0.038;
-  const nEstacoes = ESTACOES.length;
-
-  const geoBasePlat = guardarGeo(new THREE.CylinderGeometry(RAIO_PLAT, RAIO_PLAT + 0.04, ALTURA_PLAT, 36));
-  const matBasePlat = guardarMat(new THREE.MeshStandardMaterial({
-    color: GRAFITE_MEDIO,
-    roughness: 0.45,
-    metalness: 0.4,
-    envMap: ambiente,
-    envMapIntensity: 0.5,
-  }));
-  const meshBasesPlat = new THREE.InstancedMesh(geoBasePlat, matBasePlat, nEstacoes);
-  meshBasesPlat.name = 'sala-plataformas-base';
-  meshBasesPlat.receiveShadow = true;
-
-  // Anel de luz âmbar em volta da plataforma
-  const geoAnelPlat = guardarGeo(new THREE.TorusGeometry(RAIO_PLAT - 0.03, 0.018, 8, 36).rotateX(Math.PI / 2));
-  const matLuzAmbar = guardarMat(new THREE.MeshStandardMaterial({
-    color: AMBAR,
-    emissive: AMBAR,
-    emissiveIntensity: 2.8,
-    roughness: 0.3,
-  }));
-  const meshAneisPlat = new THREE.InstancedMesh(geoAnelPlat, matLuzAmbar, nEstacoes);
-  meshAneisPlat.name = 'sala-plataformas-luz';
-
-  // Halo/decalque de luz âmbar suave sob a plataforma no piso
-  const texGlowPlat = guardarTex(criarTextura(128, 128, (ctx, w, h) => {
-    const grad = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w * 0.5);
-    grad.addColorStop(0, 'rgba(217, 149, 43, 0.55)');
-    grad.addColorStop(0.5, 'rgba(143, 90, 18, 0.22)');
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-  }));
-  const geoGlowPlat = guardarGeo(new THREE.PlaneGeometry(RAIO_PLAT * 2.8, RAIO_PLAT * 2.8).rotateX(-Math.PI / 2));
-  const matGlowPlat = guardarMat(new THREE.MeshBasicMaterial({
-    map: texGlowPlat,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false,
-  }));
-  const meshGlowsPlat = new THREE.InstancedMesh(geoGlowPlat, matGlowPlat, nEstacoes);
-  meshGlowsPlat.renderOrder = 2;
-
-  const m4 = new THREE.Matrix4();
-  ESTACOES.forEach((e, i) => {
-    const [x, , z] = e.posicao;
-    m4.makeTranslation(x, ALTURA_PLAT / 2, z);
-    meshBasesPlat.setMatrixAt(i, m4);
-
-    m4.makeTranslation(x, ALTURA_PLAT + 0.005, z);
-    meshAneisPlat.setMatrixAt(i, m4);
-
-    m4.makeTranslation(x, 0.003, z);
-    meshGlowsPlat.setMatrixAt(i, m4);
-  });
-  meshBasesPlat.instanceMatrix.needsUpdate = true;
-  meshAneisPlat.instanceMatrix.needsUpdate = true;
-  meshGlowsPlat.instanceMatrix.needsUpdate = true;
-  grupo.add(meshBasesPlat, meshAneisPlat, meshGlowsPlat);
-
-  // 3. Colunas e Arcos arquitetônicos ritmados ao longo do corredor
-  const zArcos = [-6, -16, -26, -36, -46, -54];
-  const LARG_CORREDOR = 11.6;
-  const ALTURA_ARCO = 5.6;
-  const LARG_PILAR = 0.36;
-  const PROF_PILAR = 0.44;
-
-  const matPilar = guardarMat(new THREE.MeshStandardMaterial({
-    color: GRAFITE_CLARO,
-    roughness: 0.5,
-    metalness: 0.3,
-    envMap: ambiente,
-    envMapIntensity: 0.4,
-  }));
-
-  // Monta uma geometria mesclada para cada pórtico (coluna esquerda, direita, viga superior e cantos)
-  const pecasPortico = [
-    // Coluna esquerda
-    new THREE.BoxGeometry(LARG_PILAR, ALTURA_ARCO, PROF_PILAR)
-      .translate(-LARG_CORREDOR / 2, ALTURA_ARCO / 2, 0),
-    // Coluna direita
-    new THREE.BoxGeometry(LARG_PILAR, ALTURA_ARCO, PROF_PILAR)
-      .translate(LARG_CORREDOR / 2, ALTURA_ARCO / 2, 0),
-    // Viga superior transversal
-    new THREE.BoxGeometry(LARG_CORREDOR + LARG_PILAR, 0.32, PROF_PILAR)
-      .translate(0, ALTURA_ARCO - 0.16, 0),
-    // Detalhe de encaixe/sanca interna do arco
-    new THREE.BoxGeometry(LARG_CORREDOR - 0.3, 0.08, PROF_PILAR * 0.7)
-      .translate(0, ALTURA_ARCO - 0.36, 0),
-  ];
-  const geoPorticoUnico = guardarGeo(mergeGeometries(pecasPortico.map((g) => g.toNonIndexed())));
-  for (const g of pecasPortico) g.dispose();
-
-  const meshPorticos = new THREE.InstancedMesh(geoPorticoUnico, matPilar, zArcos.length);
-  meshPorticos.name = 'sala-porticos';
-  meshPorticos.receiveShadow = true;
-  meshPorticos.castShadow = true;
-
-  // Frisos de luz âmbar nos pórticos (linha vertical interna e linha na viga)
-  const pecasLuzPortico = [
-    // Filete vertical esquerdo
-    new THREE.BoxGeometry(0.035, ALTURA_ARCO - 0.5, 0.04)
-      .translate(-LARG_CORREDOR / 2 + LARG_PILAR / 2 + 0.015, (ALTURA_ARCO - 0.5) / 2 + 0.1, 0),
-    // Filete vertical direito
-    new THREE.BoxGeometry(0.035, ALTURA_ARCO - 0.5, 0.04)
-      .translate(LARG_CORREDOR / 2 - LARG_PILAR / 2 - 0.015, (ALTURA_ARCO - 0.5) / 2 + 0.1, 0),
-    // Filete horizontal sob a viga
-    new THREE.BoxGeometry(LARG_CORREDOR - 0.6, 0.035, 0.04)
-      .translate(0, ALTURA_ARCO - 0.4, 0),
-  ];
-  const geoLuzPorticoUnico = guardarGeo(mergeGeometries(pecasLuzPortico.map((g) => g.toNonIndexed())));
-  for (const g of pecasLuzPortico) g.dispose();
-
-  const meshLuzPorticos = new THREE.InstancedMesh(geoLuzPorticoUnico, matLuzAmbar, zArcos.length);
-  meshLuzPorticos.name = 'sala-porticos-luz';
-
-  zArcos.forEach((z, i) => {
-    m4.makeTranslation(0, 0, z);
-    meshPorticos.setMatrixAt(i, m4);
-    meshLuzPorticos.setMatrixAt(i, m4);
-  });
-  meshPorticos.instanceMatrix.needsUpdate = true;
-  meshLuzPorticos.instanceMatrix.needsUpdate = true;
-  grupo.add(meshPorticos, meshLuzPorticos);
-
-  // 4. Paredes laterais com painéis arquitetônicos e frisos de luz horizontais
-  const pecasParedes = [];
-  const pecasLuzParedes = [];
-
-  // Painéis de parede ao longo do corredor
-  const N_PAINEIS = 6;
-  const COMP_PAINEL = profundidade / N_PAINEIS; // ~11.6m
-  for (let lado of [-1, 1]) {
-    const xParede = lado * (largura / 2 - 0.1);
-    for (let k = 0; k < N_PAINEIS; k++) {
-      const zCentro = -k * COMP_PAINEL - COMP_PAINEL / 2;
-      // Painel principal
-      pecasParedes.push(
-        new THREE.BoxGeometry(0.12, 5.0, COMP_PAINEL - 0.4)
-          .translate(xParede, 2.5, zCentro)
-      );
-      // Rodapé estruturado da parede
-      pecasParedes.push(
-        new THREE.BoxGeometry(0.18, 0.16, COMP_PAINEL - 0.1)
-          .translate(xParede - lado * 0.03, 0.08, zCentro)
-      );
-      // Friso de luz âmbar horizontal na meia-altura (y = 1.35m)
-      pecasLuzParedes.push(
-        new THREE.BoxGeometry(0.04, 0.035, COMP_PAINEL - 0.5)
-          .translate(xParede - lado * 0.07, 1.35, zCentro)
-      );
-    }
+  // 3. Plataformas (uma instância por estação): a borda acende e fica mais forte na estação em destaque.
+  const geoPlataforma = geo(new THREE.CylinderGeometry(SALA.plataformaRaio, SALA.plataformaRaio, SALA.plataformaAltura, 72, 1, false));
+  geoPlataforma.translate(0, SALA.plataformaAltura / 2, 0);
+  {
+    // Lateral (grupo 0) acesa; tampo e fundo não.
+    const aro = new Float32Array(geoPlataforma.attributes.position.count);
+    const lateral = geoPlataforma.groups[0];
+    const indice = geoPlataforma.index;
+    for (let i = lateral.start; i < lateral.start + lateral.count; i++) aro[indice.getX(i)] = 1;
+    geoPlataforma.setAttribute('aro', new THREE.BufferAttribute(aro, 1));
+    geoPlataforma.clearGroups();
   }
-
-  // Parede de fundo (atrás do telão) com acabamento arquitetônico
-  const zFundo = -profundidade + 0.1;
-  pecasParedes.push(
-    new THREE.BoxGeometry(largura, altura, 0.2)
-      .translate(0, altura / 2, zFundo)
-  );
-  // Friso luminoso no topo da parede de fundo
-  pecasLuzParedes.push(
-    new THREE.BoxGeometry(largura - 2, 0.05, 0.06)
-      .translate(0, 5.8, zFundo + 0.12)
-  );
-
-  const geoParedes = guardarGeo(mergeGeometries(pecasParedes.map((g) => g.toNonIndexed())));
-  for (const g of pecasParedes) g.dispose();
-  const matParedes = guardarMat(new THREE.MeshStandardMaterial({
-    color: 0x14110d,
-    roughness: 0.65,
-    metalness: 0.2,
-    envMap: ambiente,
-    envMapIntensity: 0.3,
-  }));
-  const meshParedes = new THREE.Mesh(geoParedes, matParedes);
-  meshParedes.name = 'sala-paineis-parede';
-  meshParedes.receiveShadow = true;
-  grupo.add(meshParedes);
-
-  // 5. Teto com linhas de luz longitudinais (sancas lineares)
-  // Duas linhas de luz contínuas no teto em x = -3.4m e x = +3.4m, de z = 0 a z = -65m
-  const COMP_SANCA = 66;
-  const Y_TETO = 6.2;
-
-  // Calhas das sancas
-  const pecasTeto = [
-    new THREE.BoxGeometry(0.24, 0.08, COMP_SANCA).translate(-3.4, Y_TETO + 0.04, -COMP_SANCA / 2),
-    new THREE.BoxGeometry(0.24, 0.08, COMP_SANCA).translate(3.4, Y_TETO + 0.04, -COMP_SANCA / 2),
-  ];
-  const geoTeto = guardarGeo(mergeGeometries(pecasTeto.map((g) => g.toNonIndexed())));
-  for (const g of pecasTeto) g.dispose();
-  const meshTeto = new THREE.Mesh(geoTeto, matPilar);
-  meshTeto.name = 'sala-teto-sancas';
-  grupo.add(meshTeto);
-
-  // Linhas luminosas contínuas âmbar no teto
-  pecasLuzParedes.push(
-    new THREE.BoxGeometry(0.06, 0.03, COMP_SANCA).translate(-3.4, Y_TETO - 0.01, -COMP_SANCA / 2),
-    new THREE.BoxGeometry(0.06, 0.03, COMP_SANCA).translate(3.4, Y_TETO - 0.01, -COMP_SANCA / 2)
-  );
-
-  // Mescla todas as luzes lineares de paredes e teto num único draw call
-  const geoLuzLinear = guardarGeo(mergeGeometries(pecasLuzParedes.map((g) => g.toNonIndexed())));
-  for (const g of pecasLuzParedes) g.dispose();
-  const meshLuzLinear = new THREE.Mesh(geoLuzLinear, matLuzAmbar);
-  meshLuzLinear.name = 'sala-frisos-luz';
-  grupo.add(meshLuzLinear);
+  const ativos = { value: ESTACOES.map(() => 0) };
+  const plataformaMat = mat(new THREE.MeshStandardMaterial({ color: 0x2e2820, roughness: 0.3, metalness: 0, envMap: ambiente, envMapIntensity: 0 }));
+  plataformaMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uAtivo = ativos;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${PLATAFORMA_VERTICE_PARS}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${PLATAFORMA_VERTICE}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vAro;\nvarying float vTampo;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${PLATAFORMA_EMISSAO}`);
+  };
+  plataformaMat.customProgramCacheKey = () => 'sala-plataforma';
+  const plataformas = new THREE.InstancedMesh(geoPlataforma, plataformaMat, ESTACOES.length);
+  plataformas.name = 'sala-plataformas';
+  plataformas.receiveShadow = true;
+  {
+    const m = new THREE.Matrix4();
+    ESTACOES.forEach(({ posicao: [x, , z] }, i) => plataformas.setMatrixAt(i, m.makeTranslation(x, 0, z)));
+    plataformas.instanceMatrix.needsUpdate = true;
+    plataformas.computeBoundingSphere();
+  }
+  grupo.add(plataformas);
 
   let descartado = false;
-
+  let nivel = qualidade;
   function definirQualidade(novo) {
     if (descartado) return;
-    const baixo = novo === 'baixo';
-    meshGlowsPlat.visible = !baixo;
+    nivel = novo;
+    // No baixo o piso não reflete (fica o brilho difuso das luzes); no médio reflete sem as barras.
+    uniformesPiso.uReflexo.value = novo === 'baixo' ? 0 : 1;
+    barrasLigadas = novo === 'alto';
   }
   definirQualidade(qualidade);
 
+  function atualizar(_tempo, p) {
+    if (descartado) return;
+    const valor = Number.isFinite(p) ? p : 0;
+    uniformesCasca.uTela.value = suave(local(valor, TRECHOS.tela));
+    const trecho = trechoDe(valor);
+    const atual = trecho === 'tela' ? ESTACOES.length - 1 : Math.max(0, ESTACOES.findIndex((e) => e.id === trecho));
+    const perto = barras.slice(atual, atual + 2).flat();
+    perto.forEach((b, i) => barrasVisiveis[i].copy(b));
+    uniformesPiso.uBarras.value = barrasLigadas ? perto.length : 0;
+    ESTACOES.forEach((e, i) => {
+      const t = local(valor, TRECHOS[e.id]);
+      const a = t > 0 && t < 1 ? suave(Math.min(1, t / 0.3)) * (1 - suave(Math.max(0, (t - 0.85) / 0.15))) : 0;
+      ativos.value[i] = a;
+      estacoes[i].z = a;
+    });
+  }
+
   return {
-    atualizar(_tempo, _p) {
-      // Arquitetura sólida sem custo de CPU por quadro
-    },
+    atualizar,
     definirQualidade,
+    info: () => ({ nivel, desenhos: 3, triangulos: [casca, piso].reduce((s, o) => s + o.geometry.index.count / 3, 0) + plataformas.count * geoPlataforma.index.count / 3 }),
     descartar() {
       if (descartado) return;
       descartado = true;
+      casca.removeFromParent();
       piso.removeFromParent();
-      meshBasesPlat.removeFromParent();
-      meshAneisPlat.removeFromParent();
-      meshGlowsPlat.removeFromParent();
-      meshPorticos.removeFromParent();
-      meshLuzPorticos.removeFromParent();
-      meshParedes.removeFromParent();
-      meshTeto.removeFromParent();
-      meshLuzLinear.removeFromParent();
-
+      plataformas.removeFromParent();
+      plataformas.dispose();
       for (const g of geometrias) g.dispose();
       for (const m of materiais) m.dispose();
-      for (const t of texturas) t.dispose();
     },
   };
 }

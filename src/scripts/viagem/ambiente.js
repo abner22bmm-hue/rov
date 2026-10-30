@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MUNDO, ESTACOES, QUALIDADE, TRECHOS, local, suave } from './roteiro.js';
 import { criarParticulas } from './particulas.js';
 import { criarPos } from './pos.js';
-import { criarSala } from './sala.js';
+import { criarSala, BARRAS } from './sala.js';
 
 export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const anterior = {
@@ -14,8 +14,9 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const grupo = new THREE.Group();
   grupo.name = 'ambiente-viagem';
   cena.add(grupo);
-  cena.background = new THREE.Color(0x070604);
-  const nevoa = new THREE.FogExp2(0x090805, 0.027);
+  // Névoa quente e escura (o fundo do corredor some num marrom, não no preto); o fundo só aparece fora da sala.
+  cena.background = new THREE.Color(0x0d0a07);
+  const nevoa = new THREE.FogExp2(0x1c150e, 0.027);
   cena.fog = nevoa;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
@@ -24,19 +25,9 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const geometrias = [], materiais = [];
   const guardarGeometria = (g) => { geometrias.push(g); return g; };
   const guardarMaterial = (m) => { materiais.push(m); return m; };
-  const { largura, altura, profundidade } = MUNDO.sala;
 
-  // Arquitetura completa da sala: piso estruturado com frisos âmbar, plataformas redondas sob os robôs,
-  // pórticos com frisos de luz, painéis de parede e sancas lineares de teto.
+  // Arquitetura da sala (sala.js): casca com nichos, colunas e teto de luz, piso polido e plataformas.
   const sala = criarSala({ cena, grupo, qualidade });
-
-  // Envoltória externa sem iluminação para conter o espaço e casar com a névoa ao fundo
-  const paredes = new THREE.Mesh(
-    guardarGeometria(new THREE.BoxGeometry(largura + 0.4, altura, profundidade + 0.4)),
-    guardarMaterial(new THREE.MeshBasicMaterial({ color: 0x090805, side: THREE.BackSide })),
-  );
-  paredes.position.set(0, altura / 2 - 0.03, -profundidade / 2);
-  grupo.add(paredes);
 
   // ponytail: reflexos difusos pintados no piso; nenhum probe ou alvo de reflexão.
   const reflexos = new THREE.InstancedMesh(
@@ -53,10 +44,11 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
       }`,
     })), ESTACOES.length,
   );
-  // Barras de luz das estações: 6 cm, a largura mínima que não vira tracejado sem MSAA a 10 m.
+  // Barras de luz das estações: 6 cm, a largura mínima que não vira tracejado sem MSAA a 10 m (medidas e brilho
+  // em sala.js, que reflete as barras no piso).
   const barras = new THREE.InstancedMesh(
-    guardarGeometria(new THREE.BoxGeometry(0.06, 2.9, 0.06)),
-    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: 3.3, roughness: 0.4 })),
+    guardarGeometria(new THREE.BoxGeometry(2 * BARRAS.meia, BARRAS.topo - BARRAS.base, 2 * BARRAS.meia)),
+    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: BARRAS.brilho, roughness: 0.4 })),
     ESTACOES.length * 2,
   );
   const matriz = new THREE.Object3D();
@@ -68,7 +60,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     matriz.updateMatrix();
     reflexos.setMatrixAt(i, matriz.matrix);
     for (let lado = 0; lado < 2; lado++) {
-      matriz.position.set(x + (lado ? 1.65 : -1.65), 1.55, z - 1.3);
+      matriz.position.set(x + (lado ? BARRAS.dx : -BARRAS.dx), (BARRAS.base + BARRAS.topo) / 2, z + BARRAS.dz);
       matriz.rotation.set(0, 0, 0);
       matriz.updateMatrix();
       barras.setMatrixAt(i * 2 + lado, matriz.matrix);
