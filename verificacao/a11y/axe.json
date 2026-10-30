@@ -8,24 +8,14 @@
     "wcag22aa",
     "best-practice"
   ],
-  "data": "2026-10-24T11:38:25.443Z",
+  "data": "2026-10-30T08:42:51.478Z",
   "execucoes": [
     {
       "pagina": "/",
       "cenario": "375px",
-      "regras": 92,
+      "regras": 91,
       "violacoes": [],
-      "revisar": [
-        {
-          "id": "color-contrast",
-          "help": "Elements must meet minimum color contrast ratio thresholds",
-          "nodes": [
-            ".hero__texto",
-            ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--contorno.botao[rel=\"noopener\"]",
-            "#problema-titulo"
-          ]
-        }
-      ]
+      "revisar": []
     },
     {
       "pagina": "/404.html",
@@ -150,6 +140,129 @@
     },
     {
       "pagina": "/solucoes/site/",
+      "cenario": "375px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/",
+      "cenario": "375px",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".menu-botao__texto",
+            ".porta3d__dica",
+            "#porta3d-titulo",
+            ".porta3d__lead",
+            ".botao--contorno.botao[rel=\"noopener\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/lab/ambiente/",
+      "cenario": "375px",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            "h1",
+            "#estado"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/lab/porta-isolada/",
+      "cenario": "375px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/lab/porta/",
+      "cenario": "375px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/lab/robos/",
+      "cenario": "375px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/lab/tela/",
+      "cenario": "375px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/robo-pagamento/",
+      "cenario": "375px",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".menu-botao__texto",
+            ".robo__selo",
+            "#robo-titulo",
+            ".robo__linha"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/robo-rematricula/",
+      "cenario": "375px",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".rematricula__rotulo",
+            "#rematricula-titulo",
+            ".rematricula__linha:nth-child(3)",
+            ".rematricula__linha--suave"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/robo/",
+      "cenario": "375px",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".robo__rotulo",
+            "#robo-titulo",
+            ".robo__linha"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/viagem/",
       "cenario": "375px",
       "regras": 91,
       "violacoes": [],
@@ -165,11 +278,10 @@
           "id": "color-contrast",
           "help": "Elements must meet minimum color contrast ratio thresholds",
           "nodes": [
-            "#hero-titulo",
-            ".hero__texto",
-            ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--ambar.botao[rel=\"noopener\"]",
-            ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--contorno.botao[rel=\"noopener\"]",
-            "#problema-titulo"
+            "#viagem-titulo",
+            ".cartao--porta > .cartao__texto > p",
+            ".cartao--porta > .cartao__texto > .viagem__acoes > .viagem__botao.botao[rel=\"noopener\"]:nth-child(1)",
+            ".cartao--porta > .cartao__texto > .viagem__acoes > .viagem__botao--contorno.viagem__botao.botao"
           ]
         }
       ]
@@ -301,29 +413,103 @@
       "regras": 91,
       "violacoes": [],
       "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/",
+      "cenario": "375px menu aberto",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".porta3d__dica",
+            "#porta3d-titulo",
+            ".porta3d__lead",
+            ".acoes > .botao--ambar.botao[rel=\"noopener\"]",
+            ".botao--contorno.botao[rel=\"noopener\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/robo-pagamento/",
+      "cenario": "375px menu aberto",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".robo__selo",
+            "#robo-titulo",
+            ".robo__linha",
+            ".robo__dica"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/robo-rematricula/",
+      "cenario": "375px menu aberto",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".rematricula__rotulo",
+            "#rematricula-titulo",
+            ".rematricula__linha:nth-child(3)",
+            ".rematricula__linha--suave"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/robo/",
+      "cenario": "375px menu aberto",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".robo__rotulo",
+            "#robo-titulo",
+            ".robo__linha"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/viagem/",
+      "cenario": "375px menu aberto",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            "#viagem-titulo",
+            ".cartao--porta > .cartao__texto > p",
+            ".cartao--porta > .cartao__texto > .viagem__acoes > .viagem__botao.botao[rel=\"noopener\"]:nth-child(1)",
+            ".cartao--porta > .cartao__texto > .viagem__acoes > .viagem__botao--contorno.viagem__botao.botao"
+          ]
+        }
+      ]
     },
     {
       "pagina": "/",
       "cenario": "1440px",
-      "regras": 92,
+      "regras": 91,
       "violacoes": [],
-      "revisar": [
-        {
-          "id": "color-contrast",
-          "help": "Elements must meet minimum color contrast ratio thresholds",
-          "nodes": [
-            "li:nth-child(1) > a[href$=\"solucoes/\"]",
-            "li:nth-child(2) > a[href$=\"agentes/\"]",
-            "li:nth-child(3) > a[href$=\"sobre/\"]",
-            "li:nth-child(4) > a[href$=\"contato/\"]",
-            "#menu-principal > .botao--ambar.botao[rel=\"noopener\"]",
-            ".hero__ativar > .hero__controle-rotulo[data-astro-cid-ge2uvauf=\"\"]",
-            "#hero-titulo",
-            ".hero__texto",
-            ".acoes[data-astro-cid-ge2uvauf=\"\"] > .botao--contorno.botao[rel=\"noopener\"]"
-          ]
-        }
-      ]
+      "revisar": []
     },
     {
       "pagina": "/404.html",
@@ -438,6 +624,160 @@
       "regras": 91,
       "violacoes": [],
       "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/",
+      "cenario": "1440px",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            "#porta3d-titulo",
+            ".botao--contorno.botao[rel=\"noopener\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/lab/ambiente/",
+      "cenario": "1440px",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            "h1",
+            "#estado"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/lab/porta-isolada/",
+      "cenario": "1440px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/lab/porta/",
+      "cenario": "1440px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/lab/robos/",
+      "cenario": "1440px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/lab/tela/",
+      "cenario": "1440px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/robo-pagamento/",
+      "cenario": "1440px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/robo-rematricula/",
+      "cenario": "1440px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/teste-3d/robo/",
+      "cenario": "1440px",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".robo__rotulo",
+            "#robo-titulo",
+            ".robo__linha"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/teste-3d/viagem/",
+      "cenario": "1440px",
+      "regras": 91,
+      "violacoes": [],
+      "revisar": []
+    },
+    {
+      "pagina": "/ (viagem 3D)",
+      "cenario": "375px (viagem 3D pronta)",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            ".menu-botao__texto",
+            "#viagem-titulo",
+            ".cartao--porta > .cartao__texto > p"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/ (viagem 3D)",
+      "cenario": "375px menu aberto (viagem 3D pronta)",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            "#viagem-titulo",
+            ".cartao--porta > .cartao__texto > p",
+            ".cartao--porta > .cartao__texto > .viagem__acoes > .viagem__botao.botao[rel=\"noopener\"]:nth-child(1)",
+            ".cartao--porta > .cartao__texto > .viagem__acoes > .viagem__botao--contorno.viagem__botao.botao"
+          ]
+        }
+      ]
+    },
+    {
+      "pagina": "/ (viagem 3D)",
+      "cenario": "1440px (viagem 3D pronta)",
+      "regras": 92,
+      "violacoes": [],
+      "revisar": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            "li:nth-child(1) > a[href$=\"solucoes/\"]",
+            "li:nth-child(2) > a[href$=\"agentes/\"]",
+            "li:nth-child(3) > a[href$=\"sobre/\"]",
+            "li:nth-child(4) > a[href$=\"contato/\"]",
+            ".botao--ambar",
+            "#viagem-titulo",
+            ".cartao--porta > .cartao__texto > p"
+          ]
+        }
+      ]
     }
   ]
 }

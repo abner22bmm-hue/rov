@@ -1,12 +1,11 @@
 # Teste só de teclado (gerado por `npm run check:teclado`)
 
-Data: 2026-10-24T11:40:44.080Z. Chrome headless, perfil temporário, teclas reais via DevTools. Resultado: **aprovado**.
+Data: 2026-10-30T08:46:51.353Z. Chrome headless, perfil temporário, teclas reais via DevTools. Resultado: **aprovado**.
 
-## / (1440x900)
+## / (viagem 3D) (1440x900)
 
-- Pular: primeiro Tab em "Pular para o conteúdo", visível sim; Enter leva ao main sim; Tab seguinte em "Conversar no WhatsApp" (dentro do conteúdo sim).
-- Percurso: 29 paradas de Tab, fim: voltou ao documento; não alcançados: nenhum.
-- Vídeo: tocando sim; botão alcançado por Tab sim ("Pausar vídeo"); Enter: pausado sim, rótulo "Reproduzir vídeo"; Espaço: tocando sim, rótulo "Pausar vídeo".
+- Pular: primeiro Tab em "Pular para o conteúdo", visível sim; Enter leva ao main sim; Tab seguinte em "Pular animação" (dentro do conteúdo sim).
+- Percurso: 32 paradas de Tab, fim: voltou ao documento; não alcançados: nenhum.
 
 Ordem de Tab:
 
@@ -17,28 +16,71 @@ Ordem de Tab:
 5. [cabeçalho] a /sobre/ "Sobre"
 6. [cabeçalho] a /contato/ "Contato"
 7. [cabeçalho] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
-8. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
-9. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
-10. [conteúdo] button "Pausar vídeo"
-11. [conteúdo] a /solucoes/site/ "Site institucional"
-12. [conteúdo] a /solucoes/agente-de-ia/ "Agente de IA no WhatsApp"
-13. [conteúdo] a /solucoes/site-e-agente/ "Site e agente"
-14. [conteúdo] a /solucoes/ "Ver o processo de cada solução"
-15. [conteúdo] a /sobre/ "Conhecer a ROV"
-16. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
-17. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
-18. [rodapé] a tel:+5534999973777 "Telefone e WhatsApp (34) 99997-3777"
-19. [rodapé] a mailto:contato@rov.ia.br "contato@rov.ia.br"
-20. [rodapé] a / "Início"
-21. [rodapé] a /solucoes/ "Soluções"
-22. [rodapé] a /agentes/ "Agentes"
-23. [rodapé] a /sobre/ "Sobre"
-24. [rodapé] a /contato/ "Contato"
-25. [rodapé] a /legal/politica-de-privacidade/ "Política de Privacidade"
-26. [rodapé] a /legal/termos-de-uso/ "Termos de Uso"
-27. [rodapé] a /legal/politica-de-cookies/ "Política de Cookies"
-28. [rodapé] a /legal/exclusao-de-dados/ "Instruções de Exclusão de Dados"
-29. [rodapé] a /legal/uso-aceitavel/ "Política de Uso Aceitável dos Agentes"
+8. [conteúdo] a #viagem-depois "Pular animação"
+9. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+10. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+11. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+12. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+13. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+14. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+15. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+16. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+17. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+18. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+19. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+20. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+21. [rodapé] a tel:+5534999973777 "Telefone e WhatsApp (34) 99997-3777"
+22. [rodapé] a mailto:contato@rov.ia.br "contato@rov.ia.br"
+23. [rodapé] a / "Início"
+24. [rodapé] a /solucoes/ "Soluções"
+25. [rodapé] a /agentes/ "Agentes"
+26. [rodapé] a /sobre/ "Sobre"
+27. [rodapé] a /contato/ "Contato"
+28. [rodapé] a /legal/politica-de-privacidade/ "Política de Privacidade"
+29. [rodapé] a /legal/termos-de-uso/ "Termos de Uso"
+30. [rodapé] a /legal/politica-de-cookies/ "Política de Cookies"
+31. [rodapé] a /legal/exclusao-de-dados/ "Instruções de Exclusão de Dados"
+32. [rodapé] a /legal/uso-aceitavel/ "Política de Uso Aceitável dos Agentes"
+
+## / (caminho estático) (1440x900)
+
+- Pular: primeiro Tab em "Pular para o conteúdo", visível sim; Enter leva ao main sim; Tab seguinte em "Pular animação" (dentro do conteúdo sim).
+- Percurso: 32 paradas de Tab, fim: voltou ao documento; não alcançados: nenhum.
+
+Ordem de Tab:
+
+1. [fora] a #conteudo "Pular para o conteúdo"
+2. [cabeçalho] a / "ROV, página inicial"
+3. [cabeçalho] a /solucoes/ "Soluções"
+4. [cabeçalho] a /agentes/ "Agentes"
+5. [cabeçalho] a /sobre/ "Sobre"
+6. [cabeçalho] a /contato/ "Contato"
+7. [cabeçalho] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+8. [conteúdo] a #viagem-depois "Pular animação"
+9. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+10. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+11. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+12. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+13. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+14. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+15. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+16. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+17. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+18. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+19. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+20. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+21. [rodapé] a tel:+5534999973777 "Telefone e WhatsApp (34) 99997-3777"
+22. [rodapé] a mailto:contato@rov.ia.br "contato@rov.ia.br"
+23. [rodapé] a / "Início"
+24. [rodapé] a /solucoes/ "Soluções"
+25. [rodapé] a /agentes/ "Agentes"
+26. [rodapé] a /sobre/ "Sobre"
+27. [rodapé] a /contato/ "Contato"
+28. [rodapé] a /legal/politica-de-privacidade/ "Política de Privacidade"
+29. [rodapé] a /legal/termos-de-uso/ "Termos de Uso"
+30. [rodapé] a /legal/politica-de-cookies/ "Política de Cookies"
+31. [rodapé] a /legal/exclusao-de-dados/ "Instruções de Exclusão de Dados"
+32. [rodapé] a /legal/uso-aceitavel/ "Política de Uso Aceitável dos Agentes"
 
 ## /sobre/ (1440x900)
 
@@ -152,7 +194,7 @@ Ordem de Tab:
 ## /legal/politica-de-privacidade/ (1440x900)
 
 - Pular: primeiro Tab em "Pular para o conteúdo", visível sim; Enter leva ao main sim; Tab seguinte em "Início" (dentro do conteúdo sim).
-- Percurso: 70 paradas de Tab, fim: voltou ao início; não alcançados: nenhum.
+- Percurso: 70 paradas de Tab, fim: voltou ao documento; não alcançados: nenhum.
 
 Ordem de Tab:
 
@@ -227,40 +269,79 @@ Ordem de Tab:
 69. [rodapé] a /legal/exclusao-de-dados/ "Instruções de Exclusão de Dados"
 70. [rodapé] a /legal/uso-aceitavel/ "Política de Uso Aceitável dos Agentes"
 
-## / (375x812)
+## / (viagem 3D) (375x812)
 
-- Pular: primeiro Tab em "Pular para o conteúdo", visível sim; Enter leva ao main sim; Tab seguinte em "Conversar no WhatsApp" (dentro do conteúdo sim).
-- Percurso: 25 paradas de Tab, fim: voltou ao documento; não alcançados: nenhum.
-- Menu: Enter abre sim, Espaço abre sim, itens 5 (Soluções / Agentes / Sobre / Contato / Conversar no WhatsApp), Esc fecha sim e devolve o foco ao botão sim; Tab após o último item: "Conversar no WhatsApp" (conteúdo), menu fechado sim, foco escondido não.
-- Vídeo: tocando sim; botão alcançado por Tab sim ("Pausar vídeo"); Enter: pausado sim, rótulo "Reproduzir vídeo"; Espaço: tocando sim, rótulo "Pausar vídeo".
+- Pular: primeiro Tab em "Pular para o conteúdo", visível sim; Enter leva ao main sim; Tab seguinte em "Pular animação" (dentro do conteúdo sim).
+- Percurso: 28 paradas de Tab, fim: voltou ao início; não alcançados: nenhum.
+- Menu: Enter abre sim, Espaço abre sim, itens 5 (Soluções / Agentes / Sobre / Contato / Conversar no WhatsApp), Esc fecha sim e devolve o foco ao botão sim; Tab após o último item: "Pular animação" (conteúdo), menu fechado sim, foco escondido não.
 
 Ordem de Tab:
 
 1. [fora] a #conteudo "Pular para o conteúdo"
 2. [cabeçalho] a / "ROV, página inicial"
 3. [cabeçalho] button "Menu"
-4. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
-5. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
-6. [conteúdo] button "Pausar vídeo"
-7. [conteúdo] a /solucoes/site/ "Site institucional"
-8. [conteúdo] a /solucoes/agente-de-ia/ "Agente de IA no WhatsApp"
-9. [conteúdo] a /solucoes/site-e-agente/ "Site e agente"
-10. [conteúdo] a /solucoes/ "Ver o processo de cada solução"
-11. [conteúdo] a /sobre/ "Conhecer a ROV"
-12. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
-13. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
-14. [rodapé] a tel:+5534999973777 "Telefone e WhatsApp (34) 99997-3777"
-15. [rodapé] a mailto:contato@rov.ia.br "contato@rov.ia.br"
-16. [rodapé] a / "Início"
-17. [rodapé] a /solucoes/ "Soluções"
-18. [rodapé] a /agentes/ "Agentes"
-19. [rodapé] a /sobre/ "Sobre"
-20. [rodapé] a /contato/ "Contato"
-21. [rodapé] a /legal/politica-de-privacidade/ "Política de Privacidade"
-22. [rodapé] a /legal/termos-de-uso/ "Termos de Uso"
-23. [rodapé] a /legal/politica-de-cookies/ "Política de Cookies"
-24. [rodapé] a /legal/exclusao-de-dados/ "Instruções de Exclusão de Dados"
-25. [rodapé] a /legal/uso-aceitavel/ "Política de Uso Aceitável dos Agentes"
+4. [conteúdo] a #viagem-depois "Pular animação"
+5. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+6. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+7. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+8. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+9. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+10. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+11. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+12. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+13. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+14. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+15. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+16. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+17. [rodapé] a tel:+5534999973777 "Telefone e WhatsApp (34) 99997-3777"
+18. [rodapé] a mailto:contato@rov.ia.br "contato@rov.ia.br"
+19. [rodapé] a / "Início"
+20. [rodapé] a /solucoes/ "Soluções"
+21. [rodapé] a /agentes/ "Agentes"
+22. [rodapé] a /sobre/ "Sobre"
+23. [rodapé] a /contato/ "Contato"
+24. [rodapé] a /legal/politica-de-privacidade/ "Política de Privacidade"
+25. [rodapé] a /legal/termos-de-uso/ "Termos de Uso"
+26. [rodapé] a /legal/politica-de-cookies/ "Política de Cookies"
+27. [rodapé] a /legal/exclusao-de-dados/ "Instruções de Exclusão de Dados"
+28. [rodapé] a /legal/uso-aceitavel/ "Política de Uso Aceitável dos Agentes"
+
+## / (caminho estático) (375x812)
+
+- Pular: primeiro Tab em "Pular para o conteúdo", visível sim; Enter leva ao main sim; Tab seguinte em "Pular animação" (dentro do conteúdo sim).
+- Percurso: 28 paradas de Tab, fim: voltou ao documento; não alcançados: nenhum.
+- Menu: Enter abre sim, Espaço abre sim, itens 5 (Soluções / Agentes / Sobre / Contato / Conversar no WhatsApp), Esc fecha sim e devolve o foco ao botão sim; Tab após o último item: "Pular animação" (conteúdo), menu fechado sim, foco escondido não.
+
+Ordem de Tab:
+
+1. [fora] a #conteudo "Pular para o conteúdo"
+2. [cabeçalho] a / "ROV, página inicial"
+3. [cabeçalho] button "Menu"
+4. [conteúdo] a #viagem-depois "Pular animação"
+5. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+6. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+7. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+8. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+9. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+10. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+11. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+12. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+13. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+14. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+15. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20conversar. "Conversar no WhatsApp"
+16. [conteúdo] a https://wa.me/5534999973777?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20ROV%20e%20gostaria%20de%20agendar%20uma%20reuni%C3%A3o%20de%20diagn%C3%B3stico. "Agendar diagnóstico"
+17. [rodapé] a tel:+5534999973777 "Telefone e WhatsApp (34) 99997-3777"
+18. [rodapé] a mailto:contato@rov.ia.br "contato@rov.ia.br"
+19. [rodapé] a / "Início"
+20. [rodapé] a /solucoes/ "Soluções"
+21. [rodapé] a /agentes/ "Agentes"
+22. [rodapé] a /sobre/ "Sobre"
+23. [rodapé] a /contato/ "Contato"
+24. [rodapé] a /legal/politica-de-privacidade/ "Política de Privacidade"
+25. [rodapé] a /legal/termos-de-uso/ "Termos de Uso"
+26. [rodapé] a /legal/politica-de-cookies/ "Política de Cookies"
+27. [rodapé] a /legal/exclusao-de-dados/ "Instruções de Exclusão de Dados"
+28. [rodapé] a /legal/uso-aceitavel/ "Política de Uso Aceitável dos Agentes"
 
 ## /sobre/ (375x812)
 
@@ -365,7 +446,7 @@ Ordem de Tab:
 ## /legal/politica-de-privacidade/ (375x812)
 
 - Pular: primeiro Tab em "Pular para o conteúdo", visível sim; Enter leva ao main sim; Tab seguinte em "Início" (dentro do conteúdo sim).
-- Percurso: 48 paradas de Tab, fim: voltou ao início; não alcançados: nenhum.
+- Percurso: 48 paradas de Tab, fim: voltou ao documento; não alcançados: nenhum.
 - Menu: Enter abre sim, Espaço abre sim, itens 5 (Soluções / Agentes / Sobre / Contato / Conversar no WhatsApp), Esc fecha sim e devolve o foco ao botão sim; Tab após o último item: "Início" (conteúdo), menu fechado sim, foco escondido não.
 
 Ordem de Tab:
