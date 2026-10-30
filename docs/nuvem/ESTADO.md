@@ -20,7 +20,8 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
   Só o Gemini 3.8 Flash (medium) ainda respondeu, de forma instável. O cenário passa a um agente Claude Opus 5.5.
 - 05:00 Codex: 5 h com 46 % (renova 08:54 UTC).
 - 06:12 Codex: 5 h esgotado, semanal 22 % (acima de 10 %: reset guardado). Até 08:54 os construtores são agentes Claude Code.
-- Nota de polimento: o fosco do movimento deixou os robôs pretos com cara de plástico cinza; próxima rodada: preto acetinado.
+- Nota de polimento: o fosco do movimento deixou os robôs pretos com cara de plástico cinza; próxima rodada: preto acetinado (feito na `luz`).
+- 08:40 Portão na integração (`391cd7c`): passa inteiro, 0 falhas (`~/evid/noite/int4/gate.json`).
 - O agy encerra a sessão não interativa quando o modelo para com um comando em segundo plano: build sem lock e
   lock próprio do Chrome (`/tmp/rov-pesado-2.lock`) para o segundo construtor.
 
@@ -32,6 +33,7 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 | luz (robôs iluminados no close) | integrada (`391cd7c`) | Claude Opus 5.5 (Agent) | `b830f58` | exposição 44–111 (era 7–76); holofote branco quente de cima, recorte e estúdio; preto acetinado | 08:18 |
 | vitrine (depois do telão) | integrada | Claude Sonnet 5.5 (Agent) | `e935652` | check-viagem exit 0; saída da Rematrícula sem encostar; trilha 13,4 telas | 07:18 |
 | home-3d (home = viagem) | integrada | Claude Sonnet 5.5 (Agent) | `a265ca0` | links, overflow, a11y, teclado ok; check-viagem: 1 falha anterior (travessiaBaixo) | 08:03 |
+| movimento-2 (polimento dos gestos) | aguarda o Codex (08:54) | Codex GPT 6.1 Sol | — | — | — |
 | final (capturas e estáticos) | em construção | Claude Sonnet 5.5 (Agent) | — | telão e vitrine com capturas da home antiga; estacao-*.webp da cena antiga; travessiaBaixo; relatórios a11y | — |
 
 ## Histórico da viagem 3D (antes da rodada noturna)
