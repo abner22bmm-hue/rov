@@ -166,7 +166,7 @@ const inicial = ESTACOES[0];
     selecao.value = id in modulos ? id : 'atendimento';
     const estacao = ESTACOES.find((item) => item.id === selecao.value) ?? ESTACOES[0];
     sincronizarTextos(estacao);
-    const instancia = modulos[selecao.value](cena, { renderer, qualidade: 'medio', movimentoReduzido: reduzido, semIdle });
+    const instancia = modulos[selecao.value](cena, { renderer, qualidade: 'medio', movimentoReduzido: reduzido, semIdle, progressoDireto: true });
     robo = instancia;
     document.body.dataset.estado = 'carregando';
     try {
@@ -230,6 +230,17 @@ const inicial = ESTACOES[0];
     posar(t) { slider.value = String(t); valor.textContent = `${Math.round(t * 100)}%`; robo?.posar(t); },
     destacar(t) { robo?.destacar(t); },
     desenhar,
+    // Enquadramentos de inspeção; não alteram a câmera da viagem.
+    enquadrar(tipo = 'busto') {
+      const alvo = new THREE.Vector3(0, 1.40, 0);
+      if (tipo === 'mao') {
+        const dedo = robo.raiz.getObjectByName(`${robo.info().ladoGesto}HandMiddle2`);
+        dedo.getWorldPosition(alvo).lerp(robo.pontos().mao, 0.35);
+      }
+      const direcao = tipo === 'mao' && robo.id === 'agenda' ? new THREE.Vector3(-0.65, 0.55, 0.52).normalize() : camera.position.clone().sub(alvo).normalize();
+      camera.position.copy(alvo).addScaledVector(direcao, tipo === 'mao' ? 0.85 : 2.05);
+      camera.lookAt(alvo); desenhar();
+    },
     zerarFrames() { frames.length = 0; },
     amostra() {
       const ossos = {}, pes = {}, mundo = {};

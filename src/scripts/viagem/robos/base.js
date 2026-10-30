@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { ANIMACOES, ESTACOES } from '../roteiro.js';
+import { articularDedos } from './dedos.js';
+import { filtrarProgresso, amortecerOssos, anteciparProgresso } from './movimento.js';
 
 export { THREE };
 export const AMBAR = 0xd9952b;
@@ -69,7 +71,7 @@ export function encaixar(osso, objeto, posicao, quaternion) {
 
 const identidade = new THREE.Quaternion();
 
-/** Operações do IK aprovado: dois ossos, polo, orientação da palma, olhar; sem dedos artificiais. */
+/** IK de dois ossos, polo do cotovelo, orientação da palma e olhar. Os dedos têm rig próprio. */
 export function articulador(raiz) {
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const d = new THREE.Vector3(), e = new THREE.Vector3(), f = new THREE.Vector3();
@@ -79,7 +81,7 @@ export function articulador(raiz) {
   const y = new THREE.Vector3(), z = new THREE.Vector3(), x = new THREE.Vector3();
   const orientar = (osso, rotacao) => {
     osso.parent.getWorldQuaternion(pai).invert();
-    osso.quaternion.copy(pai.multiply(rotacao));
+    osso.quaternion.copy(pai.multiply(rotacao)).normalize();
     osso.updateWorldMatrix(false, true);
   };
   const apontar = (osso, filho, alvo) => {
@@ -196,7 +198,7 @@ const SOMA_FILTRO = 256;
  * - relogio [0,55 s, 2,50 s]: clipe nativo do braço esquerdo; da preparação até o antebraço erguido
  *   diante do peito com inclinação do tronco e da cabeça.
  * - mao-aberta [0,15 s, 1,55 s]: do repouso até a palma direita aberta estendida à frente.
- * `fase`/`ritmo`: início e velocidade do `ouvir` (nunca em sincronia). `alturaHips`: correção vertical
+ * `fase`/`ritmo`: início e percurso do `ouvir` por progresso (nunca em sincronia). `alturaHips`: correção vertical
  * do Hips em metros, para manter os pés plantados sem afundar no chão.
  */
 const PERFIS = {
@@ -209,8 +211,8 @@ const PERFIS = {
 const PESO_IDLE = 0.68;
 const PESO_HIPS_XZ = 0.32;
 const EMENDA_IDLE = 1.2;
-// Pulso de atenção: sobe em 0,45 s, segura, volta à tarefa até 2,0 s. Tronco + cabeça: no máximo 12 graus.
-const ATENCAO = { subida: 0.45, saida: [1.25, 1.95], troncoGraus: 4, cabecaGraus: 7.5, limiar: 0.5, rearme: 0.25 };
+// Atenção percorrida pela rolagem; tronco e cabeça juntos ficam abaixo de 12 graus.
+const ATENCAO = { troncoGraus: 4, cabecaGraus: 7.5 };
 
 const erroDescarte = () => Object.assign(new Error('Estação descartada.'), { name: 'CenaDescartada' });
 
@@ -227,9 +229,15 @@ export function criarEstacao(id, cena, opcoes, preparar) {
   // ponytail: `semIdle` existe só para as medidas do laboratório (overshoot e antecipação sem o idle por cima).
   const semIdle = Boolean(opcoes.semIdle);
   let descartado = false, pronto = false, carregamento, modelo, contexto, gesto;
+  let dedos, amortecer;
+  const punhos = [];
+  const hipsSuave = new THREE.Vector3();
+  const filtrar = filtrarProgresso();
+  const antecipar = anteciparProgresso();
+  let alvoAnterior = 0, rapidez = 0;
   let repouso = [], trilhasIdle = [], trilhasGesto = [], pes = [], materiais = [], ladoGesto = [], cabecaPescoco = [];
   let alvo = 0, t = 0, velocidade = 0, destaqueAlvo = 0, destaque = 0;
-  let tempo = 0, duracaoIdle = 1, cicloIdle = 1, atencao = Infinity, armado = true, pulsos = 0;
+  let tempo = 0, duracaoIdle = 1, cicloIdle = 1;
   const controle = new AbortController();
   let rejeitarCancelamento;
   const cancelamento = new Promise((_, rejeitar) => { rejeitarCancelamento = rejeitar; });
@@ -316,13 +324,24 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     raiz.updateWorldMatrix(true, true);
   }
 
+  function plantarPes() {
+    raiz.updateWorldMatrix(true, true);
+    for (const pe of pes) {
+      raiz.localToWorld(alvoPe.copy(pe.posicao));
+      poloMundo.copy(poloJoelho).transformDirection(raiz.matrixWorld);
+      contexto.ik.dobrar(pe.coxa, pe.perna, pe.osso, alvoPe, poloMundo, 0.9999);
+      raiz.getWorldQuaternion(q).multiply(pe.quaternion);
+      contexto.ik.orientar(pe.osso, q);
+    }
+  }
+
   function aplicar() {
     if (!contexto || !pronto || descartado) return;
     const { b, ik } = contexto;
     for (const r of repouso) { r.osso.position.copy(r.posicao); r.osso.quaternion.copy(r.quaternion); }
     const vivo = !reduzido && !semIdle;
     // 1. Idle: `ouvir` com peso real; no movimento reduzido (ou sem idle) fica a pose fixa da fase inicial.
-    const instante = (perfil.fase + tempo * perfil.ritmo) % cicloIdle;
+    const instante = (perfil.fase + t * perfil.ritmo * 1.4) % cicloIdle;
     if (vivo) {
       amostrarIdle(instante, poseIdle, hipsIdle);
     } else {
@@ -349,10 +368,11 @@ export function criarEstacao(id, cena, opcoes, preparar) {
         osso.quaternion.multiply(q.identity().slerp(qDelta, w));
       }
     }
+    b.Hips.quaternion.slerp(repouso[contexto.iHips].quaternion, 0.35);
     const escala = contexto.escalaHips, xz = vivo ? escala * PESO_HIPS_XZ : 0, base = repouso[contexto.iHips].posicao;
     b.Hips.position.set(
       base.x + (hipsIdle.x - hipsMedio.x) * xz,
-      base.y + (hipsIdle.y - 97.32) * escala * PESO_IDLE + perfil.alturaHips / contexto.unidade + (hipsGesto.y - hipsRefGesto.y) * escala * pesoTronco,
+      base.y + (hipsIdle.y - 97.32) * escala * PESO_IDLE + (perfil.alturaHips - 0.015) / contexto.unidade + (hipsGesto.y - hipsRefGesto.y) * escala * pesoTronco,
       base.z + (hipsIdle.z - hipsMedio.z) * xz,
     );
     raiz.updateWorldMatrix(true, true);
@@ -360,9 +380,8 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     inversaRaiz.copy(raiz.matrixWorld).invert();
     peitoAgora.multiplyMatrices(inversaRaiz, b.Spine02.matrixWorld);
     peitoDelta.multiplyMatrices(peitoAgora, peitoRepouso);
-    // 3. Atenção: quando `destacar` sobe, tronco e cabeça viram brevemente para o visitante (≤ 12°) e voltam à tarefa.
-    const envelope = reduzido || !Number.isFinite(atencao) ? 0
-      : suave(0, ATENCAO.subida, atencao) * (1 - suave(ATENCAO.saida[0], ATENCAO.saida[1], atencao));
+    // 3. Atenção reversível: no começo da rolagem olha o visitante e depois volta à tarefa.
+    const envelope = reduzido ? 0 : suave(0, 0.18, t) * (1 - suave(0.20, 0.48, t));
     // Ponto do visitante no corredor central (+z): funciona tanto na viagem (raiz em estacao.posicao) quanto no lab (raiz na origem).
     raiz.getWorldPosition(camera);
     const corredorX = Math.abs(camera.x) > 0.05 ? 0 : -estacao.posicao[0];
@@ -383,15 +402,10 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       // Se a estação ancora acessório na cabeça (atendimento), reacomoda o braço sem alterar a cabeça.
       gesto?.acompanharCabeca?.(t);
     }
-    // 5. Pés plantados: tornozelo e orientação do pé presos à pose de repouso (sem esticar o joelho no limite).
-    for (const pe of pes) {
-      raiz.localToWorld(alvoPe.copy(pe.posicao));
-      poloMundo.copy(poloJoelho).transformDirection(raiz.matrixWorld);
-      ik.dobrar(pe.coxa, pe.perna, pe.osso, alvoPe, poloMundo, 0.9999);
-      raiz.getWorldQuaternion(q).multiply(pe.quaternion);
-      ik.orientar(pe.osso, q);
-    }
-    gesto?.atualizar?.(vivo ? tempo : 0, t);
+    plantarPes();
+    gesto?.atualizar?.(vivo ? t * 2 : 0, t);
+    for (const { osso, final, peso } of punhos) osso.quaternion.slerp(final, (1 - suave(0.08, 0.82, t)) * peso);
+    dedos?.posar(t);
     // Intensidade e tom emissivo ajustados para o visor seguir lendo #D9952B depois do ACES.
     for (const material of materiais) material.emissiveIntensity = THREE.MathUtils.lerp(0.28, 0.92, destaque);
     raiz.updateWorldMatrix(true, true);
@@ -422,6 +436,30 @@ export function criarEstacao(id, cena, opcoes, preparar) {
               o.castShadow = true;
               o.frustumCulled = false;
               for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
+                mat.roughness = Math.max(mat.roughness ?? 0, 0.82);
+                // O mapa ORM tem áreas quase polidas: multiplicar só o fator não tira o brilho.
+                // Mantém a textura na metalnessMap, que também conserva seu descarte único.
+                if (mat.roughnessMap === mat.metalnessMap) mat.roughnessMap = null;
+                mat.metalness = Math.min(mat.metalness ?? 0, 0.12);
+                mat.envMapIntensity = 0.18;
+                if (id === 'agenda') mat.color.setHex(0xf6f1e7);
+                if ('specularIntensity' in mat) mat.specularIntensity = 0.12;
+                if ('clearcoat' in mat) mat.clearcoat = 0;
+                if (id === 'rematricula') {
+                  // A tinta branca deste GLB tem albedo muito alto sob a luz direta da sala.
+                  // Comprime apenas as tintas claras no espaço linear; preto e emissão âmbar
+                  // conservam seu contraste, sem alterar as texturas nem limitar a luz da sala.
+                  const compilar = mat.onBeforeCompile, chavePrograma = mat.customProgramCacheKey;
+                  mat.customProgramCacheKey = function () { return chavePrograma.call(this) + '|rov-tinta-fosca'; };
+                  mat.onBeforeCompile = function (shader, renderizador) {
+                    compilar.call(this, shader, renderizador);
+                    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+                      #include <map_fragment>
+                      float tintaClara = smoothstep(0.35, 0.8, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+                      diffuseColor.rgb *= mix(1.0, 0.32, tintaClara);
+                    `);
+                  };
+                }
                 if (mat.emissiveMap && !materiais.includes(mat)) {
                   mat.emissive.setHex(AMBAR);
                   materiais.push(mat);
@@ -432,6 +470,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
           for (const nome of ['Hips', 'Spine02', 'Head', 'neck', 'Spine', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) {
             if (!b[nome]) throw new Error(`Rig incompleto: ${nome}`);
           }
+          dedos = articularDedos(modelo, b, id);
           repouso = capturarRepouso(Object.values(b));
           const padraoLado = new RegExp(`^${perfil.lado}(Shoulder|Arm|ForeArm|Hand)$`);
           ladoGesto = repouso.map((r) => perfil.faixa !== null && padraoLado.test(r.osso.name));
@@ -475,7 +514,14 @@ export function criarEstacao(id, cena, opcoes, preparar) {
           raiz.updateWorldMatrix(true, true);
           gesto = preparar(contexto);
           pronto = true;
+          // Calibra o punho no espaço do antebraço. Começar próximo desta orientação evita
+          // que a subida do cotovelo imponha uma torção local de mais de 120 graus.
+          t = 1; aplicar();
+          if (id === 'atendimento' || id === 'rematricula') punhos.push({ osso: b.RightHand, final: b.RightHand.quaternion.clone(), peso: id === 'atendimento' ? 0.70 : 0.55 });
+          t = reduzido ? 1 : 0;
           aplicar();
+          amortecer = amortecerOssos(repouso);
+          hipsSuave.copy(b.Hips.position);
           if (descartado) throw erroDescarte();
           // A integração torna a estação visível somente depois de posicionar a raiz.
           return api;
@@ -495,29 +541,33 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       carregamento = Promise.race([trabalho, cancelamento]);
       return carregamento;
     },
-    posar(valor) { alvo = limitar(valor); if (reduzido) { t = alvo; velocidade = 0; aplicar(); } },
+    posar(valor) { alvo = limitar(valor); },
     destacar(valor) {
-      const proximo = limitar(valor);
-      // Pulso ao cruzar o limiar subindo (mesmo devagar, quadro a quadro); rearma só depois de baixar.
-      if (proximo < ATENCAO.rearme) armado = true;
-      if (armado && destaqueAlvo < ATENCAO.limiar && proximo >= ATENCAO.limiar) { atencao = 0; armado = false; pulsos++; }
-      destaqueAlvo = proximo;
+      destaqueAlvo = limitar(valor);
       if (reduzido) { destaque = destaqueAlvo; aplicar(); }
     },
     atualizar(dt) {
       if (!contexto || !pronto || descartado) return;
-      const passo = Math.max(0, Number.isFinite(dt) ? dt : 0);
+      const passo = Math.min(1, Math.max(0, Number.isFinite(dt) ? dt : 0));
+      if (!passo) return;
       if (!reduzido) {
-        tempo += passo;
-        atencao += passo;
-        // Solução analítica da mola criticamente amortecida, constante de tempo de 0,18 s.
-        const omega = 1 / 0.18, erro = t - alvo, auxiliar = velocidade + omega * erro;
-        const decaimento = Math.exp(-omega * passo);
-        t = alvo + (erro + auxiliar * passo) * decaimento;
-        velocidade = (velocidade - omega * auxiliar * passo) * decaimento;
-        destaque += (destaqueAlvo - destaque) * (1 - Math.exp(-passo / 0.18));
-      } else { t = alvo; destaque = destaqueAlvo; velocidade = 0; }
+        const intencao = opcoes.progressoDireto ? alvo : antecipar(alvo, passo);
+        rapidez = Math.abs(alvo - alvoAnterior) / passo;
+        alvoAnterior = alvo;
+        const anterior = t;
+        t = filtrar(intencao, passo);
+        velocidade = (t - anterior) / passo;
+        tempo = t * 2;
+        destaque += (destaqueAlvo - destaque) * (1 - Math.exp(-passo / 0.22));
+      } else { t = 1; destaque = destaqueAlvo; velocidade = 0; }
       aplicar();
+      if (!reduzido) {
+        hipsSuave.lerp(contexto.b.Hips.position, 1 - Math.exp(-passo / 0.12));
+        contexto.b.Hips.position.copy(hipsSuave);
+        amortecer?.(passo, rapidez);
+        plantarPes();
+      }
+      raiz.updateWorldMatrix(true, true);
     },
     pontos() {
       if (contexto) {
@@ -529,12 +579,12 @@ export function criarEstacao(id, cena, opcoes, preparar) {
     },
     info() {
       return {
-        id, carregado: pronto && !descartado, descartado, t, alvo, velocidade, destaque,
-        tempo, faseIdle: (perfil.fase + tempo * perfil.ritmo) % cicloIdle,
+        dedos: dedos?.info, id, carregado: pronto && !descartado, descartado, t, alvo, velocidade, destaque,
+        tempo, faseIdle: (perfil.fase + t * perfil.ritmo * 1.4) % cicloIdle,
         ritmoIdle: perfil.ritmo, duracaoIdle: cicloIdle, faixaGesto: perfil.faixa, espelhado: perfil.espelhar,
         ladoGesto: perfil.lado, escalaHips: contexto?.escalaHips ?? null,
         alturaHips: perfil.alturaHips, movimentoReduzido: reduzido, semIdle,
-        atencao: { segundos: Number.isFinite(atencao) ? atencao : null, pulsos, graus: THREE.MathUtils.radToDeg(estado.atencaoGraus) },
+        atencao: { progresso: t, graus: THREE.MathUtils.radToDeg(estado.atencaoGraus) },
         gesto: gesto?.info?.() ?? null,
       };
     },
@@ -550,6 +600,8 @@ export function criarEstacao(id, cena, opcoes, preparar) {
       contexto = null;
       modelo = null;
       gesto = null;
+      dedos = amortecer = null;
+      punhos.length = 0;
       pes = [];
       poseIdle.length = poseEmenda.length = poseGesto.length = referenciaIdle.length = referenciaGesto.length = 0;
       materiais = [];

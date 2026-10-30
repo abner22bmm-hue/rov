@@ -170,7 +170,7 @@ export function criar(cena, opcoes) {
     const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.02, -0.44, 0.14));
     const controle = new THREE.Vector3(-0.20, 1.18, 0.40);
     // A mão direita alcança à frente na altura do peito, pairando junto à vaga escolhida.
-    const fim = slots[escolhido].clone().add(new THREE.Vector3(-0.018, -0.058, -0.088));
+    const fim = slots[escolhido].clone().add(new THREE.Vector3(-0.018, -0.058, -0.23));
     const dedosLocal = new THREE.Vector3(0, 1, 0), palmaLocal = new THREE.Vector3(-0.56, 0, 0.83).normalize();
     const dedos = new THREE.Vector3(0.06, 0.44, 0.89).normalize(), palma = new THREE.Vector3(0.12, 0.86, -0.49).normalize();
     const qInicio = new THREE.Quaternion(), qFim = new THREE.Quaternion(), qMao = new THREE.Quaternion();

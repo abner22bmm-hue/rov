@@ -63,6 +63,7 @@ export function criar(cena, opcoes) {
     normalMundo.set(0, 0, -1).transformDirection(matriz);
     ik.orientarMao(b.RightHand, direita.dedos, direita.palma, dedosMundo, normalMundo);
     b.RightHand.getWorldQuaternion(qDireitaFim);
+    qDireitaInicio.slerp(qDireitaFim, 0.50);
     const maoMatriz = new THREE.Matrix4(), rotacaoMatriz = new THREE.Matrix4();
     const escala = new THREE.Vector3(1, 1, 1), antecipacao = new THREE.Vector3();
     const informacao = { olhar: 0, chegada: 0, referenciaSettle: [0, 0, 0, 1], acessorio: 'tablet apoiado na palma esquerda', sobreposicao: [0, 0.04, 0.10, 0.16] };
@@ -102,7 +103,7 @@ export function criar(cena, opcoes) {
         polo.set(-0.5, -1, -0.2).transformDirection(raiz.matrixWorld);
         ik.dobrar(b.RightArm, b.RightForeArm, b.RightHand, alvoD, polo);
         normalMundo.set(0, 0, -1).transformDirection(socket.matrixWorld);
-        // Palma aberta: os dedos existentes pairam/tocam, sem inventar articulações.
+        // A palma acompanha a tela; os dedos articulados completam o apoio e o toque.
         ik.orientarMao(b.RightHand, direita.dedos, direita.palma, dedosMundo, normalMundo);
         b.RightHand.getWorldQuaternion(qDireitaAlvo);
         // Hemisfério fixo: evita a troca de rota de 180 graus ao voltar o scroll.
