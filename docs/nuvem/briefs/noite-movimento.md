@@ -48,13 +48,13 @@ A integração chama, por estação: `posar(t)` com o progresso local da estaç�
    cotovelo e punho seguem com atraso de fase; o punho gira suave; o cotovelo nunca hiperestende nem estala;
    o tronco e a cabeça acompanham de leve. Respiração e peso no corpo também guiados pela rolagem.
 6. **Sem reflexo branco.** Ajuste os materiais carregados (rugosidade, metalicidade, `envMapIntensity`,
-   especular, clearcoat) para não haver realce estourado: medida `reflexo` do portão ≤ 0,2 % dos pixels do
-   robô. Mantenha as cores (preto, branco, âmbar) e o visor âmbar.
+   especular, clearcoat) para não haver realce estourado: medida `reflexo` do portão: luminância ≥ 245 em no máximo 0,02 % dos pixels do
+   robô (e luminância ≥ 220 em no máximo 0,5 % deles). Mantenha as cores (preto, branco, âmbar) e o visor âmbar.
 
 ## Aceite
 
 - Portão (`~/evid/noite/gate.mjs`): em todas as 4 estações, `parado`, `normal`, `rapida`, tranco,
-  assentamento, `dedos` (≥ 20) e giro dos dedos (≥ 20°) passam; `reflexo` ≤ 0,002.
+  assentamento, `dedos` (≥ 20) e giro dos dedos (≥ 20°) passam; `reflexo` passa (≥ 245 em até 0,02 % e ≥ 220 em até 0,5 % dos pixels do robô).
   `close` e `holofote` são de outra tarefa e podem falhar.
 - Prints em close das mãos e do busto de cada robô (a câmera atual fica longe: no laboratório
   `/teste-3d/lab/robos/` ou com a câmera aproximada só no seu script de captura). Abra e descreva.
