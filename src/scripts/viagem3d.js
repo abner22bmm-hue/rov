@@ -346,6 +346,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     tela.raiz.scale.set(Math.max(0.001, largura), Math.max(0.01, telaAberta), 1);
     // Contato ainda no alto da página: termina na chamada para ação, antes do rodapé.
     tela.atualizar(local(p, TRECHOS.tela) * 0.79);
+    vitrine.definirBrilho(semPos ? 1 : 1.15);
     vitrine.atualizar(tVitrine);
     vitrine.raiz.visible = p >= TRECHOS.vitrine[0];
     passos++;

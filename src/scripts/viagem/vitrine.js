@@ -288,7 +288,7 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
   const escala = largura / 1440;
   const abortar = new AbortController();
   let descartado = false, pronto = false, promessa, bytes = 0, bytesGpu = 0, t = 0, montados = 0, pedido = false;
-  let ultimoT = -1, ultimoPronto = false;
+  let ultimoT = -1, ultimoPronto = false, brilho = BRILHO_TELA;
 
   const metal = (hex, rugosidade, metalico, intensidade = 1) => guardarM(new THREE.MeshStandardMaterial({
     color: hex, roughness: rugosidade, metalness: metalico, envMap: reflexo, envMapIntensity: intensidade }));
@@ -320,7 +320,7 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
   raiz.add(grupoN);
   const aparelho = new THREE.Group();
   grupoN.add(aparelho);
-  const base = new THREE.Mesh(guardarG(new RoundedBoxGeometry(BASE[0], BASE[1], BASE[2], 3, 0.03)), metal(0xb3a894, 0.42, 0.3, 0.05));
+  const base = new THREE.Mesh(guardarG(new RoundedBoxGeometry(BASE[0], BASE[1], BASE[2], 3, 0.03)), metal(0xc8bda6, 0.5, 0.2, 0.05));
   base.position.set(0, BASE[1] / 2, 0);
   const teclas = new THREE.Mesh(guardarG(new THREE.PlaneGeometry(2.7, 1.5).rotateX(-Math.PI / 2)), guardarM(new THREE.ShaderMaterial({
     uniforms: { uTam: { value: new THREE.Vector2(2.7, 1.5) } }, vertexShader: VERTICE_PLANO, fragmentShader: FRAGMENTO_TECLAS,
@@ -332,7 +332,7 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
   // Moldura (casco da tampa e bisel preto): cresce por trás da página, saindo de baixo da borda dela.
   const moldura = new THREE.Group();
   moldura.position.set(0, TAMPA[1] / 2, 0);
-  const casco = new THREE.Mesh(guardarG(new RoundedBoxGeometry(TAMPA[0], TAMPA[1], TAMPA[2], 3, 0.024)), metal(0xb3a894, 0.42, 0.3, 0.05));
+  const casco = new THREE.Mesh(guardarG(new RoundedBoxGeometry(TAMPA[0], TAMPA[1], TAMPA[2], 3, 0.024)), metal(0xc8bda6, 0.5, 0.2, 0.05));
   casco.position.set(0, 0, -TAMPA[2] / 2);
   const bisel = new THREE.Mesh(guardarG(formaRetangulo(BISEL_N[0], BISEL_N[1], 0.05)), metal(0x050403, 0.5, 0, 0));
   bisel.position.set(0, 0, 0.002);
@@ -431,8 +431,9 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
     // Página: flutua e assenta (sobe 18 cm e aparece); os blocos entram no lugar um a um.
     pagina.visible = aPagina > 0.001;
     pagina.position.y = tampa.position.y + 0.18 * (1 - aPagina);
-    uTelaN.uLuz.value = BRILHO_TELA * aPagina;
-    uBlocos.uLuz.value = BRILHO_TELA * aPagina;
+    uTelaN.uLuz.value = brilho * aPagina;
+    uBlocos.uLuz.value = brilho * aPagina;
+    uTelaC.uLuz.value = brilho;
     // Captura real: revela a página (os blocos somem ao mesmo tempo) e rola como num navegador.
     uTelaN.uRevelar.value = pronto ? aCaptura : 0;
     uTelaN.uRolagem.value = (1 - uTelaN.uJanela.value) * 0.985 * e('rolagem');
@@ -471,6 +472,13 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
     sombraC.material.uniforms.uForca.value = aCel;
     uTelaC.uRevelar.value = pronto ? 1 : 0;
     uTelaC.uRolagem.value = (1 - uTelaC.uJanela.value) * e('rolagemCelular');
+  }
+
+  /** Sem pós-processamento (nível baixo) não há curva de tom: as telas saem no brilho 1, sem estourar o branco. */
+  function definirBrilho(valor) {
+    if (descartado || valor === brilho) return;
+    brilho = valor;
+    atualizar(t, true);
   }
 
   function descartar() {
@@ -550,7 +558,7 @@ export function criarVitrine(cena, { renderer, qualidade = 'alto', reflexo = nul
   atualizar(0, true);
 
   return {
-    raiz, carregar, atualizar, descartar, aquecer,
+    raiz, carregar, atualizar, descartar, aquecer, definirBrilho,
     get pedido() { return pedido; },
     info: () => ({ pronto, descartado, qualidade, largura, bytes, bytesGpu, texturas: texturas.length, progresso: t,
       blocos: nB, blocosMontados: montados, notebook: grupoN.position.x, aparelhoY: aparelho.position.y, celularY: celular.position.y,
