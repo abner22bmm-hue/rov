@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Portão da viagem (/teste-3d/viagem/): servidor próprio sobre dist/, Chrome com perfil temporário, SwiftShader
+// Portão da viagem (/teste-3d/viagem/ e, na etapa `home`, a home /, que é a mesma viagem): servidor próprio sobre dist/, Chrome com perfil temporário, SwiftShader
 // e, sem ROV_SEM_GPU=1, uma rodada de hardware (--use-angle=d3d11 --ignore-gpu-blocklist).
 // Medidas de enquadramento, cartões e carga usam ?verificar=1&manual=1&qualidade=alto (laço congelado, nível fixo);
 // o desempenho roda com o laço e a guarda reais. Sem argumentos a inspeção visual fica "pendente" (não reprova as
@@ -17,7 +17,7 @@ import { dist } from './lib/navegador.mjs';
 // ponytail: o abrir() de lib/navegador.mjs força --disable-gpu e não tem os modos SwiftShader/hardware que a viagem
 // precisa (WebGL2); o Chrome com esses modos, prazo em toda chamada CDP e limpeza do perfil vem do capturador do telão.
 import { abrirNavegador } from './capturar-site-viagem.mjs';
-import { ESTACOES, MUNDO, TRECHOS, TRILHA_TELAS, ORCAMENTO, GUARDA_MS } from '../src/scripts/viagem/roteiro.js';
+import { ESTACOES, MUNDO, TRECHOS, TRILHA_TELAS, ORCAMENTO, GUARDA_MS, trechoDe } from '../src/scripts/viagem/roteiro.js';
 
 function validarNotas(notas) {
   const divergencias = [];
@@ -98,7 +98,7 @@ async function esperar(a, expressao, ms = 45000) {
   while (Date.now() < fim) { if (await a.avaliar(expressao)) return; await dormir(100); }
   throw new Error(`Tempo esgotado: ${expressao}`);
 }
-async function abrir(w = 1440, h = 900, { nav = navegador, antes = '', consulta = CONSULTA, semJs = false, reduzido = false, pronto = true, bloquear = [], cache = false, dpr = 1, semBarras = false } = {}) {
+async function abrir(w = 1440, h = 900, { nav = navegador, rota = ROTA, antes = '', consulta = CONSULTA, semJs = false, reduzido = false, pronto = true, bloquear = [], cache = false, dpr = 1, semBarras = false } = {}) {
   const a = await nav.aba(); abertos.add(a);
   await a.tamanho(w, h);
   if (dpr !== 1) await a.cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile: false });
@@ -109,7 +109,7 @@ async function abrir(w = 1440, h = 900, { nav = navegador, antes = '', consulta 
   await a.cdp('Page.addScriptToEvaluateOnNewDocument', { source: INSTRUMENTAR + antes });
   if (semJs) await a.cdp('Emulation.setScriptExecutionDisabled', { value: true });
   if (reduzido) await a.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-  await a.ir(ROTA + consulta);
+  await a.ir(rota + consulta);
   if (!semJs) await esperar(a, '!!window.__viagem');
   if (pronto) {
     await esperar(a, 'window.__viagem.info().estado === "pronto" || window.__viagem.info().encerrado');
@@ -479,11 +479,10 @@ async function falhasPrevistas() {
     await fechar(a);
   }
 }
-async function teclado() {
-  process.stderr.write('Teclado nos cinco tamanhos\n');
-  resumo.teclado={};
+async function teclado(rota=ROTA,saida=resumo.teclado={}) {
+  process.stderr.write(`Teclado nos cinco tamanhos (${rota})\n`);
   for(const [w,h]of TELAS){
-    const a=await abrir(w,h);
+    const a=await abrir(w,h,{rota});
     await a.avaliar('document.querySelector(".viagem__pular").focus()');
     // Tab físico alcança todos os botões na ordem do DOM e acende cada cartão pelo foco.
     const ordem=[];
@@ -498,9 +497,214 @@ async function teclado() {
     await a.cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
     const skip=await a.avaliar('document.activeElement.id === "viagem-depois" && document.activeElement.getBoundingClientRect().top>=0');
     exigir(skip,`${w}x${h}: skip não transferiu foco`);
-    resumo.teclado[`${w}x${h}`]={ordem,skip,captura:await foto(a,`teclado-${w}x${h}`)};
+    saida[`${w}x${h}`]={ordem,skip,captura:await foto(a,`teclado-${rota==='/'?'home-':''}${w}x${h}`)};
     await fechar(a);
   }
+}
+// ---------------------------------------------------------------------------------------------------------------------
+// Home (/): a mesma viagem da rota de teste. Etapa `home`: HTML (igual ao da rota de teste, indexável, título e descrição
+// da home anterior, canônico, sitemap, ids únicos), viagem em 3D (p = 0 e 0,3, cabeçalho legível sobre a parede branca,
+// menu do celular, "Pular animação") e os caminhos estáticos (sem JS, movimento reduzido, sem WebGL2).
+// ---------------------------------------------------------------------------------------------------------------------
+const ROTA_HOME = '/';
+const TITULO_HOME = 'ROV | Inteligência artificial para pequenas e médias empresas';
+const DESCRICAO_HOME = 'A ROV leva inteligência artificial para pequenas e médias empresas: agente de atendimento no WhatsApp 24 horas e sites institucionais. Fale pelo WhatsApp.';
+const CARTOES_EM_ORDEM = ['porta', ...ESTACOES.map(e => e.id), 'tela', 'vitrine'];
+const semScripts = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+const idsRepetidos = (h) => { const v = [...semScripts(h).matchAll(/\sid="([^"]*)"/g)].map(m => m[1]); return [...new Set(v.filter((x, i) => v.indexOf(x) !== i))]; };
+function validarHtmlHome(home, teste, sitemap, origem) {
+  const problemas = [];
+  const secao = (h) => { const i = h.indexOf('<section id="viagem"'), j = h.indexOf('</main>'); return i < 0 || j < i ? null : h.slice(i, j); };
+  if (!secao(home) || secao(home) !== secao(teste)) problemas.push('a home e a rota de teste não geram o mesmo HTML da viagem');
+  if (/<meta name="robots"/.test(home)) problemas.push('a home tem meta robots');
+  if (/<meta name="robots" content="noindex">/.test(teste) === false) problemas.push('a rota de teste perdeu o noindex');
+  if (/<link rel="canonical"/.test(teste)) problemas.push('a rota de teste tem canônico');
+  if (/<link rel="canonical" href="([^"]*)"/.exec(home)?.[1] !== `${origem}/`) problemas.push('canônico da home ausente ou errado');
+  if (/<title>([^<]*)<\/title>/.exec(home)?.[1] !== TITULO_HOME) problemas.push('título da home mudou');
+  if (/<meta name="description" content="([^"]*)"/.exec(home)?.[1] !== DESCRICAO_HOME) problemas.push('descrição da home mudou');
+  if ((home.match(/<h1[\s>]/g) ?? []).length !== 1) problemas.push('a home precisa de exatamente um h1');
+  if (!sitemap.includes(`<loc>${origem}/</loc>`)) problemas.push('a home não está no sitemap');
+  if (sitemap.includes('/teste-3d/')) problemas.push('o sitemap lista uma página de teste');
+  for (const [nome, h] of [['home', home], ['rota de teste', teste]]) for (const id of idsRepetidos(h)) problemas.push(`${nome}: id repetido #${id}`);
+  return problemas;
+}
+// Cabeçalho: texto de cada item (cor calculada) e a caixa dele; o fundo vem dos pixels da captura.
+const CABECALHO = `(() => {
+  const visivel = (el) => { const r = el.getBoundingClientRect(), c = getComputedStyle(el); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden'; };
+  const caixa = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom }; };
+  const itens = [...document.querySelectorAll('header .menu a, header .menu-botao')].filter(visivel).map(el => ({ nome: el.textContent.trim().replace(/\\s+/g, ' '), cor: getComputedStyle(el).color, ...caixa(el) }));
+  const marca = document.querySelector('header .marca'), img = marca.querySelector('img');
+  const h = document.querySelector('header');
+  return { itens, marca: { ...caixa(marca), fundo: getComputedStyle(marca).backgroundImage, imagem: img ? Number(getComputedStyle(img).opacity) : null },
+    topo: caixa(h), fundoCabecalho: getComputedStyle(h).backgroundColor, menuAberto: !!document.querySelector('header .menu.aberto') };
+})()`;
+const luzRel = (r, g, b) => [r, g, b].map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+// Contraste de cada item contra o fundo que a captura mostra atrás dele: a luminância mais frequente dentro da caixa
+// (o texto e o contorno cobrem a minoria dos pixels; o fundo, uma cor só, é a faixa mais populosa).
+function contrasteCabecalho(arquivo, cab) {
+  const { w, h, bpp, px } = png(readFileSync(arquivo));
+  const fundo = (r) => {
+    const faixas = new Map();
+    for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(h, Math.ceil(r.bottom)); y++) for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(w, Math.ceil(r.right)); x++) {
+      const i = (y * w + x) * bpp, l = luzRel(px[i], px[i + 1], px[i + 2]), k = Math.round(Math.sqrt(l) * 24), f = faixas.get(k) ?? { n: 0, soma: 0 };
+      f.n++; f.soma += l; faixas.set(k, f);
+    }
+    const topo = [...faixas.values()].sort((a, b) => b.n - a.n)[0];
+    return topo ? topo.soma / topo.n : null;
+  };
+  const rel = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  const itens = cab.itens.map(it => { const lf = fundo(it), lt = luzRel(...it.cor.match(/[\d.]+/g).slice(0, 3).map(Number));
+    return { nome: it.nome, cor: it.cor, contraste: lf === null ? 0 : rel(lf, lt) }; });
+  // A marca é o SVG escuro sobre a parede (fundo da .marca, imagem clara escondida) ou a imagem clara (menu aberto, estático).
+  const lf = fundo(cab.marca), escura = /rov-logo-on-light/.test(cab.marca.fundo) && cab.marca.imagem === 0;
+  const marca = { versao: escura ? 'escura' : 'clara', contraste: lf === null ? 0 : rel(lf, escura ? luzRel(23, 20, 15) : luzRel(246, 241, 231)) };
+  return { itens, marca, minimo: Math.min(...itens.map(i => i.contraste), marca.contraste) };
+}
+const cabecalhoOk = (c) => c.itens.length > 0 && c.minimo >= 4.5;
+// Teclas físicas (as mesmas do teste de teclado da viagem).
+async function tecla(a, key, code, vk, texto) {
+  await a.cdp('Input.dispatchKeyEvent', { type: texto ? 'keyDown' : 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, ...(texto ? { text: texto } : {}) });
+  await a.cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
+}
+async function homeHtml() {
+  const origem = new URL(JSON.parse(readFileSync(new URL('../rov.config.json', import.meta.url), 'utf8')).siteUrl).origin;
+  const home = readFileSync(join(dist, 'index.html'), 'utf8'), teste = readFileSync(join(dist, 'teste-3d/viagem/index.html'), 'utf8');
+  const sitemap = readdirSync(dist).filter(f => /^sitemap.*\.xml$/.test(f) && f !== 'sitemap-index.xml').map(f => readFileSync(join(dist, f), 'utf8')).join('\n');
+  const problemas = validarHtmlHome(home, teste, sitemap, origem);
+  exigir(problemas.length === 0, `Home (HTML): ${problemas.join('; ')}`);
+  // Controles negativos: cada quebra no HTML (ou no sitemap) precisa ser reprovada pela mesma validação.
+  const quebras = {
+    noindex: [(h) => h.replace('<meta name="theme-color"', '<meta name="robots" content="noindex"><meta name="theme-color"'), 'home', 'meta robots'],
+    semCanonico: [(h) => h.replace(/<link rel="canonical"[^>]*>/, ''), 'home', 'canônico'],
+    titulo: [(h) => h.replace(/<title>[^<]*<\/title>/, '<title>Outro</title>'), 'home', 'título'],
+    descricao: [(h) => h.replace(DESCRICAO_HOME, 'Outra descrição.'), 'home', 'descrição'],
+    outraViagem: [(h) => h.replace('id="viagem-titulo"', 'id="viagem-titulo-x"'), 'home', 'mesmo HTML'],
+    idRepetido: [(h) => h.replace('id="viagem-final"', 'id="viagem-depois"'), 'home', 'id repetido'],
+    testeSemNoindex: [(h) => h.replace('<meta name="robots" content="noindex">', ''), 'teste', 'noindex'],
+    homeForaDoSitemap: [(s) => s.replace(`<loc>${origem}/</loc>`, ''), 'sitemap', 'sitemap'],
+    testeNoSitemap: [(s) => s.replace('</urlset>', `<url><loc>${origem}/teste-3d/viagem/</loc></url></urlset>`), 'sitemap', 'página de teste'],
+  };
+  const controles = {};
+  for (const [nome, [mutar, alvo, trecho]] of Object.entries(quebras)) {
+    const e = { home, teste, sitemap }[alvo];
+    const dados = { home, teste, sitemap, [alvo]: mutar(e) };
+    if (dados[alvo] === e) throw new Error(`Quebra ${nome} da home não alterou nada`);
+    const achados = validarHtmlHome(dados.home, dados.teste, dados.sitemap, origem);
+    controles[nome] = { achados, rejeitou: achados.some(x => x.includes(trecho)) };
+    exigir(controles[nome].rejeitou, `Controle negativo da home "${nome}" foi aceito (${JSON.stringify(achados)})`);
+  }
+  resumo.home.html = { problemas, origem, controles };
+}
+async function home3d() {
+  const fotos = [];
+  resumo.home.telas = {};
+  for (const [w, h] of [[1440, 900], [375, 812]]) {
+    const vp = `${w}x${h}`;
+    process.stderr.write(`Home em 3D ${vp}\n`);
+    const a = await abrir(w, h, { rota: ROTA_HOME });
+    await a.avaliar('window.__viagemCena.esperarCargas()');
+    const r = resumo.home.telas[vp] = { quadros: [] };
+    for (const p of [0, .3]) {
+      await ir(a, p);
+      const info = await a.avaliar('window.__viagemCena.info()'), cartao = await a.avaliar(CARTAO);
+      const captura = await foto(a, `home-${vp}-p${p}`), medida = pixels(captura.arquivo, [cartao]);
+      const q = { p, trecho: trechoDe(p), render: info.render, cartao, pixels: medida, captura };
+      r.quadros.push(q); fotos.push({ ...captura, legenda: `Home ${vp} p = ${p}` });
+      exigir(orcamentoOk(info.render), `Home ${vp} p${p}: orçamento ${JSON.stringify(info.render)}`);
+      exigir(medida.passou, `Home ${vp} p${p}: render vazio`);
+      exigir(cartao.id === trechoDe(p) && cartaoOk(cartao), `Home ${vp} p${p}: cartão/contraste ${JSON.stringify({ id: cartao.id, esperado: trechoDe(p), cabe: cartao.cabe, opacidade: cartao.opacidade, contraste: cartao.contrasteMinimo })}`);
+      if (p === 0) {
+        // Cabeçalho escuro sobre a parede branca da porta (cena pronta), legível a cada item.
+        const cab = q.cabecalho = await a.avaliar(CABECALHO);
+        q.cabecalhoContraste = contrasteCabecalho(captura.arquivo, cab);
+        exigir(cabecalhoOk(q.cabecalhoContraste) && q.cabecalhoContraste.marca.versao === 'escura', `Home ${vp}: cabeçalho ilegível sobre a parede ${JSON.stringify(q.cabecalhoContraste)}`);
+        // Controle negativo: o cabeçalho claro do estado carregando, sobre a parede branca, tem de reprovar na mesma medida.
+        await a.avaliar(`(() => { const s = document.createElement('style'); s.id = '__claro'; s.textContent = '.topo--sobre-hero{--papel:#f6f1e7!important}.topo--sobre-hero .marca{background:none!important}.topo--sobre-hero .marca img{opacity:1!important}'; document.head.append(s); })()`);
+        const claro = await foto(a, `home-${vp}-cabecalho-claro`), cabClaro = contrasteCabecalho(claro.arquivo, await a.avaliar(CABECALHO));
+        q.controleCabecalhoClaro = { contraste: cabClaro, rejeitou: !cabecalhoOk(cabClaro) };
+        exigir(q.controleCabecalhoClaro.rejeitou, `Home ${vp}: controle do cabeçalho claro foi aceito ${JSON.stringify(cabClaro)}`);
+        await a.avaliar('document.getElementById("__claro").remove()');
+        if (w < 768) {
+          // Menu do celular aberto sobre a cena: painel grafite, itens claros.
+          await a.avaliar('document.querySelector(".menu-botao").click()');
+          await a.avaliar('new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))');
+          const aberto = await foto(a, `home-${vp}-menu`), cabAberto = await a.avaliar(CABECALHO);
+          q.menu = { contraste: contrasteCabecalho(aberto.arquivo, cabAberto), itens: cabAberto.itens.length, captura: aberto };
+          exigir(cabAberto.menuAberto && cabAberto.itens.length >= 5 && cabecalhoOk(q.menu.contraste), `Home ${vp}: menu aberto ilegível ${JSON.stringify(q.menu)}`);
+          await a.avaliar('document.querySelector(".menu-botao").click()');
+          await a.avaliar('window.__viagemCena.avancar()');
+        }
+      }
+    }
+    // Pular animação: aparece com o foco, sem nada por cima, e leva o foco à chamada final, de onde o Tab segue para os botões.
+    await ir(a, 0);
+    await a.avaliar('document.querySelector(".viagem__pular").focus()');
+    const pular = r.pular = await a.avaliar(`(() => { const el = document.querySelector('.viagem__pular'), b = el.getBoundingClientRect(), css = getComputedStyle(el);
+      const topo = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2), cab = document.querySelector('header').getBoundingClientRect();
+      return { rotulo: el.textContent.trim(), noFoco: document.activeElement === el, largura: b.width, altura: b.height, naJanela: b.x >= 0 && b.y >= 0 && b.right <= innerWidth && b.bottom <= innerHeight,
+        livre: topo === el, abaixoDoCabecalho: b.top >= cab.bottom, contorno: parseFloat(css.outlineWidth) >= 2 && el.matches(':focus-visible'), href: el.getAttribute('href') }; })()`);
+    exigir(pular.noFoco && pular.largura > 40 && pular.altura >= 28 && pular.naJanela && pular.livre && pular.contorno && pular.href === '#viagem-depois', `Home ${vp}: "Pular animação" invisível ou coberto ${JSON.stringify(pular)}`);
+    exigir(pular.abaixoDoCabecalho, `Home ${vp}: "Pular animação" cobre o cabeçalho ${JSON.stringify(pular)}`);
+    await tecla(a, 'Enter', 'Enter', 13, '\r');
+    const depois = r.depois = await a.avaliar(`(() => { const el = document.activeElement, b = el.getBoundingClientRect(); return { id: el.id, topo: b.top, janela: innerHeight, scroll: scrollY, final: document.querySelector('#viagem-depois').getBoundingClientRect().top + scrollY }; })()`);
+    exigir(depois.id === 'viagem-depois' && depois.topo >= -1 && depois.topo < depois.janela, `Home ${vp}: "Pular animação" não levou à chamada final ${JSON.stringify(depois)}`);
+    await tecla(a, 'Tab', 'Tab', 9);
+    r.apos = await a.avaliar(`(() => { const el = document.activeElement, b = el.getBoundingClientRect(); return { dentro: !!el.closest('#viagem-depois'), texto: el.textContent.trim(), naJanela: b.top >= 0 && b.bottom <= innerHeight, foco: el.matches(':focus-visible') }; })()`);
+    exigir(r.apos.dentro && r.apos.naJanela && r.apos.foco, `Home ${vp}: Tab depois de pular não chegou aos botões da chamada final ${JSON.stringify(r.apos)}`);
+    // Estrutura: a mesma de /teste-3d/viagem/, mas indexável.
+    r.estrutura = await a.avaliar(`({ robots: document.querySelector('meta[name=robots]')?.content ?? null, canonico: document.querySelector('link[rel=canonical]')?.href ?? null,
+      titulo: document.title, overflow: document.documentElement.scrollWidth > innerWidth, canvas: document.querySelectorAll('canvas').length, erros: window.__erros,
+      h1: document.querySelectorAll('h1').length, estado: window.__viagem.info().estado })`);
+    exigir(r.estrutura.robots === null && r.estrutura.canonico && !r.estrutura.overflow && r.estrutura.canvas === 1 && !r.estrutura.erros.length && r.estrutura.h1 === 1 && r.estrutura.estado === 'pronto' && r.estrutura.titulo === TITULO_HOME,
+      `Home ${vp}: estrutura/console ${JSON.stringify(r.estrutura)}`);
+    await fechar(a);
+  }
+  resumo.home.folha = await folha(null, 'home', fotos);
+}
+async function homeEstatica() {
+  resumo.home.estaticos = {};
+  for (const caso of ['semJs', 'reduzido', 'semWebGL2']) for (const [w, h] of [[1440, 900], [375, 812]]) {
+    const vp = `${caso} ${w}x${h}`;
+    process.stderr.write(`Home estática ${vp}\n`);
+    const a = await abrir(w, h, { rota: ROTA_HOME, pronto: false, semJs: caso === 'semJs', reduzido: caso === 'reduzido', antes: caso === 'semWebGL2' ? SEM_WEBGL : '' });
+    if (caso !== 'semJs') await esperar(a, 'window.__viagem.info().estado === "estatico"', 30000);
+    if (caso === 'semJs') await a.cdp('Page.captureScreenshot', { format: 'png' });
+    const m = await a.avaliar(`(async () => {
+      const s = document.querySelector('#viagem'), imagens = [...s.querySelectorAll('img')];
+      imagens.forEach(i => { i.loading = 'eager'; }); await Promise.all(imagens.map(i => i.decode().catch(() => {})));
+      const cab = document.querySelector('header').getBoundingClientRect(), porta = s.querySelector('[data-cartao=porta]');
+      const cruza = [...porta.querySelectorAll('.cartao__figura, .cartao__texto')].some(e => { const r = e.getBoundingClientRect(); return r.top < cab.bottom - 1 && r.bottom > cab.top && r.left < cab.right && r.right > cab.left; });
+      const cartoes = [...s.querySelectorAll('.cartao')].map(c => { const r = c.getBoundingClientRect(); return { id: c.dataset.cartao, y: r.y + scrollY, h: r.height, visivel: getComputedStyle(c).opacity === '1',
+        titulo: c.querySelector('h1,h2')?.textContent.trim(), botoes: [...c.querySelectorAll('a.botao')].map(b => ({ href: b.getAttribute('href'), h: b.getBoundingClientRect().height })) }; });
+      const final = document.querySelector('#viagem-depois');
+      return { estado: s.dataset.estado, canvas: document.querySelectorAll('canvas').length, cartoes, cabecalhoSobreOCartao: cruza, posicaoCabecalho: getComputedStyle(document.querySelector('header')).position,
+        overflow: document.documentElement.scrollWidth > innerWidth, imagens: imagens.map(i => i.naturalWidth), erros: window.__erros ?? [],
+        final: { y: final.getBoundingClientRect().y + scrollY, botoes: [...final.querySelectorAll('a.botao')].map(b => b.getAttribute('href')) },
+        rede: performance.getEntriesByType('resource').filter(e => /three|viagem3d|\\.glb/.test(e.name)).map(e => e.name) };
+    })()`);
+    const contrastes = [];
+    for (const id of CARTOES_EM_ORDEM) { const c = await a.avaliar(CARTAO.replace("document.querySelector('.cartao.atual') ?? document.querySelector('.cartao')", `document.querySelector('[data-cartao=${id}]')`)); contrastes.push({ id, contrasteMinimo: c.contrasteMinimo }); }
+    const captura = await foto(a, `home-estatico-${caso}-${w}x${h}`);
+    resumo.home.estaticos[vp] = { ...m, contrastes, captura };
+    const ids = m.cartoes.map(c => c.id), ys = m.cartoes.map(c => c.y);
+    const whats = m.cartoes[0].botoes.find(b => /^https:\/\/wa\.me\//.test(b.href))?.href;
+    exigir(m.estado === 'estatico' && m.canvas === 0 && !m.overflow && !m.erros.length && m.imagens.length === CARTOES_EM_ORDEM.length + 1 && m.imagens.every(n => n > 0), `Home ${vp}: estado/imagens ${JSON.stringify({ estado: m.estado, canvas: m.canvas, overflow: m.overflow, imagens: m.imagens, erros: m.erros })}`);
+    exigir(ids.join() === CARTOES_EM_ORDEM.join() && ys.every((y, i) => !i || y > ys[i - 1]) && m.cartoes.every(c => c.visivel && c.h > 0 && c.titulo), `Home ${vp}: cartões fora de ordem ou invisíveis ${JSON.stringify(m.cartoes.map(c => [c.id, Math.round(c.y), c.visivel]))}`);
+    exigir(whats && m.cartoes.every(c => c.botoes.some(b => b.href === whats && b.h >= 44)) && m.final.botoes[0] === whats && m.final.y > ys[ys.length - 1], `Home ${vp}: botões de WhatsApp ausentes ou pequenos ${JSON.stringify(m.cartoes.map(c => [c.id, c.botoes]))}`);
+    exigir(!m.cabecalhoSobreOCartao, `Home ${vp}: cabeçalho cobre o cartão da porta`);
+    exigir(contrastes.every(c => c.contrasteMinimo >= 4.5), `Home ${vp}: contraste dos cartões ${JSON.stringify(contrastes)}`);
+    if (caso === 'semJs') exigir(m.posicaoCabecalho === 'relative', `Home ${vp}: sem JS o cabeçalho deveria entrar no fluxo (${m.posicaoCabecalho})`);
+    exigir(m.rede.length === 0, `Home ${vp}: pediu Three/GLB no caminho estático`);
+    await fechar(a);
+  }
+}
+async function home() {
+  resumo.home = {};
+  await homeHtml();
+  await home3d();
+  // O mesmo percurso de Tab da rota de teste (foco visível em cada botão, cada cartão aceso, "Pular animação") a partir da home.
+  await teclado(ROTA_HOME, resumo.home.teclado = {});
+  await homeEstatica();
 }
 async function laçoEQualidade(){
   process.stderr.write('Pausa do laço e qualidade inicial\n');
@@ -1007,6 +1211,7 @@ function inspecionar(){
   // Folhas que a pessoa abre: a viagem e os caminhos de falha de cada tamanho.
   resumo.folhasInspecao=TELAS.flatMap(([w,h])=>{const vp=`${w}x${h}`;return [resumo.telas[vp]?.folha,resumo.telas[vp]?.folhaVolta,resumo.folhasFalhas?.[vp]].filter(Boolean).map(f=>({tela:vp,...f}));});
   if(resumo.baixo?.folha)resumo.folhasInspecao.push({tela:'baixo / 375x812',...resumo.baixo.folha});
+  if(resumo.home?.folha)resumo.folhasInspecao.push({tela:'home (/) p = 0 e 0,3',...resumo.home.folha});
   // Caminho estático com os 7 quadros (sem a viagem e depois da carga) e os 14 arquivos WebP gravados.
   for(const [chave,e] of Object.entries(resumo.estaticos??{}))if(e.folha)resumo.folhasInspecao.push({tela:`estático ${chave}`,...e.folha});
   for(const id of IDS_ESTATICO)for(const largura of [1440,720]){const arquivo=join(dist,'..','public/media/viagem',`estacao-${id}-${largura}.webp`);
@@ -1019,8 +1224,9 @@ function inspecionar(){
 }
 let total;
 try{
-  // O relógio global deixa tempo para a limpeza antes do timeout externo de vinte minutos.
-  total=setTimeout(()=>{falhas.push('Prazo global de 19 minutos esgotado');finalizar().finally(()=>process.exit(1))},19*60000);
+  // O relógio global deixa tempo para a limpeza antes do timeout externo (o comando do portão usa 25 minutos). A rodada leva
+  // cerca de 17 minutos no SwiftShader com a etapa da home; 22 mantêm folga sem passar do timeout externo.
+  total=setTimeout(()=>{falhas.push('Prazo global de 22 minutos esgotado');finalizar().finally(()=>process.exit(1))},22*60000);
   navegador=await abrirNavegador();
   // ROV_VIAGEM_SO=etapa,etapa roda só parte das etapas (depuração); uma rodada parcial nunca passa.
   const so=process.env.ROV_VIAGEM_SO?.split(',');
@@ -1037,6 +1243,7 @@ try{
   if(lento)await etapa('glbLento',()=>glbLento(lento));
   await etapa('descartar',descartar);
   await etapa('falhas',falhasPrevistas);
+  await etapa('home',home);
   await etapa('teclado',teclado);
   await etapa('bfcache',bfcache);
   await etapa('laco',laçoEQualidade);
@@ -1076,6 +1283,7 @@ async function finalizar(){
     travessiaCanal255Max:Math.max(0,...Object.values(resumo.telas).flatMap(t=>t.ida.filter(r=>r.p===P_TRAVESSIA).map(r=>r.pixels.fracaoCanal255)),...(resumo.baixo?.quadros??[]).filter(q=>q.pixels).map(q=>q.pixels.fracaoCanal255)),
     oclusaoTelaMax:Math.max(0,...Object.values(resumo.telas).flatMap(t=>t.ida.filter(r=>r.oclusao).map(r=>Math.max(r.oclusao.roboCobre,r.oclusao.barrasCobrem))),...(resumo.baixo?.quadros??[]).filter(q=>q.oclusao).map(q=>Math.max(q.oclusao.roboCobre,q.oclusao.barrasCobrem))),
     estaticos:resumo.estaticosResumo??null,
+    home:resumo.home?{html:resumo.home.html?.problemas.length===0,controlesHtml:Object.values(resumo.home.html?.controles??{}).filter(c=>c.rejeitou).length,telas3d:Object.keys(resumo.home.telas??{}),estaticos:Object.keys(resumo.home.estaticos??{}),menorContrasteCabecalho:Math.min(...Object.values(resumo.home.telas??{}).flatMap(t=>t.quadros.filter(q=>q.cabecalhoContraste).map(q=>q.cabecalhoContraste.minimo)))}:null,
     controlesEstaticos:Object.values(resumo.controlesEstaticos??{}).filter(c=>c.rejeitou).length,
     quadroPorNivel:Object.fromEntries(Object.entries(resumo.desempenho.niveis??{}).filter(([n])=>n!=='controleAtraso').map(([n,r])=>[n,{p50:r.p50,p95:r.p95,abaixoDoLimite:r.abaixoDoLimite}])),
     controleMedidaPorNivel:resumo.desempenho.niveis?.controleAtraso??null,

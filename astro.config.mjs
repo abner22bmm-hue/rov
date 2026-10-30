@@ -21,7 +21,7 @@ export default defineConfig({
   compressHTML: true,
   integrations: [
     sitemap({
-      // Fora do sitemap: a 404 e a página de teste da porta 3D (noindex).
+      // Fora do sitemap: a 404 e as páginas de teste (noindex), inclusive /teste-3d/viagem/. A home (/) é a viagem 3D e entra.
       filter: (page) => !page.includes('/404') && !page.includes('/teste-3d/'),
     }),
   ],
