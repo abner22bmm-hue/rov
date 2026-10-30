@@ -15,7 +15,7 @@ const BRANCO_QUENTE = 0xf6f1e7;
 export const PERFIS = {
   atendimento: { chave: 75, recorte: 20, estudio: 1.8, estacao: 0.3 },
   pagamento: { chave: 85, recorte: 22, estudio: 2.1, estacao: 0.3 },
-  agenda: { chave: 40, recorte: 6, estudio: 0.45, estacao: 0.15 },
+  agenda: { chave: 40, recorte: 6, estudio: 0.3, estacao: 0.15 },
   rematricula: { chave: 48, recorte: 15, estudio: 1.3, estacao: 0.3 },
 };
 // Geometria do refletor em relação ao pé do robô (metros).

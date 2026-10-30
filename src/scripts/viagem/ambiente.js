@@ -9,7 +9,7 @@ import { criarHolofote } from './holofote.js';
 // continua lendo como luz, sem estourar em branco nem dominar o close.
 const BARRAS_NO_CLOSE = 0.2;
 // Quanto o preenchimento geral (hemisfério) baixa com o holofote todo aceso.
-const PREENCHIMENTO_NO_CLOSE = 0.5;
+const PREENCHIMENTO_NO_CLOSE = 0.7;
 const BARRAS_PARS = `uniform float uBrilhoBarras[${ESTACOES.length}];\nvarying float vBrilhoBarra;`;
 
 export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
