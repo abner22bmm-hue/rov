@@ -42,7 +42,8 @@ export function criarParticulas() {
         float maciez = mix(5., 2.2, 1. - smoothstep(1., 7., distancia));
         float alfa = exp(-r * r * maciez) * (1. - smoothstep(.6, 1., r));
         alfa *= smoothstep(.5, 2., distancia) * exp(-distancia * .026);
-        vec3 cor = variante > .91 ? vec3(.85, .46, .12) : vec3(.72, .68, .59);
+        // Poeira pegando a luz quente da sala (o cinza neutro lia como céu estrelado nas paredes escuras).
+        vec3 cor = variante > .91 ? vec3(.85, .46, .12) : vec3(.78, .64, .46);
         gl_FragColor = vec4(cor * brilho, alfa * (.28 + variante * .4));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
