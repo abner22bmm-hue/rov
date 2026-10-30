@@ -4,7 +4,7 @@ import { THREE, criarEstacao, encaixar, suave } from './base.js';
 export function criar(cena, opcoes) {
   return criarEstacao('atendimento', cena, opcoes, (ctx) => {
     const { b, raiz, modelo, ik, ancorar, focarCabeca } = ctx;
-    // Medidas e caminho do telefone aprovados em robo3d.js; a palma continua aberta.
+    // Telefone apoiado na palma; o auto-rig fecha os dedos ao redor da borda.
     const palma = new THREE.Vector3(-0.56, 0, 0.83).normalize();
     const dedos = new THREE.Vector3(0, 1, 0);
     const lado = new THREE.Vector3().crossVectors(dedos, palma);
@@ -68,7 +68,7 @@ export function criar(cena, opcoes) {
       .addScaledVector( new THREE.Vector3(1, 0, 0), folga / escalaCabeca )
       .sub(naMao.clone().multiplyScalar(escalaMao / escalaCabeca).applyQuaternion(qFimLocalCabeca));
 
-    const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0.01, -0.27, 0.22));
+    const inicio = raiz.worldToLocal(b.RightArm.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0.01, -0.22, 0.26));
     const controle = inicio.clone().add(new THREE.Vector3(-0.08, 0.22, 0.20));
     const qInicioLocal = qHeadBind.clone().invert().multiply(
       ik.maoComo(dedos, palma, new THREE.Vector3(0.35, 0.05, 0.94), new THREE.Vector3(0, 1, -0.2), new THREE.Quaternion()),
@@ -76,7 +76,7 @@ export function criar(cena, opcoes) {
     const pulso = new THREE.Vector3(), pInicio = new THREE.Vector3(), pControle = new THREE.Vector3();
     const fim = new THREE.Vector3(), alvo = new THREE.Vector3(), capturado = new THREE.Vector3(), polo = new THREE.Vector3();
     const qMao = new THREE.Quaternion(), qInicio = new THREE.Quaternion(), qFim = new THREE.Quaternion(), qHead = new THREE.Quaternion(), qPeito = new THREE.Quaternion();
-    const informacao = { olhar: 0, chegada: 0, salienteMetros: Number.isFinite(saliente) ? +saliente.toFixed(4) : 0, acessorio: 'celular sobre a palma aberta' };
+    const informacao = { olhar: 0, chegada: 0, salienteMetros: Number.isFinite(saliente) ? +saliente.toFixed(4) : 0, acessorio: 'celular seguro pelos dedos e polegar' };
 
     function posicionarBraco(chegada) {
       b.RightHand.getWorldPosition(capturado);

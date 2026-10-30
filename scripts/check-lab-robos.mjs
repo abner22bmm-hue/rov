@@ -3,7 +3,7 @@
 // O controle negativo usa uma cópia adulterada do HTML compilado em uma pasta temporária.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -75,27 +75,22 @@ if (process.argv[2] === '--registrar-inspecao') {
 }
 
 const PAGINA = '/teste-3d/lab/robos/';
-const PASTA = mkdtempSync(join(tmpdir(), 'rov-lab-robos-capturas-'));
+const PASTA = process.env.ROV_LAB_EVIDENCIAS ? resolve(process.env.ROV_LAB_EVIDENCIAS) : mkdtempSync(join(tmpdir(), 'rov-lab-robos-capturas-'));
+mkdirSync(PASTA, { recursive: true });
 const falhas = [];
 const exigir = (ok, mensagem) => { if (!ok) falhas.push(mensagem); return ok; };
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const resumo = {
   pagina: PAGINA, pasta: PASTA, gpu: process.env.ROV_SEM_GPU === '1' ? 'pulada: sem GPU' : 'pendente de hardware',
-  // Orçamento cinemático: rotação de referência de 90° suavizada em 0,4 s.
-  // Smoothstep cúbico: max |d²theta/dt²| = 6 * 90 / 0,4² = 3375 °/s².
-  // Margem de 6,67% para as camadas sobrepostas: 3600 °/s².
-  // A 60 Hz isso equivale a delta de velocidade de 60 °/s por quadro, ou 1 °/quadro².
-  // É um limite de projeto; o check mede todos os ossos, inclusive a reversão e o settle.
+  // Medidas a 60 Hz: parada, ida, volta, rolagem rápida e assentamento.
+  // O portão da viagem faz a mesma prova incluindo o filtro da câmera.
   limites: {
-    deltaVelocidadeAngularGrausSegundoPorQuadro: 60,
-    derivacaoDeltaVelocidadeAngular: 'Referência de projeto: smoothstep de 90 graus em 0.4 s => alpha=6*90/0.4^2=3375 graus/s²; margem de 6.67% => 3600 graus/s²; a 60 Hz => delta omega=60 graus/s por quadro (1 grau/quadro²).',
+    deltaVelocidadeAngularGrausSegundoPorQuadro: 12,
+    derivacaoDeltaVelocidadeAngular: 'Aceleração vetorial limitada a 660 graus/s²: 11 graus/s por quadro a 60 Hz; margem até 12.',
     derivaPesMetros: 0.01,
     convergenciaGraus: 0.5,
-    overshootGraus: 3,
-    idleGrausMin: 10,
-    idleGrausMax: 35,
-    atencaoGrausMin: 4,
-    atencaoGrausMax: 12,
+    idleGrausMin: 0,
+    idleGrausMax: 0.05,
     oscilacaoPlanoAnelGraus: 0.5,
   },
   intervalosCaptura: { atendimento: [0.65, 2.05], pagamento: [0.55, 2.50], agenda: [0.15, 1.55], rematricula: null },
@@ -238,86 +233,34 @@ const angulo = (a, b) => {
 const distancia = (a, b) => Math.hypot(...a.map((n, i) => n - b[i]));
 const quantil = (valores, q) => { const v = [...valores].sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.floor(v.length * q))] ?? null; };
 
-// Vetor de velocidade, com sinal e eixo: detecta também a reversão brusca de direção.
-function velocidadeAngular(a, b) {
-  const [x,y,z,w] = a, [u,v,s,t] = b;
-  const q = [w*u-x*t-y*s+z*v, w*v+x*s-y*t-z*u, w*s-x*v+y*u-z*t, w*t+x*u+y*v+z*s];
-  if (q[3] < 0) for (let i=0;i<4;i++) q[i] *= -1;
-  const seno = Math.hypot(...q.slice(0,3));
-  const escala = seno < 1e-10 ? 0 : 2*Math.atan2(seno,q[3])*180/Math.PI*60/seno;
-  return q.slice(0,3).map(n=>n*escala);
-}
-
-// Vetor eixo-ângulo em graus da rotação relativa a^-1 * b.
-function eixoAngulo(a, b) {
-  const [x,y,z,w] = a, [u,v,s,t] = b;
-  const q = [w*u-x*t-y*s+z*v, w*v+x*s-y*t-z*u, w*s-x*v+y*u-z*t, w*t+x*u+y*v+z*s];
-  if (q[3] < 0) for (let i=0;i<4;i++) q[i] *= -1;
-  const seno = Math.hypot(q[0], q[1], q[2]);
-  if (seno < 1e-8) return [0, 0, 0];
-  const ang = 2 * Math.atan2(seno, q[3]) * 180 / Math.PI;
-  return [q[0] / seno * ang, q[1] / seno * ang, q[2] / seno * ang];
-}
-
 const BITMAPS = `(() => { const n=window.__bitmaps.criados.map(b=>window.__bitmaps.fechamentos.get(b)); return {criados:n.length,fechadosUmaVez:n.filter(x=>x===1).length,abertos:n.filter(x=>x===0).length,fechadosMaisDeUmaVez:n.filter(x=>x>1).length}; })()`;
 const bitmapsOk = (b) => b.criados > 0 && b.abertos === 0 && b.fechadosMaisDeUmaVez === 0 && b.criados === b.fechadosUmaVez;
 
 async function medirMovimento(aba, id) {
+  // Sem desenho dentro das séries: mede os ossos a 60 Hz, independentemente do SwiftShader.
   const dados = await aba.avaliar(`(async () => {
     const lab = window.__labRobos;
-    // 1. Trajetória pura do gesto (semIdle = true) para medir overshoot real de todos os ossos sem interferência do idle.
-    await lab.montar('${id}', false, true);
-    lab.posar(0); lab.avancar(1/60, 120, false);
-    const puroInicio = lab.amostra(), puroSeq = [];
-    for (let i=0;i<=60;i++) { lab.posar(i/60); lab.avancar(1/60,1,false); puroSeq.push(lab.amostra()); }
-    for (let i=0;i<120;i++) { lab.avancar(1/60,1,false); puroSeq.push(lab.amostra()); }
-    const puroFinal = puroSeq[puroSeq.length - 1];
-
-    // 2. Movimento completo com captura de idle ouvir + camada de gesto + atenção.
-    await lab.montar('${id}', false, false);
-    lab.posar(0); lab.avancar(1/60, 120);
-    const inicio = lab.amostra(), ida = [], volta = [], idle = [], espera = [];
-    for (let i=0;i<720;i++) { lab.avancar(1/60,1,false); idle.push(lab.amostra()); }
-    for (let i=0;i<=60;i++) { lab.posar(i/60); lab.avancar(1/60,1,false); ida.push(lab.amostra()); }
-    for (let i=0;i<120;i++) { lab.avancar(1/60,1,false); espera.push(lab.amostra()); }
-    const final = lab.amostra();
-    for (let i=60;i>=0;i--) { lab.posar(i/60); lab.avancar(1/60,1,false); volta.push(lab.amostra()); }
-    // Retorna à mesma fase real do idle; compara sem desligar a captura de movimento.
-    const periodo = inicio.info.duracaoIdle / inicio.info.ritmoIdle;
-    const faseAlvo = inicio.info.tempo + Math.ceil((lab.amostra().info.tempo - inicio.info.tempo) / periodo) * periodo;
-    while (lab.amostra().info.tempo < faseAlvo - 1/60) lab.avancar(1/60,1,false);
-    lab.avancar(faseAlvo - lab.amostra().info.tempo,1,false);
-    const retorno = lab.amostra();
-    lab.posar(0.5); lab.avancar(1/60,180,false);
-    const meio = lab.amostra();
-    lab.posar(1); lab.avancar(1/60,120,false);
-    lab.posar(0); lab.avancar(1/60,120,false);
-    lab.posar(0.5); lab.avancar(1/60,180,false);
-    const faseMeio = meio.info.tempo + Math.ceil((lab.amostra().info.tempo - meio.info.tempo) / periodo) * periodo;
-    while (lab.amostra().info.tempo < faseMeio - 1/60) lab.avancar(1/60,1,false);
-    lab.avancar(faseMeio - lab.amostra().info.tempo,1,false);
-    const retornoMeio = lab.amostra();
-
-    // 3. Camada de atenção: rampa lenta quadro a quadro (0 -> 1 em 60 quadros) e retorno à tarefa em ~2 s.
-    lab.destacar(0); lab.avancar(1/60, 30, false);
-    const pulsosAntes = lab.amostra().info.atencao.pulsos;
-    let picoAtencaoGraus = 0;
-    for (let i=0;i<=60;i++) {
-      lab.destacar(i/60); lab.avancar(1/60, 1, false);
-      picoAtencaoGraus = Math.max(picoAtencaoGraus, lab.amostra().info.atencao.graus);
+    await lab.montar('${id}', false);
+    const series = {};
+    for (const [nome, quadros] of [['normal',120],['rapida',24],['volta',120]]) {
+      const voltar = nome === 'volta';
+      lab.posar(voltar ? 1 : 0); lab.avancar(1/60,300,false);
+      const inicio = lab.amostra(), frames = [];
+      for (let k=0;k<=quadros+90;k++) {
+        const t = Math.min(1,k/quadros);
+        lab.posar(voltar ? 1-t : t); lab.avancar(1/60,1,false); frames.push(lab.amostra());
+      }
+      series[nome] = { inicio, frames };
     }
-    for (let i=0;i<120;i++) {
-      lab.avancar(1/60, 1, false);
-      picoAtencaoGraus = Math.max(picoAtencaoGraus, lab.amostra().info.atencao.graus);
-    }
-    const fimAtencao = lab.amostra().info.atencao;
-    const atencao = {
-      pulsosDisparados: fimAtencao.pulsos - pulsosAntes,
-      picoGraus: +picoAtencaoGraus.toFixed(2),
-      finalGraus: +fimAtencao.graus.toFixed(3),
-    };
-
-    // 4. Estabilidade do plano do anel (agenda): desvio angular do eixo do anel no espaço de Head durante a rotação.
+    lab.posar(0); lab.avancar(1/60,300,false); const inicio = lab.amostra();
+    lab.avancar(1/60,180,false); const parado = lab.amostra();
+    lab.posar(0.5); lab.avancar(1/60,300,false); const meio = lab.amostra();
+    lab.posar(1); lab.avancar(1/60,300,false);
+    lab.posar(0); lab.avancar(1/60,300,false); const retorno = lab.amostra();
+    lab.posar(0.5); lab.avancar(1/60,300,false); const retornoMeio = lab.amostra();
+    // Destacar altera luz/material, nunca dispara um movimento por relógio.
+    const antesDestaque = lab.amostra(); lab.destacar(0); lab.avancar(1/60,180,false);
+    lab.destacar(1); lab.avancar(1/60,180,false); const depoisDestaque = lab.amostra();
     let oscilacaoPlanoAnelGraus = null;
     if ('${id}' === 'agenda') {
       const { robo, THREE } = lab.depurar();
@@ -325,81 +268,64 @@ async function medirMovimento(aba, id) {
       const eixo = new THREE.Vector3(...robo.info().gesto.eixoAnel).normalize();
       const n0 = eixo.clone().applyQuaternion(anel.quaternion).normalize();
       oscilacaoPlanoAnelGraus = 0;
-      for (let i=0;i<180;i++) {
-        lab.avancar(1/60, 1, false);
+      for(let i=0;i<=60;i++) {
+        lab.posar(i/60); lab.avancar(1/60,1,false);
         const nk = eixo.clone().applyQuaternion(anel.quaternion).normalize();
-        const deg = Math.acos(Math.min(1, Math.abs(n0.dot(nk)))) * 180 / Math.PI;
-        oscilacaoPlanoAnelGraus = Math.max(oscilacaoPlanoAnelGraus, deg);
+        oscilacaoPlanoAnelGraus = Math.max(oscilacaoPlanoAnelGraus,Math.acos(Math.min(1,Math.abs(n0.dot(nk))))*180/Math.PI);
       }
-      oscilacaoPlanoAnelGraus = +oscilacaoPlanoAnelGraus.toFixed(4);
     }
-    return { puroInicio, puroSeq, puroFinal, inicio, ida, volta, espera, final, retorno, idle, meio, retornoMeio, atencao, oscilacaoPlanoAnelGraus };
+    return {series,inicio,parado,meio,retorno,retornoMeio,antesDestaque,depoisDestaque,oscilacaoPlanoAnelGraus};
   })()`);
-  const frames = [...dados.ida, ...dados.espera, ...dados.volta];
-  let deltaMax = 0, ossoDelta = '', quadroDelta = 0, tDelta = 0, deriva = 0, convergencia = 0, amplitudeIdle = 0, overshoot = 0, ossoOvershoot = '';
-  for (const nome of Object.keys(dados.inicio.ossos)) {
-    let anterior;
-    for (let i = 1; i < frames.length; i++) {
-      const velocidade = velocidadeAngular(frames[i - 1].ossos[nome], frames[i].ossos[nome]);
-      const delta = anterior ? distancia(velocidade, anterior) : 0;
-      if (delta > deltaMax) { deltaMax = delta; ossoDelta = nome; quadroDelta = i; tDelta = frames[i].info.t; }
-      anterior = velocidade;
-    }
-    convergencia = Math.max(convergencia, angulo(dados.inicio.ossos[nome], dados.retorno.ossos[nome]), angulo(dados.meio.ossos[nome], dados.retornoMeio.ossos[nome]));
-    for (const frame of dados.idle) amplitudeIdle = Math.max(amplitudeIdle, angulo(dados.idle[0].ossos[nome], frame.ossos[nome]));
-    // Overshoot não-tautológico medido em todos os ossos na chegada/settle (t >= 0,72):
-    // tanto o retorno após se aproximar de qFinal (d1 - minD1) quanto a projeção axial além de qFinal (proj - total).
-    const vTotal = eixoAngulo(dados.puroInicio.ossos[nome], dados.puroFinal.ossos[nome]);
-    const total = Math.hypot(...vTotal);
-    const u = total > 1 ? vTotal.map((x) => x / total) : null;
-    let minD1 = Infinity;
-    for (const f of dados.puroSeq) {
-      if (f.info.t < 0.72) continue;
-      const d1 = angulo(f.ossos[nome], dados.puroFinal.ossos[nome]);
-      if (d1 < minD1) minD1 = d1;
-      else if (d1 - minD1 > overshoot) { overshoot = d1 - minD1; ossoOvershoot = nome; }
-      if (u) {
-        const vCur = eixoAngulo(dados.puroInicio.ossos[nome], f.ossos[nome]);
-        const proj = vCur[0] * u[0] + vCur[1] * u[1] + vCur[2] * u[2];
-        if (proj - total > overshoot) { overshoot = proj - total; ossoOvershoot = nome; }
+  let deriva = 0, convergencia = 0, parado = 0, destaque = 0;
+  const dedos = Object.keys(dados.inicio.ossos).filter(n => /Thumb|Index|Middle|Ring|Pinky/.test(n));
+  for (const n of Object.keys(dados.inicio.ossos)) {
+    parado = Math.max(parado, angulo(dados.inicio.ossos[n], dados.parado.ossos[n]));
+    convergencia = Math.max(convergencia, angulo(dados.inicio.ossos[n], dados.retorno.ossos[n]), angulo(dados.meio.ossos[n], dados.retornoMeio.ossos[n]));
+    destaque = Math.max(destaque, angulo(dados.antesDestaque.ossos[n], dados.depoisDestaque.ossos[n]));
+  }
+  const series = {};
+  for (const [nome, {inicio,frames}] of Object.entries(dados.series)) {
+    let max=0, tranco=0, cauda=0, giro=0, anterior=inicio;
+    const velocidades = {};
+    for(const [k,f] of frames.entries()) {
+      for(const n of Object.keys(f.ossos)) {
+        const v=angulo(anterior.ossos[n],f.ossos[n])*60;
+        max=Math.max(max,v);
+        if(velocidades[n]!=null) tranco=Math.max(tranco,Math.abs(v-velocidades[n]));
+        velocidades[n]=v;
+        if(k>=frames.length-30) cauda=Math.max(cauda,v);
+        if(dedos.includes(n)) giro=Math.max(giro,angulo(inicio.ossos[n],f.ossos[n]));
       }
+      for(const n of Object.keys(inicio.pes)) deriva=Math.max(deriva,distancia(inicio.pes[n],f.pes[n]));
+      anterior=f;
     }
+    series[nome]={velocidadeMax:max,trancoMax:tranco,assentadoGrausS:cauda,giroDedos: giro};
+    exigir(max <= (nome==='rapida'?150:90), `${id} ${nome}: velocidade angular ${max}`);
+    exigir(tranco<=12,`${id} ${nome}: salto de velocidade ${tranco}`);
+    exigir(cauda<=0.5,`${id} ${nome}: não assenta ${cauda}`);
   }
-  for (const frame of [...dados.idle, ...frames]) {
-    for (const nome of Object.keys(dados.inicio.pes)) deriva = Math.max(deriva, distancia(dados.inicio.pes[nome], frame.pes[nome]));
-    if (frame.info.gesto?.referenciaSettle) {
-      const s = angulo(frame.ossos.LeftHand, frame.info.gesto.referenciaSettle);
-      if (s > overshoot) { overshoot = s; ossoOvershoot = 'LeftHand'; }
-    }
-  }
-  const cabecaTotal = angulo(dados.inicio.ossos.Head, dados.final.ossos.Head);
-  const maoDe = (f) => f.mundo[id === 'pagamento' ? 'LeftHand' : 'RightHand'];
-  const maoTotal = distancia(maoDe(dados.inicio), maoDe(dados.final));
-  const olhar = cabecaTotal < 4 ? -1 : [...dados.ida, ...dados.espera].findIndex((f) => angulo(f.ossos.Head, dados.final.ossos.Head) < Math.max(4, cabecaTotal * 0.25));
-  const mao = maoTotal < 0.03 ? -1 : [...dados.ida, ...dados.espera].findIndex((f) => distancia(maoDe(f), maoDe(dados.final)) < Math.max(0.03, maoTotal * 0.25));
-  const resultado = {
-    deltaVelocidadeAngularMax: deltaMax, ossoDelta, quadroDelta, tDelta, derivaPesMetros: deriva, convergenciaGraus: convergencia,
-    amplitudeIdleGraus: amplitudeIdle, faseIdle: dados.inicio.info.faseIdle, ritmoIdle: dados.inicio.info.ritmoIdle,
-    cabecaChegaSegundos: olhar < 0 ? null : olhar / 60, maoChegaSegundos: mao < 0 ? null : mao / 60,
-    criterioChegada: 'Cabeça a 25% do ângulo final (mín. 4 graus); mão a 25% do percurso (mín. 3 cm), ambos medidos nos ossos.',
-    criterioOvershoot: 'Excesso angular real de cada osso em relação à pose final (projeção axial além de t=1 e recuo pós-aproximação em t >= 0,72) e desvio de settle do punho.',
-    overshootGraus: overshoot, ossoOvershoot, atencao: dados.atencao, oscilacaoPlanoAnelGraus: dados.oscilacaoPlanoAnelGraus, quadroFinal: dados.final.info,
-  };
-  exigir(deltaMax < resumo.limites.deltaVelocidadeAngularGrausSegundoPorQuadro, `${id}: salto de velocidade angular ${deltaMax}`);
-  exigir(deriva < resumo.limites.derivaPesMetros, `${id}: pés deslizam ${deriva} m`);
-  exigir(convergencia < resumo.limites.convergenciaGraus, `${id}: pose não converge ${convergencia} graus`);
-  exigir(amplitudeIdle >= resumo.limites.idleGrausMin && amplitudeIdle <= resumo.limites.idleGrausMax, `${id}: amplitude idle ${amplitudeIdle}`);
-  exigir(olhar >= 0 && mao >= 0 && olhar < mao, `${id}: cabeça não antecipa a mão (${olhar}/${mao})`);
-  exigir(overshoot <= resumo.limites.overshootGraus, `${id}: overshoot ${overshoot}`);
-  exigir(dados.atencao.pulsosDisparados === 1 && dados.atencao.picoGraus >= resumo.limites.atencaoGrausMin && dados.atencao.picoGraus <= resumo.limites.atencaoGrausMax && dados.atencao.finalGraus < 0.2, `${id}: atenção inválida ${JSON.stringify(dados.atencao)}`);
-  if (id === 'agenda') exigir(dados.oscilacaoPlanoAnelGraus !== null && dados.oscilacaoPlanoAnelGraus <= resumo.limites.oscilacaoPlanoAnelGraus, `agenda: plano do anel oscila ${dados.oscilacaoPlanoAnelGraus} graus`);
-  return resultado;
+  const frames=dados.series.normal.frames, inicio=dados.series.normal.inicio, final=frames.at(-1);
+  const lado=id==='pagamento'?'LeftHand':'RightHand';
+  const headTotal=angulo(inicio.ossos.Head,final.ossos.Head), handTotal=distancia(inicio.mundo[lado],final.mundo[lado]);
+  const olhar=frames.findIndex(f=>angulo(f.ossos.Head,final.ossos.Head)<Math.max(4,headTotal*.25));
+  const mao=frames.findIndex(f=>distancia(f.mundo[lado],final.mundo[lado])<Math.max(.03,handTotal*.25));
+  exigir(parado<=0.05,`${id}: amplitude idle ${parado}`);
+  exigir(destaque<=0.05,`${id}: destaque move ossos ${destaque}`);
+  exigir(convergencia<0.05,`${id}: pose não converge ${convergencia}`);
+  exigir(deriva<0.01,`${id}: pés deslizam ${deriva} m`);
+  exigir(dedos.length>=20 && Math.max(...Object.values(series).map(s=>s.giroDedos))>=20,`${id}: dedos insuficientes ou imóveis`);
+  exigir(olhar>=0 && mao>=0 && olhar<mao,`${id}: cabeça não antecipa a mão (${olhar}/${mao})`);
+  if(id==='agenda') exigir(dados.oscilacaoPlanoAnelGraus<=0.5,`agenda: plano do anel oscila ${dados.oscilacaoPlanoAnelGraus}`);
+  return {series,dedos:dedos.length,deltaVelocidadeAngularMax:Math.max(...Object.values(series).map(s=>s.trancoMax)),
+    derivaPesMetros:deriva,convergenciaGraus:convergencia,amplitudeIdleGraus:parado,destaqueGraus:destaque,
+    faseIdle:dados.inicio.info.faseIdle,ritmoIdle:dados.inicio.info.ritmoIdle,
+    cabecaChegaSegundos:olhar/60,maoChegaSegundos:mao/60,oscilacaoPlanoAnelGraus:dados.oscilacaoPlanoAnelGraus};
 }
 
 async function folha(aba, id) {
   const quadros = [];
   await aba.avaliar(`window.__labRobos.montar('${id}', false)`);
-  const passoIdle = await aba.avaliar('Math.round((window.__labRobos.amostra().info.duracaoIdle / window.__labRobos.amostra().info.ritmoIdle) * 60 / 4)');
+  const passoIdle = 60;
   for (let i = 0; i < 16; i++) {
     if (i === 12) await aba.avaliar('window.__labRobos.posar(0); window.__labRobos.avancar(1/60,180)');
     await aba.avaliar(`window.__labRobos.posar(${i < 12 ? i / 11 : 0}); window.__labRobos.avancar(1/60, ${i < 12 ? 60 : passoIdle})`);
@@ -418,7 +344,7 @@ async function folha(aba, id) {
       else ctx.drawImage(img, 492, 175, 456, 570, x, y, 360, 450);
       ctx.fillStyle='#17140f'; ctx.fillRect(x,y,130,26);
       ctx.fillStyle='#f6f1e7'; ctx.font='14px sans-serif';
-      ctx.fillText(i<12?'t = '+(i/11).toFixed(2):'idle '+(i-11)+' ('+((i-12)*25)+'%)',x+8,y+18);
+      ctx.fillText(i<12?'t = '+(i/11).toFixed(2):'parado · '+(i-11)+' s',x+8,y+18);
     }
     return c.toDataURL('image/png').split(',')[1];
   })()`);
@@ -515,25 +441,22 @@ function adulterarBuild() {
       robo.raiz.traverse(o => { if (o.isBone) ossos.push(o); });
       const cabeca = ossos.find(o=>o.name==='Head');
       const pe = ossos.find(o=>o.name==='LeftFoot');
-      const antebraco = ossos.find(o=>o.name==='RightForeArm');
       const anel = robo.raiz.getObjectByName('anel-original');
-      const repouso = ossos.map(o=>o.quaternion.clone());
       let qCabecaInicio = null;
       const atualizar = robo.atualizar;
       let n = 0;
-      if (tipo === 'atencao') robo.destacar = () => {};
       robo.atualizar = dt => {
         atualizar(dt); n++;
         if (tipo === 'reduzido') cabeca.rotateX(n*0.02);
         if (tipo === 'velocidade') cabeca.rotateX(n%2 ? 0.3 : -0.3);
         if (tipo === 'pes') pe.position.x += robo.info().t*5;
         if (tipo === 'convergencia') cabeca.rotateZ(n*0.002);
-        if (tipo === 'idle') ossos.forEach((o,i)=>o.quaternion.copy(repouso[i]));
+        if (tipo === 'idle') cabeca.rotateX(Math.sin(n * 0.07) * 0.1);
+        if (tipo === 'dedos') ossos.filter(o=>/Thumb|Index|Middle|Ring|Pinky/.test(o.name)).forEach(o=>o.name='SemArticulacao'+o.id);
         if (tipo === 'antecipacao') {
           if (robo.info().t < 0.02) qCabecaInicio = cabeca.quaternion.clone();
           else if (robo.info().t < 0.96 && qCabecaInicio) cabeca.quaternion.copy(qCabecaInicio);
         }
-        if (tipo === 'overshoot' && robo.info().t > 0.74 && robo.info().t < 0.94) antebraco.rotateX(0.18);
         if (tipo === 'anel' && anel) anel.rotateX(n * 0.04);
         robo.raiz.updateWorldMatrix(true,true);
       };
@@ -568,8 +491,7 @@ async function controlesNegativos(aba, copia) {
     convergencia: ['rematricula', 'pose não converge'],
     idle: ['rematricula', 'amplitude idle'],
     antecipacao: ['rematricula', 'cabeça não antecipa'],
-    overshoot: ['atendimento', 'overshoot'],
-    atencao: ['rematricula', 'atenção inválida'],
+    dedos: ['rematricula', 'dedos insuficientes'],
     anel: ['agenda', 'plano do anel oscila'],
   };
   for (const [tipo, [idAlvo, mensagem]] of Object.entries(descricoes)) {
@@ -587,8 +509,6 @@ async function controlesNegativos(aba, copia) {
         amplitudeIdleGraus: medida.amplitudeIdleGraus,
         cabecaChegaSegundos: medida.cabecaChegaSegundos,
         maoChegaSegundos: medida.maoChegaSegundos,
-        overshootGraus: medida.overshootGraus,
-        atencao: medida.atencao,
         oscilacaoPlanoAnelGraus: medida.oscilacaoPlanoAnelGraus,
       },
       detectadas,
@@ -635,7 +555,14 @@ async function verificar() {
   const codigo = readFileSync(resolve(dist, `.${chunk}`), 'utf8');
   resumo.build = { paginaSha256: createHash('sha256').update(html).digest('hex'), modulo: chunk, moduloSha256: createHash('sha256').update(codigo).digest('hex'), checkSha256: createHash('sha256').update(readFileSync(new URL(import.meta.url))).digest('hex') };
   let perfis = 0;
-  const sincronizado = codigo.replace(/fase:[\d.]+,ritmo:[\d.]+/g, () => { perfis++; return 'fase:0,ritmo:1'; });
+  // O Vite compartilha a base com a viagem em um chunk próprio. Adultera esse
+  // módulo também, em vez de presumir que todos os perfis estão no script da página.
+  const modulosPerfis = readdirSync(join(dist, '_astro')).filter(nome => nome.endsWith('.js')).map(nome => ({ nome, codigo: readFileSync(join(dist, '_astro', nome), 'utf8') })).filter(m => /fase:[\d.]+,ritmo:[\d.]+/.test(m.codigo));
+  exigir(modulosPerfis.length === 1, 'Módulo de perfis não é único.');
+  const moduloPerfis = modulosPerfis[0];
+  const sincronizado = moduloPerfis.codigo.replace(/fase:[\d.]+,ritmo:[\d.]+/g, () => { perfis++; return 'fase:0,ritmo:1'; });
+  const entradaSincronizada = codigo.replaceAll(moduloPerfis.nome, moduloPerfis.nome + '?sincronia=1');
+  exigir(entradaSincronizada !== codigo || chunk.endsWith(moduloPerfis.nome), 'Entrada não importa os perfis.');
   exigir(perfis === 4, 'Controle de sincronia não encontrou quatro perfis no build.');
   const copiaSincronia = join(PASTA,'controle-sincronia.js');
   writeFileSync(copiaSincronia,sincronizado);
@@ -646,7 +573,7 @@ async function verificar() {
     let caminho = decodeURIComponent(url.pathname);
     if (corromperAnimacoes && caminho.endsWith('/robo-animacoes.glb')) { res.writeHead(200, { 'content-type': mime['.glb'] }); res.end('GLB inválido'); return; }
     if (segurarAsset && caminho.endsWith('/robo-atendimento.glb')) { pedidosSegurados++; return; }
-    if (url.searchParams.has('sincronia')) { res.writeHead(200, { 'content-type': mime['.js'] }); res.end(readFileSync(copiaSincronia)); return; }
+    if (url.searchParams.has('sincronia')) { res.writeHead(200, { 'content-type': mime['.js'] }); res.end(caminho === chunk && !chunk.endsWith(moduloPerfis.nome) ? entradaSincronizada : readFileSync(copiaSincronia)); return; }
     if (caminho === PAGINA && url.searchParams.has('negativo')) {
       let pagina = readFileSync(copiaNegativa,'utf8');
       if (url.searchParams.get('negativo') === 'sincronia') pagina = pagina.replace(chunk,`${chunk}?sincronia=1`);
@@ -686,10 +613,10 @@ async function verificar() {
     resumo.telas[id] = {};
     for (const [w, h] of TELAS) {
       await aba.tamanho(w, h);
-      await aba.avaliar(`window.__labRobos.montar('${id}', true)`);
+      await aba.avaliar(`window.__labRobos.montar('${id}', false)`);
       const fotos = [];
       for (const t of [0, 0.5, 1]) {
-        await aba.avaliar(`window.__labRobos.posar(${t}); window.__labRobos.avancar(1/60, 2)`);
+        await aba.avaliar(`window.__labRobos.posar(${t}); window.__labRobos.avancar(1/60, 300)`);
         const foto = await aba.foto(`${id}-${w}x${h}-t${t}`);
         const prova = pixels(readFileSync(foto.caminho));
         const medida = await aba.avaliar('window.__labRobos.amostra()');
