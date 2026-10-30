@@ -424,6 +424,66 @@ async function caminho() {
     await fechar(a);
   }
 }
+// Compara quadros com e sem o robô anterior em ambos os formatos. O controle reproduz a posição,
+// mira e opacidade do caminho anterior, no mesmo instante e com os mesmos modelos carregados.
+async function transicoes() {
+  resumo.transicoes = {};
+  for (const [w, h] of [[1440, 900], [375, 812]]) {
+    const vp = `${w}x${h}`, a = await abrir(w, h), pares = resumo.transicoes[vp] = [];
+    for (let i = 0; i < ESTACOES.length - 1; i++) {
+      const anterior = ESTACOES[i], seguinte = ESTACOES[i + 1];
+      const inicio = ate(anterior.id, .9), fim = ate(seguinte.id, .48);
+      const quadros = [], antigos = [];
+      for (let j = 0; j < 12; j++) {
+        const p = inicio + (fim - inicio) * (j + .5) / 12;
+        await ir(a, p);
+        const com = await foto(a, `transicao-${vp}-${i}-${j}`);
+        const visivel = await a.avaliar(`window.__viagemCena.objetos().estacoes[${i}].robo.raiz.visible`);
+        let sem = com;
+        if (visivel) {
+          await a.avaliar(`(()=>{const o=window.__viagemCena.objetos();o.estacoes[${i}].robo.raiz.visible=false;o.ambiente.renderizar()})()`);
+          sem = await foto(a, `transicao-${vp}-${i}-${j}-sem`);
+        }
+        quadros.push({ p, fracao: diferenca(com.arquivo, sem.arquivo) / (w * h), captura: com.arquivo });
+        if (j >= 6) continue; // O trecho inicial contém a passagem do caminho antigo diante do robô.
+        // A versão antiga mantinha o close até a divisa e interpolava diretamente na primeira metade
+        // da estação seguinte. Reconstruímos a fórmula original, inclusive o desvio e a mira antecipada.
+        await a.avaliar(`(()=>{
+          const o=window.__viagemCena.objetos(), c=o.camera, e=o.estacoes[${i}], retrato=c.aspect<.8;
+          const coords=${JSON.stringify(ESTACOES.map(e=>e.posicao))}, angulos=[-.55,.2,.18,.95], d=retrato?1.2:1.55;
+          const pos=k=>c.position.clone().set(coords[k][0]+Math.sin(angulos[k])*d,[1.65,1.65,1.65,1.75][k],coords[k][2]+Math.cos(angulos[k])*d);
+          const alvo=k=>c.position.clone().set(coords[k][0],1.55,coords[k][2]+.15);
+          const suave=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+          const t=Math.max(0,Math.min(1,(${p}-${TRECHOS[seguinte.id][0]})/(${TRECHOS[seguinte.id][1]}-${TRECHOS[seguinte.id][0]})));
+          const s=suave(t/.48), destino=pos(${i + 1}), recuo=destino.clone().sub(alvo(${i + 1})).setY(0).normalize().multiplyScalar(.55);
+          c.position.copy(pos(${i})).lerp(destino,s);c.position.x+=Math.sin(Math.PI*s)*(${(i + 1) % 2 ? '-.65' : '.65'});
+          c.position.addScaledVector(recuo,s*(1-suave((t-.45)/.55)));
+          if (${p} < ${TRECHOS[seguinte.id][0]}) {
+            const pt=(${p}-${TRECHOS[anterior.id][0]})/(${TRECHOS[anterior.id][1]}-${TRECHOS[anterior.id][0]});
+            const r=pos(${i}).sub(alvo(${i})).setY(0).normalize().multiplyScalar(.55);
+            c.position.addScaledVector(r,1-suave((pt-.45)/.55));
+          }
+          c.lookAt(alvo(${i}).lerp(alvo(${i + 1}),suave(t/.24)));c.updateMatrixWorld();
+          for(const [m,v] of e.materiais){m.opacity=v.opacidade;if(m.transparent!==v.transparente){m.transparent=v.transparente;m.needsUpdate=true}}
+          e.robo.raiz.visible=true;o.ambiente.renderizar();
+        })()`);
+        const antigo = await foto(a, `transicao-${vp}-${i}-${j}-antigo`);
+        await a.avaliar(`(()=>{const o=window.__viagemCena.objetos();o.estacoes[${i}].robo.raiz.visible=false;o.ambiente.renderizar()})()`);
+        const antigoSem = await foto(a, `transicao-${vp}-${i}-${j}-antigo-sem`);
+        antigos.push({ p, fracao: diferenca(antigo.arquivo, antigoSem.arquivo) / (w * h) });
+        // A simulação seguinte restaura os materiais mesmo depois da intervenção do controle.
+        await a.avaliar(`window.__viagemCena.objetos().estacoes[${i}].opaco=false`);
+      }
+      const maximo = Math.max(...quadros.map(q => q.fracao)), maximoAntigo = Math.max(...antigos.map(q => q.fracao));
+      const r = { de: anterior.id, para: seguinte.id, quadros, maximo, controleNegativo: { quadros: antigos, maximo: maximoAntigo, rejeitou: maximoAntigo >= .2 } };
+      pares.push(r);
+      exigir(maximo < .2, `${vp} ${anterior.id} → ${seguinte.id}: robô anterior cobre ${(100 * maximo).toFixed(1)}%`);
+    }
+    // O caminho antigo é rejeitado como um todo; um par isolado pode não atingir 20% em todos os formatos.
+    exigir(pares.some(r => r.controleNegativo.rejeitou), `${vp}: controle do caminho antigo não foi rejeitado em nenhum par`);
+    await fechar(a);
+  }
+}
 async function descartar() {
   const a = await abrir(375,812);
   for (let i=0;i<3;i++) {
@@ -1256,6 +1316,7 @@ try{
   if(soEstaticos) { await etapa('estaticos',estaticos); await etapa('controlesEstaticos',controlesEstaticos); }
   await etapa('normal',normal);
   await etapa('caminho',caminho);
+  await etapa('transicoes',transicoes);
   if(lento)await etapa('glbLento',()=>glbLento(lento));
   await etapa('descartar',descartar);
   await etapa('falhas',falhasPrevistas);
