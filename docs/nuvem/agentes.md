@@ -62,3 +62,5 @@ com lista de programas permitidos e push/merge/rm bloqueados). Logs em `~/evid/<
 | 30/10 04:22 | camera-luz | Codex | GPT 6.1 Terra (high) | construtor, rodada 2 | `~/evid/camera-luz/codex-2.log` |
 | 30/10 04:48 | cenario | agy | Claude Opus 4.6 | construtor (rodadas 3–4; encerrou e cota esgotou) | `~/evid/cenario/agy-3.log`, `agy-4.log` |
 | 30/10 05:01 | cenario | Claude Code (Agent) | Claude Opus 5.5 | construtor | transcrição do agente |
+| 30/10 06:24 | vitrine | Claude Code (Agent) | Claude Sonnet 5.5 | construtor | transcrição do agente |
+| 30/10 06:20 | luz | Claude Code (Agent) | Claude Opus 5.5 | construtor | transcrição do agente |
