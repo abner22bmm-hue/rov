@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MUNDO, ESTACOES, QUALIDADE, TRECHOS, local, suave } from './roteiro.js';
 import { criarParticulas } from './particulas.js';
 import { criarPos } from './pos.js';
+import { criarSala, BARRAS } from './sala.js';
 
 export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const anterior = {
@@ -13,8 +14,9 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const grupo = new THREE.Group();
   grupo.name = 'ambiente-viagem';
   cena.add(grupo);
-  cena.background = new THREE.Color(0x070604);
-  const nevoa = new THREE.FogExp2(0x090805, 0.027);
+  // Névoa quente e escura (o fundo do corredor some num marrom, não no preto); o fundo só aparece fora da sala.
+  cena.background = new THREE.Color(0x0d0a07);
+  const nevoa = new THREE.FogExp2(0x1c150e, 0.027);
   cena.fog = nevoa;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
@@ -23,24 +25,9 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const geometrias = [], materiais = [];
   const guardarGeometria = (g) => { geometrias.push(g); return g; };
   const guardarMaterial = (m) => { materiais.push(m); return m; };
-  const { largura, altura, profundidade } = MUNDO.sala;
-  // Piso grafite um pouco mais claro que as paredes: precisa de albedo para mostrar a poça da chave e a sombra.
-  const piso = new THREE.Mesh(
-    guardarGeometria(new THREE.PlaneGeometry(largura, profundidade)),
-    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0x3a342b, roughness: 0.4, metalness: 0.2 })),
-  );
-  piso.rotation.x = -Math.PI / 2;
-  piso.position.z = -profundidade / 2;
-  piso.receiveShadow = true;
-  grupo.add(piso);
-  // Paredes e teto sem iluminação: as luzes das estações não chegam a 15 m e a névoa as apaga; poupa o
-  // laço de luzes em quase todos os pixels da tela.
-  const paredes = new THREE.Mesh(
-    guardarGeometria(new THREE.BoxGeometry(largura, altura, profundidade)),
-    guardarMaterial(new THREE.MeshBasicMaterial({ color: 0x0d0b08, side: THREE.BackSide })),
-  );
-  paredes.position.set(0, altura / 2 - 0.03, -profundidade / 2);
-  grupo.add(paredes);
+
+  // Arquitetura da sala (sala.js): casca com nichos, colunas e teto de luz, piso polido e plataformas.
+  const sala = criarSala({ cena, grupo, qualidade });
 
   // ponytail: reflexos difusos pintados no piso; nenhum probe ou alvo de reflexão.
   const reflexos = new THREE.InstancedMesh(
@@ -57,10 +44,11 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
       }`,
     })), ESTACOES.length,
   );
-  // Barras de luz das estações: 6 cm, a largura mínima que não vira tracejado sem MSAA a 10 m.
+  // Barras de luz das estações: 6 cm, a largura mínima que não vira tracejado sem MSAA a 10 m (medidas e brilho
+  // em sala.js, que reflete as barras no piso).
   const barras = new THREE.InstancedMesh(
-    guardarGeometria(new THREE.BoxGeometry(0.06, 2.9, 0.06)),
-    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: 3.3, roughness: 0.4 })),
+    guardarGeometria(new THREE.BoxGeometry(2 * BARRAS.meia, BARRAS.topo - BARRAS.base, 2 * BARRAS.meia)),
+    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: BARRAS.brilho, roughness: 0.4 })),
     ESTACOES.length * 2,
   );
   const matriz = new THREE.Object3D();
@@ -72,7 +60,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     matriz.updateMatrix();
     reflexos.setMatrixAt(i, matriz.matrix);
     for (let lado = 0; lado < 2; lado++) {
-      matriz.position.set(x + (lado ? 1.65 : -1.65), 1.55, z - 1.3);
+      matriz.position.set(x + (lado ? BARRAS.dx : -BARRAS.dx), (BARRAS.base + BARRAS.topo) / 2, z + BARRAS.dz);
       matriz.rotation.set(0, 0, 0);
       matriz.updateMatrix();
       barras.setMatrixAt(i * 2 + lado, matriz.matrix);
@@ -133,6 +121,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     config = proxima;
     chave.castShadow = config.sombras > 0;
     renderer.shadowMap.enabled = config.sombras > 0;
+    sala.definirQualidade(proximo);
     particulas.definirQuantidade(config.particulas);
     pos.definirBloom(config.bloom);
     redimensionar(tamanho.x, tamanho.y);
@@ -163,6 +152,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     preenchimento.intensity = 0.12 + entrada * 0.23 + tela * 0.035;
     luzes.forEach((luz, i) => { luz.intensity = (1.5 + entrada * 7) * (i === 1 ? 0.1 : 1) * (1 - tela * 0.2); });
     nevoa.density = 0.034 - entrada * 0.008 + tela * 0.003;
+    sala.atualizar(tempo, ultimoP);
     particulas.atualizar(tempo, 0.3 + entrada * 0.7);
     pos.atualizar(tempo);
   }
@@ -186,6 +176,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
       if (descartado) return;
       descartado = true;
       grupo.removeFromParent();
+      sala.descartar();
       particulas.descartar();
       pos.descartar();
       chave.dispose();

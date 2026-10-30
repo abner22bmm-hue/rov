@@ -15,7 +15,7 @@ import { dist } from './lib/navegador.mjs';
 
 const rota = '/teste-3d/lab/ambiente/';
 const LIMITES = {
-  luminanciaEscura: 40, // média (0 a 255) fora da interface; a sala precisa ficar quase preta
+  luminanciaEscura: 40, // média (0 a 255) fora da interface; a sala é escura (galeria quente, não vazio preto)
   particulasPixels: 400, // pixels que as partículas clareiam (> 3 níveis) numa captura 1440x900
   particulasClaras: 60, // desses, os que clareiam > 12 níveis
   particulasManchas: { pequenas: 40, medias: 15, grandes: 3 }, // profundidades: longe, meio, perto
@@ -28,12 +28,12 @@ const LIMITES = {
 };
 // Notas escritas depois de abrir as capturas desta verificação (uma por viewport e por grupo de sondas).
 const INSPECAO = {
-  '1440x900': 'Inspeção manual em 28/10/2026, SwiftShader. Abertos alto p0.06/0.28/0.58/0.92 e médio/baixo p0.28. Porta mais escura e distante; estações com piso âmbar, sombra lateral com borda filtrada e cápsulas grafite; telão quase preto com clarão off-white discreto. Poeira branca e alguns pontos âmbar, finos ao fundo e grandes/macios perto. Bloom visível e localizado; baixo retira halo e sombra e reduz a poeira. Sem matizes azul, roxo ou verde.',
-  '375x812': 'Abertos alto p0.06/0.28/0.58/0.92 e médio/baixo p0.28. Cápsula em destaque ocupa o centro do retrato, com sombra à esquerda; uma barra próxima fica fora do enquadramento em p0.28, coerente com o campo estreito. Título e controles legíveis, sem cobrir a cápsula. Porta escura, entrada mais iluminada, telão com luz neutra muito discreta; baixo sem halo ou sombra.',
-  '1366x768': 'Aberto alto p0.28. Sala profunda quase preta, barras âmbar contínuas, cápsula e sombra lateral visíveis. Poeira em vários tamanhos; painel inferior à esquerda separado do objeto e título legível.',
-  '768x1024': 'Aberto alto p0.28. Enquadramento vertical amplo, cápsula central, duas barras com halo âmbar e outras estações ao fundo; sombra à esquerda e reflexos difusos no piso. Interface inteira e legível.',
-  '812x375': 'Aberto alto p0.28. Cápsula central menor, sala com profundidade e sombra visível. Controles no canto inferior direito, sem cobrir a cápsula; título e estado no topo esquerdo. Poeira e halos presentes.',
-  sondas: 'Abertos sw-particulas-com/sem, sw-sombra-sem e sw-bloom-alto/baixo. A poeira desaparece ao ocultar Points; a região à esquerda do pé clareia sem projeção de sombra. O halo âmbar envolve faixas no alto e desaparece no baixo, preservando fundo preto.',
+  '1440x900': 'Inspeção manual em 30/10/2026, SwiftShader (capturas em /root/evid/cenario/lab-ambiente/). Abertos alto p0.06/0.28/0.58/0.92. Galeria escura e quente: nichos no desenho da porta lavados de luz por baixo nas duas paredes, fita âmbar rente ao chão, colunas com filete âmbar e vigas, duas linhas de luz no teto; piso escuro polido com frisos finos e o reflexo das colunas e barras; cápsulas sobre plataformas redondas de borda acesa. Telão provisório escuro no fim, com o halo do fundo discreto. Sem matizes azul, roxo ou verde.',
+  '375x812': 'Abertos alto/médio/baixo p0.28 e alto p0.92. Cápsula central sobre a plataforma acesa, barras dos dois lados, nichos e colunas ao fundo; no baixo o piso perde o reflexo e o halo do bloom, a arquitetura fica igual. Título e controles legíveis, sem cobrir a cápsula.',
+  '1366x768': 'Aberto alto p0.28. Mesma galeria: nichos, colunas, teto com linhas de luz, piso polido; cápsula e sombra visíveis. Painel inferior separado do objeto e título legível.',
+  '768x1024': 'Aberto alto p0.28. Enquadramento vertical amplo, cápsula central na plataforma, barras com halo âmbar e as estações seguintes ao fundo, entre colunas. Interface inteira e legível.',
+  '812x375': 'Aberto alto p0.28. Cápsula central menor, nichos acesos nas duas paredes, colunas e vigas dando profundidade, frisos do piso convergindo. Controles no canto inferior direito, sem cobrir a cápsula.',
+  sondas: 'Abertos sw-particulas-com/sem, sw-sombra-sem e sw-bloom-alto/baixo. A poeira (quente, âmbar claro) desaparece ao ocultar Points; a região à esquerda do pé (sobre a plataforma) clareia sem projeção de sombra. O halo âmbar envolve as faixas no alto e desaparece no baixo; o resto do quadro segue escuro.',
   negativos: 'Abertos negativo-particulas-particulas-com, negativo-sombra-particulas-sem, negativo-bloom-bloom-alto, negativo-escuro-escuro-p0.28 e negativo-vazio-escuro-p0.28. Confirmadas poeira ausente, sombra ausente, halo ausente, sala muito clara/lavada e quadro vazio, respectivamente. Orçamento e descarte são controles instrumentais.',
   fallbacks: 'Abertos os sete fallback-*: fundo grafite, título e estado legíveis, sem cena e sem controles. Sem JS acrescenta o texto do roteiro; WebGL2 ausente informa indisponibilidade; perda de contexto e movimento reduzido após carga apresentam estados específicos. Módulo e three bloqueados preservam o estado estático inicial.',
   hardware: 'Inspeção desta revisão feita no SwiftShader; capturas de uma futura execução em GPU precisam de inspeção local.',
@@ -370,17 +370,22 @@ function copiaQuebrada(alvo) {
   mkdirSync(join(copia, 'teste-3d/lab/ambiente'), { recursive: true });
   cpSync(join(dist, '_astro'), join(copia, '_astro'), { recursive: true });
   cpSync(join(dist, 'teste-3d/lab/ambiente/index.html'), join(copia, 'teste-3d/lab/ambiente/index.html'));
-  const chunk = readdirSync(join(copia, '_astro')).find((f) => f.startsWith('ambiente.astro') && f.endsWith('.js'));
-  const arquivo = join(copia, '_astro', chunk);
-  const original = readFileSync(arquivo, 'utf8');
   if (alvo === 'vazio') {
     const html = join(copia, 'teste-3d/lab/ambiente/index.html');
     writeFileSync(html, readFileSync(html, 'utf8').replace('</head>', '<style>canvas{visibility:hidden}</style></head>'));
     return copia;
   }
+  // O trecho fica no chunk do ambiente, que a viagem e o laboratório dividem (não no script da página): a quebra vai
+  // no único chunk em que o padrão aparece.
+  const padraoOrcamento = /([\w$]+)\.posProcessamento\?([\w$]+)\.renderizar\(\):([\w$]+)\.render\(([\w$]+),([\w$]+)\)/;
+  const padrao = alvo === 'orcamento' ? padraoOrcamento : QUEBRAS[alvo][0];
+  const pasta = join(copia, '_astro');
+  const alvos = readdirSync(pasta).filter((f) => f.endsWith('.js') && padrao.test(readFileSync(join(pasta, f), 'utf8')));
+  if (!exigir(alvos.length === 1, `Controle negativo ${alvo}: padrão em ${alvos.length} chunks (esperado 1)`)) return copia;
+  const arquivo = join(pasta, alvos[0]);
+  const original = readFileSync(arquivo, 'utf8');
   let quebrado;
   if (alvo === 'orcamento') {
-    const padrao = /([\w$]+)\.posProcessamento\?([\w$]+)\.renderizar\(\):([\w$]+)\.render\(([\w$]+),([\w$]+)\)/;
     quebrado = original.replace(padrao, (trecho, config, pos, renderer, cena, camera) =>
       trecho + `,(()=>{for(let extra=0;extra<30;extra++)${renderer}.render(${cena},${camera})})()`);
   } else quebrado = original.replace(...QUEBRAS[alvo]);
@@ -516,7 +521,8 @@ async function principal() {
       for (const nivel of ['medio', 'baixo', 'alto', 'baixo', 'medio', 'alto', 'medio', 'alto', 'baixo']) {
         s.value = nivel; s.dispatchEvent(new Event('change'));
         const antes = lab.info().quadros;
-        await new Promise((r) => setTimeout(r, 330));
+        // Janela para ao menos um quadro novo: no SwiftShader um quadro do alto em 375x812 leva centenas de ms.
+        await new Promise((r) => setTimeout(r, 900));
         const i = lab.info();
         saida.push({ pedido: nivel, qualidade: i.qualidade, quadros: i.quadros - antes, chamadas: i.chamadas });
       }
