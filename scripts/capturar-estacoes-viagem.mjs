@@ -3,6 +3,7 @@
 // salvos em public/media/viagem/estacao-<id>-1440.webp e -720.webp para o caminho estático da página.
 //   node scripts/capturar-estacoes-viagem.mjs             captura e grava as 16 imagens (exige dist/ novo)
 //   node scripts/capturar-estacoes-viagem.mjs --conferir  recaptura numa pasta temporária e confere as 16 gravadas
+//   node scripts/capturar-estacoes-viagem.mjs --og        grava só public/media/og/home.jpg (cena da porta, 1200 x 630)
 // Renderer: o `alto` pede o hardware (--use-angle=d3d11, PC com GPU). Com ROV_SEM_GPU=1 captura no SwiftShader no
 // mesmo `alto` (a mesma imagem, só mais lenta), registra "gpu": "pulada: sem GPU" e o renderer usado.
 // O --conferir confere as gravadas (arquivos, dimensões, limite de 1 MB, sondas de imagem em branco/quebrada), compara
@@ -117,6 +118,36 @@ async function capturarMomentos(navegador, rodada, momentos = MOMENTOS) {
   } finally { await aba.fechar().catch(() => {}); }
 }
 
+// Imagem de compartilhamento da home: a cena da porta (p = 0) num quadro de 1200 x 630, JPEG de qualidade 88, o mesmo
+// formato das outras de public/media/og/. A câmera da viagem desloca a porta para a direita e deixa a parede branca à
+// esquerda, onde entram só o logotipo da ROV e o título da porta (roteiro.js), em grafite.
+const OG = { arquivo: 'public/media/og/home.jpg', largura: 1200, altura: 630, qualidade: 88 };
+
+async function capturarOg() {
+  const modo = process.env.ROV_SEM_GPU === '1' ? 'swiftshader' : 'hardware';
+  const navegador = await abrirNavegador(modo);
+  try {
+    const aba = await navegador.aba();
+    await aba.cdp('Emulation.setScrollbarsHidden', { hidden: true });
+    await aba.tamanho(OG.largura, OG.altura);
+    await aba.ir(ROTA);
+    await aba.esperar('!!window.__viagem');
+    await aba.esperar('window.__viagem.info().estado === "pronto" || window.__viagem.info().encerrado');
+    const inicio = await aba.avaliar('window.__viagem.info()');
+    if (inicio.estado !== 'pronto') throw new Error(`Viagem não iniciou: ${JSON.stringify(inicio)}`);
+    await aba.avaliar(`(() => { const s = document.createElement('style');
+      s.textContent = '.viagem__acoes, .viagem__pular, #viagem-depois, header.topo .menu-botao, header.topo .menu { visibility: hidden !important }'; document.head.append(s); })()`);
+    await aba.avaliar('window.__viagem.progresso(0)');
+    await aba.avaliar('window.__viagemCena.esperarCargas()');
+    await aba.avaliar('window.__viagemCena.avancar(150)');
+    await aba.avaliar('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    const { data } = await aba.cdp('Page.captureScreenshot', { format: 'jpeg', quality: OG.qualidade, captureBeyondViewport: false,
+      clip: { x: 0, y: 0, width: OG.largura, height: OG.altura, scale: 1 } });
+    writeFileSync(join(raiz, OG.arquivo), Buffer.from(data, 'base64'));
+    console.log(JSON.stringify({ og: OG.arquivo, tamanho: `${OG.largura}x${OG.altura}`, bytes: Buffer.from(data, 'base64').length }));
+  } finally { await navegador.fechar(); }
+}
+
 async function capturar() {
   const conferir = process.argv.includes('--conferir');
   if (!existsSync(join(dist, 'teste-3d/viagem/index.html'))) throw new Error('dist/ sem a viagem. Rode "npm run build" antes.');
@@ -225,5 +256,5 @@ async function controleNegativo(modo, imagens, exigir) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  capturar().catch((erro) => { console.error(erro.stack); process.exitCode = 1; });
+  (process.argv.includes('--og') ? capturarOg() : capturar()).catch((erro) => { console.error(erro.stack); process.exitCode = 1; });
 }
