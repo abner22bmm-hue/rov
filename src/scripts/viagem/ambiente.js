@@ -84,16 +84,16 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   });
   grupo.add(reflexos, barras);
   const preenchimento = new THREE.HemisphereLight(0xf6f1e7, 0x17140f, 0.22);
-  const chave = new THREE.SpotLight(0xf6f1e7, 0, 20, 0.48, 0.8, 2);
+  const chave = new THREE.SpotLight(0xf6f1e7, 0, 12, 0.34, 0.85, 2);
   chave.shadow.radius = 3.2;
   chave.shadow.bias = -0.00015;
   chave.shadow.normalBias = 0.018;
   chave.shadow.camera.near = 0.2;
   chave.shadow.camera.far = 20;
   chave.shadow.focus = 1;
-  // O contraluz é branco neutro, frio em relação ao âmbar; sem matiz azul. Spot de alcance curto (4,8 m):
+  // Contraluz âmbar de alcance curto (4,8 m):
   // o cone se apaga antes de chegar ao piso à frente do robô, sem reflexo branco entre ele e a câmera.
-  const recorte = new THREE.SpotLight(0xf6f1e7, 0, 4.8, 0.42, 0.7, 2);
+  const recorte = new THREE.SpotLight(0xd9952b, 0, 4.8, 0.42, 0.7, 2);
   // Luz difusa do telão: a atmosfera clareia de leve e esfria para off-white no último trecho.
   const luzTela = new THREE.PointLight(0xf6f1e7, 0, 26, 1.6);
   luzTela.position.set(MUNDO.tela.posicao[0], MUNDO.tela.posicao[1], MUNDO.tela.posicao[2] + 4);
@@ -103,7 +103,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const pos = criarPos({ renderer, cena, camera });
   const tamanho = renderer.getSize(new THREE.Vector2());
   const trechoEntrada = [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.05];
-  let nivel, config, descartado = false, forcaAlvo = 0, forcaAtual = 0, ultimoTempo = null;
+  let nivel, config, descartado = false, forcaAlvo = 0, forcaAtual = 0;
   let entrada = 0, tela = 0, ultimoP = 0;
   let chamadas = 0, triangulos = 0, chamadasParticulas = 0;
   particulas.pontos.onBeforeRender = () => { chamadasParticulas++; };
@@ -141,9 +141,9 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     if (descartado) return;
     forcaAlvo = alvo ? THREE.MathUtils.clamp(Number.isFinite(forca) ? forca : 0, 0, 1) : 0;
     if (!alvo) return;
-    // Chave de lado e um pouco à frente: a sombra cai de lado no piso, à vista da câmera que chega por +z.
-    chave.position.set(alvo.x + 3.2, alvo.y + 5.4, alvo.z + 0.8);
-    chave.target.position.set(alvo.x - 0.5, alvo.y + 0.4, alvo.z);
+    // Holofote quase vertical, dirigido à cabeça e aos ombros.
+    chave.position.set(alvo.x + 0.35, alvo.y + 5.4, alvo.z + 0.4);
+    chave.target.position.set(alvo.x, alvo.y + 1.45, alvo.z);
     // Contraluz de trás e do outro lado, mirando o tronco.
     recorte.position.set(alvo.x - 1.2, alvo.y + 3.6, alvo.z - 2);
     recorte.target.position.set(alvo.x, alvo.y + 1.4, alvo.z);
@@ -151,17 +151,15 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   function atualizar(tempoS, p) {
     if (descartado) return;
     const tempo = Number.isFinite(tempoS) ? tempoS : 0;
-    const delta = ultimoTempo === null ? 1 / 60 : Math.max(0, Math.min(0.1, tempo - ultimoTempo));
-    ultimoTempo = tempo;
     ultimoP = THREE.MathUtils.clamp(Number.isFinite(p) ? p : 0, 0, 1);
     entrada = suave(local(ultimoP, trechoEntrada));
     tela = suave(local(ultimoP, TRECHOS.tela));
-    forcaAtual += (forcaAlvo - forcaAtual) * (1 - Math.exp(-delta * 7));
-    chave.intensity = forcaAtual * (30 + entrada * 70);
-    recorte.intensity = forcaAtual * 24;
+    forcaAtual = forcaAlvo;
+    chave.intensity = forcaAtual * 65;
+    recorte.intensity = forcaAtual * 8;
     luzTela.intensity = tela * 16;
     preenchimento.intensity = 0.07 + entrada * 0.18 + tela * 0.035;
-    for (const luz of luzes) luz.intensity = (1.5 + entrada * 11) * (1 - tela * 0.2);
+    for (const luz of luzes) luz.intensity = (1.5 + entrada * 7) * (1 - tela * 0.2);
     nevoa.density = 0.034 - entrada * 0.008 + tela * 0.003;
     particulas.atualizar(tempo, 0.3 + entrada * 0.7);
     pos.atualizar(tempo);
