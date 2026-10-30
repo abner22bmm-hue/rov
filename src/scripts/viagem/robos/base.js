@@ -434,16 +434,23 @@ export function criarEstacao(id, cena, opcoes, preparar) {
             if (o.isBone) b[o.name] = o;
             if (o.isMesh) {
               o.castShadow = true;
+              // Sombra própria do holofote de cima: o capacete escurece o pescoço e o alto do peito.
+              o.receiveShadow = true;
               o.frustumCulled = false;
+              // Acabamento acetinado: rugosidade média e uniforme, dielétrico. Os realces largos e macios vêm do
+              // estúdio e do holofote (holofote.js), nunca de pontos polidos. [rugosidade, ganho do albedo preto]
+              const [rugosidade, realce] = { atendimento: [0.5, 0.9], pagamento: [0.5, 1.8], agenda: [0.55, 1], rematricula: [0.5, 1] }[id] ?? [0.5, 1];
               for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
-                mat.roughness = Math.max(mat.roughness ?? 0, 0.82);
-                // O mapa ORM tem áreas quase polidas: multiplicar só o fator não tira o brilho.
+                mat.roughness = rugosidade;
+                // O mapa ORM tem áreas quase polidas (viravam pontos brancos): sai a rugosidade da textura.
                 // Mantém a textura na metalnessMap, que também conserva seu descarte único.
                 if (mat.roughnessMap === mat.metalnessMap) mat.roughnessMap = null;
-                mat.metalness = Math.min(mat.metalness ?? 0, 0.12);
-                mat.envMapIntensity = 0.18;
+                mat.metalness = Math.min(mat.metalness ?? 0, 0.05);
+                // Preto em grafite profundo (o albedo das texturas pretas varia de 0,01 a 0,03): lê como preto e
+                // ainda mostra a forma sob a luz.
                 if (id === 'agenda') mat.color.setHex(0xf6f1e7);
-                if ('specularIntensity' in mat) mat.specularIntensity = 0.12;
+                else mat.color.multiplyScalar(realce);
+                if ('specularIntensity' in mat) mat.specularIntensity = 1;
                 if ('clearcoat' in mat) mat.clearcoat = 0;
                 if (id === 'rematricula') {
                   // A tinta branca deste GLB tem albedo muito alto sob a luz direta da sala.
@@ -456,7 +463,7 @@ export function criarEstacao(id, cena, opcoes, preparar) {
                     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
                       #include <map_fragment>
                       float tintaClara = smoothstep(0.35, 0.8, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
-                      diffuseColor.rgb *= mix(1.0, 0.32, tintaClara);
+                      diffuseColor.rgb *= mix(1.0, 0.42, tintaClara);
                     `);
                   };
                 }

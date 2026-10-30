@@ -329,6 +329,10 @@ export function criarSala({ cena, grupo, qualidade = 'alto' }) {
     uniformesPiso.uReflexo.value = novo === 'baixo' ? 0 : 1;
     barrasLigadas = novo === 'alto';
   }
+  // Brilho do reflexo das barras no piso, por estação (ambiente.js baixa o da estação com o holofote aceso).
+  function definirBrilhoBarras(valores) {
+    barras.forEach((par, i) => { for (const b of par) b.z = BARRAS.brilho * (valores?.[i] ?? 1); });
+  }
   definirQualidade(qualidade);
 
   function atualizar(_tempo, p) {
@@ -354,6 +358,7 @@ export function criarSala({ cena, grupo, qualidade = 'alto' }) {
   return {
     atualizar,
     definirQualidade,
+    definirBrilhoBarras,
     info: () => ({ nivel, desenhos: 3, triangulos: [casca, piso].reduce((s, o) => s + o.geometry.index.count / 3, 0) + plataformas.count * geoPlataforma.index.count / 3 }),
     descartar() {
       if (descartado) return;

@@ -3,6 +3,14 @@ import { MUNDO, ESTACOES, QUALIDADE, TRECHOS, local, suave } from './roteiro.js'
 import { criarParticulas } from './particulas.js';
 import { criarPos } from './pos.js';
 import { criarSala, BARRAS } from './sala.js';
+import { criarHolofote } from './holofote.js';
+
+// Brilho das barras e do reflexo delas no piso, na estação em destaque, no máximo do holofote: o filete âmbar
+// continua lendo como luz, sem estourar em branco nem dominar o close.
+const BARRAS_NO_CLOSE = 0.2;
+// Quanto o preenchimento geral (hemisfério) baixa com o holofote todo aceso.
+const PREENCHIMENTO_NO_CLOSE = 0.7;
+const BARRAS_PARS = `uniform float uBrilhoBarras[${ESTACOES.length}];\nvarying float vBrilhoBarra;`;
 
 export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   const anterior = {
@@ -46,9 +54,22 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   );
   // Barras de luz das estações: 6 cm, a largura mínima que não vira tracejado sem MSAA a 10 m (medidas e brilho
   // em sala.js, que reflete as barras no piso).
+  const brilhoBarras = { value: ESTACOES.map(() => 1) };
+  const barrasMat = guardarMaterial(new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: BARRAS.brilho, roughness: 0.4 }));
+  // Uma intensidade por estação (duas instâncias cada), atenuada quando o holofote dela acende.
+  barrasMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uBrilhoBarras = brilhoBarras;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${BARRAS_PARS}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrilhoBarra = uBrilhoBarras[gl_InstanceID / 2];');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vBrilhoBarra;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vBrilhoBarra;');
+  };
+  barrasMat.customProgramCacheKey = () => 'viagem-barras';
   const barras = new THREE.InstancedMesh(
     guardarGeometria(new THREE.BoxGeometry(2 * BARRAS.meia, BARRAS.topo - BARRAS.base, 2 * BARRAS.meia)),
-    guardarMaterial(new THREE.MeshStandardMaterial({ color: 0xd9952b, emissive: 0xd9952b, emissiveIntensity: BARRAS.brilho, roughness: 0.4 })),
+    barrasMat,
     ESTACOES.length * 2,
   );
   const matriz = new THREE.Object3D();
@@ -72,26 +93,19 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   });
   grupo.add(reflexos, barras);
   const preenchimento = new THREE.HemisphereLight(0xf6f1e7, 0x17140f, 0.22);
-  const chave = new THREE.SpotLight(0xd9952b, 0, 12, 0.34, 0.85, 2);
-  chave.shadow.radius = 3.2;
-  chave.shadow.bias = -0.00015;
-  chave.shadow.normalBias = 0.018;
-  chave.shadow.camera.near = 0.2;
-  chave.shadow.camera.far = 20;
-  chave.shadow.focus = 1;
-  // Contraluz âmbar de alcance curto (4,8 m):
-  // o cone se apaga antes de chegar ao piso à frente do robô, sem reflexo branco entre ele e a câmera.
-  const recorte = new THREE.SpotLight(0xd9952b, 0, 4.8, 0.42, 0.7, 2);
+  // Holofote de cima, recorte, estúdio e feixe das estações (holofote.js).
+  const holofote = criarHolofote({ renderer, cena, grupo });
   // Luz difusa do telão: a atmosfera clareia de leve e esfria para off-white no último trecho.
   const luzTela = new THREE.PointLight(0xf6f1e7, 0, 26, 1.6);
   luzTela.position.set(MUNDO.tela.posicao[0], MUNDO.tela.posicao[1], MUNDO.tela.posicao[2] + 4);
-  grupo.add(preenchimento, chave, chave.target, recorte, recorte.target, luzTela);
+  grupo.add(preenchimento, luzTela);
   const particulas = criarParticulas();
   grupo.add(particulas.pontos);
   const pos = criarPos({ renderer, cena, camera });
   const tamanho = renderer.getSize(new THREE.Vector2());
-  const trechoEntrada = [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.05];
-  let nivel, config, descartado = false, forcaAlvo = 0, forcaAtual = 0, potenciaChave = 45;
+  // Entrada na sala: até 31,25 % do trecho do Atendimento (relativo à duração, vale para qualquer trilha).
+  const trechoEntrada = [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.3125 * (TRECHOS.atendimento[1] - TRECHOS.atendimento[0])];
+  let nivel, config, descartado = false;
   let entrada = 0, tela = 0, ultimoP = 0;
   let chamadas = 0, triangulos = 0, chamadasParticulas = 0;
   particulas.pontos.onBeforeRender = () => { chamadasParticulas++; };
@@ -109,35 +123,19 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     if (descartado) return;
     const proximo = Object.hasOwn(QUALIDADE, novo) ? novo : 'baixo';
     const proxima = QUALIDADE[proximo];
-    if (config?.sombras !== proxima.sombras) {
-      chave.shadow.map?.dispose();
-      chave.shadow.map = null;
-      chave.shadow.mapPass?.dispose();
-      chave.shadow.mapPass = null;
-      chave.shadow.mapSize.setScalar(proxima.sombras || 1);
-      chave.shadow.needsUpdate = true;
-    }
+    if (config?.sombras !== proxima.sombras) holofote.definirSombras(proxima);
     nivel = proximo;
     config = proxima;
-    chave.castShadow = config.sombras > 0;
     renderer.shadowMap.enabled = config.sombras > 0;
     sala.definirQualidade(proximo);
     particulas.definirQuantidade(config.particulas);
     pos.definirBloom(config.bloom);
     redimensionar(tamanho.x, tamanho.y);
   }
-  function destacar(alvo, forca = 1) {
+  /** `alvo`: pé do robô em destaque (ou null); `forca`: 0 a 1; `olho`: onde a câmera para na estação. */
+  function destacar(alvo, forca = 1, olho = null) {
     if (descartado) return;
-    forcaAlvo = alvo ? THREE.MathUtils.clamp(Number.isFinite(forca) ? forca : 0, 0, 1) : 0;
-    if (!alvo) return;
-    // O acabamento escuro do Pagamento concentra realces mais fortes que os demais.
-    potenciaChave = Math.abs(alvo.z - ESTACOES[1].posicao[2]) < 0.01 ? 17 : 45;
-    // Holofote quase vertical, dirigido à cabeça e aos ombros.
-    chave.position.set(alvo.x + 0.35, alvo.y + 5.4, alvo.z + 0.4);
-    chave.target.position.set(alvo.x, alvo.y + 1.45, alvo.z);
-    // Contraluz de trás e do outro lado, mirando o tronco.
-    recorte.position.set(alvo.x - 1.2, alvo.y + 3.6, alvo.z - 2);
-    recorte.target.position.set(alvo.x, alvo.y + 1.4, alvo.z);
+    holofote.destacar(alvo, forca, olho);
   }
   function atualizar(tempoS, p) {
     if (descartado) return;
@@ -145,13 +143,16 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     ultimoP = THREE.MathUtils.clamp(Number.isFinite(p) ? p : 0, 0, 1);
     entrada = suave(local(ultimoP, trechoEntrada));
     tela = suave(local(ultimoP, TRECHOS.tela));
-    forcaAtual = forcaAlvo;
-    chave.intensity = forcaAtual * potenciaChave;
-    recorte.intensity = forcaAtual * (potenciaChave === 17 ? 0.5 : 8);
+    holofote.atualizar(ultimoP);
+    const { forca, estacao } = holofote.info();
     luzTela.intensity = tela * 16;
-    preenchimento.intensity = 0.12 + entrada * 0.23 + tela * 0.035;
-    luzes.forEach((luz, i) => { luz.intensity = (1.5 + entrada * 7) * (i === 1 ? 0.1 : 1) * (1 - tela * 0.2); });
+    // Quando o holofote acende, a luz geral da sala cede (preenchimento fraco, contraste de cima para baixo).
+    preenchimento.intensity = (0.12 + entrada * 0.23 + tela * 0.035) * (1 - forca * PREENCHIMENTO_NO_CLOSE);
+    // A luz âmbar da estação cede ao holofote branco quente quando ele acende.
+    luzes.forEach((luz, i) => { luz.intensity = (1.5 + entrada * 7) * (i === 1 ? 0.1 : 1) * (1 - tela * 0.2) * holofote.fatorEstacao(i); });
+    brilhoBarras.value.forEach((_, i) => { brilhoBarras.value[i] = i === estacao ? 1 - forca * (1 - BARRAS_NO_CLOSE) : 1; });
     nevoa.density = 0.034 - entrada * 0.008 + tela * 0.003;
+    sala.definirBrilhoBarras(brilhoBarras.value);
     sala.atualizar(tempo, ultimoP);
     particulas.atualizar(tempo, 0.3 + entrada * 0.7);
     pos.atualizar(tempo);
@@ -168,10 +169,10 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   definirQualidade(qualidade);
   atualizar(0, 0);
   return {
-    atualizar, destacar, definirQualidade, redimensionar, renderizar,
+    atualizar, destacar, definirQualidade, redimensionar, renderizar, holofote,
     info: () => ({ qualidade: nivel, particulas: config.particulas, sombras: config.sombras,
       posProcessamento: config.posProcessamento, bloom: config.bloom, chamadas, triangulos, chamadasParticulas,
-      progresso: ultimoP, entrada, tela, forca: forcaAtual, descartado }),
+      progresso: ultimoP, entrada, tela, forca: holofote.info().forca, holofote: holofote.info(), descartado }),
     descartar() {
       if (descartado) return;
       descartado = true;
@@ -179,8 +180,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
       sala.descartar();
       particulas.descartar();
       pos.descartar();
-      chave.dispose();
-      recorte.dispose();
+      holofote.descartar();
       barras.dispose();
       reflexos.dispose();
       for (const g of geometrias) g.dispose();
