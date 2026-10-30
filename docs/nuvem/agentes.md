@@ -67,3 +67,4 @@ com lista de programas permitidos e push/merge/rm bloqueados). Logs em `~/evid/<
 | 30/10 07:24 | home-3d | Claude Code (Agent) | Claude Sonnet 5.5 | construtor | transcrição do agente |
 | 30/10 08:20 | final | Claude Code (Agent) | Claude Sonnet 5.5 | construtor | transcrição do agente |
 | 30/10 08:57 | movimento-2 | Codex | GPT 6.1 Sol (high) | construtor | `~/evid/movimento-2/codex-1.log` |
+| 30/10 09:08 | acabamento | Codex | GPT 6.1 Terra (high) | construtor | `~/evid/acabamento/codex-1.log` |

@@ -35,6 +35,7 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 | vitrine (depois do telão) | integrada | Claude Sonnet 5.5 (Agent) | `e935652` | check-viagem exit 0; saída da Rematrícula sem encostar; trilha 13,4 telas | 07:18 |
 | home-3d (home = viagem) | integrada | Claude Sonnet 5.5 (Agent) | `a265ca0` | links, overflow, a11y, teclado ok; check-viagem: 1 falha anterior (travessiaBaixo) | 08:03 |
 | movimento-2 (polimento dos gestos) | em construção | Codex GPT 6.1 Sol | — | — | 08:57 |
+| acabamento (porta, telas, retrato) | em construção | Codex GPT 6.1 Terra | — | — | 09:08 |
 | final (capturas e estáticos) | integrada | Claude Sonnet 5.5 (Agent) | `a10a687` | build, links, overflow, a11y, teclado, check-viagem e portão: exit 0 | 09:05 |
 
 ## Histórico da viagem 3D (antes da rodada noturna)
