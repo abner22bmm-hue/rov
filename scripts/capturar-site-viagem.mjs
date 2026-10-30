@@ -7,7 +7,7 @@ import { join, normalize, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { dist, raiz } from './lib/navegador.mjs';
-import { PAGINAS_TELA } from '../src/scripts/viagem/roteiro.js';
+import { CAPTURAS_VITRINE, PAGINAS_TELA } from '../src/scripts/viagem/roteiro.js';
 
 export const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export const hash = (dados) => createHash('sha256').update(dados).digest('hex');
@@ -119,6 +119,24 @@ export function dimensoesWebp(b) {
   throw new Error('WebP inválido');
 }
 
+const DESKTOP = [1440, 900, 1];
+// Nome do arquivo do telão: o primeiro trecho do caminho (o mesmo cálculo de src/scripts/viagem/tela.js).
+const nomeTela = (pagina) => pagina.split('/').filter(Boolean)[0] || 'inicio';
+
+/**
+ * Tudo o que se captura do build: as páginas do telão (computador, até 4096 px de altura) e as da vitrine, só até o
+ * fim do recorte (notebook em computador; celular numa tela de 390 px, com a escala do roteiro). `viewport` é
+ * [largura, altura, escala] da página; a largura do arquivo "1440" é largura x escala.
+ */
+export function listarCapturas() {
+  const capturas = PAGINAS_TELA.map((url) => ({ url, nome: nomeTela(url), viewport: DESKTOP, alturaMaxima: 4096, celular: false }));
+  for (const { pagina, url, viewport, recorte } of Object.values(CAPTURAS_VITRINE)) {
+    if (capturas.some((c) => c.nome === pagina)) throw new Error(`Captura repetida: ${pagina}`);
+    capturas.push({ url, nome: pagina, viewport: viewport ?? DESKTOP, alturaMaxima: Math.ceil((recorte[1] + recorte[3]) / (viewport?.[2] ?? 1)), celular: Boolean(viewport) });
+  }
+  return capturas;
+}
+
 async function capturar() {
   const conferir = process.argv.includes('--conferir');
   const destino = conferir ? mkdtempSync(join(tmpdir(), 'rov-tela-recaptura-')) : join(raiz, 'public/media/viagem');
@@ -127,9 +145,10 @@ async function capturar() {
   const imagens = [];
   try {
     const aba = await navegador.aba();
-    await aba.tamanho(1440, 900);
-    for (const pagina of PAGINAS_TELA) {
-      await aba.ir(pagina);
+    for (const captura of listarCapturas()) {
+      const [vw, vh, escala] = captura.viewport;
+      await aba.cdp('Emulation.setDeviceMetricsOverride', { width: vw, height: vh, deviceScaleFactor: 1, mobile: captura.celular });
+      await aba.ir(captura.url);
       await aba.avaliar(`(async () => {
         document.querySelectorAll('img').forEach(i => i.loading = 'eager');
         const estilo = document.createElement('style');
@@ -141,18 +160,18 @@ async function capturar() {
         return true;
       })()`);
       await dormir(300);
-      const altura = await aba.avaliar('Math.min(4096, document.documentElement.scrollHeight)');
-      const nome = pagina.split('/').filter(Boolean)[0] || 'inicio';
+      const altura = await aba.avaliar(`Math.min(${captura.alturaMaxima}, document.documentElement.scrollHeight)`);
       for (const largura of [1440, 720]) {
-        const arquivo = `site-${nome}-${largura}.webp`;
+        const arquivo = `site-${captura.nome}-${largura}.webp`;
+        const fator = escala * largura / 1440;
         const { data } = await aba.cdp('Page.captureScreenshot', { format: 'webp', quality: 88, captureBeyondViewport: true,
-          clip: { x: 0, y: 0, width: 1440, height: altura, scale: largura / 1440 } });
+          clip: { x: 0, y: 0, width: vw, height: altura, scale: fator } });
         const dados = Buffer.from(data, 'base64');
         writeFileSync(join(destino, arquivo), dados);
         const original = readFileSync(join(raiz, 'public/media/viagem', arquivo));
         const dimensoes = dimensoesWebp(original);
-        if (dimensoes[0] !== largura || dimensoes[1] > 4096) throw new Error(`Dimensões inválidas: ${arquivo}`);
-        imagens.push({ pagina, arquivo, dimensoes, bytes: original.length, sha256: hash(original), recaptura: join(destino, arquivo), dimensoesRecaptura: dimensoesWebp(dados), bytesRecaptura: dados.length });
+        if (dimensoes[0] !== Math.round(vw * fator) || dimensoes[1] > 4096) throw new Error(`Dimensões inválidas: ${arquivo} (${dimensoes.join('x')})`);
+        imagens.push({ pagina: captura.url, arquivo, dimensoes, bytes: original.length, sha256: hash(original), recaptura: join(destino, arquivo), dimensoesRecaptura: dimensoesWebp(dados), bytesRecaptura: dados.length });
       }
     }
   } finally { await navegador.fechar(); }
