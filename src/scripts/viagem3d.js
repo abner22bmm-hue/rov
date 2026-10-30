@@ -17,6 +17,8 @@ const SEM_PROGRESSO_MS = 10000;
 // Topo, em metros, do que fica entre a câmera e o telão no recuo final: a Rematrícula (com folga) e as barras
 // de luz da estação dela (ambiente.js: 2,9 m centradas em 1,55 m, 1,3 m atrás do robô).
 const OBSTACULOS_TELA = [{ topo: 2.05, dz: -0.3 }, { topo: 3.0, dz: -1.3 }];
+// Distância horizontal câmera→robô (m) em que o holofote está todo aceso e em que já apagou.
+const HOLOFOTE_METROS = [2.4, 4.4];
 
 /** Um renderer para toda a viagem. O HTML continua sendo responsabilidade da página. */
 export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
@@ -271,11 +273,14 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     const d2 = camera.position.distanceToSquared(luz.position);
     luz.intensity = porta.raiz.visible ? (5 + 20 * abertura) * Math.min(1, d2 / 4) * fatorLuz : 0;
     derrame.intensity = porta.raiz.visible ? 200 * abertura * fatorLuz : 0;
-    const foco = atual < 0 ? 0 : suave(local(p, [TRECHOS[ESTACOES[atual].id][0], TRECHOS[ESTACOES[atual].id][0] + 0.075]))
-      * (1 - suave(local(p, [TRECHOS[ESTACOES[atual].id][1] - 0.025, TRECHOS[ESTACOES[atual].id][1]])));
-    // Reflexão difusa mais presente no acabamento preto do Pagamento, sem depender de realces pontuais.
-    cena.environmentIntensity = 0.01 + (atual === 1 ? foco * 0.09 : 0);
-    ambiente.destacar(atual < 0 ? null : estacoes[atual].robo.raiz.position, foco);
+    // Holofote do robô mais próximo da câmera: acende conforme ela chega perto e apaga quando se afasta (na ida, na
+    // volta e no recuo para o telão), sem depender do trecho. Entre duas estações a câmera fica longe das duas.
+    let perto = 0, distancia = Infinity;
+    ESTACOES.forEach((e, i) => {
+      const d = Math.hypot(camera.position.x - e.posicao[0], camera.position.z - e.posicao[2]);
+      if (d < distancia) { distancia = d; perto = i; }
+    });
+    ambiente.destacar(estacoes[perto].robo.raiz.position, 1 - suave(local(distancia, HOLOFOTE_METROS)), posicoes[perto]);
     ambiente.atualizar(p, p);
     // O telão liga (abre na vertical) só na virada para o último trecho: antes ele apareceria aceso atrás da Rematrícula.
     const ligar = suave(local(p, [TRECHOS.tela[0] - 0.02, TRECHOS.tela[0] + 0.06]));

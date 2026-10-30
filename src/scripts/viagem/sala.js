@@ -331,14 +331,16 @@ export function criarSala({ cena, grupo, qualidade = 'alto' }) {
   }
   definirQualidade(qualidade);
 
-  function atualizar(_tempo, p) {
+  // `brilhoBarras`: multiplicador por estação do brilho das barras (ambiente.js baixa o da estação em destaque);
+  // o reflexo no piso acompanha.
+  function atualizar(_tempo, p, brilhoBarras) {
     if (descartado) return;
     const valor = Number.isFinite(p) ? p : 0;
     uniformesCasca.uTela.value = suave(local(valor, TRECHOS.tela));
     const trecho = trechoDe(valor);
     const atual = trecho === 'tela' ? ESTACOES.length - 1 : Math.max(0, ESTACOES.findIndex((e) => e.id === trecho));
     const perto = barras.slice(atual, atual + 2).flat();
-    perto.forEach((b, i) => barrasVisiveis[i].copy(b));
+    perto.forEach((b, i) => { barrasVisiveis[i].copy(b); barrasVisiveis[i].z *= brilhoBarras?.[atual + (i >> 1)] ?? 1; });
     uniformesPiso.uBarras.value = barrasLigadas ? perto.length : 0;
     ESTACOES.forEach((e, i) => {
       const t = local(valor, TRECHOS[e.id]);
