@@ -334,9 +334,12 @@ export function criarSala({ cena, grupo, qualidade = 'alto' }) {
   function atualizar(_tempo, p) {
     if (descartado) return;
     const valor = Number.isFinite(p) ? p : 0;
-    uniformesCasca.uTela.value = suave(local(valor, TRECHOS.tela));
+    // O halo do telão acompanha a abertura dele: acende no trecho do telão e apaga junto com ele na vitrine.
+    const apagando = TRECHOS.vitrine ? suave(local(local(valor, TRECHOS.vitrine), [0, 0.1])) : 0;
+    uniformesCasca.uTela.value = suave(local(valor, TRECHOS.tela)) * (1 - apagando);
     const trecho = trechoDe(valor);
-    const atual = trecho === 'tela' ? ESTACOES.length - 1 : Math.max(0, ESTACOES.findIndex((e) => e.id === trecho));
+    const depoisDosRobos = trecho === 'tela' || trecho === 'vitrine';
+    const atual = depoisDosRobos ? ESTACOES.length - 1 : Math.max(0, ESTACOES.findIndex((e) => e.id === trecho));
     const perto = barras.slice(atual, atual + 2).flat();
     perto.forEach((b, i) => barrasVisiveis[i].copy(b));
     uniformesPiso.uBarras.value = barrasLigadas ? perto.length : 0;
