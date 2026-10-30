@@ -150,6 +150,13 @@ uniform sampler2D uTex;
 uniform vec3 uFundo;
 uniform vec2 uTam;
 uniform float uRevelar, uRolagem, uJanela, uBarra, uIlha, uLuz;
+vec3 compensarTela(vec3 cor) {
+  vec3 alvo = clamp(cor * 0.74, 0.0, 0.74);
+  vec3 a = 1.0 - 0.983729 * alvo;
+  vec3 b = 0.0245786 - 0.432951 * alvo;
+  vec3 c = -0.000090537 - 0.238081 * alvo;
+  return max(vec3(0.0), (-b + sqrt(max(vec3(0.0), b * b - 4.0 * a * c))) / (2.0 * a)) * (0.6 / 0.92);
+}
 float caixa(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -158,6 +165,7 @@ void main() {
   float y = min(vUv.y / (1.0 - uBarra), 1.0);
   vec3 captura = texture2D(uTex, vec2(vUv.x, 1.0 - (1.0 - y) * uJanela - uRolagem)).rgb;
   vec3 cor = mix(uFundo, captura, uRevelar);
+  if (uLuz > 1.01) cor = compensarTela(cor);
   if (vUv.y > 1.0 - uBarra) {
     cor = vec3(0.026, 0.022, 0.017);
     vec2 p = vec2(vUv.x, (vUv.y - (1.0 - uBarra)) / uBarra);
@@ -172,7 +180,7 @@ void main() {
     float ilha = 1.0 - smoothstep(-0.002, 0.002, caixa(m, vec2(0.085, 0.024), 0.024));
     cor = mix(cor, vec3(0.004), ilha);
   }
-  gl_FragColor = vec4(cor * uLuz, 1.0);
+  gl_FragColor = vec4(cor * min(uLuz, 1.0), 1.0);
   #include <colorspace_fragment>
 }`;
 

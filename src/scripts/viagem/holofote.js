@@ -169,7 +169,9 @@ export function criarHolofote({ renderer, cena, grupo }) {
 
   function atualizar(p) {
     if (descartado) return;
-    chave.intensity = forca * perfil.chave;
+    // O close estreito vê de frente o peito do Atendimento, que recebe mais luz que no enquadramento horizontal.
+    const retratoAtendimento = renderer.domElement.clientWidth / renderer.domElement.clientHeight < 0.8 && estacao === 0;
+    chave.intensity = forca * perfil.chave * (retratoAtendimento ? 0.65 : 1);
     recorte.intensity = forca * perfil.recorte;
     feixeMat.uniforms.uForca.value = forca * 0.1;
     circuloMat.uniforms.uForca.value = forca * 0.16;
@@ -181,7 +183,7 @@ export function criarHolofote({ renderer, cena, grupo }) {
     // como o piso de lá, passariam a refletir o estúdio.
     const nasEstacoes = original.mapa !== null && p >= TRECHOS.atendimento[0] && (p < TRECHOS.tela[0] || forca > 0);
     cena.environment = nasEstacoes ? estudio.texture : original.mapa;
-    cena.environmentIntensity = nasEstacoes ? original.intensidade + forca * perfil.estudio : original.intensidade;
+    cena.environmentIntensity = nasEstacoes ? original.intensidade + forca * perfil.estudio * (retratoAtendimento ? 0.75 : 1) : original.intensidade;
   }
 
   /** `nivel`: configuração do nível de qualidade (roteiro.js QUALIDADE); `sombras` é o lado do mapa (0 = sem). */

@@ -123,7 +123,10 @@ function sorteio(semente) {
 
 /** Pinta a geometria inteira com um tom (fator de cinza) para fundir peças de metal num único draw call. */
 function tom(g, k) {
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(k), 3));
+  const rgb = Array.isArray(k) ? k : [k, k, k];
+  const cores = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < cores.length; i += 3) cores.set(rgb, i);
+  g.setAttribute('color', new THREE.BufferAttribute(cores, 3));
   return g;
 }
 
@@ -131,7 +134,7 @@ function tom(g, k) {
 function ferragens() {
   const pecas = [];
   const amarras = [];
-  const caixa = (lx, ly, lz, x, y, z) => pecas.push(tom(new RoundedBoxGeometry(lx, ly, lz, 2, 0.014).translate(x, y, z), 1));
+  const caixa = (lx, ly, lz, x, y, z, tomMetal = 1) => pecas.push(tom(new RoundedBoxGeometry(lx, ly, lz, 2, 0.014).translate(x, y, z), tomMetal));
   const parafuso = (x, y, z) => pecas.push(tom(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 6).rotateX(Math.PI / 2).translate(x, y, z + 0.012), 0.5));
   const pino = (r, comp, x, y, z, eixo) => {
     const g = new THREE.CylinderGeometry(r, r, comp, 14);
@@ -157,7 +160,7 @@ function ferragens() {
     const yb = f.h + 0.002;
     const yt = f.H + 0.03;
     const yc = (yb + yt) / 2;
-    caixa(f.larguraTopo, yt - yb, lz, 0, yc, f.zc);
+    caixa(f.larguraTopo, yt - yb, lz, 0, yc, f.zc, [0.38, 0.18, 0.055]);
     parafuso(-f.larguraTopo / 4, yc + 0.06, frente);
     parafuso(f.larguraTopo / 4, yc - 0.06, frente);
     pino(0.034, yt - yb + 0.1, -f.larguraTopo / 2 - 0.03, yc, frente - 0.05);
