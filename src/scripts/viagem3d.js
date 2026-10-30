@@ -268,13 +268,30 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       mirarEntre(centroTela, focoPalco, s);
     } else {
       const i = ESTACOES.findIndex((e) => e.id === trecho);
-      const aproximacao = suave(Math.min(1, t / 0.48));
-      posicao.lerpVectors(i ? posicoes[i - 1] : entrada, posicoes[i], aproximacao);
-      posicao.x += Math.sin(Math.PI * aproximacao) * (i % 2 ? -0.65 : 0.65);
-      posicao.addScaledVector(recuos[i], aproximacao * (1 - suave(local(t, [0.45, 1]))));
-      // A mira encontra a próxima estação antes da câmera, mantendo o robô visível na aproximação estreita.
-      const giro = suave(Math.min(1, t / 0.24));
-      olhar.lerpVectors(i ? olharFinal(i - 1, olharAnterior) : alvoEntrada, miras[i], giro);
+      const anterior = i > 0 && t < 0.48 ? i - 1 : i < ESTACOES.length - 1 && t > 0.8 ? i : -1;
+      if (anterior >= 0) {
+        // Uma única curva atravessa a divisa dos trechos: sai do close, recua e contorna o robô,
+        // chegando ao próximo close com velocidade zero. O sentido também vale na volta do scroll.
+        const a = TRECHOS[ESTACOES[anterior].id], b = TRECHOS[ESTACOES[anterior + 1].id];
+        const q = local(p, [a[0] + (a[1] - a[0]) * 0.8, b[0] + (b[1] - b[0]) * 0.48]);
+        const s = suave(q), u = 1 - q, lado = anterior % 2 ? 1 : -1;
+        const saida = posicoes[anterior].clone().addScaledVector(recuos[anterior], 1 - suave(local(0.8, [0.45, 1])));
+        const chegada = posicoes[anterior + 1].clone().addScaledVector(recuos[anterior + 1], 1 - suave(local(0.48, [0.45, 1])));
+        // Hermite preserva a velocidade do pequeno ajuste do close nas duas extremidades; o arco
+        // tem derivada zero nelas, para não criar um tranco ao entrar ou sair da curva.
+        const derivadaRecuo = t => { const x = local(t, [0.45, 1]); return -6 * x * (1 - x) / 0.55 * 0.68; };
+        posicao.copy(saida).multiplyScalar(1 - s).addScaledVector(chegada, s)
+          .addScaledVector(recuos[anterior], derivadaRecuo(0.8) * q * u * u)
+          .addScaledVector(recuos[anterior + 1], -derivadaRecuo(0.48) * q * q * u)
+          .addScaledVector(mira.set(lado * 2, 0.3, 3), 16 * q * q * u * u);
+        mirarEntre(miras[anterior], miras[anterior + 1], suave(local(s, [0, 0.45])));
+      } else {
+        const aproximacao = suave(Math.min(1, t / 0.48));
+        posicao.lerpVectors(i ? posicoes[i - 1] : entrada, posicoes[i], aproximacao);
+        posicao.x += Math.sin(Math.PI * aproximacao) * (i % 2 ? -0.65 : 0.65);
+        posicao.addScaledVector(recuos[i], aproximacao * (1 - suave(local(t, [0.45, 1]))));
+        olhar.lerpVectors(i ? olharFinal(i - 1, olharAnterior) : alvoEntrada, miras[i], suave(Math.min(1, t / 0.24)));
+      }
     }
     camera.position.copy(posicao);
     camera.lookAt(olhar);
@@ -305,23 +322,25 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       // No retrato, a Rematrícula sai suavemente antes de voltar a entrar no quadro do telão.
       const saidaRetrato = camera.aspect < 0.8 && i === 3
         ? 1 - suave(local(local(p, TRECHOS.tela), [0.35, 0.65])) : 1;
+      const saidaEstacao = i < ESTACOES.length - 1
+        ? 1 - suave(local(t, [0.8, 1])) : 1;
       const forca = i === atual ? suave(Math.min(1, t / 0.3)) : 0;
       e.robo.posar(suave(t));
       e.robo.destacar(forca * suave(e.fade));
       if (perto && e.carregado) {
         e.fade = Math.min(1, e.fade + dt * 2);
         // Surge aos poucos quando chega com a câmera já na estação; depois devolve o material original.
-        if (e.fade < 1 || !e.opaco || saidaRetrato < 1) {
-          e.opaco = e.fade >= 1 && saidaRetrato >= 1;
+        if (e.fade < 1 || !e.opaco || saidaRetrato < 1 || saidaEstacao < 1) {
+          e.opaco = e.fade >= 1 && saidaRetrato >= 1 && saidaEstacao >= 1;
           for (const [m, original] of e.materiais) {
             const transparente = original.transparente || !e.opaco;
             if (m.transparent !== transparente) { m.transparent = transparente; m.needsUpdate = true; }
-            m.opacity = original.opacidade * suave(e.fade) * saidaRetrato;
+            m.opacity = original.opacidade * suave(e.fade) * saidaRetrato * saidaEstacao;
           }
         }
         e.robo.atualizar(dt);
       }
-      e.robo.raiz.visible = perto && e.carregado && p >= TRECHOS.travessia[0] && saidaRetrato > 0.001;
+      e.robo.raiz.visible = perto && e.carregado && p >= TRECHOS.travessia[0] && saidaRetrato > 0.001 && saidaEstacao > 0.001;
     });
     posicionar();
     porta.atualizar(local(p, TRECHOS.porta));
