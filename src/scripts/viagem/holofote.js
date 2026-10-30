@@ -100,7 +100,7 @@ void main() {
  * @param {{ renderer: THREE.WebGLRenderer, cena: THREE.Scene, grupo: THREE.Group }} opcoes
  */
 export function criarHolofote({ renderer, cena, grupo }) {
-  const original = { mapa: cena.environment, intensidade: cena.environmentIntensity };
+  const original = { mapa: cena.environment ?? null, intensidade: cena.environmentIntensity };
   const estudio = criarEstudio(renderer);
   const chave = new THREE.SpotLight(BRANCO_QUENTE, 0, 0, ABERTURA, 0.75, 2);
   chave.name = 'holofote-chave';
@@ -177,20 +177,23 @@ export function criarHolofote({ renderer, cena, grupo }) {
     // Estúdio só nas estações dos robôs e enquanto o holofote da Rematrícula ainda apaga no recuo; porta, telão e
     // o que vem depois seguem com o ambiente original, como aprovados. Nas duas viradas a câmera está longe de todo
     // robô e a intensidade está no mínimo: a troca não aparece.
-    const nasEstacoes = p >= TRECHOS.atendimento[0] && (p < TRECHOS.tela[0] || forca > 0);
+    // Sem mapa de ambiente na cena (laboratório do ambiente), não há o que trocar: materiais sem envMap próprio,
+    // como o piso de lá, passariam a refletir o estúdio.
+    const nasEstacoes = original.mapa !== null && p >= TRECHOS.atendimento[0] && (p < TRECHOS.tela[0] || forca > 0);
     cena.environment = nasEstacoes ? estudio.texture : original.mapa;
     cena.environmentIntensity = nasEstacoes ? original.intensidade + forca * perfil.estudio : original.intensidade;
   }
 
-  function definirSombras(tamanho) {
+  /** `nivel`: configuração do nível de qualidade (roteiro.js QUALIDADE); `sombras` é o lado do mapa (0 = sem). */
+  function definirSombras(nivel) {
     if (descartado) return;
     chave.shadow.map?.dispose();
     chave.shadow.map = null;
     chave.shadow.mapPass?.dispose();
     chave.shadow.mapPass = null;
-    chave.shadow.mapSize.setScalar(tamanho || 1);
+    chave.shadow.mapSize.setScalar(nivel.sombras || 1);
     chave.shadow.needsUpdate = true;
-    chave.castShadow = tamanho > 0;
+    chave.castShadow = nivel.sombras > 0;
   }
 
   return {

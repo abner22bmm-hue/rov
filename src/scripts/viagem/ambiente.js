@@ -123,7 +123,7 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     if (descartado) return;
     const proximo = Object.hasOwn(QUALIDADE, novo) ? novo : 'baixo';
     const proxima = QUALIDADE[proximo];
-    if (config?.sombras !== proxima.sombras) holofote.definirSombras(proxima.sombras);
+    if (config?.sombras !== proxima.sombras) holofote.definirSombras(proxima);
     nivel = proximo;
     config = proxima;
     renderer.shadowMap.enabled = config.sombras > 0;
