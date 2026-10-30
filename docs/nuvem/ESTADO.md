@@ -22,6 +22,9 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 - 06:12 Codex: 5 h esgotado, semanal 22 % (acima de 10 %: reset guardado). Até 08:54 os construtores são agentes Claude Code.
 - 08:57 Codex: 5 h renovado (100 %), semanal 22 %.
 - 09:33 Codex: 5 h 70 %, semanal 17 %.
+- 10:04 Verificação final na integração (`~/evid/noite/verif-1/`): build, links, overflow, a11y, teclado,
+  conferência das 16 imagens e portão com exit 0. check-viagem: 1 falha, GLB lento (21,3 s contra 17 s) com outro
+  Chrome rodando em paralelo; a repetir com a máquina livre.
 - Nota de polimento: o fosco do movimento deixou os robôs pretos com cara de plástico cinza; próxima rodada: preto acetinado (feito na `luz`).
 - 08:19 Portão na integração (`391cd7c`): passa inteiro, 0 falhas (`~/evid/noite/int4/gate.json`).
 - O agy encerra a sessão não interativa quando o modelo para com um comando em segundo plano: build sem lock e
