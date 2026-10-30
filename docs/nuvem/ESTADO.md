@@ -21,7 +21,7 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 - 05:00 Codex: 5 h com 46 % (renova 08:54 UTC).
 - 06:12 Codex: 5 h esgotado, semanal 22 % (acima de 10 %: reset guardado). Até 08:54 os construtores são agentes Claude Code.
 - Nota de polimento: o fosco do movimento deixou os robôs pretos com cara de plástico cinza; próxima rodada: preto acetinado (feito na `luz`).
-- 08:40 Portão na integração (`391cd7c`): passa inteiro, 0 falhas (`~/evid/noite/int4/gate.json`).
+- 08:19 Portão na integração (`391cd7c`): passa inteiro, 0 falhas (`~/evid/noite/int4/gate.json`).
 - O agy encerra a sessão não interativa quando o modelo para com um comando em segundo plano: build sem lock e
   lock próprio do Chrome (`/tmp/rov-pesado-2.lock`) para o segundo construtor.
 
