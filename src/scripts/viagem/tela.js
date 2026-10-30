@@ -24,7 +24,7 @@ export function criarTela(cena, { renderer, qualidade }) {
   const largura = qualidade === 'baixo' ? 720 : 1440;
   const uniforms = {
     anterior: { value: null }, seguinte: { value: null }, mistura: { value: 0 },
-    janelaA: { value: 1 }, janelaB: { value: 1 }, rolagemA: { value: 0 }, rolagemB: { value: 0 },
+    comPos: { value: qualidade === 'alto' }, janelaA: { value: 1 }, janelaB: { value: 1 }, rolagemA: { value: 0 }, rolagemB: { value: 0 },
   };
 
   function curva(w, h) {
@@ -54,13 +54,22 @@ export function criarTela(cena, { renderer, qualidade }) {
       varying vec2 vUv;
       uniform sampler2D anterior, seguinte;
       uniform float mistura, janelaA, janelaB, rolagemA, rolagemB;
+      uniform bool comPos;
+      vec3 compensarTela(vec3 cor) {
+  vec3 alvo = clamp(cor * 0.74, 0.0, 0.74);
+  vec3 a = 1.0 - 0.983729 * alvo;
+  vec3 b = 0.0245786 - 0.432951 * alvo;
+  vec3 c = -0.000090537 - 0.238081 * alvo;
+  return max(vec3(0.0), (-b + sqrt(max(vec3(0.0), b * b - 4.0 * a * c))) / (2.0 * a)) * (0.6 / 0.92);
+}
       void main() {
         // Amostra fora de qualquer desvio: UV contínuo mantém as derivadas (e o mipmap) certas na borda da barra.
         float y = min(vUv.y / 0.945, 1.0);
         vec3 a = texture2D(anterior, vec2(vUv.x, 1.0 - (1.0 - y) * janelaA - rolagemA)).rgb;
         vec3 b = texture2D(seguinte, vec2(vUv.x, 1.0 - (1.0 - y) * janelaB - rolagemB)).rgb;
-        // Emissão linear acima de 1: o bloom da cena pode recolher os claros.
-        vec3 cor = mix(a, b, mistura) * 1.12;
+        // Pré-compensa a curva de saída sem ultrapassar o limiar de bloom.
+        vec3 cor = mix(a, b, mistura);
+        if (comPos) cor = compensarTela(cor);
         if (vUv.y > 0.945) {
           cor = vec3(0.026, 0.022, 0.017);
           vec2 p = vec2(vUv.x, (vUv.y - 0.945) / 0.055);
@@ -176,6 +185,7 @@ export function criarTela(cena, { renderer, qualidade }) {
 
   return {
     raiz, carregar, atualizar, descartar,
+    definirPos: (ativo) => { uniforms.comPos.value = ativo; },
     info: () => ({ pronto, descartado, qualidade, largura, bytes, bytesGpu, texturas: texturas.length,
       pagina: PAGINAS_TELA[pagina], progresso, mistura: uniforms.mistura.value,
       chamadas: raiz.children.filter((malha) => malha.visible).length }),

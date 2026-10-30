@@ -224,7 +224,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     const livreH = retrato ? 0.9 : Math.min(0.32 * w, esquerdaCartao - 24 - 0.32 * w) * 2 / w;
     const livreV = Math.max(0.3, 1 - 156 / h);
     const distancia = (largura, altura, folga) => Math.max(largura / 2 / (meiaH * Math.max(0.3, livreH * folga)), altura / 2 / (meiaV * livreV * folga));
-    const dPagina = distancia(V.pagina, V.paginaAltura, retrato ? 0.95 : 0.94) - 0.7, dGrupo = distancia(V.grupo, V.grupoAltura, retrato ? 0.9 : 0.94) - 0.5;
+    const dPagina = distancia(V.pagina, V.paginaAltura, retrato ? 0.95 : 0.94) - 0.7, dGrupo = distancia(V.grupo, V.grupoAltura, retrato ? 1.0 : 0.94) - 0.5;
     focoPalco.set(V.foco[0], V.foco[1], zPalco);
     montagemVitrine.set(V.posicao[0], V.foco[1] + 0.2 * dPagina, zPalco + dPagina);
     finalVitrine.set(V.posicao[0], V.foco[1] + 0.2 * dGrupo, zPalco + dGrupo);
@@ -285,7 +285,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       : trecho === ESTACOES[0].id ? suave(Math.min(1, t / 0.48)) : 1;
     camera.setViewOffset(palco.clientWidth, palco.clientHeight,
       retrato ? 0 : palco.clientWidth * 0.18,
-      palco.clientHeight * (retrato ? 0.18 : 0.15 * alturaClose), palco.clientWidth, palco.clientHeight);
+      palco.clientHeight * (retrato ? (trecho === 'vitrine' ? 0.18 - 0.06 * suave(local(t, [0.08, 0.36])) : 0.18) : 0.15 * alturaClose), palco.clientWidth, palco.clientHeight);
     camera.updateMatrixWorld();
   }
   function simular(dt) {
@@ -302,23 +302,26 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
       // No baixo a estação atual basta; poupa as vizinhas para respeitar metade do orçamento.
       const perto = Math.abs(i - vizinho) <= (nivel === 'baixo' ? 0 : 1);
       const t = local(p, TRECHOS[ESTACOES[i].id]);
+      // No retrato, a Rematrícula sai suavemente antes de voltar a entrar no quadro do telão.
+      const saidaRetrato = camera.aspect < 0.8 && i === 3
+        ? 1 - suave(local(local(p, TRECHOS.tela), [0.35, 0.65])) : 1;
       const forca = i === atual ? suave(Math.min(1, t / 0.3)) : 0;
       e.robo.posar(suave(t));
       e.robo.destacar(forca * suave(e.fade));
       if (perto && e.carregado) {
         e.fade = Math.min(1, e.fade + dt * 2);
         // Surge aos poucos quando chega com a câmera já na estação; depois devolve o material original.
-        if (e.fade < 1 || !e.opaco) {
-          e.opaco = e.fade >= 1;
+        if (e.fade < 1 || !e.opaco || saidaRetrato < 1) {
+          e.opaco = e.fade >= 1 && saidaRetrato >= 1;
           for (const [m, original] of e.materiais) {
             const transparente = original.transparente || !e.opaco;
             if (m.transparent !== transparente) { m.transparent = transparente; m.needsUpdate = true; }
-            m.opacity = original.opacidade * suave(e.fade);
+            m.opacity = original.opacidade * suave(e.fade) * saidaRetrato;
           }
         }
         e.robo.atualizar(dt);
       }
-      e.robo.raiz.visible = perto && e.carregado && p >= TRECHOS.travessia[0];
+      e.robo.raiz.visible = perto && e.carregado && p >= TRECHOS.travessia[0] && saidaRetrato > 0.001;
     });
     posicionar();
     porta.atualizar(local(p, TRECHOS.porta));
@@ -350,6 +353,7 @@ export function montarViagem(palco, { aoFalhar, aoTrocarQualidade } = {}) {
     tela.raiz.visible = telaAberta > 0 && largura > 0;
     tela.raiz.scale.set(Math.max(0.001, largura), Math.max(0.01, telaAberta), 1);
     // Contato ainda no alto da página: termina na chamada para ação, antes do rodapé.
+    tela.definirPos(!semPos);
     tela.atualizar(local(p, TRECHOS.tela) * 0.79);
     vitrine.definirBrilho(semPos ? 1 : 1.15);
     vitrine.atualizar(tVitrine);
