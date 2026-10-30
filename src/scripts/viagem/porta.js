@@ -1,7 +1,8 @@
 // Porta da viagem 3D (/teste-3d/viagem/): o arco da marca como peça da cena compartilhada.
 // Mesmas faixas, presilhas, fios, folha, degrau e luz âmbar da porta aprovada (src/scripts/porta3d.js),
-// sem renderer, câmera, fundo, chão nem corredor: atrás do vão fica a sala escura, onde a luz âmbar derrama.
-// O ambiente (renderer, câmera, chão, fundo, luz principal) é de quem monta a viagem.
+// sem renderer, câmera nem corredor, montada numa fachada branca (parede e chão claro de fora); atrás do vão
+// fica a sala escura, onde a luz âmbar derrama. O ambiente (renderer, câmera, sala, luz principal) é de quem
+// monta a viagem.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -238,9 +239,111 @@ varying vec2 vLocal;
 varying float vProfundidade;
 void main() {
   float fechado = mix(0.7, 1.0, smoothstep(0.0, 0.7, vLocal.y));
-  float aberto = (0.15 + 0.5 * (1.0 - smoothstep(0.1, 3.0, vLocal.y))) * (1.0 - 0.45 * smoothstep(0.25, 0.9, abs(vLocal.x)));
+  float aberto = (0.05 + 0.45 * (1.0 - smoothstep(0.0, 2.4, vLocal.y))) * (1.0 - 0.45 * smoothstep(0.25, 0.9, abs(vLocal.x)));
   float k = mix(fechado, aberto, abertura) * smoothstep(perto.x, perto.y, vProfundidade);
   gl_FragColor = vec4(cor * k, 1.0);
+  #include <colorspace_fragment>
+}`;
+
+// Fachada branca: parede de 40 m x 16 m no plano das costas da faixa de fora e chão claro até 16 m à frente.
+// A parede entra 3 cm por baixo da faixa de fora (sem fresta entre as duas).
+const MEIA_FACHADA = 20;
+const ALTURA_FACHADA = 16;
+const CHAO_FRENTE = 16;
+const R_FACHADA = FAIXAS[0].W / 2 - 0.03;
+const FIM_BASE = -0.555; // costas da base de grafite (a base tem 1,35 m centrados em z = 0,12)
+
+/** Parede com o vão em arco aberto até o chão (um contorno só, sem furo encostado na borda). */
+function contornoDaParede() {
+  const s = new THREE.Shape();
+  s.moveTo(-MEIA_FACHADA, 0);
+  s.lineTo(-R_FACHADA, 0);
+  s.lineTo(-R_FACHADA, CENTRO);
+  s.absarc(0, CENTRO, R_FACHADA, Math.PI, 0, true);
+  s.lineTo(R_FACHADA, 0);
+  s.lineTo(MEIA_FACHADA, 0);
+  s.lineTo(MEIA_FACHADA, ALTURA_FACHADA);
+  s.lineTo(-MEIA_FACHADA, ALTURA_FACHADA);
+  s.lineTo(-MEIA_FACHADA, 0);
+  return s;
+}
+
+// Coordenadas no referencial da porta: parede em (x, y), chão em (x, z).
+const FACHADA_VERTICE = /* glsl */ `
+varying vec3 vLocal;
+void main() {
+  vLocal = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+// Comum: linha com filtro de caixa (nítida de perto, some sem serrilhar de longe), contorno externo da porta
+// (distância com sinal) e um número fixo por placa (variação de tom entre placas, igual em toda visita).
+const FACHADA_COMUM = /* glsl */ `
+uniform float abertura;
+varying vec3 vLocal;
+const vec3 AMBAR = vec3(0.693, 0.296, 0.024);
+float linha(float d, float w) {
+  float f = max(fwidth(d), 1e-5);
+  return max(0.0, min(d + 0.5 * f, w) - max(d - 0.5 * f, -w)) / f;
+}
+float portal(vec2 p) {
+  vec2 q = vec2(abs(p.x), p.y - ${CENTRO.toFixed(3)});
+  return q.y > 0.0 ? length(q) - ${(FAIXAS[0].W / 2).toFixed(3)} : q.x - ${(FAIXAS[0].W / 2).toFixed(3)};
+}
+float tom(vec2 celula) { return fract(sin(dot(celula, vec2(12.9898, 78.233))) * 43758.5453); }`;
+const PAREDE_FRAGMENTO = /* glsl */ `
+${FACHADA_COMUM}
+void main() {
+  float x = vLocal.x, y = vLocal.y, ax = abs(x);
+  // Luz de cima e da esquerda: clareia no meio, cai devagar para o alto e para os lados.
+  float luz = 1.0 - 0.10 * smoothstep(3.5, 13.0, y);
+  luz *= 1.0 - 0.07 * smoothstep(3.0, 18.0, abs(x + 2.0));
+  // Placas de 2,4 m x 2,7 m; em volta do vão, um painel inteiro de 4,8 m até 5,4 m de altura.
+  float juntaV = linha(ax - 2.4 * floor(ax / 2.4 + 0.5), 0.0035) * step(1.8, ax);
+  float juntaH = linha(y - 2.7 * floor(y / 2.7 + 0.5), 0.0035) * step(1.35, y) * max(step(2.4, ax), step(4.9, y));
+  bool centro = ax < 2.4 && y < 5.4;
+  vec2 placa = centro ? vec2(0.0, -1.0) : vec2(sign(x) * ceil((ax - 2.4) / 2.4 + 0.001), floor(y / 2.7));
+  luz *= 1.0 + 0.016 * (tom(placa) - 0.5);
+  luz *= 1.0 - 0.42 * max(juntaV, juntaH);
+  // Rodapé recuado: faixa de 10 cm um pouco mais escura e a fresta de sombra logo acima.
+  luz *= 1.0 - 0.10 * (1.0 - smoothstep(0.097, 0.103, y));
+  luz *= 1.0 - 0.6 * linha(y - 0.11, 0.008);
+  luz *= 1.0 - 0.20 * exp(-y / 0.3);
+  // Pórtico: sombra de contato junto do contorno e a sombra macia dele, deslocada para a direita e para baixo.
+  luz *= 1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.35, portal(vec2(x, y))));
+  luz *= 1.0 - 0.14 * (1.0 - smoothstep(-0.3, 0.7, portal(vec2(x - 0.34, y + 0.22))));
+  vec3 cor = vec3(1.10, 0.99, 0.80) * luz;
+  // A luz de dentro sai pelo vão e aquece a parede em volta, mais forte com a porta aberta.
+  float r2 = x * x + (y - 1.6) * (y - 1.6);
+  cor += AMBAR * pow(4.0 / (4.0 + r2), 1.5) * (0.05 + 0.30 * abertura);
+  gl_FragColor = vec4(cor, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+const CHAO_FRAGMENTO = /* glsl */ `
+${FACHADA_COMUM}
+float caixa(vec2 p, vec2 meia) {
+  vec2 d = abs(p) - meia;
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+}
+void main() {
+  float x = vLocal.x, z = vLocal.z, zp = z - ${FAIXAS[0].z0.toFixed(3)};
+  // Pedra clara em placas de 1,2 m, alinhadas com o eixo da porta e com a parede.
+  float jx = linha(x - 0.6 - 1.2 * floor((x - 0.6) / 1.2 + 0.5), 0.0025);
+  float jz = linha(zp - 1.2 * floor(zp / 1.2 + 0.5), 0.0025) * step(0.6, zp);
+  float luz = 1.0 + 0.02 * (tom(vec2(floor((x - 0.6) / 1.2), floor(zp / 1.2))) - 0.5);
+  luz *= 1.0 - 0.35 * max(jx, jz);
+  // Sombra de contato: junto da parede e em volta do pé do pórtico (faixas, base e degrau).
+  luz *= 1.0 - 0.36 * exp(-zp / 0.22);
+  float pe = caixa(vec2(x, z - ${((FAIXAS[0].z0 + 0.8) / 2).toFixed(3)}), vec2(${(FAIXAS[0].W / 2).toFixed(3)}, ${((0.8 - FAIXAS[0].z0) / 2).toFixed(3)}));
+  luz *= 1.0 - 0.42 * (1.0 - smoothstep(0.0, 0.55, pe));
+  vec3 cor = vec3(0.72, 0.64, 0.52) * luz;
+  // Dentro do pórtico, atrás da base: o chão escuro da passagem, que recebe a luz de dentro quando abre.
+  float passagem = step(abs(x), ${(FAIXAS[0].W / 2).toFixed(3)}) * step(z, ${FIM_BASE});
+  cor = mix(cor, vec3(0.016, 0.013, 0.010) + AMBAR * 0.25 * abertura, passagem);
+  // Brilho âmbar na frente do vão (a luz de dentro que chega ao chão), mais forte com a porta aberta.
+  cor += AMBAR * exp(-(x * x / 1.3 + (z - 1.3) * (z - 1.3) / 4.5)) * (0.05 + 0.42 * abertura) * (1.0 - passagem);
+  gl_FragColor = vec4(cor, 1.0);
+  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
@@ -249,7 +352,8 @@ void main() {
  * Reflexos do metal vêm de `cena.environment` no momento da criação (o ambiente da viagem gera antes);
  * sem ele o metal fica fosco. Sem sombra ligada: `luzes()` devolve as luzes para o ambiente decidir
  * quais fazem sombra (o tamanho do mapa já vem de `qualidade.sombras`); as peças já projetam e recebem.
- * O chão fica em y = 0: a sombra de contato e o reflexo âmbar na frente da porta são decalques sobre ele.
+ * A porta traz a própria fachada: a parede branca (plano z = -0,85) e o chão claro na frente (y = 0), com a
+ * sombra de contato e o brilho âmbar calculados no shader. Dentro (z < -0,85), o chão é o da sala.
  * @param {THREE.Scene} cena
  * @param {{ qualidade?: keyof typeof QUALIDADE | typeof QUALIDADE.alto }} [opcoes]
  * @returns {{ raiz: THREE.Group, atualizar: (t: number) => void, luzes: () => THREE.Light[],
@@ -300,106 +404,30 @@ export function criarPorta(cena, { qualidade = 'alto' } = {}) {
     return m;
   };
 
-  // Parede externa branca (#f6f1e7) com acabamento arquitetônico (painéis grandes, rodapé e junta)
-  const texParede = textura(512, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#f6f1e7';
-    ctx.fillRect(0, 0, w, h);
-
-    const rad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w / 2, h / 2));
-    rad.addColorStop(0, '#faf7f2');
-    rad.addColorStop(0.7, '#f6f1e7');
-    rad.addColorStop(1, '#ece5d8');
-    ctx.fillStyle = rad;
-    ctx.fillRect(1, 1, w - 2, h - 2);
-
-    ctx.strokeStyle = '#d6cdbd';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, w - 2, h - 2);
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(2, h - 2);
-    ctx.lineTo(2, 2);
-    ctx.lineTo(w - 2, 2);
-    ctx.stroke();
-
-    const idata = ctx.getImageData(0, 0, w, h);
-    const d = idata.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const n = (Math.random() - 0.5) * 4;
-      d[i] = Math.min(255, Math.max(0, d[i] + n));
-      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
-      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
-    }
-    ctx.putImageData(idata, 0, 0);
-  });
-  texParede.wrapS = texParede.wrapT = THREE.RepeatWrapping;
-
-  const R_PORTAL = FAIXAS[0].W / 2;
-  const paredeShape = new THREE.Shape();
-  paredeShape.moveTo(-22, 0);
-  paredeShape.lineTo(22, 0);
-  paredeShape.lineTo(22, 24);
-  paredeShape.lineTo(-22, 24);
-  paredeShape.lineTo(-22, 0);
-
-  const furoArco = new THREE.Path();
-  furoArco.moveTo(R_PORTAL, 0);
-  furoArco.lineTo(R_PORTAL, CENTRO);
-  furoArco.absarc(0, CENTRO, R_PORTAL, 0, Math.PI, false);
-  furoArco.lineTo(-R_PORTAL, 0);
-  paredeShape.holes.push(furoArco);
-
-  const geoParedeBase = new THREE.ShapeGeometry(paredeShape, 32);
-  const posParede = geoParedeBase.attributes.position;
-  const uvParede = new Float32Array(posParede.count * 2);
-  for (let i = 0; i < posParede.count; i++) {
-    uvParede[i * 2] = posParede.getX(i) / 2.4;
-    uvParede[i * 2 + 1] = posParede.getY(i) / 1.2;
-  }
-  geoParedeBase.setAttribute('uv', new THREE.BufferAttribute(uvParede, 2));
-
-  const largRodape = 22 - R_PORTAL;
-  const pecasParede = [
-    geoParedeBase.translate(0, 0, FAIXAS[0].z0),
-    new THREE.BoxGeometry(largRodape, 0.12, 0.04).translate(-(22 + R_PORTAL) / 2, 0.06, FAIXAS[0].z0 + 0.02).toNonIndexed(),
-    new THREE.BoxGeometry(largRodape, 0.12, 0.04).translate((22 + R_PORTAL) / 2, 0.06, FAIXAS[0].z0 + 0.02).toNonIndexed(),
-  ];
-  const geoParedeTotal = mergeGeometries(pecasParede.map((g) => (g.index ? g.toNonIndexed() : g)));
-  for (const g of pecasParede) g.dispose();
-
-  const matParede = new THREE.MeshBasicMaterial({ map: texParede, toneMapped: true });
-  const parede = new THREE.Mesh(geoParedeTotal, matParede);
-  parede.name = 'parede-externa';
-  raiz.add(parede);
-
-  // Piso externo arquitetônico em frente à porta
-  const texChaoExt = textura(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#efebe0';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#ded7c7';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, w - 2, h - 2);
-    const idata = ctx.getImageData(0, 0, w, h);
-    const d = idata.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const n = (Math.random() - 0.5) * 5;
-      d[i] = Math.min(255, Math.max(0, d[i] + n));
-      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
-      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
-    }
-    ctx.putImageData(idata, 0, 0);
-  });
-  texChaoExt.wrapS = texChaoExt.wrapT = THREE.RepeatWrapping;
-  texChaoExt.repeat.set(44 / 1.5, 18 / 1.5);
-
-  const geoChaoExt = new THREE.PlaneGeometry(44, 18).rotateX(-Math.PI / 2);
-  const matChaoExt = new THREE.MeshBasicMaterial({ map: texChaoExt, toneMapped: true });
-  const chaoExt = new THREE.Mesh(geoChaoExt, matChaoExt);
-  chaoExt.name = 'chao-externo';
-  chaoExt.position.set(0, -0.001, (-0.85 + 18) / 2);
-  raiz.add(chaoExt);
+  // Fachada: parede off-white (#f6f1e7) com o vão recortado no contorno da faixa de fora e o chão de pedra clara
+  // na frente. Sem luz em tempo real: a luz (gradiente, sombra de contato, sombra do pórtico, juntas, rodapé e o
+  // âmbar que sai pelo vão) é calculada no shader, sem textura e sem sorteio, igual em toda visita.
+  const fachada = (geometria, fragmento, nome) => {
+    const m = new THREE.Mesh(
+      geometria,
+      new THREE.ShaderMaterial({ uniforms: { abertura: { value: 0 } }, vertexShader: FACHADA_VERTICE, fragmentShader: fragmento }),
+    );
+    m.name = nome;
+    raiz.add(m);
+    return m;
+  };
+  const parede = fachada(
+    new THREE.ShapeGeometry(contornoDaParede(), 48).translate(0, 0, FAIXAS[0].z0),
+    PAREDE_FRAGMENTO,
+    'parede-externa',
+  );
+  const chaoExterno = fachada(
+    new THREE.PlaneGeometry(2 * MEIA_FACHADA, CHAO_FRENTE - FAIXAS[0].z0)
+      .rotateX(-Math.PI / 2)
+      .translate(0, 0, (CHAO_FRENTE + FAIXAS[0].z0) / 2),
+    CHAO_FRAGMENTO,
+    'chao-externo',
+  );
 
   // Três faixas + base + degrau: mesmo material, uma geometria só.
   const pecasGrafite = FAIXAS.map((f) => extrudar(faixa(f.W, f.w), f.d, 0.022).translate(0, 0, f.zc));
@@ -471,46 +499,12 @@ export function criarPorta(cena, { qualidade = 'alto' } = {}) {
   esferas.castShadow = true;
   raiz.add(esferas);
 
-  // Sombra de contato e reflexo âmbar no chão da frente: decalques (sem reflexo em tempo real).
+  // A sombra de contato e o brilho âmbar da frente estão no shader do chão claro; dentro, o chão é o da sala.
   const decalque = (largura, comprimento, mapa, extra) =>
     new THREE.Mesh(
       new THREE.PlaneGeometry(largura, comprimento).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ map: mapa, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...extra }),
     );
-  const sombra = decalque(
-    4.4,
-    2.6,
-    textura(128, 128, (ctx, w, h) => {
-      ctx.fillStyle = radial(ctx, w / 2, h / 2, w / 2, [
-        [0, 'rgba(0,0,0,0.75)'],
-        [0.55, 'rgba(0,0,0,0.45)'],
-        [1, 'rgba(0,0,0,0)'],
-      ]);
-      ctx.fillRect(0, 0, w, h);
-    }),
-  );
-  sombra.position.set(0, 0.002, -0.25);
-  sombra.name = 'sombra-de-contato';
-  sombra.renderOrder = 1;
-  // ponytail: reflexo fingido com degradê aditivo; um Reflector dobraria os draw calls.
-  const brilhoChao = decalque(
-    2.6,
-    3.8,
-    textura(128, 256, (ctx, w, h) => {
-      ctx.translate(w / 2, h * 0.06);
-      ctx.scale(1, 2.3);
-      ctx.fillStyle = radial(ctx, 0, 0, w * 0.5, [
-        [0, 'rgba(240,176,82,0.9)'],
-        [0.35, 'rgba(217,149,43,0.45)'],
-        [1, 'rgba(143,90,18,0)'],
-      ]);
-      ctx.fillRect(-w, -h, w * 2, h * 2);
-    }),
-    { blending: THREE.AdditiveBlending, toneMapped: false },
-  );
-  brilhoChao.position.set(0, 0.004, 0.55 + 1.9 - 0.25);
-  brilhoChao.name = 'brilho-no-chao';
-  brilhoChao.renderOrder = 2;
   // A luz que derrama no chão da sala: decalque aditivo atrás da porta, mais forte junto do vão, que só
   // aparece com a abertura (independe do material do chão da sala).
   const poca = decalque(
@@ -531,7 +525,7 @@ export function criarPorta(cena, { qualidade = 'alto' } = {}) {
   poca.name = 'poca-de-luz';
   poca.position.set(0, 0.003, FAIXAS[0].z0 + 0.2 - 7.5 / 2);
   poca.renderOrder = 2;
-  raiz.add(sombra, brilhoChao, poca);
+  raiz.add(poca);
 
   // Duas luzes âmbar: a da frente do vão (como na porta aprovada) e a que derrama na sala, de cima do vão
   // para o chão de dentro, crescendo com a abertura. Ponto + spot: a de dentro é a candidata a sombra
@@ -578,8 +572,9 @@ export function criarPorta(cena, { qualidade = 'alto' } = {}) {
     // A luz da frente cresce com a abertura: é a luz de dentro saindo pelo vão (degrau, batentes, folha).
     luzVao.intensity = 5 + 20 * abertura;
     derrame.intensity = 200 * abertura;
-    brilhoChao.material.opacity = 0.65 + 0.35 * abertura;
-    poca.material.opacity = 0.8 * abertura;
+    parede.material.uniforms.abertura.value = abertura;
+    chaoExterno.material.uniforms.abertura.value = abertura;
+    poca.material.opacity = 0.55 * abertura;
     poca.visible = abertura > 0;
     veuMat.uniforms.cor.value.lerpColors(corFechada, corAberta, abertura);
     veuMat.uniforms.abertura.value = abertura;

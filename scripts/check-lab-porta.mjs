@@ -7,12 +7,14 @@
 // o renderizador vem do WEBGL_debug_renderer_info. Telas 1440x900, 1366x768, 768x1024, 375x812 e 812x375.
 // Em cada execução e tela:
 //  1. referência: a porta aprovada (/teste-3d/lab/porta-isolada/?p=0, que monta src/scripts/porta3d.js) é
-//     capturada e comparada pixel a pixel com o laboratório em t 0 (câmera de fora): diferença média por canal
-//     até DIF_MEDIA_MAX e fração de pixels com algum canal diferindo mais de DIF_PIXEL até DIF_FRACAO_MAX;
+//     capturada e comparada pixel a pixel com o laboratório em t 0 (câmera de fora). Só registro: a porta da
+//     viagem agora fica numa fachada branca (parede e chão claro de porta.js) e a aprovada no fundo escuro;
 //  2. capturas em t 0, 0,3, 0,6 e 1 (câmera de fora) e, com t 1, a câmera no limiar (linha da folha) e 3 m
 //     depois dele; PNG decodificado aqui e medido (luma média, fração âmbar com a regra do check-porta3d).
-//     Exige fração âmbar e luma crescendo de t 0 a 0,3 e a 0,6 e t 1 sem cair abaixo de t 0,6; folha a 83° em t 1;
-//     chamadas de desenho (renderer.info, quadro inteiro, com o chão e o fundo do ensaio) até CHAMADAS_MAX;
+//     Exige a fachada clara em t 0 (luma média ≥ LUMA_FACHADA_MIN) e a fração âmbar crescendo de t 0 a 0,3 e a
+//     0,6 e t 1 sem cair abaixo de t 0,6 (a luma do quadro inteiro, dominada pela fachada branca, não mede mais o
+//     vão acendendo: fica só registrada); folha a 83° em t 1; chamadas de desenho (renderer.info, quadro inteiro,
+//     com o chão de dentro e o fundo do ensaio) até CHAMADAS_MAX;
 //  3. caminho da câmera (41 pontos de fora até 3 m além do limiar, t 1): em cada ponto a geometria visível
 //     mais próxima fica além do canto do plano near (nada cortado em ponto nenhum da tela), o véu de luz
 //     só brilha além do near, a folha fica a FOLGA_FOLHA_M ou mais e, no limiar, a câmera está entre os batentes;
@@ -26,8 +28,10 @@
 //  6. desempenho: 30 quadros seguidos com a câmera atravessando; intervalo p50/p95 e tempo de render().
 //     Com renderizador de hardware, p50 do intervalo abaixo de P50_HARDWARE_MS; no SwiftShader só registro.
 // Controles negativos (precisam reprovar a sonda): o near com a câmera dentro da faixa interna; o descarte com
-// uma malha vazada; e, numa cópia do build servida em memória (o chunk do laboratório com a cor da folha
-// trocada), a diferença para a porta aprovada.
+// uma malha vazada; e, em cópias do build servidas em memória (o chunk da porta ou o do laboratório, achado pelo
+// próprio trecho, com identificadores genéricos: a minificação muda os nomes a cada build), âmbar congelado,
+// chamadas a mais, batentes fora, folha no caminho, fim curto, bitmap sem fechar, atraso ignorado, movimento
+// ignorado e a cor da folha trocada (a diferença para o laboratório intacto).
 // Sem erro de console nem exceção; avisos do three.js também reprovam.
 // Inspeção visual: --inspecao <arquivo.json> com { "<execução>-<tela>": { "nota", "sha256": { "<arquivo>": "<sha>" } } }.
 // Saída: resumo JSON no stdout; sai com código 1 em qualquer falha.
@@ -64,7 +68,8 @@ const FLAGS = {
 const DIF_PIXEL = 24; // nível (0 a 255) a partir do qual um pixel conta como diferente
 const DIF_MEDIA_MAX = 1.5; // diferença média por canal, em níveis
 const DIF_FRACAO_MAX = 0.005; // fração de pixels diferentes
-const CHAMADAS_MAX = 15;
+const CHAMADAS_MAX = 12;
+const LUMA_FACHADA_MIN = 0.5; // luma média (0 a 1) da captura em t 0: a fachada branca domina o quadro
 const FOLGA_FOLHA_M = 0.3;
 const P50_HARDWARE_MS = 34;
 const FOLHA_Z = -0.15;
@@ -72,10 +77,10 @@ const ESPERA_MS = 30000;
 
 const iInsp = process.argv.indexOf('--inspecao');
 const arquivoInspecao = iInsp > 0 ? resolve(process.argv[iInsp + 1] ?? '') : null;
-// Inspeção direta das capturas da rodada anterior, abertas em /tmp/porta-contato-final.png.
+// Inspeção direta das capturas da rodada anterior (copiadas para /root/evid/cenario/lab-porta/ e abertas lá).
 const notasPadrao = Object.fromEntries(TELAS.map(({ largura, altura }) => [`swiftshader-${largura}x${altura}`, {
-  nota: 'Porta centrada com arcos, ferragens e fios em grafite e âmbar; o vão clareia na abertura. No limiar vê-se a borda da folha à esquerda e a sala escura; 3 m além vê-se o chão âmbar e fundo escuro. Sem tons azuis, verdes ou roxos.',
-  capturas: ['t0', 't0_3', 't0_6', 't1', 't1-limiar', 't1-alem3m'].map((e) => `/tmp/rov-lab-porta-lokAOD/swiftshader-${largura}x${altura}-${e}.png`),
+  nota: 'Porta em grafite e âmbar na fachada branca: parede creme com juntas finas, rodapé recuado e sombra de contato em volta do pórtico; chão de pedra clara em placas. O vão acende em âmbar na abertura, mais forte embaixo, e aquece a parede em volta. No limiar vê-se a borda da folha à esquerda e o chão escuro de dentro; 3 m além, o interior escuro. Sem tons azuis, verdes ou roxos.',
+  capturas: ['t0', 't0_3', 't0_6', 't1', 't1-limiar', 't1-alem3m'].map((e) => `/root/evid/cenario/lab-porta/swiftshader-${largura}x${altura}-${e}.png`),
 }]));
 const inspecao = arquivoInspecao && existsSync(arquivoInspecao) ? JSON.parse(readFileSync(arquivoInspecao, 'utf8')) : notasPadrao;
 
@@ -185,21 +190,28 @@ const servidor = createServer((req, res) => {
 await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${servidor.address().port}`;
 
-// Cópia do build para o controle negativo da diferença: o chunk que traz a porta da viagem (marcado pelo nome
-// 'viagem-porta') com a cor da folha trocada por um cinza claro.
-function copiaQuebrada() {
+// Chunks que o laboratório carrega e que os controles negativos alteram em memória: o da porta da viagem
+// (marcado pelo nome 'viagem-porta' e pela cor da folha) e o script da própria página do laboratório.
+function chunksDoLaboratorio() {
   const pasta = join(dist, '_astro');
-  const achados = readdirSync(pasta)
-    .filter((f) => f.endsWith('.js'))
-    .map((f) => join(pasta, f))
-    .filter((f) => {
-      const s = readFileSync(f, 'utf8');
-      return s.includes('viagem-porta') && s.includes('#4a3c2e');
-    });
-  if (achados.length !== 1) return { erro: `esperado 1 chunk com a porta da viagem, achados ${achados.length}` };
-  const original = readFileSync(achados[0], 'utf8');
-  const trocado = original.replaceAll('#4a3c2e', '#e8e2d8');
-  return { arquivo: achados[0].split(sep).slice(-2).join('/'), caminho: achados[0], conteudo: Buffer.from(trocado) };
+  const js = readdirSync(pasta).filter((f) => f.endsWith('.js')).map((f) => join(pasta, f));
+  const porta = js.filter((f) => { const s = readFileSync(f, 'utf8'); return s.includes('viagem-porta') && s.includes('#4a3c2e'); });
+  const html = readFileSync(join(dist, ...PAGINA.split('/').filter(Boolean), 'index.html'), 'utf8');
+  const lab = js.filter((f) => html.includes(basename(f)) && readFileSync(f, 'utf8').includes('__lab'));
+  if (porta.length !== 1) return { erro: `esperado 1 chunk com a porta da viagem, achados ${porta.length}` };
+  if (lab.length !== 1) return { erro: `esperado 1 chunk do laboratório, achados ${lab.length}` };
+  return { chunks: [porta[0], lab[0]] };
+}
+const nomeDoChunk = (caminho) => caminho.split(sep).slice(-2).join('/');
+/** Troca `padrao` no único chunk do laboratório em que ele aparece; devolve a substituição a servir. */
+function trocar(padrao, troca) {
+  const achados = chunksDoLaboratorio();
+  if (achados.erro) return achados;
+  const alvos = achados.chunks.filter((f) => new RegExp(padrao.source, padrao.flags.replace('g', '')).test(readFileSync(f, 'utf8')));
+  if (alvos.length !== 1) return { erro: `trecho ${padrao} em ${alvos.length} chunks (esperado 1)` };
+  const original = readFileSync(alvos[0], 'utf8');
+  const alterado = original.replace(padrao, troca);
+  return { caminho: alvos[0], arquivo: nomeDoChunk(alvos[0]), conteudo: Buffer.from(alterado), mudou: alterado !== original };
 }
 
 const chrome = [
@@ -354,7 +366,7 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
         }
         const em = (n) => r.capturas.find((c) => c.estado === n);
         const luma0 = em('t0').imagem.lumaMedia;
-        conferir(`${tela} t 0`, luma0 >= 0.5, `parede clara esperada em t 0 (luma ${luma0})`);
+        conferir(`${tela} t 0`, luma0 >= LUMA_FACHADA_MIN, `fachada clara esperada em t 0 (luma ${luma0}, mínimo ${LUMA_FACHADA_MIN})`);
         const [a, b, c, d] = ['t0', 't0_3', 't0_6', 't1'].map((n) => em(n).imagem.fracaoAmbar);
         conferir(tela, b > a && c > b && d >= c - 0.002, `fracaoAmbar não cresce com t (t 0 ${a}, 0,3 ${b}, 0,6 ${c}, 1 ${d})`);
         conferir(`${tela} t 1`, Math.abs(em('t1').info.anguloFolhaGraus - 83.08) < 0.1, `folha a ${em('t1').info.anguloFolhaGraus}° (esperado 83,08°)`);
@@ -536,13 +548,10 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
       c.descarteComVazamento = { semPorta, comVazamento, depoisDeLimpar: limpo, sondaReprovou: JSON.stringify(comVazamento) !== JSON.stringify(semPorta) };
       conferir('controle descarte', c.descarteComVazamento.sondaReprovou && JSON.stringify(limpo) === JSON.stringify(semPorta), `a sonda do descarte não acusou a malha vazada (${JSON.stringify(c.descarteComVazamento)})`);
       if (controleDeBuild) {
-        const copia = copiaQuebrada();
-        if (copia.erro) throw new Error(copia.erro);
-        const original = readFileSync(copia.caminho, 'utf8');
         const quebrar = async (nomeControle, padrao, troca, medirControle) => {
-          const alterado = original.replace(padrao, troca);
-          if (alterado === original) throw new Error(`controle ${nomeControle}: trecho não encontrado no build`);
-          substituicoes.set(copia.caminho, Buffer.from(alterado));
+          const copia = trocar(padrao, troca);
+          if (copia.erro || !copia.mudou) throw new Error(`controle ${nomeControle}: ${copia.erro ?? 'trecho não encontrado no build'}`);
+          substituicoes.set(copia.caminho, copia.conteudo);
           try {
             await abrirLab('?t=0&c=0');
             const resultado = await medirControle();
@@ -554,22 +563,22 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
           const valores = [];
           for (const t of TS) { await irPara(t, 0); valores.push(medir((await capturar(`${nome}-controle-ambar-${t}.png`)).img)); }
           const falhaCrescimento = (k) => !(valores[1][k] > valores[0][k] && valores[2][k] > valores[1][k] && valores[3][k] >= valores[2][k] - 0.002);
-          return { valores, sondaReprovou: falhaCrescimento('fracaoAmbar') && falhaCrescimento('lumaMedia') };
+          return { valores, sondaReprovou: falhaCrescimento('fracaoAmbar') };
         });
-        await quebrar('chamadasExcedidas', /([A-Za-z_$][\w$]*)\(`faixas`,([^;]+?)\);for\(let/, '$1(`faixas`,$2);for(let j=0;j<10;j++)$1(`extra`,new h(.1,.1,.1),re);for(let', async () => {
+        await quebrar('chamadasExcedidas', /([A-Za-z_$][\w$]*)\(`faixas`,([^;]+?)\);for\(let/, '$1(`faixas`,$2);for(let maisUmaQ=0;maisUmaQ<10;maisUmaQ++)$1(`extra`,$2);for(let', async () => {
           const e = await estado(); const chamadas = Number(e.estatisticas.chamadas);
           return { chamadas, sondaReprovou: !(chamadas > 0 && chamadas <= CHAMADAS_MAX) };
         });
-        await quebrar('batentesFora', /new a\(0,1\.5,-\.55\)/, 'new a(2,1.5,-.55)', async () => {
+        await quebrar('batentesFora', /new ([A-Za-z_$][\w$]*)\(0,1\.5,-\.55\)/, 'new $1(2,1.5,-.55)', async () => {
           await irPara(1, 0.75); const s = await avaliar('__lab.sondas()');
           return { batentes: s.batentes, sondaReprovou: !s.batentes.entreOsBatentes };
         });
-        await quebrar('folhaNoCaminho', /De=1\.45/, 'De=0', async () => {
+        await quebrar('folhaNoCaminho', /([A-Za-z_$][\w$]*)=1\.45([,;])/, '$1=0$2', async () => {
           await irPara(1, 0); const amostras = await avaliar('__lab.caminho(40)');
           const minima = Math.min(...amostras.map((a) => a.folha.folgaMinima));
           return { minima, sondaReprovou: minima < FOLGA_FOLHA_M };
         });
-        await quebrar('fimCurto', /new a\(0,1\.5,-3\.15\)/, 'new a(0,1.5,-2)', async () => {
+        await quebrar('fimCurto', /new ([A-Za-z_$][\w$]*)\(0,1\.5,-3\.15\)/, 'new $1(0,1.5,-2)', async () => {
           const fim = (await avaliar('__lab.caminho(40)')).at(-1).folha.alemDoLimiarM;
           return { alemDoLimiarM: fim, sondaReprovou: fim < 3 - 1e-6 };
         });
@@ -580,7 +589,7 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
           const depois = await avaliar('({ criados: window.__bitmaps, fechados: window.__fechamentos })');
           return { antes, depois, sondaReprovou: depois.criados - antes.criados !== depois.fechados - antes.fechados };
         });
-        await quebrar('atrasoIgnorado', /requestAnimationFrame\(c\)/g, 'setTimeout(()=>c(performance.now()),0)', async () => {
+        await quebrar('atrasoIgnorado', /requestAnimationFrame\(([A-Za-z_$][\w$]*)\)/g, 'setTimeout(()=>$1(performance.now()),0)', async () => {
           const semAtraso = await avaliar('__lab.desempenho(12)', 120000);
           const comAtraso = await avaliar(`(async () => {
             const original = window.requestAnimationFrame;
@@ -597,12 +606,12 @@ async function executar(nome, flags, { controleDeBuild = false } = {}) {
         await cdp('Emulation.setEmulatedMedia', { features: [] }, s);
       }
       if (controleDeBuild) {
-        const copia = copiaQuebrada();
-        if (copia.erro) conferir('controle build', false, copia.erro);
+        const copia = trocar(/#4a3c2e/g, '#e8e2d8');
+        if (copia.erro || !copia.mudou) conferir('controle build', false, copia.erro ?? 'cor da folha não encontrada');
         else {
           try {
             await abrirLab('?t=0&c=0');
-            const ref = await capturar(`${nome}-controle-aprovada-p0.png`);
+            const ref = await capturar(`${nome}-controle-intacto-t0.png`);
             substituicoes.set(copia.caminho, copia.conteudo);
             await abrirLab('?t=0&c=0');
             const cap = await capturar(`${nome}-controle-folha-trocada-t0.png`);

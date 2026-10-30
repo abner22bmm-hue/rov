@@ -1,7 +1,8 @@
 ---
 // Laboratório (noindex) da porta da viagem: monta src/scripts/viagem/porta.js numa cena de ensaio que faz o
-// papel do ambiente (renderer, câmera, fundo, chão, luz principal e reflexos iguais aos da porta aprovada em
-// src/scripts/porta3d.js), em tela cheia. ?t= (0 a 1) abre a porta; ?c= (0 a 1) leva a câmera de fora
+// papel do ambiente (renderer, câmera, fundo, luz principal e reflexos iguais aos da porta aprovada em
+// src/scripts/porta3d.js; a fachada branca e o chão claro de fora vêm da própria porta, e o chão de ensaio fica
+// só do lado de dentro, onde na viagem está a sala), em tela cheia. ?t= (0 a 1) abre a porta; ?c= (0 a 1) leva a câmera de fora
 // (o enquadramento da porta aprovada) até 3 m depois da linha da folha; ?q= escolhe o nível (alto, medio, baixo).
 // Serve ao scripts/check-lab-porta.mjs; window.__lab dirige a cena. Fora do sitemap pelo filtro de /teste-3d/.
 import { icones } from '../../../lib/media';
@@ -255,7 +256,7 @@ const ic = icones();
           ctx.restore();
           pontilhar(ctx, w, h, sorteio(3));
         });
-        cena.background = new THREE.Color(PAPEL);
+        cena.background = fundo;
 
         const pmrem = new THREE.PMREMGenerator(renderer);
         const sala = new RoomEnvironment();
@@ -267,21 +268,13 @@ const ic = icones();
         pmrem.dispose();
         cena.environment = ambiente.texture;
 
-        const apagar = textura(128, 128, (ctx, w, h) => {
-          ctx.fillStyle = radial(ctx, w / 2, h / 2, w / 2, [
-            [0, '#fff'],
-            [0.35, '#fff'],
-            [1, '#000'],
-          ]);
-          ctx.fillRect(0, 0, w, h);
-        });
-        // O chão da porta aprovada não refletia: com o ambiente na cena, intensidade 0.
+        // Chão de dentro (o da sala, na viagem): do plano da fachada (z = -0,85) 26 m para trás, sobre o fundo escuro.
+        // Não reflete (o da porta aprovada também não): com o ambiente na cena, intensidade 0.
         const chao = new THREE.Mesh(
-          new THREE.PlaneGeometry(26, 26).rotateX(-Math.PI / 2),
-          new THREE.MeshStandardMaterial({ color: '#27221c', roughness: 0.42, metalness: 0, alphaMap: apagar, transparent: true, envMap: ambiente.texture, envMapIntensity: 0 }),
+          new THREE.PlaneGeometry(26, 26).rotateX(-Math.PI / 2).translate(0, 0, -13),
+          new THREE.MeshStandardMaterial({ color: '#27221c', roughness: 0.42, metalness: 0, envMap: ambiente.texture, envMapIntensity: 0 }),
         );
-        chao.position.z = 1.5;
-        chao.visible = false;
+        chao.position.z = -0.85;
         chao.receiveShadow = true;
         const chave = new THREE.DirectionalLight('#fff1dc', 2.4);
         chave.position.set(-6, 7, 6);
