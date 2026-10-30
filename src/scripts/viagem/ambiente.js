@@ -103,7 +103,8 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
   grupo.add(particulas.pontos);
   const pos = criarPos({ renderer, cena, camera });
   const tamanho = renderer.getSize(new THREE.Vector2());
-  const trechoEntrada = [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.05];
+  // Entrada na sala: até 31,25 % do trecho do Atendimento (relativo à duração, vale para qualquer trilha).
+  const trechoEntrada = [TRECHOS.porta[1], TRECHOS.atendimento[0] + 0.3125 * (TRECHOS.atendimento[1] - TRECHOS.atendimento[0])];
   let nivel, config, descartado = false;
   let entrada = 0, tela = 0, ultimoP = 0;
   let chamadas = 0, triangulos = 0, chamadasParticulas = 0;
@@ -151,7 +152,8 @@ export function criarAmbiente({ renderer, cena, camera, qualidade = 'alto' }) {
     luzes.forEach((luz, i) => { luz.intensity = (1.5 + entrada * 7) * (i === 1 ? 0.1 : 1) * (1 - tela * 0.2) * holofote.fatorEstacao(i); });
     brilhoBarras.value.forEach((_, i) => { brilhoBarras.value[i] = i === estacao ? 1 - forca * (1 - BARRAS_NO_CLOSE) : 1; });
     nevoa.density = 0.034 - entrada * 0.008 + tela * 0.003;
-    sala.atualizar(tempo, ultimoP, brilhoBarras.value);
+    sala.definirBrilhoBarras(brilhoBarras.value);
+    sala.atualizar(tempo, ultimoP);
     particulas.atualizar(tempo, 0.3 + entrada * 0.7);
     pos.atualizar(tempo);
   }

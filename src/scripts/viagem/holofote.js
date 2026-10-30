@@ -2,10 +2,11 @@
 // - Chave: SpotLight branco quente (#F6F1E7) quase vertical, um pouco à frente (lado da câmera). Desenha capacete,
 //   ombros e peito, deixa sombra sob o queixo e acende o círculo de luz na plataforma.
 // - Recorte: SpotLight de trás, do lado oposto ao da câmera, que separa a silhueta do fundo escuro.
-// - Estúdio: mapa de ambiente próprio das estações (softbox no alto, dois filetes atrás, rebatedor fraco à frente).
+// - Estúdio: mapa de ambiente próprio das estações (softbox no alto, dois filetes atrás, rebatedor largo à frente).
 //   É o que dá ao preto acetinado realces largos e macios; liga junto com o holofote.
-// - Feixe: cone aditivo bem sutil no ar, do refletor até a plataforma, para ler a direção da luz.
-// Um desenho a mais (o feixe), nenhuma luz a mais que a versão anterior (chave e recorte já existiam).
+// - Feixe e círculo: facho aditivo bem sutil no ar, do refletor até pouco acima da cabeça, e um círculo de luz
+//   macio na plataforma, para ler a direção da luz.
+// Dois desenhos a mais (feixe e círculo), nenhuma luz a mais que a versão anterior (chave e recorte já existiam).
 import * as THREE from 'three';
 import { ESTACOES, TRECHOS } from './roteiro.js';
 
@@ -173,9 +174,10 @@ export function criarHolofote({ renderer, cena, grupo }) {
     feixeMat.uniforms.uForca.value = forca * 0.1;
     circuloMat.uniforms.uForca.value = forca * 0.16;
     feixe.visible = circulo.visible = forca > 0.002;
-    // Estúdio da sala em diante (a porta, que guarda o ambiente original desde a criação, segue como aprovada).
-    // Na virada a câmera está longe de todo robô e a intensidade está no mínimo: a troca não aparece.
-    const nasEstacoes = p >= TRECHOS.atendimento[0];
+    // Estúdio só nas estações dos robôs e enquanto o holofote da Rematrícula ainda apaga no recuo; porta, telão e
+    // o que vem depois seguem com o ambiente original, como aprovados. Nas duas viradas a câmera está longe de todo
+    // robô e a intensidade está no mínimo: a troca não aparece.
+    const nasEstacoes = p >= TRECHOS.atendimento[0] && (p < TRECHOS.tela[0] || forca > 0);
     cena.environment = nasEstacoes ? estudio.texture : original.mapa;
     cena.environmentIntensity = nasEstacoes ? original.intensidade + forca * perfil.estudio : original.intensidade;
   }

@@ -329,18 +329,20 @@ export function criarSala({ cena, grupo, qualidade = 'alto' }) {
     uniformesPiso.uReflexo.value = novo === 'baixo' ? 0 : 1;
     barrasLigadas = novo === 'alto';
   }
+  // Brilho do reflexo das barras no piso, por estação (ambiente.js baixa o da estação com o holofote aceso).
+  function definirBrilhoBarras(valores) {
+    barras.forEach((par, i) => { for (const b of par) b.z = BARRAS.brilho * (valores?.[i] ?? 1); });
+  }
   definirQualidade(qualidade);
 
-  // `brilhoBarras`: multiplicador por estação do brilho das barras (ambiente.js baixa o da estação em destaque);
-  // o reflexo no piso acompanha.
-  function atualizar(_tempo, p, brilhoBarras) {
+  function atualizar(_tempo, p) {
     if (descartado) return;
     const valor = Number.isFinite(p) ? p : 0;
     uniformesCasca.uTela.value = suave(local(valor, TRECHOS.tela));
     const trecho = trechoDe(valor);
     const atual = trecho === 'tela' ? ESTACOES.length - 1 : Math.max(0, ESTACOES.findIndex((e) => e.id === trecho));
     const perto = barras.slice(atual, atual + 2).flat();
-    perto.forEach((b, i) => { barrasVisiveis[i].copy(b); barrasVisiveis[i].z *= brilhoBarras?.[atual + (i >> 1)] ?? 1; });
+    perto.forEach((b, i) => barrasVisiveis[i].copy(b));
     uniformesPiso.uBarras.value = barrasLigadas ? perto.length : 0;
     ESTACOES.forEach((e, i) => {
       const t = local(valor, TRECHOS[e.id]);
@@ -353,6 +355,7 @@ export function criarSala({ cena, grupo, qualidade = 'alto' }) {
   return {
     atualizar,
     definirQualidade,
+    definirBrilhoBarras,
     info: () => ({ nivel, desenhos: 3, triangulos: [casca, piso].reduce((s, o) => s + o.geometry.index.count / 3, 0) + plataformas.count * geoPlataforma.index.count / 3 }),
     descartar() {
       if (descartado) return;
