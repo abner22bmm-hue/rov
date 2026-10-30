@@ -12,7 +12,7 @@ export function criar(cena, opcoes) {
     const dedos = new THREE.Vector3(-0.2, 0.16, 0.25).normalize();
     const palma = new THREE.Vector3(0, -1, -0.35).normalize();
     const pulso = new THREE.Vector3(), pInicio = new THREE.Vector3(), pControle = new THREE.Vector3(), pFim = new THREE.Vector3();
-    const alvo = new THREE.Vector3(), polo = new THREE.Vector3(), capturado = new THREE.Vector3();
+    const alvo = new THREE.Vector3(), polo = new THREE.Vector3();
     const qInicio = new THREE.Quaternion(), qFim = new THREE.Quaternion(), qAtual = new THREE.Quaternion();
     ik.dobrar(b.LeftArm, b.LeftForeArm, b.LeftHand, raiz.localToWorld(pulso.copy(inicio)), new THREE.Vector3(0.7, -0.65, -0.2));
     b.LeftHand.getWorldQuaternion(qInicio);
@@ -55,23 +55,22 @@ export function criar(cena, opcoes) {
     const informacao = { olhar: 0, chegada: 0, acessorio: 'relógio no pulso esquerdo' };
     return {
       posar(t) {
-        const chegada = suave(0.10, 0.88, t), olhar = suave(0.01, 0.36, t);
-        b.LeftHand.getWorldPosition(capturado);
+        const chegada = 0.40 + 0.60 * suave(0, 1, t), olhar = suave(0.01, 0.36, t);
         ancorar(inicio, pInicio, 0.65);
         ancorar(controle, pControle, 0.65);
         ancorar(fim, pFim, 0.55);
         pulso.copy(pInicio).multiplyScalar((1 - chegada) ** 2)
           .addScaledVector(pControle, 2 * chegada * (1 - chegada))
           .addScaledVector(pFim, chegada * chegada);
-        pulso.lerp(capturado, Math.sin(Math.PI * chegada) * 0.25);
+
         polo.set(0.65, -0.68, -0.22).transformDirection(raiz.matrixWorld);
         ik.dobrar(b.LeftArm, b.LeftForeArm, b.LeftHand, pulso, polo);
-        qAtual.slerpQuaternions(qInicio, qFim, chegada);
+        qAtual.slerpQuaternions(qInicio, qFim, 0.55 + 0.45 * suave(0.06, 1, t));
         ik.orientar(b.LeftHand, qAtual);
         // A cabeça estabiliza e mira o destino quando o antebraço ainda está subindo.
         focarCabeca(olhar);
         ancorar(alvo.set(0.10, 1.18, 0.39), alvo, 1);
-        ik.olhar(b.Head, b.neck, alvo, olhar, 0.55);
+        ik.olhar(b.Head, b.neck, alvo, olhar, THREE.MathUtils.degToRad(12));
         face.material.color.setScalar(0.75 + chegada * 0.25);
         informacao.olhar = olhar; informacao.chegada = chegada;
       },

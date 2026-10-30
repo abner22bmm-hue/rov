@@ -17,7 +17,7 @@ export function criar(cena, opcoes) {
       new RoundedBoxGeometry(0.070, 0.148, 0.0084, 2, 0.003),
       new THREE.MeshStandardMaterial({ color: 0x0c0b0a, metalness: 0.2, roughness: 0.12 }),
     ));
-    const qCelular = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dedos.clone().negate(), lado, palma));
+    const qCelular = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(lado, dedos, palma));
     let palmaAlta = 1;
     const capacete = [];
     const escalaCabeca = b.Head.getWorldScale(new THREE.Vector3()).x;
@@ -49,9 +49,9 @@ export function criar(cena, opcoes) {
     encaixar(b.RightHand, celular, naMao, qCelular);
 
     // Saliência e encaixe na lateral do capacete pré-calculados uma única vez no espaço local de Head.
-    const orelha = new THREE.Vector3(-11.9, 9.8, 3.5);
+    const orelha = new THREE.Vector3(-14.2, 9.8, 3.5);
     const qHeadBind = b.Head.getWorldQuaternion(new THREE.Quaternion());
-    const qFimBind = ik.maoComo(dedos, palma, new THREE.Vector3(0, 1, 0.15), new THREE.Vector3(1, 0, 0).applyQuaternion(qHeadBind), new THREE.Quaternion());
+    const qFimBind = ik.maoComo(dedos, palma, new THREE.Vector3(0, 1, 0.15), new THREE.Vector3(0.85, 0, 0.52).normalize().applyQuaternion(qHeadBind), new THREE.Quaternion());
     const qFimLocalCabeca = qHeadBind.clone().invert().multiply(qFimBind);
     const qFaceLocal = qFimLocalCabeca.clone().multiply(qCelular);
     const eu = new THREE.Vector3(1, 0, 0).applyQuaternion(qFaceLocal);
@@ -74,12 +74,14 @@ export function criar(cena, opcoes) {
       ik.maoComo(dedos, palma, new THREE.Vector3(0.35, 0.05, 0.94), new THREE.Vector3(0, 1, -0.2), new THREE.Quaternion()),
     );
     const pulso = new THREE.Vector3(), pInicio = new THREE.Vector3(), pControle = new THREE.Vector3();
-    const fim = new THREE.Vector3(), alvo = new THREE.Vector3(), capturado = new THREE.Vector3(), polo = new THREE.Vector3();
+    const fim = new THREE.Vector3(), alvo = new THREE.Vector3(), polo = new THREE.Vector3();
     const qMao = new THREE.Quaternion(), qInicio = new THREE.Quaternion(), qFim = new THREE.Quaternion(), qHead = new THREE.Quaternion(), qPeito = new THREE.Quaternion();
     const informacao = { olhar: 0, chegada: 0, salienteMetros: Number.isFinite(saliente) ? +saliente.toFixed(4) : 0, acessorio: 'celular seguro pelos dedos e polegar' };
 
-    function posicionarBraco(chegada) {
-      b.RightHand.getWorldPosition(capturado);
+    function posicionarBraco(t) {
+      // Preparação à altura do peito; o punho termina a rotação depois do cotovelo.
+      const chegada = 0.68 + 0.32 * suave(0, 1, t);
+      const punho = 0.68 + 0.32 * suave(0.06, 1, t);
       b.Head.getWorldQuaternion(qHead);
       b.Spine02.getWorldQuaternion(qPeito);
       qInicio.copy(qPeito).multiply(qInicioLocal);
@@ -90,27 +92,25 @@ export function criar(cena, opcoes) {
       pulso.copy(pInicio).multiplyScalar((1 - chegada) ** 2)
         .addScaledVector(pControle, 2 * chegada * (1 - chegada))
         .addScaledVector(fim, chegada * chegada);
-      // Mistura parte do arco capturado do clipe telefone no meio da subida, mantendo início e chegada exatos.
-      pulso.lerp(capturado, Math.sin(Math.PI * chegada) * 0.12);
       polo.set(-0.65, -0.45 - chegada * 0.35, 0.22 - chegada * 0.12).transformDirection(raiz.matrixWorld);
       ik.dobrar(b.RightArm, b.RightForeArm, b.RightHand, pulso, polo);
-      qMao.slerpQuaternions(qInicio, qFim, chegada);
+      qMao.slerpQuaternions(qInicio, qFim, punho);
       ik.orientar(b.RightHand, qMao);
     }
 
     return {
       posar(t) {
-        const chegada = suave(0.12, 0.88, t);
+        const chegada = 0.68 + 0.32 * suave(0, 1, t);
         const olhar = suave(0.01, 0.36, t);
         focarCabeca(olhar);
         ancorar(alvo.set(0.32, 1.36, 0.85), alvo, 1);
-        ik.olhar(b.Head, b.neck, alvo, olhar, 0.42);
-        posicionarBraco(chegada);
+        ik.olhar(b.Head, b.neck, alvo, olhar, THREE.MathUtils.degToRad(12));
+        posicionarBraco(t);
         informacao.olhar = olhar;
         informacao.chegada = chegada;
       },
       acompanharCabeca(t) {
-        posicionarBraco(suave(0.12, 0.88, t));
+        posicionarBraco(t);
       },
       info: () => informacao,
     };

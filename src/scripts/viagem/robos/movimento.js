@@ -31,7 +31,8 @@ export function amortecerOssos(repouso) {
   const passoQ = new THREE.Quaternion(), eixo = new THREE.Vector3();
   const aceleracaoMax = THREE.MathUtils.degToRad(660);
   let taxa = 0;
-  return (dt, rapidez) => {
+  const medidas = { cortesVelocidade: 0 };
+  const avancar = (dt, rapidez) => {
     rapidez = Math.min(3, rapidez);
     taxa += (rapidez - taxa) * (1 - Math.exp(-dt / (rapidez > taxa ? 0.05 : 3.0)));
     const max = THREE.MathUtils.degToRad(86 + 60 * THREE.MathUtils.smoothstep(taxa, 0.9, 1.6));
@@ -46,7 +47,9 @@ export function amortecerOssos(repouso) {
         const angulo = 2 * Math.atan2(seno, q.w);
         erro.set(q.x, q.y, q.z).multiplyScalar(seno > 1e-8 ? angulo / seno : 2);
         // Freia antes do alvo; a margem de frenagem impede oscilação quando a aceleração satura.
-        const velocidadeAlvo = Math.min(max, angulo * 22, Math.sqrt(angulo * aceleracaoOsso));
+        const natural = Math.min(angulo * 22, Math.sqrt(angulo * aceleracaoOsso));
+        if (natural > max) medidas.cortesVelocidade++;
+        const velocidadeAlvo = Math.min(max, natural);
         erro.multiplyScalar(angulo > 1e-8 ? velocidadeAlvo / angulo : 0);
         aceleracao.copy(erro).sub(e.velocidade).clampLength(0, aceleracaoOsso * h);
         e.velocidade.add(aceleracao);
@@ -60,6 +63,8 @@ export function amortecerOssos(repouso) {
       e.osso.quaternion.copy(e.atual);
     }
   };
+  avancar.info = () => ({ ...medidas });
+  return avancar;
 }
 
 /** A câmera entrega smoothstep(local(p)), com p amortecido por uma mola de 0,2 s.

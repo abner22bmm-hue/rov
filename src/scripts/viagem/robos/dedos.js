@@ -131,10 +131,10 @@ export function articularDedos(modelo, b, id) {
       for (const { lado, dedos } of maos) for (let i = 0; i < dedos.length; i++) {
         const d = dedos[i], ativo = lado === (id === 'pagamento' || id === 'rematricula' ? 'Left' : 'Right');
         const u = ease(0.12 + i * 0.025, 0.86 + i * 0.025, t);
-        let curva = 0.17 + i * 0.035, abertura = 0;
+        let curva = d.thumb ? 0.20 : 0.26 + i * 0.065, abertura = 0;
         if (ativo && id === 'atendimento') curva += u * (d.thumb ? 0.40 : 0.72);
         if (ativo && id === 'pagamento') curva += u * (d.thumb ? 0.14 : i === 1 ? 0.42 : 0.25) + Math.sin(u * Math.PI * 2 + i * 0.35) * Math.sin(u * Math.PI) * 0.07;
-        if (ativo && id === 'agenda') { curva *= 1 - u; curva += (1 - u) * 0.30; abertura = (i - 2.5) * u * 0.065; }
+        if (ativo && id === 'agenda') { curva *= 1 - u; curva += (1 - u) * 0.20; abertura = (i - 2.5) * u * 0.065; }
         if (ativo && id === 'rematricula') curva += u * (d.thumb ? 0.55 : 0.38);
         if (!ativo) curva += Math.sin(t * Math.PI) * 0.07;
         for (let j = 0; j < 3; j++) {

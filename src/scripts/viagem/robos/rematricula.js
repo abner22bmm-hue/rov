@@ -70,8 +70,8 @@ export function criar(cena, opcoes) {
     return {
       posar(t) {
         const tronco = suave(0.04, 0.58, t);
-        const ombro = suave(0.08, 0.70, t), punho = suave(0.14, 0.76, t);
-        const toque = suave(0.24, 0.94, t), olhar = suave(0.01, 0.35, t);
+        const ombro = 0.20 + 0.80 * suave(0, 1, t), punho = 0.25 + 0.75 * suave(0.06, 1, t);
+        const toque = 0.30 + 0.70 * suave(0.08, 1, t), olhar = suave(0.01, 0.35, t);
         // Antecipação de 8 mm, arco e settle de 1,4 grau, ambos reversíveis.
         const antes = Math.sin(Math.PI * suave(0, 0.18, t)) * (1 - suave(0.12, 0.20, t));
         const settle = Math.sin(Math.PI * suave(0.75, 1, t)) * THREE.MathUtils.degToRad(1.4);
@@ -117,7 +117,7 @@ export function criar(cena, opcoes) {
         ik.orientar(b.RightHand, qMao);
         focarCabeca(olhar);
         ancorar(alvoOlhar.set(0.08, 1.02, 0.37), alvoOlhar, 1);
-        ik.olhar(b.Head, b.neck, alvoOlhar, olhar, 0.55);
+        ik.olhar(b.Head, b.neck, alvoOlhar, olhar, THREE.MathUtils.degToRad(12));
         informacao.olhar = olhar; informacao.chegada = toque;
       },
       info: () => informacao,
