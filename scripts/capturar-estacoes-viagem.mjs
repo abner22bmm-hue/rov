@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Quadros fixos da viagem (/teste-3d/viagem/): um por momento, renderizados pela própria cena 3D no nível `alto`,
 // salvos em public/media/viagem/estacao-<id>-1440.webp e -720.webp para o caminho estático da página.
-//   node scripts/capturar-estacoes-viagem.mjs             captura e grava as 14 imagens (exige dist/ novo)
-//   node scripts/capturar-estacoes-viagem.mjs --conferir  recaptura numa pasta temporária e confere as 14 gravadas
+//   node scripts/capturar-estacoes-viagem.mjs             captura e grava as 16 imagens (exige dist/ novo)
+//   node scripts/capturar-estacoes-viagem.mjs --conferir  recaptura numa pasta temporária e confere as 16 gravadas
 // Renderer: o `alto` pede o hardware (--use-angle=d3d11, PC com GPU). Com ROV_SEM_GPU=1 captura no SwiftShader no
 // mesmo `alto` (a mesma imagem, só mais lenta), registra "gpu": "pulada: sem GPU" e o renderer usado.
 // O --conferir confere as gravadas (arquivos, dimensões, limite de 1 MB, sondas de imagem em branco/quebrada), compara
@@ -22,12 +22,15 @@ const TELA = [1440, 900];
 const LIMITE_BYTES = 1024 * 1024;
 const QUALIDADE_WEBP = 92;
 // Momento = id da imagem e progresso p do scroll em que a cena para. As estações param no pico do gesto
-// (0,76 do trecho, o mesmo ponto onde o check da viagem mede gesto, destaque e enquadramento).
+// (0,76 do trecho, o mesmo ponto onde o check da viagem mede gesto, destaque e enquadramento). O telão para no
+// último instante do trecho dele (o trecho é [início, fim): p = fim já é a vitrine) e a vitrine, em p = 1, com o
+// notebook e o celular lado a lado e as capturas já rolando até o fim.
 export const MOMENTOS = [
   { id: 'porta', p: 0 },
   { id: 'sala', p: TRECHOS.travessia[1] },
   ...ESTACOES.map((e) => ({ id: e.id, p: TRECHOS[e.id][0] + (TRECHOS[e.id][1] - TRECHOS[e.id][0]) * 0.76 })),
-  { id: 'tela', p: 1 },
+  { id: 'tela', p: TRECHOS.tela[1] - 1e-4 },
+  { id: 'vitrine', p: 1 },
 ];
 export const arquivoDe = (id, largura) => `estacao-${id}-${largura}.webp`;
 
@@ -53,7 +56,7 @@ const SONDA = `(async (dados) => {
   return { largura: width, altura: height, luminanciaMedia: media, desvio: Math.sqrt(Math.max(0, quadrados / n - media * media)),
     fracaoClara: claros / n, ambar, mini };
 })`;
-// Limites das sondas: medidos nas 14 imagens boas (ver "sondas" no JSON); uma imagem em branco/preta fica abaixo.
+// Limites das sondas: medidos nas 16 imagens boas (ver "sondas" no JSON); uma imagem em branco/preta fica abaixo.
 const LIMITES = { desvio: 6, fracaoClara: 0.002, ambar: 40 };
 const sondaOk = (s) => s.desvio >= LIMITES.desvio && s.fracaoClara >= LIMITES.fracaoClara && s.ambar >= LIMITES.ambar;
 // Diferença média absoluta (0 a 255) entre as miniaturas de duas imagens.
@@ -91,11 +94,14 @@ async function capturarMomentos(navegador, rodada, momentos = MOMENTOS) {
       await aba.avaliar('window.__viagemCena.esperarCargas()');
       await aba.avaliar('window.__viagemCena.avancar(150)');
       const info = await aba.avaliar(`(() => { const o = window.__viagemCena.objetos(); o.camera.clearViewOffset(); if (${JSON.stringify(id)} === 'tela') { o.camera.rotateX(.08); o.camera.updateMatrixWorld(); } o.ambiente.renderizar();
-        const i = window.__viagemCena.info(); return { p: i.p, nivel: i.nivel, estacoes: i.estacoes.map((e) => ({ id: e.id, carregado: e.carregado, visivel: e.visivel, destaque: e.destaque, t: e.t })), tela: i.tela, render: i.render }; })()`);
+        const i = window.__viagemCena.info(); return { p: i.p, nivel: i.nivel, estacoes: i.estacoes.map((e) => ({ id: e.id, carregado: e.carregado, visivel: e.visivel, destaque: e.destaque, t: e.t })), tela: i.tela, vitrine: i.vitrine, render: i.render }; })()`);
       if (info.nivel !== 'alto') throw new Error(`Nível ${info.nivel} no momento ${id}: o quadro tem de sair no alto.`);
       const estacao = info.estacoes.find((e) => e.id === id);
       if (estacao && !(estacao.carregado && estacao.visivel && estacao.destaque > 0.95 && estacao.t > 0.7)) throw new Error(`Gesto de ${id} fora do pico: ${JSON.stringify(estacao)}`);
       if (id === 'tela' && !info.tela.pronto) throw new Error('Telão sem textura no momento da captura.');
+      if (id === 'vitrine' && !(info.vitrine?.pronto && info.vitrine.texturas === 2 && info.vitrine.visivel && info.vitrine.revelado >= 0.99 && info.vitrine.blocosMontados === info.vitrine.blocos)) {
+        throw new Error(`Vitrine sem as capturas ou fora do fim da montagem: ${JSON.stringify(info.vitrine)}`);
+      }
       // Dois quadros de pintura para o compositor entregar o último desenho.
       await aba.avaliar('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
       const caixa = await aba.avaliar(`(() => { const r = document.querySelector('[data-cena]').getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }; })()`);
