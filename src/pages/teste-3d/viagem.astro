@@ -1,16 +1,30 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { links } from '../../lib/site';
-import { getImage } from 'astro:assets';
 import { ESTACOES, TEXTOS, TRILHA_TELAS } from '../../scripts/viagem/roteiro.js';
-import atendimento from '../../../midia-originais/3d/robo-atendimento-referencia.png';
-import pagamento from '../../../midia-originais/3d/robo-pagamento-referencia.png';
-import agenda from '../../../midia-originais/3d/robo-agenda-referencia.png';
-import rematricula from '../../../midia-originais/3d/robo-rematricula-referencia.png';
-// ponytail: imagens de referência dos robôs como ilustração do caminho estático até existirem os quadros das estações.
-const referencias: Record<string, ImageMetadata> = { atendimento, pagamento, agenda, rematricula };
-const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
-  [e.id, await getImage({ src: referencias[e.id], width: 640, height: 640, format: 'webp', quality: 74 })] as const)));
+// Quadros fixos de cada momento (scripts/capturar-estacoes-viagem.mjs): a mesma cena 3D, em duas larguras.
+// ponytail: o alt descreve o que a imagem mostra (o gesto de cada robô); não é texto de marca, por isso não vem do roteiro.js.
+const LARGURA = 1440, ALTURA = 900;
+const alts: Record<string, string> = {
+  porta: 'Porta em arco da ROV ainda fechada, com a luminária acesa no topo, fios de luz âmbar ao redor e o brilho do vão refletido no chão.',
+  sala: 'Interior da sala escura, com partículas no ar e barras de luz âmbar; o robô do Atendimento está em pé e outro robô aparece ao fundo.',
+  atendimento: 'Robô do Agente de Atendimento com a mão erguida junto ao ouvido, no gesto de atender uma ligação, ao lado de uma barra de luz âmbar.',
+  pagamento: 'Robô do Pagamento em Dia inclinado, olhando para o pulso com a palma da mão aberta, no gesto de conferir o relógio.',
+  agenda: 'Robô branco da Agenda Sem Falta com a mão aberta estendida à frente, oferecendo um horário, e marcadores de calendário flutuando ao redor.',
+  rematricula: 'Robô da Rematrícula segurando um tablet com as duas mãos e olhando para a tela, diante de uma barra de luz âmbar.',
+  tela: 'Telão no fundo da sala mostrando uma página do site da ROV, com título, texto e botões âmbar, sobre o fundo escuro com partículas.',
+};
+const quadro = (id: string, eager = false) => ({
+  src: `/media/viagem/estacao-${id}-${LARGURA}.webp`,
+  srcset: `/media/viagem/estacao-${id}-720.webp 720w, /media/viagem/estacao-${id}-${LARGURA}.webp ${LARGURA}w`,
+  alt: alts[id], width: LARGURA, height: ALTURA, loading: eager ? 'eager' : 'lazy', decoding: 'async',
+  fetchpriority: eager ? 'high' : undefined,
+});
+// Largura que cada imagem ocupa em cada layout do caminho estático (acompanha o CSS; o check mede o candidato escolhido).
+// --p do CSS = clamp(1rem, 6vw, 5rem): margem lateral. Paisagem curta: figura de 46% da largura útil; coluna: até 44rem; lado a lado: o que sobra do cartão de 31rem, no máximo 44rem (o 720 cobre a tela de 1440 sem sobra).
+const MARGEM = 'clamp(1rem, 6vw, 5rem)';
+const SIZES_CARTAO = `(max-height: 500px) and (min-width: 601px) calc((100vw - 2 * ${MARGEM}) * .46), (max-width: 1099px) min(100vw - 2 * ${MARGEM}, 44rem), (max-aspect-ratio: 5/4) min(100vw - 2 * ${MARGEM}, 44rem), min(calc(100vw - 2 * ${MARGEM} - 4vw - 31rem), 44rem)`;
+const SIZES_SALA = `min(100vw - 2 * ${MARGEM}, 60rem, (100svh - 2rem) * 1.6)`;
 ---
 <Base title={TEXTOS.tela.titulo} description={TEXTOS.porta.texto} noindex sobreHero>
   <section id="viagem" class="viagem noite" aria-labelledby="viagem-titulo" style={`--trilha:${TRILHA_TELAS}`} data-estado="estatico">
@@ -32,6 +46,7 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
       <div class="viagem__cena" data-cena aria-hidden="true"></div>
       <div class="viagem__cartoes">
         <article class="cartao cartao--porta" data-cartao="porta">
+          <figure class="cartao__figura"><img class="cartao__imagem" {...quadro('porta', true)} sizes={SIZES_CARTAO} /></figure>
           <div class="cartao__texto">
             <h1 id="viagem-titulo">{TEXTOS.porta.titulo}</h1>
             <p>{TEXTOS.porta.texto}</p>
@@ -41,9 +56,10 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
             </div>
           </div>
         </article>
+        <figure class="estacao-sala"><img class="cartao__imagem" {...quadro('sala')} sizes={SIZES_SALA} /></figure>
         {ESTACOES.map((e) => (
           <article class="cartao" data-cartao={e.id}>
-            <img class="cartao__imagem cartao__imagem--robo" src={imagens[e.id].src} alt="" width="640" height="640" loading="lazy" decoding="async" />
+            <figure class="cartao__figura"><img class="cartao__imagem" {...quadro(e.id)} sizes={SIZES_CARTAO} /></figure>
             <div class="cartao__texto">
               <p class="cartao__rotulo">{e.rotulo}</p>
               <h2>{e.nome}</h2>
@@ -54,7 +70,7 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
           </article>
         ))}
         <article class="cartao" data-cartao="tela">
-          <img class="cartao__imagem cartao__imagem--site" src="/media/viagem/site-inicio-720.webp" alt="" width="720" height="2048" loading="lazy" />
+          <figure class="cartao__figura"><img class="cartao__imagem" {...quadro('tela')} sizes={SIZES_CARTAO} /></figure>
           <div class="cartao__texto">
             <h2>{TEXTOS.tela.titulo}</h2>
             <p>{TEXTOS.tela.texto}</p>
@@ -83,7 +99,8 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   .viagem__pular:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .viagem__cartoes { position: relative; display: grid; }
   .cartao { min-height: 80svh; padding: 6rem max(6vw, 1.25rem); display: flex; gap: 4vw; align-items: center; justify-content: space-between; }
-  .cartao__texto { background: #17140f; padding: clamp(1rem, 2.2vw, 2rem); border: 1px solid #51402a; border-radius: 1rem; width: min(100%, 31rem); }
+  .cartao__figura { flex: 1 1 0; min-width: 0; max-width: 44rem; margin: 0; }
+  .cartao__texto { background: #17140f; padding: clamp(1rem, 2.2vw, 2rem); border: 1px solid #51402a; border-radius: 1rem; width: min(100%, 31rem); flex-shrink: 0; }
   .cartao h1, .cartao h2 { font-size: clamp(1.4rem, 2.6vw, 2.6rem); font-weight: 500; line-height: 1.08; margin: 0 0 1rem; letter-spacing: -.035em; color: #f6f1e7; }
   .cartao h1 { font-size: clamp(1.65rem, 3.1vw, 3.1rem); }
   .cartao p { font-size: clamp(.875rem, 1.1vw, 1rem); line-height: 1.5; color: #f6f1e7; margin: 0 0 1rem; }
@@ -92,8 +109,10 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   .viagem__acoes { display: flex; flex-wrap: wrap; gap: .65rem; }
   .viagem__botao { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: .7rem 1rem; border: 1px solid #d9952b; border-radius: 2rem; color: #17140f; background: #d9952b; font-size: .8rem; font-weight: 600; line-height: 1.2; text-decoration: none; }
   .viagem__botao--contorno { background: #17140f; color: #f6f1e7; }
-  .cartao__imagem { width: min(44%, 32rem); height: 45svh; object-fit: contain; border-radius: 1rem; }
-  .cartao__imagem--site { object-fit: cover; object-position: top; }
+  /* Quadros fixos: a proporção vem do CSS e dos atributos width/height (16:10), então a imagem reserva o espaço antes de chegar. */
+  .cartao__imagem { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 900; object-fit: cover; border-radius: 1rem; background: #0d0b08; box-shadow: 0 0 0 1px #51402a; }
+  .estacao-sala { margin: 0; padding: 0 var(--margem); }
+  .estacao-sala .cartao__imagem { width: min(100%, 60rem, (100svh - 2rem) * 1.6); margin-inline: auto; }
   .ativa { height: calc(var(--trilha) * 100svh); }
   .ativa:not(.estatica) .viagem__palco { height: 100svh; position: sticky; top: 0; }
   .ativa:not(.estatica) .viagem__cartoes { height: 100%; pointer-events: none; }
@@ -102,17 +121,27 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
   .ativa:not(.estatica) .cartao__texto { pointer-events: auto; }
   .ativa:not(.estatica) .cartao:not(.atual):not(:focus-within) .cartao__texto { pointer-events: none; }
   .ativa:not(.estatica) .cartao:focus-within { opacity: 1 !important; z-index: 3; }
-  .ativa:not(.estatica) .cartao__imagem { display: none; }
+  .ativa:not(.estatica) :is(.cartao__figura, .estacao-sala) { display: none; }
   .ativa.estatica .viagem__palco, .ativa.estatica .viagem__cartoes { height: 100%; }
-  .ativa.estatica .viagem__cartoes { grid-template-rows: repeat(6, minmax(0, 1fr)); }
+  /* Estático depois da carga: a trilha mantém a altura de 10 telas (sem deslocar o layout); os sete blocos ficam no início
+     de cada espaço e o que sobra da trilha se reparte entre eles, em vez de centrar cada cartão numa linha de 1/6. */
+  .ativa.estatica .viagem__cartoes { align-content: space-between; }
+  .ativa.estatica .cartao, .ativa.estatica .estacao-sala { align-self: start; }
   .ativa.estatica .viagem__cena { display: none; }
+  /* Caminho estático (sem a viagem): margem lateral única, blocos compactos; o cartão da porta deixa espaço para o cabeçalho. */
+  .viagem { --margem: clamp(1rem, 6vw, 5rem); }
+  .viagem:is(:not(.ativa), .estatica) .cartao { min-height: 0; padding: 2.5rem var(--margem); justify-content: center; }
+  .viagem:is(:not(.ativa), .estatica) .cartao--porta { padding-top: 6.5rem; }
+  @media (max-width: 1099px), (max-aspect-ratio: 5/4) {
+    .viagem:is(:not(.ativa), .estatica) .cartao { flex-direction: column; align-items: center; justify-content: flex-start; gap: 1.25rem; }
+    .viagem:is(:not(.ativa), .estatica) .cartao__figura { flex: 0 0 auto; width: min(100%, 44rem); }
+  }
   .viagem__depois { padding: 5rem max(6vw, 1.25rem); background: #17140f; color: #f6f1e7; }
   .viagem__depois h2 { font-size: clamp(1.7rem, 3vw, 3rem); margin-bottom: 1rem; }
   .viagem__depois p { margin-bottom: 1.5rem; }
   :is(.viagem, .viagem__depois) :global(a:focus-visible), .viagem__depois:focus { outline: 3px solid #f6f1e7; outline-offset: 5px; }
   @media (max-width: 600px), (max-aspect-ratio: 4/5) {
     .cartao { flex-direction: column; justify-content: center; padding: 5rem 1rem 2rem; }
-    .cartao__imagem { width: 100%; height: 28svh; }
     .ativa:not(.estatica) .cartao { padding: 6rem 1rem 1rem; justify-content: flex-end; }
     .cartao__texto { padding: 1rem; }
     .cartao h1 { font-size: 1.6rem; }
@@ -131,6 +160,10 @@ const imagens = Object.fromEntries(await Promise.all(ESTACOES.map(async (e) =>
     .viagem__botao { font-size: .72rem; padding: .5rem .65rem; }
     .viagem__acoes { gap: .4rem; }
     .viagem__pular { top: 4.8rem; font-size: .7rem; padding: .4rem .65rem; }
+    /* Estático em paisagem curta: figura e cartão lado a lado para o bloco caber na altura da tela. */
+    .viagem:is(:not(.ativa), .estatica) .cartao { flex-direction: row; justify-content: space-between; gap: 4vw; padding-block: 1.5rem; }
+    .viagem:is(:not(.ativa), .estatica) .cartao--porta { padding-top: 5rem; }
+    .viagem:is(:not(.ativa), .estatica) .cartao__figura { flex: 0 0 46%; width: auto; }
   }
 </style>
 <script>

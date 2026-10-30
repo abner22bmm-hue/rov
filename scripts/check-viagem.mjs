@@ -7,7 +7,7 @@
 //   node scripts/check-viagem.mjs --notas <notas.json>
 // confere as notas contra os hashes da rodada que elas citam ("rodada": caminho do resumo.json) e grava a inspeção
 // nesse resumo, sem repetir as medidas.
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
@@ -17,7 +17,7 @@ import { dist } from './lib/navegador.mjs';
 // ponytail: o abrir() de lib/navegador.mjs força --disable-gpu e não tem os modos SwiftShader/hardware que a viagem
 // precisa (WebGL2); o Chrome com esses modos, prazo em toda chamada CDP e limpeza do perfil vem do capturador do telão.
 import { abrirNavegador } from './capturar-site-viagem.mjs';
-import { ESTACOES, MUNDO, TRECHOS, ORCAMENTO, GUARDA_MS } from '../src/scripts/viagem/roteiro.js';
+import { ESTACOES, MUNDO, TRECHOS, TRILHA_TELAS, ORCAMENTO, GUARDA_MS } from '../src/scripts/viagem/roteiro.js';
 
 function validarNotas(notas) {
   const divergencias = [];
@@ -68,11 +68,12 @@ const resumo = { pagina: ROTA, pasta, gpu: process.env.ROV_SEM_GPU === '1' ? 'pu
   build: { paginaSha256: hash(readFileSync(join(dist, 'teste-3d/viagem/index.html'))), checkSha256: hash(readFileSync(new URL(import.meta.url))) },
   orcamento: ORCAMENTO, telas: {}, carga: [], falhasPrevistas: {}, descarte: [], desempenho: {}, controlesNegativos: {}, inspecaoVisual: {}, falhas };
 const exigir = (ok, msg) => { if (!ok) falhas.push(msg); return Boolean(ok); };
-let navegador, negativo, servidorLento;
+let navegador, negativo, servidorLento, navEstatico;
 let pedidosLentos = 0;
 const abertos = new Set();
 const INSTRUMENTAR = `(() => {
-  window.__erros = []; window.__rede = []; window.__bitmaps = [];
+  window.__erros = []; window.__rede = []; window.__bitmaps = []; window.__cls = 0;
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
   addEventListener('error', e => window.__erros.push(e.message));
   addEventListener('unhandledrejection', e => window.__erros.push(String(e.reason)));
   const erro = console.error; console.error = (...a) => { window.__erros.push(a.join(' ')); erro(...a); };
@@ -92,9 +93,11 @@ async function esperar(a, expressao, ms = 45000) {
   while (Date.now() < fim) { if (await a.avaliar(expressao)) return; await dormir(100); }
   throw new Error(`Tempo esgotado: ${expressao}`);
 }
-async function abrir(w = 1440, h = 900, { nav = navegador, antes = '', consulta = CONSULTA, semJs = false, reduzido = false, pronto = true, bloquear = [], cache = false } = {}) {
+async function abrir(w = 1440, h = 900, { nav = navegador, antes = '', consulta = CONSULTA, semJs = false, reduzido = false, pronto = true, bloquear = [], cache = false, dpr = 1, semBarras = false } = {}) {
   const a = await nav.aba(); abertos.add(a);
   await a.tamanho(w, h);
+  if (dpr !== 1) await a.cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile: false });
+  if (semBarras) await a.cdp('Emulation.setScrollbarsHidden', { hidden: true });
   await a.cdp('Network.enable');
   await a.cdp('Network.setCacheDisabled', { cacheDisabled: !cache });
   if(bloquear.length)await a.cdp('Network.setBlockedURLs',{urls:bloquear});
@@ -234,9 +237,9 @@ const OCLUSAO = `(() => {
     roboCobre: roboVisivel ? cobre(robo) : 0, barrasCobrem: nBarras ? cobre(barras) : 0 };
 })()`;
 const oclusaoOk = (o) => o.telaVisivel && o.areaTela > 1000 && o.roboCobre < .005 && o.barrasCobrem < .005;
-async function folha(a, nome, fotos) {
+async function folha(a, nome, fotos, nav = navegador) {
   const dados = fotos.map(f => ({ legenda: f.legenda, data: 'data:image/png;base64,' + readFileSync(f.arquivo).toString('base64') }));
-  const b = await navegador.aba(); abertos.add(b);
+  const b = await nav.aba(); abertos.add(b);
   await b.tamanho(900, 800);
   const data = await b.avaliar(`(async () => {
     const fotos = ${JSON.stringify(dados)};
@@ -321,6 +324,8 @@ async function normal() {
       recursos:performance.getEntriesByType('resource').filter(e=>/\\.js|\\.glb|site-.*webp/.test(e.name)).map(e=>({url:new URL(e.name).pathname,inicio:e.startTime,fim:e.responseEnd})),
       pinturas:performance.getEntriesByType('paint').map(e=>({nome:e.name,inicio:e.startTime})), cargas:window.__viagemCena.info().cargas })`);
     exigir(!r.estrutura.overflow && r.estrutura.noindex === 'noindex' && r.estrutura.canvas === 1 && !r.estrutura.erros.length, `${vp}: estrutura/console`);
+    r.estrutura.figurasOcultas = await a.avaliar(`[...document.querySelectorAll('.cartao__figura, .estacao-sala')].map(f => getComputedStyle(f).display)`);
+    exigir(r.estrutura.figurasOcultas.length === 7 && r.estrutura.figurasOcultas.every((d) => d === 'none'), `${vp}: quadros fixos aparecem na viagem 3D`);
     const cs = r.estrutura.cargas.filter(c => c.evento === 'inicio');
     exigir(cs.length === 5 && cs[0].id === 'atendimento' && cs[0].p < TRECHOS.porta[1]
       && ESTACOES.slice(1).every((e,i) => cs.find(c=>c.id===e.id)?.p >= TRECHOS[ESTACOES[i].id][0]), `${vp}: carga progressiva fora de ordem`);
@@ -737,10 +742,190 @@ async function controlesNegativos() {
   exigir(dados.glbLento.rejeitou,'Controle do GLB lento passou');
   await negativo.fechar();negativo=null;
 }
+// ---- Caminho estático com os 7 quadros: tamanho por tela, carga preguiçosa, CLS e posição dos blocos ----
+const IDS_ESTATICO = ['porta', 'sala', ...ESTACOES.map(e => e.id), 'tela'];
+// O alt tem de descrever o que o quadro mostra (para cada robô, o gesto).
+const ALT_ESPERADO = { porta: [/porta/i, /fechada/i], sala: [/sala/i], atendimento: [/ouvido/i, /ligação/i], pagamento: [/pulso/i, /relógio/i],
+  agenda: [/mão aberta/i, /horário/i], rematricula: [/tablet/i], tela: [/telão/i, /site/i] };
+const LIMITE_CLS = 0.01;
+// Mede a página estática já carregada: atributos, tamanho escolhido por tela, pedidos antes de rolar, CLS depois de rolar
+// tudo com latência nos pedidos novos (as imagens preguiçosas chegam com a imagem já à vista, o pior caso para o layout).
+const MEDIR_ESTATICO = `(async () => {
+  const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+  const secao = document.querySelector('#viagem');
+  const itens = [...secao.querySelectorAll('.cartao, .estacao-sala')];
+  const caixa = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y + scrollY, right: r.right, bottom: r.bottom + scrollY, w: r.width, h: r.height }; };
+  const pedidos = () => performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname).filter((n) => /estacao-.*\\.webp$/.test(n));
+  const topo = { pedidos: pedidos(), tops: itens.map((i) => caixa(i.querySelector('img')).y), cls: window.__cls };
+  const passo = Math.max(200, innerHeight * .8);
+  for (let y = 0; y < document.documentElement.scrollHeight; y += passo) { scrollTo(0, y); await dormir(350); }
+  scrollTo(0, document.documentElement.scrollHeight);
+  const imgs = itens.map((i) => i.querySelector('img'));
+  await Promise.all(imgs.map((i) => i.complete && i.naturalWidth ? 1 : new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); setTimeout(r, 6000); })));
+  await dormir(400);
+  scrollTo(0, 0); await dormir(200);
+  const cls = window.__cls;
+  return { topo, cls, altura: innerHeight, largura: innerWidth, dpr: devicePixelRatio, overflow: document.documentElement.scrollWidth > innerWidth,
+    secao: caixa(secao), estado: secao.dataset.estado, ativa: secao.classList.contains('ativa'),
+    itens: itens.map((it, k) => { const img = imgs[k], texto = it.querySelector('.cartao__texto'), botao = it.querySelector('.viagem__botao');
+      return { id: it.dataset.cartao ?? 'sala', caixa: caixa(it), fig: caixa(img), texto: texto ? caixa(texto) : null, botao: botao ? caixa(botao) : null,
+        img: { loading: img.getAttribute('loading'), fetchpriority: img.getAttribute('fetchpriority'), width: img.getAttribute('width'), height: img.getAttribute('height'),
+          alt: img.getAttribute('alt'), sizes: img.getAttribute('sizes'), srcset: img.getAttribute('srcset'), clientWidth: img.clientWidth, clientHeight: img.clientHeight,
+          arquivo: Number(/-(\\d+)\\.webp/.exec(img.currentSrc)?.[1]), currentSrc: new URL(img.currentSrc).pathname, completo: img.complete && img.naturalWidth > 0 } }; }) };
+})()`;
+const cruza = (a, b) => a && b && a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
+// Julga uma medida; devolve a lista de condições violadas (vazia = passou). Os controles negativos esperam uma condição pelo nome.
+function julgarEstatico(m, { trilha = false } = {}) {
+  const f = [];
+  if (m.itens.map(i => i.id).join() !== IDS_ESTATICO.join()) f.push(`ordem: ${m.itens.map(i => i.id)}`);
+  m.itens.forEach((it, k) => {
+    const i = it.img, id = it.id;
+    if (i.loading !== (k === 0 ? 'eager' : 'lazy')) f.push(`loading: ${id} é ${i.loading}`);
+    if (k === 0 && i.fetchpriority !== 'high') f.push('loading: a primeira imagem sem fetchpriority alto');
+    if (i.width !== '1440' || i.height !== '900') f.push(`atributos: ${id} sem width/height 1440x900`);
+    if (!i.completo) f.push(`carga: ${id} não carregou`);
+    if (Math.abs(i.clientWidth / i.clientHeight - 1.6) > 0.02) f.push(`proporção: ${id} ${i.clientWidth}x${i.clientHeight}`);
+    const necessaria = Math.min(i.clientWidth * m.dpr, 1440);
+    if (i.arquivo < necessaria - 1) f.push(`borrada: ${id} usa ${i.arquivo} px para ${Math.round(necessaria)} px`);
+    if (i.arquivo > 2 * i.clientWidth * m.dpr && i.arquivo !== 720) f.push(`desperdício: ${id} usa ${i.arquivo} px para ${Math.round(i.clientWidth * m.dpr)} px`);
+    if (typeof i.alt !== 'string' || i.alt.length < 40 || !ALT_ESPERADO[id].every(r => r.test(i.alt))) f.push(`alt: ${id} não descreve o quadro/gesto (${i.alt})`);
+    if (it.fig.x < -0.5 || it.fig.right > m.largura + 0.5) f.push(`largura: ${id} fora da tela`);
+    if (it.texto && (it.texto.x < -0.5 || it.texto.right > m.largura + 0.5)) f.push(`largura: cartão ${id} fora da tela`);
+    if (it.texto && cruza(it.fig, it.texto)) f.push(`sobreposição: figura e cartão de ${id}`);
+    const anterior = m.itens[k - 1];
+    if (anterior && anterior.caixa.bottom > it.caixa.y + 0.5) f.push(`sobreposição: ${anterior.id} entra em ${id}`);
+  });
+  const ultimo = m.itens.at(-1);
+  if (ultimo.caixa.bottom > m.secao.bottom + 0.5) f.push('sobreposição: último bloco passa do fim da seção');
+  if (m.overflow) f.push('overflow horizontal');
+  if (m.topo.pedidos.length >= IDS_ESTATICO.length) f.push(`preguiça: ${m.topo.pedidos.length} imagens pedidas antes de rolar`);
+  if (!m.topo.pedidos.some(n => n.includes('estacao-porta'))) f.push('preguiça: a primeira imagem não foi pedida');
+  const tarde = m.itens.filter((it, k) => m.topo.tops[k] > m.altura + 2600 && m.topo.pedidos.some(n => n.includes(`estacao-${it.id}-`)));
+  if (tarde.length) f.push(`preguiça: ${tarde.map(t => t.id)} pedida muito antes de chegar`);
+  if (!(m.cls <= LIMITE_CLS)) f.push(`cls: ${m.cls.toFixed(4)} acima de ${LIMITE_CLS}`);
+  // Oferta do topo: sem vazio acima e com o botão na primeira tela.
+  const porta = m.itens[0];
+  if (porta.fig.y - m.secao.y > 140) f.push(`vazio: oferta começa ${Math.round(porta.fig.y - m.secao.y)} px abaixo do topo da seção`);
+  if (porta.botao.y >= m.altura) f.push('vazio: botão da oferta fora da primeira tela');
+  if (trilha && Math.abs(m.secao.h - TRILHA_TELAS * m.altura) > 1) f.push(`trilha: seção com ${m.secao.h} px em vez de ${TRILHA_TELAS * m.altura}`);
+  return f;
+}
+async function medirEstatico(w, h, { nav = navegador, modo = 'reduzido', dpr = 1, latencia = 450, folhaId = null } = {}) {
+  const a = await abrir(w, h, { nav, pronto: false, consulta: '?verificar=1', reduzido: modo === 'reduzido', bloquear: modo === 'bloqueado' ? ['*viagem3d*'] : [], dpr, semBarras: true });
+  try {
+    if (modo === 'bloqueado') await esperar(a, 'window.__viagem.info().encerrado', 30000);
+    await a.avaliar('document.fonts.ready.then(() => new Promise(r => setTimeout(r, 300)))');
+    await a.cdp('Network.emulateNetworkConditions', { offline: false, latency: latencia, downloadThroughput: -1, uploadThroughput: -1 });
+    const m = await a.avaliar(MEDIR_ESTATICO);
+    const falhasMedida = julgarEstatico(m, { trilha: modo === 'bloqueado' });
+    let fotos = null;
+    if (folhaId) {
+      fotos = [];
+      for (const id of IDS_ESTATICO) {
+        await a.avaliar(`document.querySelector('${id === 'sala' ? '.estacao-sala' : `[data-cartao=${id}]`}').scrollIntoView({ block: 'start', behavior: 'instant' })`);
+        await a.avaliar('new Promise(r => setTimeout(r, 120))');
+        fotos.push({ ...(await foto(a, `${folhaId}-${id}`)), legenda: id });
+      }
+    }
+    return { m, falhas: falhasMedida, fotos };
+  } finally { await fechar(a); }
+}
+const resumirEstatico = ({ m, falhas }) => ({ estado: m.estado, ativa: m.ativa, dpr: m.dpr, cls: m.cls, alturaSecao: m.secao.h, pedidosAntesDeRolar: m.topo.pedidos.length,
+  imagens: m.itens.map(i => ({ id: i.id, arquivo: i.img.arquivo, largura: i.img.clientWidth, altura: i.img.clientHeight, loading: i.img.loading, topo: Math.round(i.fig.y - m.secao.y) })),
+  passou: falhas.length === 0, falhas });
+async function estaticos() {
+  resumo.estaticos = {};
+  // Chrome próprio: as abas daqui precisam estar à frente (imagem preguiçosa só carrega em aba visível) e a rodada 3D roda em paralelo.
+  navEstatico = await abrirNavegador();
+  try { await estaticosEm(navEstatico); } finally { await navEstatico.fechar(); navEstatico = null; }
+}
+async function estaticosEm(nav) {
+  for (const [modo, dprs] of [['reduzido', [1, 2]], ['bloqueado', [1]]]) {
+    for (const [w, h] of TELAS) for (const dpr of dprs.filter(d => d === 1 || w === 1440 || w === 375)) {
+      const vp = `${w}x${h}`, chave = `${modo} ${vp} @${dpr}x`;
+      process.stderr.write(`Estático ${chave}\n`);
+      const r = await medirEstatico(w, h, { nav, modo, dpr, folhaId: dpr === 1 ? `estatico-${modo}-${vp}` : null });
+      resumo.estaticos[chave] = { ...resumirEstatico(r), fotos: r.fotos };
+      exigir(r.falhas.length === 0, `Estático ${chave}: ${r.falhas.join('; ')}`);
+      exigir(modo === 'bloqueado' ? r.m.estado === 'estatico' && r.m.ativa : r.m.estado === 'estatico' && !r.m.ativa, `Estático ${chave}: modo inesperado ${r.m.estado}/${r.m.ativa}`);
+      if (r.fotos) resumo.estaticos[chave].folha = await folha(null, `folha-estatico-${modo}-${vp}`, r.fotos, nav);
+    }
+  }
+  const todos = Object.values(resumo.estaticos);
+  resumo.estaticosResumo = { paginas: todos.length, clsMax: Math.max(...todos.map(e => e.cls)), limiteCls: LIMITE_CLS, imagensPorPagina: 7,
+    arquivosPorTela: Object.fromEntries(Object.entries(resumo.estaticos).filter(([k]) => k.startsWith('reduzido')).map(([k, e]) => [k, [...new Set(e.imagens.map(i => i.arquivo))].join('/')])) };
+}
+// Controles negativos do caminho estático: cada quebra, numa cópia do build, tem de violar a condição esperada.
+async function controlesEstaticos() {
+  const copia = mkdtempSync(join(tmpdir(), 'rov-estatico-negativo-'));
+  cpSync(dist, copia, { recursive: true });
+  const pagina = join(copia, 'teste-3d/viagem/index.html'), original = readFileSync(pagina, 'utf8');
+  const estilo = (css) => (h) => h.replace('</head>', `<style>${css}</style></head>`);
+  const quebras = {
+    // Sem width/height e sem a proporção do CSS, as imagens sem dimensão empurram o texto quando chegam: CLS.
+    cls: { tag: 'cls:', modo: 'reduzido', w: 1440, h: 900, html: (h) => estilo('.cartao__imagem{aspect-ratio:auto!important;height:auto!important}')(h.replace(/ width="1440" height="900"/g, '')) },
+    preguica: { tag: 'preguiça:', modo: 'reduzido', w: 1440, h: 900, html: (h) => h.replace(/loading="lazy"/g, 'loading="eager"') },
+    borrada: { tag: 'borrada:', modo: 'reduzido', w: 1440, h: 900, dpr: 2, html: (h) => h.replace(/srcset="([^"]*?) 720w, [^"]*? 1440w"/g, 'srcset="$1 720w"') },
+    desperdicio: { tag: 'desperdício:', modo: 'reduzido', w: 375, h: 812, html: (h) => h.replace(/srcset="[^"]*? 720w, ([^"]*?) 1440w"/g, 'srcset="$1 1440w"') },
+    proporcao: { tag: 'proporção:', modo: 'reduzido', w: 1440, h: 900, html: estilo('.cartao__imagem{height:200px!important;aspect-ratio:auto!important}') },
+    largura: { tag: 'largura:', modo: 'reduzido', w: 375, h: 812, html: estilo('.cartao__figura{width:150vw!important;max-width:none!important}') },
+    alt: { tag: 'alt:', modo: 'reduzido', w: 1440, h: 900, html: (h) => h.replace(/(<img class="cartao__imagem" src="\/media\/viagem\/estacao-[^"]*" srcset="[^"]*" )alt="[^"]*"/g, '$1alt="Robô"') },
+    // O centro antigo: linhas de 1/6 da trilha com o cartão centrado (480 px vazios acima da oferta).
+    centrado: { tag: 'vazio:', modo: 'bloqueado', w: 1440, h: 900, html: estilo('#viagem.ativa.estatica .viagem__cartoes{align-content:normal!important;grid-template-rows:repeat(6,minmax(0,1fr))!important}#viagem.ativa.estatica .cartao{align-self:stretch!important;min-height:80svh!important;align-items:center!important}') },
+    trilha: { tag: 'trilha:', modo: 'bloqueado', w: 1440, h: 900, html: estilo('#viagem.ativa{height:auto!important}') },
+    sobreposicao: { tag: 'sobreposição:', modo: 'reduzido', w: 1440, h: 900, html: estilo('.cartao{margin-bottom:-150px!important}') },
+  };
+  const nav = await abrirNavegador('swiftshader', copia);
+  resumo.controlesEstaticos = {};
+  try {
+    for (const [nome, q] of Object.entries(quebras)) {
+      process.stderr.write(`Controle negativo estático ${nome}\n`);
+      writeFileSync(pagina, q.html(original));
+      if (q.html(original) === original) throw new Error(`Quebra ${nome} não alterou o HTML`);
+      const r = await medirEstatico(q.w, q.h, { nav, modo: q.modo, dpr: q.dpr ?? 1 });
+      const violadas = r.falhas.filter(x => x.startsWith(q.tag));
+      resumo.controlesEstaticos[nome] = { sha256Html: hash(readFileSync(pagina)), condicao: q.tag, violadas, cls: r.m.cls, rejeitou: violadas.length > 0 };
+      exigir(violadas.length > 0, `Controle estático ${nome} foi aceito (esperava violar "${q.tag}")`);
+    }
+  } finally { await nav.fechar(); rmSync(copia, { recursive: true, force: true }); }
+}
+// Tamanho de quadro por nível: mediana de 12 quadros (rAF) no nível fixo, sem a guarda, perto da Agenda (a cena mais pesada).
+// Informativa no SwiftShader (tempos de software); o limite de 50 ms só é julgado pela guarda de desempenho, nas etapas acima.
+async function niveisFixos() {
+  resumo.desempenho.niveis = {};
+  // No SwiftShader um quadro leva mais de 90 ms e o atraso se sobrepõe ao desenho: o controle usa 800 ms, acima de qualquer quadro medido.
+  const ATRASO = `window.__atrasos=[];const raf=window.requestAnimationFrame;window.requestAnimationFrame=fn=>raf(()=>{const t=performance.now();setTimeout(()=>{window.__atrasos.push(performance.now()-t);fn(performance.now())},800)});`;
+  const medir = async (nivel, w, h, antes = '') => {
+    const a = await abrir(w, h, { consulta: `?verificar=1&guarda=0&qualidade=${nivel}`, antes });
+    await ir(a, TRECHOS.agenda[0] + (TRECHOS.agenda[1] - TRECHOS.agenda[0]) * .76, false);
+    await a.avaliar('window.__viagemCena.esperarCargas()');
+    await esperar(a, 'Math.abs(window.__viagem.info().renderP-window.__viagem.info().alvo)<.002', 90000);
+    const t = await a.avaliar(`new Promise((ok) => { const d = []; let u = 0; const f = (n) => { if (u) d.push(n - u); u = n; if (d.length >= 12) ok(d); else requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => ok(d), 100000); })`);
+    const info = await a.avaliar('window.__viagemCena.info()');
+    await fechar(a);
+    return { t, info };
+  };
+  for (const [nivel, w, h] of [['medio', 768, 1024], ['baixo', 375, 812]]) {
+    process.stderr.write(`Quadro no nível ${nivel}\n`);
+    const { t, info } = await medir(nivel, w, h);
+    resumo.desempenho.niveis[nivel] = { tela: `${w}x${h}`, amostras: t.length, p50: quantil(t, .5), p95: quantil(t, .95), limiteGuarda: GUARDA_MS,
+      abaixoDoLimite: quantil(t, .5) <= GUARDA_MS, nivel: info.nivel, render: info.render, renderer: info.renderer };
+    exigir(t.length === 12 && quantil(t, .5) > 0 && info.nivel === nivel, `Quadro no nível ${nivel}: medida inválida`);
+  }
+  // Controle negativo da medida: o mesmo nível com 800 ms de atraso injetado em cada rAF tem de medir pelo menos 700 ms (o quadro passa a ser dominado pelo atraso).
+  process.stderr.write('Quadro no nível baixo com atraso injetado\n');
+  const limpo = resumo.desempenho.niveis.baixo.p50, { t } = await medir('baixo', 375, 812, ATRASO);
+  resumo.desempenho.niveis.controleAtraso = { p50Limpo: limpo, p50ComAtraso: quantil(t, .5), atrasoInjetadoMs: 800, rejeitou: quantil(t, .5) >= 700 };
+  exigir(resumo.desempenho.niveis.controleAtraso.rejeitou, `Controle da medida por nível: atraso de 800 ms não apareceu (${limpo} -> ${quantil(t, .5)})`);
+}
 function inspecionar(){
   // Folhas que a pessoa abre: a viagem e os caminhos de falha de cada tamanho.
   resumo.folhasInspecao=TELAS.flatMap(([w,h])=>{const vp=`${w}x${h}`;return [resumo.telas[vp]?.folha,resumo.telas[vp]?.folhaVolta,resumo.folhasFalhas?.[vp]].filter(Boolean).map(f=>({tela:vp,...f}));});
   if(resumo.baixo?.folha)resumo.folhasInspecao.push({tela:'baixo / 375x812',...resumo.baixo.folha});
+  // Caminho estático com os 7 quadros (sem a viagem e depois da carga) e os 14 arquivos WebP gravados.
+  for(const [chave,e] of Object.entries(resumo.estaticos??{}))if(e.folha)resumo.folhasInspecao.push({tela:`estático ${chave}`,...e.folha});
+  for(const id of IDS_ESTATICO)for(const largura of [1440,720]){const arquivo=join(dist,'..','public/media/viagem',`estacao-${id}-${largura}.webp`);
+    resumo.folhasInspecao.push({tela:`quadro ${id} ${largura}`,arquivo,sha256:hash(readFileSync(arquivo))});}
   const modelo=join(pasta,'notas-modelo.json');
   writeFileSync(modelo,JSON.stringify({rodada:join(pasta,'resumo.json'),metodo:'Folhas abertas com a ferramenta de imagem; nota escrita depois de ver cada uma.',
     folhas:Object.fromEntries(resumo.folhasInspecao.map(f=>[f.arquivo,{sha256:f.sha256,nota:'pendente'}]))},null,2));
@@ -754,11 +939,14 @@ try{
   navegador=await abrirNavegador();
   // ROV_VIAGEM_SO=etapa,etapa roda só parte das etapas (depuração); uma rodada parcial nunca passa.
   const so=process.env.ROV_VIAGEM_SO?.split(',');
-  const etapa=async(nome,f)=>{if(!so||so.includes(nome))await f();};
-  if(so)falhas.push(`Rodada parcial: ${so.join(',')}`);
+  const etapa=async(nome,f)=>{if(so&&!so.includes(nome))return;const t0=Date.now();try{await f();}finally{(resumo.etapasSegundos??={})[nome]=(Date.now()-t0)/1000;}};
+  const soEstaticos = process.env.ROV_VIAGEM_ESTATICOS === '1' && so?.join(',') === 'estaticos,controlesEstaticos';
+  if(so && !soEstaticos)falhas.push(`Rodada parcial: ${so.join(',')}`);
   // O GLB lento (~22 s de rede) corre numa aba parada enquanto a rodada normal trabalha.
   const lento=!so||so.includes('glbLento')?glbLentoParalelo(navegador):null;
   if(lento)await lento.abriu;
+  // O capturador chama estas medidas separadamente, antes do portão completo.
+  if(soEstaticos) { await etapa('estaticos',estaticos); await etapa('controlesEstaticos',controlesEstaticos); }
   await etapa('normal',normal);
   if(lento)await etapa('glbLento',()=>glbLento(lento));
   await etapa('descartar',descartar);
@@ -768,8 +956,9 @@ try{
   await etapa('laco',laçoEQualidade);
   await etapa('desempenho',()=>desempenho('swiftshader'));
   await etapa('lento',()=>desempenho('lento',navegador,true));
+  if(process.env.ROV_VIAGEM_NIVEIS === '1') await etapa('niveis',niveisFixos);
   await etapa('controles',controlesNegativos);
-  if(process.env.ROV_SEM_GPU!=='1'){
+  if(!so && process.env.ROV_SEM_GPU!=='1'){
     await navegador.fechar();navegador=await abrirNavegador('hardware');
     await desempenho('hardware');resumo.gpu='executada';
   }
@@ -779,7 +968,7 @@ finally{clearTimeout(total);await finalizar();}
 async function finalizar(){
   for(const a of abertos){try{await a.fechar()}catch{}}abertos.clear();
   servidorLento?.closeAllConnections();if(servidorLento?.listening)await new Promise(ok=>servidorLento.close(ok));
-  for(const n of [negativo,navegador]){try{await n?.fechar()}catch(e){falhas.push(`Limpeza: ${e.message}`)}}negativo=navegador=null;
+  for(const n of [negativo,navegador,navEstatico]){try{await n?.fechar()}catch(e){falhas.push(`Limpeza: ${e.message}`)}}negativo=navegador=navEstatico=null;
   resumo.ok=falhas.length===0;
   resumo.sumario={
     ok:resumo.ok, gpu:resumo.gpu, duracaoSegundos:(Date.now()-iniciado)/1000,
@@ -800,6 +989,10 @@ async function finalizar(){
     glbLento:resumo.glbLento?{passou:resumo.glbLento.passou,segundosAtePronto:resumo.glbLento.segundosAtePronto,estado:resumo.glbLento.estado}:null,
     travessiaCanal255Max:Math.max(0,...Object.values(resumo.telas).flatMap(t=>t.ida.filter(r=>r.p===.124).map(r=>r.pixels.fracaoCanal255)),...(resumo.baixo?.quadros??[]).filter(q=>q.pixels).map(q=>q.pixels.fracaoCanal255)),
     oclusaoTelaMax:Math.max(0,...Object.values(resumo.telas).flatMap(t=>t.ida.filter(r=>r.oclusao).map(r=>Math.max(r.oclusao.roboCobre,r.oclusao.barrasCobrem))),...(resumo.baixo?.quadros??[]).filter(q=>q.oclusao).map(q=>Math.max(q.oclusao.roboCobre,q.oclusao.barrasCobrem))),
+    estaticos:resumo.estaticosResumo??null,
+    controlesEstaticos:Object.values(resumo.controlesEstaticos??{}).filter(c=>c.rejeitou).length,
+    quadroPorNivel:Object.fromEntries(Object.entries(resumo.desempenho.niveis??{}).filter(([n])=>n!=='controleAtraso').map(([n,r])=>[n,{p50:r.p50,p95:r.p95,abaixoDoLimite:r.abaixoDoLimite}])),
+    controleMedidaPorNivel:resumo.desempenho.niveis?.controleAtraso??null,
     inspecaoVisual:resumo.inspecaoVisual.estado??'pendente',
     relatorio:join(pasta,'resumo.json'),falhas,
   };
