@@ -169,7 +169,40 @@ if (existsSync(manifesto)) {
   }
 }
 
+// Indexação e ids, página a página. A home (/) é a viagem 3D e precisa estar no índice; o noindex fica só nas páginas de
+// teste (/teste-3d/) e na 404, e essas ficam fora do sitemap. Id repetido quebra âncora e aria-labelledby.
+const sitemapLocs = new Set();
+for (const arquivo of arquivos.filter((f) => /sitemap.*\.xml$/.test(f))) {
+  for (const m of readFileSync(arquivo, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)) sitemapLocs.add(new URL(m[1]).pathname);
+}
+const INDEXAVEIS = ['/', '/solucoes/', '/agentes/', '/sobre/', '/contato/'];
+let indexaveis = 0, semIndice = 0;
+for (const arquivo of paginas) {
+  const paginaUrl = urlDaPagina(arquivo);
+  const html = readFileSync(arquivo, 'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+  const robots = /<meta\s+name="robots"\s+content="([^"]*)"/i.exec(html)?.[1] ?? '';
+  const noindex = /noindex/i.test(robots);
+  const canonica = /<link\s+rel="canonical"\s+href="([^"]*)"/i.exec(html)?.[1];
+  const falha = (motivo) => quebrados.push({ pagina: paginaUrl, alvo: '-', contexto: 'indexação', motivo });
+  if (noindex) {
+    semIndice++;
+    if (!paginaUrl.startsWith('/teste-3d/') && paginaUrl !== '/404.html') falha('noindex fora das páginas de teste e da 404');
+    if (sitemapLocs.has(paginaUrl)) falha('página noindex está no sitemap');
+    if (canonica) falha('página noindex com link canônico');
+  } else {
+    indexaveis++;
+    if (canonica !== `${origemSite}${paginaUrl}`) falha(`canônico ${canonica ?? 'ausente'}, esperado ${origemSite}${paginaUrl}`);
+    if (!sitemapLocs.has(paginaUrl)) falha('página indexável fora do sitemap');
+  }
+  const ids = [...html.matchAll(/\sid=(?:"([^"]*)"|'([^']*)')/g)].map((m) => decodificar(m[1] ?? m[2]));
+  for (const id of new Set(ids.filter((v, i) => ids.indexOf(v) !== i))) falha(`id repetido: #${id}`);
+}
+for (const p of INDEXAVEIS) {
+  if (!paginas.some((f) => urlDaPagina(f) === p)) quebrados.push({ pagina: p, alvo: '-', contexto: 'indexação', motivo: 'página obrigatória ausente em dist/' });
+}
+
 console.log(`Páginas HTML: ${paginas.length}`);
+console.log(`Indexação: ${indexaveis} páginas no índice (canônico e sitemap), ${semIndice} com noindex fora do sitemap (ids repetidos entram nas falhas).`);
 console.log(`Links internos verificados: ${verificados} (externos ignorados: ${externos})`);
 if (quebrados.length) {
   console.error(`\n${quebrados.length} link(s) interno(s) quebrado(s):`);

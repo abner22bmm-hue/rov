@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Teste só de teclado (Tab, Shift+Tab, Enter, Espaço e Esc enviados como teclas reais pelo
 // DevTools) em Chrome headless com perfil temporário, a 1440x900 e 375x812, em /, /sobre/,
-// /solucoes/agente-de-ia/, /contato/ e /legal/politica-de-privacidade/. Verifica:
+// /solucoes/agente-de-ia/, /contato/ e /legal/politica-de-privacidade/ (a home, que é a viagem 3D, em duas variantes:
+// viagem pronta e caminho estático; ver VARIANTES). Verifica:
 //  1. o primeiro Tab cai no link "Pular para o conteúdo", visível, e Enter leva o foco ao <main>
 //     (o Tab seguinte já está dentro do conteúdo);
 //  2. percorrendo a página inteira com Tab: foco sempre visível (contorno ou sombra em
@@ -17,6 +18,16 @@ import { join } from 'node:path';
 import { abrir, raiz } from './lib/navegador.mjs';
 
 const PAGINAS = ['/', '/sobre/', '/solucoes/agente-de-ia/', '/contato/', '/legal/politica-de-privacidade/'];
+// A home (/) é a viagem 3D e, no SwiftShader (lento), a guarda de desempenho a derruba para o caminho estático no meio do
+// percurso de Tab: o resultado dependeria da corrida. Por isso ela entra em duas variantes que não dependem de tempo:
+// a viagem pronta com laço congelado e nível fixo, e o caminho estático (movimento reduzido).
+const VARIANTES = {
+  '/': [
+    { rotulo: 'viagem 3D', consulta: '?verificar=1&manual=1&qualidade=alto', pronta: true },
+    { rotulo: 'caminho estático', reduzido: true },
+  ],
+};
+const ALVOS = PAGINAS.flatMap((pagina) => (VARIANTES[pagina] ?? [{}]).map((v) => ({ pagina, url: pagina + (v.consulta ?? ''), ...v })));
 const TELAS = [
   { largura: 1440, altura: 900 },
   { largura: 375, altura: 812 },
@@ -77,13 +88,25 @@ try {
 
   for (const tela of TELAS) {
     await aba.tamanho(tela.largura, tela.altura);
-    for (const pagina of PAGINAS) {
-      const ctx = `${pagina} ${tela.largura}px`;
-      const res = { pagina, tela: `${tela.largura}x${tela.altura}`, ordem: [], verificacoes: {} };
+    for (const alvo of ALVOS) {
+      const { pagina } = alvo;
+      const nome = alvo.rotulo ? `${pagina} (${alvo.rotulo})` : pagina;
+      const ctx = `${nome} ${tela.largura}px`;
+      const res = { pagina: nome, tela: `${tela.largura}x${tela.altura}`, ordem: [], verificacoes: {} };
       resultados.push(res);
+      await aba.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: alvo.reduzido ? 'reduce' : 'no-preference' }] });
+      // Carrega a página; na variante 3D espera a cena ficar pronta (sem isso o Tab correria com a montagem).
+      const abrirPagina = async () => {
+        await aba.ir(alvo.url);
+        if (alvo.pronta) {
+          const ok = await aba.avaliar(`(async () => { const t0 = performance.now(); while (performance.now() - t0 < 90000) {
+            const i = window.__viagem?.info(); if (i?.estado === 'pronto') return true; if (i?.encerrado) return false; await new Promise((r) => setTimeout(r, 100)); } return false; })()`);
+          if (!ok) falhar(ctx, 'a viagem 3D não ficou pronta para o teste de teclado');
+        }
+      };
 
       // 1. Link de pular.
-      await aba.ir(pagina);
+      await abrirPagina();
       await aba.tecla('Tab');
       const primeiro = await aba.avaliar(FOCO);
       const pularOk = primeiro?.classe === 'pular' && primeiro.focoVisivel && primeiro.naJanela && !primeiro.coberto;
@@ -97,7 +120,7 @@ try {
       if (!depois.dentro) falhar(ctx, `Tab após pular saiu do conteúdo (${depois.nome})`);
 
       // 2. Página inteira com Tab (menu fechado). O vídeo segue tocando como para o visitante.
-      await aba.ir(pagina);
+      await abrirPagina();
       await aba.avaliar(`new Promise((r) => setTimeout(r, 1500))`); // motor do vídeo liga após load + ocioso
       let fim = 'limite de Tabs';
       for (let i = 0; i < MAX_TABS; i++) {
@@ -121,7 +144,7 @@ try {
       // 3. Menu do celular.
       if (tela.largura < 768) {
         const m = {};
-        await aba.ir(pagina);
+        await abrirPagina();
         let f;
         for (let i = 0; i < 6 && !f?.menuBotao; i++) { await aba.tecla('Tab'); f = await aba.avaliar(FOCO); }
         m.botaoAlcancado = !!f?.menuBotao;
@@ -142,7 +165,7 @@ try {
         m.fechaAoSair = await aba.avaliar(`document.querySelector('.menu-botao').getAttribute('aria-expanded') === 'false'`);
         if (f && (f.coberto || !f.naJanela)) falhar(ctx, `menu: ao sair com Tab o foco ficou escondido em "${f.nome}"`);
         // Espaço abre; Esc fecha e devolve o foco ao botão.
-        await aba.ir(pagina);
+        await abrirPagina();
         f = null;
         for (let i = 0; i < 6 && !f?.menuBotao; i++) { await aba.tecla('Tab'); f = await aba.avaliar(FOCO); }
         await aba.tecla('Espaco');
@@ -161,7 +184,7 @@ try {
       const temVideo = await aba.avaliar(`!!document.querySelector('[data-pausa]')`);
       if (temVideo) {
         const v = {};
-        await aba.ir(pagina);
+        await abrirPagina();
         // A faixa da página Sobre fica abaixo da dobra: o motor só liga perto da janela.
         // Rola até ela e volta ao topo, como quem leu a página antes de tabular.
         // A faixa da página Sobre fica abaixo da dobra: o motor só carrega perto da janela e pausa
@@ -224,7 +247,7 @@ try {
   }
   writeFileSync(join(pasta, 'teclado.md'), md.join('\n'));
 
-  console.log(`check:teclado: ${PAGINAS.length} páginas x ${TELAS.length} telas. Ordem de Tab em verificacao/a11y/teclado.md`);
+  console.log(`check:teclado: ${PAGINAS.length} páginas (${ALVOS.length} alvos, a home em 3D e no caminho estático) x ${TELAS.length} telas. Ordem de Tab em verificacao/a11y/teclado.md`);
   if (falhas.length) {
     console.error(`${falhas.length} falhas:\n  ${falhas.join('\n  ')}`);
     process.exitCode = 1;
