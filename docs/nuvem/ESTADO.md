@@ -29,7 +29,7 @@ que a ROV vende sites. Construtores: Codex e agy (Gemini) a noite toda; Claude C
 | movimento | integrada (`2a2f525`) | Codex GPT 6.1 Sol | `940977e` | parado < 0,00001°, 86°/s, 146°/s, 30 dedos, brilho ≤ 0,12 % | 06:20 |
 | camera-luz | integrada (`7a4f0d9`) | Codex GPT 6.1 Terra | `4ef7e3d` | close 0,27–0,31, holofote ok (rodada cortada pelo limite do Codex) | 06:22 |
 | cenario | integrada | agy Gemini 3.8 Flash → Claude Opus 5.5 (Agent) | `255a3ae` | parede 219,2 (era 15,5), orçamento ok, labs porta e ambiente ok | 06:14 |
-| luz (robôs iluminados no close) | em construção | Claude Opus 5.5 (Agent) | — | integração: exposição do robô 6–31 (meta ≥ 40), 1,3–3,3 % do quadro estourado | 06:20 |
+| luz (robôs iluminados no close) | integrada (`391cd7c`) | Claude Opus 5.5 (Agent) | `b830f58` | exposição 44–111 (era 7–76); holofote branco quente de cima, recorte e estúdio; preto acetinado | 08:18 |
 | vitrine (depois do telão) | integrada | Claude Sonnet 5.5 (Agent) | `e935652` | check-viagem exit 0; saída da Rematrícula sem encostar; trilha 13,4 telas | 07:18 |
 | home-3d (home = viagem) | integrada | Claude Sonnet 5.5 (Agent) | `a265ca0` | links, overflow, a11y, teclado ok; check-viagem: 1 falha anterior (travessiaBaixo) | 08:03 |
 | final (capturas e estáticos) | aguarda luz | — | — | telão e vitrine com capturas da home antiga; estacao-*.webp da cena antiga; travessiaBaixo; relatórios a11y | — |
