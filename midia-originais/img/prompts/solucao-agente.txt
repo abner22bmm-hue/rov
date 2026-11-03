@@ -1,4 +1,0 @@
-Use sua ferramenta nativa de geração de imagem para criar UMA imagem fotográfica, formato paisagem 16:10.
-Cena: Balcão de mármore claro de uma clínica de estética de alto padrão no fim da tarde, luz âmbar quente. Um celular apoiado em pé mostra uma conversa totalmente desfocada, sem texto legível. Ao fundo, sala de espera elegante e vazia, fora de foco.
-Estilo: Fotografia realista, calma e premium, de pequeno negócio brasileiro de alto padrão. Luz âmbar quente (tom próximo de #D9952B) contra penumbra grafite quente (#17140F), ou luz do dia suave em tons off-white (#F6F1E7) quando indicado. Sem texto legível, sem logotipos, sem letreiros, sem placas, sem interface de software legível, sem números, sem neon, sem tom azulado. Pessoas, quando aparecem, sem rosto em destaque e sem pose de cliente.
-Salve o arquivo final como solucao-agente.png no diretório de trabalho atual e depois imprima o caminho absoluto e as dimensões em pixels.
