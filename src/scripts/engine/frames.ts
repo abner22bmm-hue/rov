@@ -3,6 +3,8 @@
 // próximos e decodificamos só uma janela pequena ao redor do quadro atual, na direção do scroll.
 // Regra de continuidade: nunca tela vazia — se o quadro pedido não está pronto, usa o mais próximo
 // decodificado do mesmo trecho e, em último caso, o último quadro desenhado (que nunca é liberado).
+// Download em dois níveis (revisão 28, D1/D5): "esparso" (primeiro, último e 1 a cada 8, ~1/8 do peso) para
+// trechos que talvez nem sejam vistos, e "completo" para o trecho atual e o da frente depois da metade.
 import { urlDoQuadro } from './manifest';
 import type { ChapterEntry } from './types';
 
@@ -10,6 +12,20 @@ interface Trecho {
   arquivos: (Blob | undefined)[];
   controle: AbortController;
   baixados: number;
+  /** Ordem de download: primeiro e último, 1 a cada 8, 1 a cada 2, o resto. */
+  ordem: number[];
+  proximo: number;
+  /** Os primeiros `esparsos` itens de `ordem` formam o conjunto leve (o scrub já funciona, aos saltos). */
+  esparsos: number;
+  /** false = baixa só o conjunto esparso; true = baixa tudo. */
+  completo: boolean;
+  trabalhando: number;
+}
+
+/** Um trecho a manter e até onde baixá-lo (MOTION.md: o próximo trecho só baixa inteiro depois da metade). */
+export interface Pedido {
+  trecho: ChapterEntry;
+  completo: boolean;
 }
 
 const CONCORRENCIA_REDE = 6;
@@ -38,9 +54,9 @@ export class FrameStore {
   ) {}
 
   /** Mantém baixados (comprimidos) os trechos da lista, em ordem de prioridade; libera os demais. */
-  manter(lista: ChapterEntry[]): void {
+  manter(lista: Pedido[]): void {
     const escolhidos = lista.slice(0, this.maxTrechos);
-    const ids = new Set(escolhidos.map((c) => c.id));
+    const ids = new Set(escolhidos.map((p) => p.trecho.id));
     for (const [id, t] of this.trechos) {
       if (ids.has(id)) continue;
       t.controle.abort();
@@ -52,7 +68,7 @@ export class FrameStore {
         }
       }
     }
-    for (const ch of escolhidos) this.iniciar(ch);
+    for (const p of escolhidos) this.iniciar(p.trecho, p.completo);
   }
 
   /**
@@ -63,6 +79,20 @@ export class FrameStore {
     const t = this.trechos.get(ch.id);
     if (!t) return undefined;
     for (let k = 0; k <= PREFETCH; k++) this.pedir(ch.id, t, indice + k * direcao);
+    // Arquivo do quadro pedido ainda não chegou (conjunto esparso ou download em curso): decodifica o
+    // arquivo baixado mais próximo, para o scrub andar aos saltos curtos em vez de cair no primeiro/último.
+    if (!t.arquivos[indice]) {
+      for (let d = 1; d < t.arquivos.length; d++) {
+        if (t.arquivos[indice - d]) {
+          this.pedir(ch.id, t, indice - d);
+          break;
+        }
+        if (t.arquivos[indice + d]) {
+          this.pedir(ch.id, t, indice + d);
+          break;
+        }
+      }
+    }
     const exato = this.decodificados.get(`${ch.id}:${indice}`);
     if (exato) {
       this.indiceEntregue = indice;
@@ -105,7 +135,7 @@ export class FrameStore {
     if (!this.imagensPendentes.has(url)) {
       const controle = new AbortController();
       this.imagensPendentes.set(url, controle);
-      void baixarBitmap(url, controle.signal).then((bmp) => {
+      void carregarImagem(url, controle.signal).then((bmp) => {
         this.imagensPendentes.delete(url);
         if (!bmp) return;
         if (this.destruido) return bmp.close();
@@ -130,32 +160,30 @@ export class FrameStore {
     this.fila = [];
   }
 
-  private iniciar(ch: ChapterEntry): void {
-    if (ch.source !== 'video' || this.trechos.has(ch.id) || this.destruido) return;
-    const total = ch.frames[this.tela];
-    if (!total) return;
-    const t: Trecho = { arquivos: new Array(total), controle: new AbortController(), baixados: 0 };
-    this.trechos.set(ch.id, t);
-    void this.baixarTrecho(ch, t, total);
+  private iniciar(ch: ChapterEntry, completo: boolean): void {
+    if (ch.source !== 'video' || this.destruido) return;
+    let t = this.trechos.get(ch.id);
+    if (!t) {
+      const total = ch.frames[this.tela];
+      if (!total) return;
+      const { ordem, esparsos } = ordemDeDownload(total);
+      t = { arquivos: new Array(total), controle: new AbortController(), baixados: 0, ordem, proximo: 0, esparsos, completo, trabalhando: 0 };
+      this.trechos.set(ch.id, t);
+    }
+    t.completo = completo;
+    // Cada trabalhador pega o próximo índice antes do 1º await: o laço para assim que a fila do nível acaba.
+    while (t.trabalhando < CONCORRENCIA_REDE && t.proximo < (t.completo ? t.ordem.length : t.esparsos)) {
+      t.trabalhando++;
+      void this.trabalhar(ch, t);
+    }
   }
 
-  /** Ordem: primeiro e último quadros, depois 1 a cada 8 (scrub funciona cedo), 1 a cada 2, e o resto. */
-  private async baixarTrecho(ch: ChapterEntry, t: Trecho, total: number): Promise<void> {
-    const ordem: number[] = [];
-    const vistos = new Set<number>();
-    const pôr = (i: number): void => {
-      if (i >= 0 && i < total && !vistos.has(i)) {
-        vistos.add(i);
-        ordem.push(i);
-      }
-    };
-    pôr(0);
-    pôr(total - 1);
-    for (const passo of [8, 2, 1]) for (let i = 0; i < total; i += passo) pôr(i);
-    let proximo = 0;
-    const trabalhador = async (): Promise<void> => {
-      while (proximo < ordem.length && !t.controle.signal.aborted) {
-        const indice = ordem[proximo++];
+  private async trabalhar(ch: ChapterEntry, t: Trecho): Promise<void> {
+    const total = t.arquivos.length;
+    try {
+      while (!t.controle.signal.aborted) {
+        if (t.proximo >= (t.completo ? t.ordem.length : t.esparsos)) break;
+        const indice = t.ordem[t.proximo++];
         if (indice === undefined) break;
         const url = urlDoQuadro(ch, this.tela, indice);
         if (!url) continue;
@@ -167,8 +195,9 @@ export class FrameStore {
         if (indice === 0 || indice === total - 1) this.pedir(ch.id, t, indice);
         this.aoCarregar();
       }
-    };
-    await Promise.all(Array.from({ length: CONCORRENCIA_REDE }, trabalhador));
+    } finally {
+      t.trabalhando--;
+    }
   }
 
   private pedir(id: string, t: Trecho, indice: number): void {
@@ -227,12 +256,41 @@ async function baixarBlob(url: string, signal: AbortSignal): Promise<Blob | null
   }
 }
 
-async function baixarBitmap(url: string, signal: AbortSignal): Promise<ImageBitmap | null> {
-  const blob = await baixarBlob(url, signal);
-  if (!blob) return null;
+/** Primeiro e último quadros, depois 1 a cada 8 (o conjunto esparso), 1 a cada 2 e o resto. */
+function ordemDeDownload(total: number): { ordem: number[]; esparsos: number } {
+  const ordem: number[] = [];
+  const vistos = new Set<number>();
+  const pôr = (i: number): void => {
+    if (i >= 0 && i < total && !vistos.has(i)) {
+      vistos.add(i);
+      ordem.push(i);
+    }
+  };
+  pôr(0);
+  pôr(total - 1);
+  for (let i = 0; i < total; i += 8) pôr(i);
+  const esparsos = ordem.length;
+  for (const passo of [2, 1]) for (let i = 0; i < total; i += passo) pôr(i);
+  return { ordem, esparsos };
+}
+
+/**
+ * Imagem avulsa (pôster, keyframe) por <img>: o pedido é o mesmo do <link rel=preload as=image> e do fundo
+ * em CSS, então o navegador reaproveita o que já baixou (com fetch() o arquivo vinha duas vezes).
+ */
+async function carregarImagem(url: string, signal: AbortSignal): Promise<ImageBitmap | null> {
+  const img = new Image();
+  img.decoding = 'async';
+  const abortar = (): void => img.removeAttribute('src');
+  signal.addEventListener('abort', abortar, { once: true });
+  img.src = url;
   try {
-    return await createImageBitmap(blob);
+    await img.decode();
+    if (signal.aborted) return null;
+    return await createImageBitmap(img);
   } catch {
     return null;
+  } finally {
+    signal.removeEventListener('abort', abortar);
   }
 }

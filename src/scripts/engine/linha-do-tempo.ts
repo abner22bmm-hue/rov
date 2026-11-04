@@ -1,5 +1,6 @@
 // Liga a posição do scroll ao filme. Lê do DOM as seções ([data-section]) e as zonas de viagem
 // ([data-zona="S1b,S2"]), e responde: em que trecho e quadro estamos, ou em que seção paramos.
+import type { Pedido } from './frames';
 import type { ChapterEntry, LoopEntry, Manifest } from './types';
 
 export interface Zona {
@@ -89,28 +90,26 @@ export class LinhaDoTempo {
   }
 
   /**
-   * Trechos a manter baixados, em ordem: o atual, o vizinho na direção do scroll e o do outro lado
-   * (para voltar sem "pulo"). Parado numa seção: o que chegou nela e o próximo.
+   * Trechos a manter baixados, em ordem, e até onde baixar cada um:
+   * - viagem: o atual inteiro; o vizinho na direção do scroll inteiro só depois da metade do atual
+   *   (MOTION.md), antes disso só o conjunto esparso; o do outro lado esparso (para voltar sem "pulo");
+   * - parado numa seção: o que chegou nela e o próximo inteiros (já passamos da metade), o anterior esparso;
+   * - loop: no hero, o S1 esparso (o motor libera o resto na primeira interação); no rodapé, o último esparso.
    */
-  prioridade(estado: Estado, direcao: 1 | -1): ChapterEntry[] {
+  prioridade(estado: Estado, direcao: 1 | -1): Pedido[] {
     const lista = this.manifest.chapters;
-    if (estado.tipo === 'loop') {
-      if (estado.secao !== 'hero') {
-        const ultimo = lista[lista.length - 1];
-        return ultimo ? [ultimo] : [];
-      }
-      const s1 = lista[0];
-      return s1 ? [s1] : [];
-    }
+    const pedido = (trecho: ChapterEntry | undefined, completo: boolean): Pedido[] => (trecho ? [{ trecho, completo }] : []);
+    if (estado.tipo === 'loop') return pedido(estado.secao === 'hero' ? lista[0] : lista[lista.length - 1], false);
     const i = lista.findIndex((c) => c.id === estado.trecho.id);
     const atual = lista[i];
     const proximo = lista[i + 1];
     const anterior = lista[i - 1];
     if (!atual) return [];
-    if (estado.tipo === 'parado') return [atual, proximo, anterior].filter((c): c is ChapterEntry => Boolean(c));
+    if (estado.tipo === 'parado') return [...pedido(atual, true), ...pedido(proximo, true), ...pedido(anterior, false)];
     const frente = direcao > 0 ? proximo : anterior;
     const tras = direcao > 0 ? anterior : proximo;
-    return [atual, frente, tras].filter((c): c is ChapterEntry => Boolean(c));
+    const passouDaMetade = direcao > 0 ? estado.progresso > 0.5 : estado.progresso < 0.5;
+    return [...pedido(atual, true), ...pedido(frente, passouDaMetade), ...pedido(tras, false)];
   }
 
   private naZona(zona: Zona, p: number, indiceZona: number): Estado {

@@ -63,6 +63,23 @@ export class Pintor {
     ctx.globalAlpha = 1;
   }
 
+  /**
+   * Camada transparente sobre o quadro (nuvens do placeholder): mostra a metade de `folha` que começa em
+   * `desloc` (0 = topo, 1 = metade de baixo), esticada na tela inteira; `espelhar` inverte na horizontal.
+   */
+  camada(folha: HTMLCanvasElement, desloc: number, alpha: number, espelhar = false): void {
+    const { largura: cw, altura: ch, ctx } = this;
+    const meia = folha.height / 2;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (espelhar) {
+      ctx.translate(cw, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(folha, 0, limitar(desloc, 0, 1) * meia, folha.width, meia, 0, 0, cw, ch);
+    ctx.restore();
+  }
+
   limpar(cor: string): void {
     this.ctx.fillStyle = cor;
     this.ctx.fillRect(0, 0, this.largura, this.altura);

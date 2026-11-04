@@ -130,3 +130,24 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão:** enquanto o Codex estiver bloqueado pelo limite de uso (até ~10h26), revisões e os revisores "Hacker" e "Programador sênior" da banca usam Sonnet 5.5 em contexto novo, que não escreveu o código revisado. A revisão cruzada continua valendo (quem revisa nunca é quem fez).
 - **Motivo:** o loop não pode parar (modo noturno); ver BLOCKERS.md.
 - **Reverter:** voltar ao roteamento original quando o Codex responder (testar com `codex exec -m gpt-6.1-terra "ok"`).
+
+## 2026-11-04 · Quadros em dois níveis (esparso e completo) e S1 só inteiro depois da 1ª interação
+- **Decisão:** cada trecho baixa primeiro um conjunto esparso (primeiro, último e 1 a cada 8 quadros, ~1/8 do peso) e só depois o resto. Inteiro: o trecho atual; o da frente só depois da metade do atual (como pede o MOTION); parado numa seção, o próximo. O do outro lado fica esparso. No hero, o S1 baixa esparso depois do `load` e inteiro na primeira interação (roda, toque, clique, tecla) ou 5 s depois do `load`. Quando o quadro pedido ainda não chegou, o motor decodifica o arquivo baixado mais próximo (o scrub anda aos saltos curtos).
+- **Motivo:** revisão 28 (D1/D5): a primeira carga do desktop era 5,42 MB, porque o S1 inteiro (4,4 MB) baixava logo após o `load`. Agora: 1,39 MB no desktop e 0,55 MB no celular até `load` + 2 s.
+- **Reverter:** em `linha-do-tempo.ts → prioridade()`, devolver `completo: true` para todos; em `motor.ts`, `s1Completo = true` desde o início.
+
+## 2026-11-04 · Fundo de reserva só no hero com o motor ligado
+- **Decisão:** com `motor-ativo` e antes de `motor-pintou`, só a seção do hero carrega o keyframe de reserva. Se o motor falhar, `motor-ativo` sai e os outros fundos voltam.
+- **Motivo:** revisão 28 (D2): os keyframes das outras seções (~250 KB) baixavam na carga sem nunca aparecer.
+- **Reverter:** apagar a regra `.fundo-estatico:not([data-section='hero'])` em `src/pages/index.astro`.
+
+## 2026-11-04 · Céu do placeholder: paleta do motion.ts com nuvens de meio-tom
+- **Decisão:** os trechos sem vídeo usam as cores de `motion.placeholderColors`, mas só as que mantêm o texto claro legível. Topo e meio usam os azuis em que o branco tem contraste ≥ 3:1 (#0077D9, #0089E6, #0099FF); a base usa os azuis médios (#36ADFF, #4FB6FF, #6CC4FF). Os quase brancos ficam para as nuvens. Entre dois placeholders há crossfade, e não mais troca seca. Nuvens de meio-tom (`engine/nuvens.ts`) cruzam a tela durante a viagem, subindo com o scroll, e somem nas pontas, então nunca ficam atrás do texto parado. O rodapé sem vídeo usa o mesmo céu do último trecho, sem corte na passagem S9 → rodapé.
+- **Motivo:** revisão 28 (D8, D9) e revisão BRAND (item 4: "do cap. 3 ao rodapé vira azul chapado").
+- **Reverter:** `degradeDoCapitulo()` e `nuvensDaViagem()` em `src/scripts/engine/motor.ts`.
+
+## 2026-11-04 · Desvios do MOTION mantidos (revisão 28)
+- **Trava do hero em 0,5 tela, não "no primeiro movimento":** o S1 começa quando o hero está meio fora da tela. Assim a pessoa ainda lê e rola o próprio hero (subtítulo e botões) antes da nuvem cobrir. Reverter: `inicio: topo - vh` em `linha-do-tempo.ts → medir()`.
+- **Conjunto de quadros (desktop/mobile) escolhido uma vez no carregamento:** trocar no meio da visita descartaria tudo que já foi baixado. Quem cruza 820 px girando um tablet continua com o conjunto inicial.
+- **Normalização pelo centro:** o recorte do vídeo para 16:9 é feito pelo centro, e o `focus` do capítulo só vale no desenho (cover). Todos os vídeos atuais já são 16:9.
+- **Orçamento ≤ 16 ms por quadro:** os números do Chromium headless (renderização por software) não servem de prova. A medição em navegador com GPU fica para a avaliação final (item 30).

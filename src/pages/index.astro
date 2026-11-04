@@ -143,6 +143,12 @@ const vistas = new Set<SectionId>();
     display: block;
     height: var(--altura);
   }
+  /* Com o motor ligado, só o hero baixa o fundo de reserva: as outras seções nunca chegam à tela antes da
+     1ª pintura do canvas, e o navegador baixaria os keyframes delas na carga (~250 KB; revisão 28, D2).
+     Se o motor falhar, motor-ativo sai e os fundos voltam. */
+  :global(html.motor-ativo:not(.motor-pintou) .fundo-estatico:not([data-section='hero'])) {
+    background-image: none;
+  }
   /* Seção fixada durante a própria zona de viagem (desktop). */
   /* A zona começa meia tela antes do fim da seção: o trecho anda enquanto a seção está presa. A fixação dura o
      trecho + 60% de tela, para o bando formado e todos os cards ficarem à vista um tempo antes de seguir. */

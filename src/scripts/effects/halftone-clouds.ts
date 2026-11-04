@@ -3,6 +3,8 @@ export interface Opcoes {
   espacamento: number;
   borda: 'base' | 'topo';
   deriva: number;
+  /** Divisor de seção: some também na borda externa (sem corte reto), com o pico perto dela. */
+  suave: boolean;
 }
 
 interface Ponto { x: number; y: number; queda: number }
@@ -30,6 +32,7 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
     espacamento: Math.max(4, numero(options.espacamento ?? root.dataset.espacamento, 14)),
     borda: (options.borda ?? root.dataset.borda) === 'topo' ? 'topo' : 'base',
     deriva: numero(options.deriva ?? root.dataset.deriva, 6),
+    suave: options.suave !== undefined ? Boolean(options.suave) : root.dataset.suave !== undefined,
   };
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
@@ -79,7 +82,12 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
       const passoY = op.espacamento * Math.sqrt(3) / 2;
       for (let linha = 0, y = 0; y <= altura; linha++, y += passoY) {
         const distancia = op.borda === 'base' ? 1 - y / altura : y / altura;
-        const queda = (1 - distancia) ** 1.5;
+        let queda = (1 - distancia) ** 1.5;
+        if (op.suave) {
+          const t = Math.min(1, Math.max(0, distancia));
+          const borda = Math.min(1, t / 0.28);
+          queda *= borda * borda * (3 - 2 * borda);
+        }
         for (let x = (linha % 2) * op.espacamento / 2; x <= largura; x += op.espacamento) {
           pontos.push({ x, y, queda });
         }

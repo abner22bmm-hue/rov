@@ -68,6 +68,16 @@ export const loops: LoopConfig[] = [
   { id: 'LF', file: 'LF-footer-loop', section: 'rodape' },
 ];
 
+/** Divisores de meio-tom nas bordas das seções (MOTION efeito 3): só nas emendas em que o fundo fica liso.
+ *  Chave = id HTML da seção (o `secao` se repete: prova e perguntas dividem o fundo de por-que e pra-quem).
+ *  borda = onde a nuvem encosta; altura em vh; densidade 0–1 (discreta, para não competir com o texto). */
+export const divisoresMeioTom: Record<string, { borda: 'topo' | 'base'; alturaVh: number; densidade: number }> = {
+  solucoes: { borda: 'topo', alturaVh: 26, densidade: 0.42 },
+  'por-que': { borda: 'topo', alturaVh: 22, densidade: 0.4 },
+  'pra-quem': { borda: 'topo', alturaVh: 22, densidade: 0.4 },
+  contato: { borda: 'topo', alturaVh: 26, densidade: 0.42 },
+};
+
 export const motion = {
   /** Altura da zona de viagem por segundo de vídeo (8 s → 144vh). */
   travelVhPerSecond: 18,

@@ -14,6 +14,7 @@ import { PainelDebug } from './debug';
 import { FrameStore } from './frames';
 import { LinhaDoTempo, type Estado } from './linha-do-tempo';
 import { carregarManifest } from './manifest';
+import { NuvensMeioTom } from './nuvens';
 import { Pintor } from './pintor';
 import { Transicao } from './transicao';
 import type { ChapterEntry, LoopEntry, Manifest, Theme } from './types';
@@ -90,6 +91,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const pintor = new Pintor(canvas, motion.maxDevicePixelRatio);
   const quadros = new FrameStore(tela, 3, tela === 'desktop' ? 24 : 48);
   const linha = new LinhaDoTempo(manifest);
+  const porLuminancia = [...motion.placeholderColors].sort((a, b) => luminancia(a) - luminancia(b));
+  const coresEscuras = porLuminancia.filter((c) => luminancia(c) <= 0.31);
+  const coresMedias = porLuminancia.filter((c) => luminancia(c) > 0.31 && luminancia(c) <= 0.5);
   const videos = new Map<string, HTMLVideoElement>();
   for (const v of document.querySelectorAll<HTMLVideoElement>('video[data-loop]')) {
     if (v.dataset.loop) videos.set(v.dataset.loop, v);
@@ -112,13 +116,47 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   let ultimoEstado: Estado | null = null;
   let ultimoTema: Theme | null = null;
   let loopAtivo: string | null = null;
-  // O S1 só começa a baixar depois do load (prioridade para o hero).
-  let liberado = document.readyState === 'complete';
+  // O S1 só começa a baixar depois do load (prioridade para o hero), e em duas etapas: o conjunto esparso
+  // logo após o load; o resto na primeira interação (roda, toque, tecla) ou 5 s depois do load. Assim quem
+  // só olha o hero não baixa o trecho inteiro (revisão 28, D1).
+  let liberado = false;
+  let s1Completo = false;
+  let esperaS1 = 0;
+  const INTERACOES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+  const liberarS1 = (): void => {
+    if (s1Completo) return;
+    s1Completo = true;
+    sujo = true;
+    window.clearTimeout(esperaS1);
+    for (const ev of INTERACOES) window.removeEventListener(ev, liberarS1);
+  };
+  for (const ev of INTERACOES) window.addEventListener(ev, liberarS1, { passive: true });
   const aoLoad = (): void => {
     liberado = true;
     sujo = true;
+    esperaS1 = window.setTimeout(liberarS1, 5000);
+    agendarNuvens();
   };
-  if (!liberado) window.addEventListener('load', aoLoad, { once: true });
+  if (document.readyState === 'complete') queueMicrotask(aoLoad);
+  else window.addEventListener('load', aoLoad, { once: true });
+
+  // Nuvens do modo placeholder: a folha é desenhada no tempo ocioso (e de novo quando a tela muda de tamanho).
+  const nuvens = new NuvensMeioTom();
+  const temPlaceholder = manifest.chapters.some((c) => c.source === 'placeholder');
+  let idNuvens = 0;
+  function agendarNuvens(): void {
+    if (!temPlaceholder || !liberado) return;
+    const preparar = (): void => {
+      nuvens.preparar(document.documentElement.clientWidth, document.documentElement.clientHeight);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.cancelIdleCallback(idNuvens);
+      idNuvens = window.requestIdleCallback(preparar, { timeout: 3000 });
+    } else {
+      window.clearTimeout(idNuvens);
+      idNuvens = window.setTimeout(preparar, 500);
+    }
+  }
 
   quadros.aoCarregar = () => {
     sujo = true;
@@ -130,7 +168,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
 
   const medir = (): void => {
     linha.medir();
-    pintor.redimensionar();
+    if (pintor.redimensionar()) agendarNuvens();
     sujo = true;
   };
   medir();
@@ -147,8 +185,13 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     sujo = false;
     const inicio = performance.now();
     const estado = linha.estado(window.scrollY);
-    const prioridade = linha.prioridade(estado, direcao);
-    quadros.manter(liberado ? prioridade : prioridade.filter((c) => estado.tipo !== 'loop' || c.id !== manifest.chapters[0]?.id));
+    const s1 = manifest.chapters[0]?.id;
+    const noHero = estado.tipo === 'loop' && estado.secao === 'hero';
+    const pedidos = linha
+      .prioridade(estado, direcao)
+      .filter((p) => liberado || !noHero || p.trecho.id !== s1)
+      .map((p) => (noHero && p.trecho.id === s1 ? { trecho: p.trecho, completo: s1Completo } : p));
+    quadros.manter(pedidos);
     const ok = pintarEstado(estado);
     ultimaPinturaReal = ok;
     if (ok && !pintou) {
@@ -206,9 +249,8 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         return true;
       }
       if (estado.loop.source === 'placeholder' && estado.secao === 'rodape') {
-        // Rodapé sem vídeo: crepúsculo azul (sem branco no fim, para o texto claro continuar legível).
-        pintor.degrade('#0068C2', '#0089E6', 1, '#36ADFF');
-        return true;
+        // Rodapé sem vídeo: o mesmo céu em que o último trecho termina (a passagem S9 → LF não tem corte).
+        return degradeDoCapitulo(manifest.chapters[manifest.chapters.length - 1], true);
       }
       return continuidade() || degradeDoCapitulo(manifest.chapters[0], estado.loop.source === 'placeholder');
     }
@@ -226,12 +268,29 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       }
       return continuidade() || (anterior ? desenharFim(anterior) : degradeDoCapitulo(trecho, false));
     }
-    // Placeholder: do último quadro do trecho anterior para o degradê deste, com leve zoom (MOTION.md).
+    // Placeholder (MOTION.md): crossfade do fim do trecho anterior (último quadro, ou o céu dele se também for
+    // placeholder) para o céu deste, com leve zoom, e nuvens de meio-tom passando no meio da viagem.
     const zoom = 1 + 0.06 * progresso;
     degradeDoCapitulo(trecho, true);
-    const de = anterior ? fimDe(anterior) : null;
-    if (de && anterior) pintor.cobrir(de, anterior.focus, zoom, 1 - progresso);
+    if (anterior) {
+      const de = fimDe(anterior);
+      if (de) pintor.cobrir(de, anterior.focus, zoom, 1 - progresso);
+      else if (anterior.source === 'placeholder') degradeDoCapitulo(anterior, true, 1 - progresso);
+    }
+    // Saindo de um quadro de vídeo, as nuvens só ganham força quando a foto já sumiu (pontos sobre a foto pesam).
+    nuvensDaViagem(trecho, progresso, anterior?.source === 'video' ? progresso : 1);
     return true;
+  }
+
+  /**
+   * Nuvens do placeholder: entram por baixo, cruzam o meio da tela na metade da viagem e saem por cima.
+   * Somem nas pontas (alfa 0 com progresso 0 e 1), então nunca ficam atrás do texto parado de uma seção.
+   */
+  function nuvensDaViagem(trecho: ChapterEntry, progresso: number, peso: number): void {
+    const alpha = 0.55 * peso * Math.sin(Math.PI * progresso);
+    if (alpha < 0.01) return;
+    const folha = nuvens.preparar(document.documentElement.clientWidth, document.documentElement.clientHeight);
+    if (folha) pintor.camada(folha, progresso, alpha, trecho.order % 2 === 1);
   }
 
   let ultimoQuadroAvisado = '';
@@ -271,19 +330,17 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   }
 
   /**
-   * Degradê de céu dos trechos sem vídeo. Só azuis médios/escuros (o tema desses trechos é "texto claro"):
-   * cada capítulo ganha um par de cores próprio, para a alternância suave entre capítulos.
+   * Céu dos trechos sem vídeo, com as cores de `motion.placeholderColors`. O tema desses trechos é "texto
+   * claro", então topo e meio usam só os azuis em que o branco tem contraste ≥ 3:1 e a base, os azuis médios;
+   * os quase brancos ficam para as nuvens. Cada capítulo tem a sua combinação (alternância suave).
    * `definitivo` = é o visual oficial do placeholder (conta como pintura válida).
    */
-  function degradeDoCapitulo(trecho: ChapterEntry | undefined, definitivo: boolean): boolean {
-    const pares: [string, string, string][] = [
-      ['#0068C2', '#0089E6', '#36ADFF'],
-      ['#0077D9', '#0099FF', '#4FB6FF'],
-      ['#005FB3', '#0080D6', '#2EA6F5'],
-      ['#0070CC', '#1A92E8', '#5ABBFF'],
-    ];
-    const par = pares[(trecho?.order ?? 0) % pares.length] ?? pares[0];
-    if (par) pintor.degrade(par[0], par[1], 1, par[2]);
+  function degradeDoCapitulo(trecho: ChapterEntry | undefined, definitivo: boolean, alpha = 1): boolean {
+    const k = trecho?.order ?? 0;
+    const topo = coresEscuras[k % 2] ?? '#0077D9';
+    const meio = coresEscuras[(k % 2) + 1] ?? '#0099FF';
+    const base = coresMedias[k % Math.max(1, coresMedias.length)] ?? '#36ADFF';
+    pintor.degrade(topo, meio, alpha, base);
     return definitivo;
   }
 
@@ -427,6 +484,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         v.classList.remove('ativo');
       }
       quadros.destruir();
+      nuvens.liberar();
+      window.clearTimeout(esperaS1);
+      for (const ev of INTERACOES) window.removeEventListener(ev, liberarS1);
       debug?.destruir();
       if (window.rovMotor === motor) delete window.rovMotor;
     },
@@ -434,6 +494,15 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   window.rovMotor = motor;
   window.dispatchEvent(new CustomEvent('rov:pronto', { detail: motor }));
   return motor;
+}
+
+/** Luminância relativa (WCAG) de uma cor #RRGGBB. */
+function luminancia(hex: string): number {
+  const canal = (i: number): number => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5);
 }
 
 function mudou(a: Estado, b: Estado | null): boolean {

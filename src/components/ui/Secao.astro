@@ -1,7 +1,7 @@
 ---
 // Invólucro de seção. Também cuida do fundo de reserva: sem JS, com movimento reduzido ou até o motor pintar
 // o 1º quadro, a seção mostra o keyframe parado do vídeo e aplica o tema de texto daquele quadro.
-import type { SectionId } from '../../config/motion';
+import { divisoresMeioTom, type SectionId } from '../../config/motion';
 import { fundoEstatico, temaEstatico } from '../../lib/filme';
 
 interface Props {
@@ -19,6 +19,7 @@ const mobile = fundoEstatico(secao, 'mobile');
 const estilo = [desktop ? `--fundo-d: url(${desktop});` : '', mobile ? `--fundo-m: url(${mobile});` : '', style ?? '']
   .join(' ')
   .trim();
+const divisor = divisoresMeioTom[id];
 const claro = temaEstatico(secao) === 'dark-on-light';
 ---
 
@@ -29,6 +30,19 @@ const claro = temaEstatico(secao) === 'dark-on-light';
   class:list={['secao', 'fundo-estatico', { 'tema-claro': claro }, classe]}
   style={estilo || undefined}
 >
+  {
+    divisor && (
+      <div
+        class="secao__meio-tom"
+        data-meio-tom
+        data-borda={divisor.borda}
+        data-suave
+        data-densidade={divisor.densidade}
+        style={`--altura-meio-tom: ${divisor.alturaVh}vh; ${divisor.borda === 'topo' ? 'top: 0' : 'bottom: 0'};`}
+        aria-hidden="true"
+      />
+    )
+  }
   <div class="secao__conteudo"><slot /></div>
 </section>
 
@@ -37,6 +51,16 @@ const claro = temaEstatico(secao) === 'dark-on-light';
     position: relative;
     min-height: 100svh;
     padding-block: clamp(5rem, 12vh, 9rem);
+  }
+  /* Nuvem de meio-tom na borda: acima do canvas do filme (z 0) e abaixo do conteúdo (z 2). */
+  .secao__meio-tom {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    height: var(--altura-meio-tom);
+    overflow: hidden;
+    pointer-events: none;
   }
   .secao__conteudo {
     position: relative;
