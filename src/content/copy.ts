@@ -25,7 +25,7 @@ export const copy = {
   hero: {
     rotulo: 'Agentes de IA no WhatsApp',
     titulo: [['Quem lidera, chega ', { texto: 'primeiro.', destaque: 'laranja' }]],
-    subtitulo: 'Agentes de inteligência artificial que respondem seu cliente no WhatsApp em segundos, a qualquer hora — antes da concorrência.',
+    subtitulo: 'Agentes de IA no WhatsApp que respondem antes da concorrência.',
     ctaPrincipal: 'Agendar diagnóstico', ctaSecundario: 'Falar com nosso agente agora', indicadorScroll: 'role para ver como',
   },
   problema: {

@@ -33,9 +33,13 @@ export function init(root: HTMLElement): { destroy(): void } {
   img.crossOrigin = 'anonymous';
   img.src = MASCARA;
 
-  // Tamanho do ROV: a base das letras fica pelo menos FOLGA px acima do rótulo do hero (sem sobreposição com o texto).
-  const FOLGA = 34; // 24 px de folga visível + margem da medição da linha de base
-  const PISO = 96;
+  // Tamanho do ROV: gigante e centralizado (mockup 06). Ocupa ~95% da largura (celular: folga dos gutters), com o topo
+  // das letras logo abaixo do header e a base em ~65% da altura da tela. Se o bloco de texto do hero subir até ali
+  // (telas baixas), a base sobe junto e a altura se ajusta sem perder largura, mantendo FOLGA px livres até o texto.
+  const FOLGA = 20;
+  const BASE_ALVO = 0.65; // base das letras, fração da altura da tela
+  const LARG_DESKTOP = 0.95;
+  const LARG_MOBILE = 0.92;
   const alvoTexto = root.querySelector<HTMLElement>('.hero__texto') ?? document.querySelector<HTMLElement>('.hero__texto');
   const topoDoDocumento = (el: HTMLElement): number => {
     let y = 0;
@@ -46,41 +50,38 @@ export function init(root: HTMLElement): { destroy(): void } {
     }
     return y;
   };
-  // Razão (linha de base - topo da caixa de linha) / tamanho da fonte, medida com a fonte real (line-height 0.8).
-  const razaoBase = (): number => {
+  // Razões medidas com a fonte real: base e altura de maiúscula em relação ao tamanho (caixa de linha 0.8).
+  const razoesVerticais = (): { base: number; caixa: number } => {
     const ctx = document.createElement('canvas').getContext('2d');
-    if (!ctx) return 0.62;
-    const familia = getComputedStyle(texto).fontFamily;
-    ctx.font = `300 100px ${familia}`;
+    const fallback = { base: 0.62, caixa: 0.7 };
+    if (!ctx) return fallback;
+    ctx.font = `300 100px ${getComputedStyle(texto).fontFamily}`;
     const m = ctx.measureText('ROV');
     const asc = m.fontBoundingBoxAscent;
     const desc = m.fontBoundingBoxDescent;
-    if (!asc || !(asc + desc)) return 0.62;
-    return ((80 - (asc + desc) * 1) / 2 + asc) / 100;
+    if (!asc || !(asc + desc) || !m.actualBoundingBoxAscent) return fallback;
+    return { base: ((80 - (asc + desc)) / 2 + asc) / 100, caixa: m.actualBoundingBoxAscent / 100 };
   };
   const dimensionar = (): void => {
     if (!alvoTexto) return;
     const vw = window.innerWidth;
+    const vh = window.innerHeight;
     const mobile = vw < 820;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    let teto = Math.min(Math.max(12 * rem, vw * 0.34), 34 * rem);
-    if (mobile) teto = Math.min(teto, vw * 0.44);
-    // Mede o texto sem o espaço extra de uma rodada anterior.
-    alvoTexto.style.setProperty('--hero-extra', '0px');
-    const topoTexto = topoDoDocumento(alvoTexto);
-    const pad = parseFloat(getComputedStyle(camada).paddingTop) || 0;
-    const k = razaoBase();
-    const disponivel = (topoTexto - FOLGA - pad) / k;
-    // Piso "gigante": se a tela é baixa demais, o ROV mantém um tamanho mínimo e o texto desce (empurrado por margem).
-    const piso = mobile ? Math.min(teto, Math.max(PISO, vw * 0.33)) : PISO;
-    const f = Math.max(piso, Math.min(teto, disponivel));
-    const extra = Math.max(0, pad + k * f + FOLGA - topoTexto);
-    alvoTexto.style.setProperty('--hero-extra', `${Math.ceil(extra)}px`);
+    const { base: k, caixa } = razoesVerticais();
+    // Largura do "ROV" por px de fonte (com o espaçamento entre letras do CSS).
+    camada.style.setProperty('--rov-fs', '100px');
+    const ratioLarg = texto.getBoundingClientRect().width / 100 || 2.1;
+    const fLarg = (vw * (mobile ? LARG_MOBILE : LARG_DESKTOP)) / ratioLarg;
+    // Base: 65% da tela, ou acima do texto se ele chegar lá; topo das letras no mínimo logo abaixo do header.
+    const topoMin = 4.5 * rem + (mobile ? 0.5 : 0.75) * rem;
+    const base = Math.min(BASE_ALVO * vh, topoDoDocumento(alvoTexto) - FOLGA);
+    const f = Math.max(48, fLarg);
+    // Mantém a largura em telas baixas; ajusta só a altura visual das letras.
+    const escalaY = mobile ? Math.min(1.6, Math.max(0.1, (base - topoMin) / (caixa * f))) : Math.max(0.1, (base - topoMin) / (caixa * f));
+    texto.style.transform = `scaleY(${escalaY})`;
     camada.style.setProperty('--rov-fs', `${f.toFixed(1)}px`);
-    // Nunca passa dos gutters.
-    const maxLarg = vw - 2 * 16;
-    const larg = texto.getBoundingClientRect().width;
-    if (larg > maxLarg) camada.style.setProperty('--rov-fs', `${(f * (maxLarg / larg)).toFixed(1)}px`);
+    camada.style.paddingTop = `${Math.max(0, topoMin - (k - caixa) * f * escalaY).toFixed(1)}px`;
   };
   dimensionar();
   window.addEventListener('resize', dimensionar);

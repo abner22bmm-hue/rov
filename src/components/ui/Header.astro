@@ -180,17 +180,7 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
   :global(:root[data-theme='dark-on-light']) .header::before {
     background: color-mix(in srgb, var(--cloud) 70%, transparent);
   }
-  /* Véu único de largura total atrás do header: degradê vertical (opaco na linha do texto, some abaixo). */
-  .header::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 -1.75rem 0;
-    z-index: -2;
-    pointer-events: none;
-    background:
-      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.85), transparent 100%),
-      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.55), transparent calc(var(--header-h) * 1.05));
-  }
+  /* Sem véu no topo da página (pedido do Tony); o vidro do ::before aparece só com a página rolada. */
   .header--rolou::before,
   .header--aberto::before {
     opacity: 1;

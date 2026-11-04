@@ -1,6 +1,5 @@
 ---
 import Secao from '../ui/Secao.astro';
-import Rotulo from '../ui/Rotulo.astro';
 import Titulo from '../ui/Titulo.astro';
 import Botao from '../ui/Botao.astro';
 import { copy } from '../../content/copy';
@@ -11,8 +10,7 @@ const h = copy.hero;
 
 <Secao id="inicio" secao="hero" rotuloId="hero-titulo" class="hero">
   <div class="hero__rov" data-rov-camadas aria-hidden="true"></div>
-  <div class="hero__texto veu">
-    <Rotulo texto={h.rotulo} />
+  <div class="hero__texto">
     <Titulo linhas={h.titulo} nivel={1} id="hero-titulo" class="hero__titulo" />
     <p class="hero__sub" data-entra>{h.subtitulo}</p>
     <div class="hero__botoes" data-entra data-entra-ordem="2">
@@ -33,14 +31,13 @@ const h = copy.hero;
     padding-block: clamp(6rem, 14vh, 9rem) clamp(1.5rem, 4vh, 3rem);
   }
   :global(.secao.hero) :global(.secao__conteudo) {
+    max-width: none;
+    width: 100%;
     min-height: calc(100svh - clamp(6rem, 14vh, 9rem) - clamp(1.5rem, 4vh, 3rem));
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     gap: 2rem;
-  }
-  .hero__texto :global(.titulo) {
-    line-height: 1.14;
   }
   .hero__rov {
     position: absolute;
@@ -49,75 +46,63 @@ const h = copy.hero;
     pointer-events: none;
   }
   .hero__texto {
-    /* O véu do hero é sempre azul-marinho: texto claro em qualquer tema (data-theme muda só na metade do S1). */
+    /* Hero sem véu e sem sombra (pedido do Tony): texto claro direto sobre o vídeo, como no mockup 06. */
     --fg: var(--cloud);
-    --fg-soft: rgba(253, 253, 254, 0.94);
-    --fg-shadow: var(--text-shadow-on-sky);
+    --fg-shadow: none;
     --glass: rgba(253, 253, 254, 0.14);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1.25rem;
+    gap: 0.75rem;
     max-width: 44rem;
-    /* Espaço extra calculado por rov-layers.ts quando a tela é baixa demais para o ROV + texto. */
-    margin-top: var(--hero-extra, 0px);
   }
-  /* Véu de leitura do hero: elipse marinho atrás do bloco de texto (embaixo à esquerda), sumindo para cima e para a
-     direita. Sobre as nuvens brancas da base do vídeo, garante ≥ 4,5:1 no rótulo, subtítulo e botões. */
-  .hero__texto::before {
-    /* Elipse que começa fora da tela à esquerda (sem borda visível) e some suave antes de cada borda. */
-    inset: -6rem -8rem -10rem -16rem;
-    border-radius: 0;
-    /* O véu do hero tem forma própria: sem a máscara retangular do .veu genérico (base.css). */
-    -webkit-mask: none;
-    mask: none;
-    background: radial-gradient(
-      ellipse closest-side at 50% 50%,
-      rgba(4, 30, 62, 0.64) 0%,
-      rgba(4, 30, 62, 0.64) 60%,
-      rgba(4, 30, 62, 0.44) 76%,
-      rgba(4, 30, 62, 0.16) 90%,
-      rgba(4, 30, 62, 0) 100%
-    );
-  }
-  @media (max-width: 819px) {
-    /* Celular: o bloco ocupa a largura toda; faixa horizontal que some em cima e embaixo. */
-    .hero__texto::before {
-      inset: -3.25rem -1rem -4rem -1rem;
-      background: linear-gradient(
-        to bottom,
-        rgba(4, 30, 62, 0) 0%,
-        rgba(4, 30, 62, 0.66) 9%,
-        rgba(4, 30, 62, 0.66) 88%,
-        rgba(4, 30, 62, 0) 100%
-      );
-    }
-  }
-  .hero__titulo {
+  /* Headline pequena e pesada no canto inferior esquerdo; quebra depois de "lidera," (max-width em em). */
+  .hero__texto :global(.titulo--h1) {
     margin: 0;
+    font-size: clamp(2rem, 3.7vw, 4.25rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    max-width: 8.4em;
+    text-shadow: none;
+  }
+  /* Sem marca-texto branco no hero: "primeiro." é laranja direto sobre o fundo, como no mockup. */
+  .hero__texto :global(.destaque-laranja) {
+    background: none;
+    padding: 0;
+    text-shadow: none;
   }
   .hero__sub {
     margin: 0;
-    max-width: 40rem;
-    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
-    line-height: var(--lh-body);
+    max-width: 34rem;
+    font-size: clamp(1rem, 1.3vw, 1.25rem);
+    font-weight: 600;
+    line-height: 1.4;
     color: var(--fg);
-    text-shadow: var(--fg-shadow);
+    text-shadow: none;
   }
   .hero__botoes {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.875rem;
+    gap: 0.625rem;
     margin-top: 0.5rem;
   }
+  .hero__botoes :global(.botao--principal) {
+    padding: 0.7rem 1.6rem;
+  }
+  .hero__botoes :global(.botao--contorno) {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    border: 2px solid var(--cloud);
+    padding: 0.6rem 1.4rem;
+  }
   .hero__scroll {
-    margin: 1.5rem 0 0;
+    margin: 0.75rem 0 0;
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.6rem;
+    align-items: center;
+    gap: 0.5rem;
     align-self: flex-start;
-    padding: 0.75rem 1.25rem;
+    padding: 0.3rem 0.75rem;
     border-radius: 2rem;
     /* Vidro claro: fica bem sobre nuvens e céu; texto --ink (≥ 4,5:1). */
     background: color-mix(in srgb, var(--cloud) 82%, transparent);
@@ -126,11 +111,11 @@ const h = copy.hero;
     backdrop-filter: blur(var(--glass-blur));
     color: var(--ink);
     font-family: var(--font-mono);
-    font-size: var(--fs-label);
-    letter-spacing: 0.12em;
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
   }
-  /* Desktop: fora do fluxo, no canto inferior direito (não empurra o texto para cima). */
+  /* Desktop: fora do fluxo, no canto inferior direito. */
   @media (min-width: 820px) {
     .hero__scroll {
       position: absolute;
@@ -143,20 +128,28 @@ const h = copy.hero;
   .hero__scroll-linha {
     position: relative;
     width: 1px;
-    height: 2.5rem;
+    height: 0.9rem;
     background: var(--ink-soft);
   }
   .hero__scroll-linha::after {
     content: '';
     position: absolute;
     bottom: 0;
-    left: -3px;
-    width: 7px;
-    height: 7px;
+    left: -2px;
+    width: 5px;
+    height: 5px;
     border-right: 1px solid var(--ink-soft);
     border-bottom: 1px solid var(--ink-soft);
     transform: rotate(45deg);
     transform-origin: 70% 70%;
+  }
+  @media (max-width: 819px) {
+    .hero__texto :global(.titulo--h1) {
+      font-size: clamp(1.75rem, 8.2vw, 2.4rem);
+    }
+    .hero__sub {
+      font-size: 1rem;
+    }
   }
   /* Celular deitado (844×390): ROV e título menores para os botões aparecerem na primeira tela. */
   @media (max-height: 500px) {
@@ -175,7 +168,7 @@ const h = copy.hero;
       line-height: 1.12;
     }
     .hero__sub {
-      font-size: 0.9375rem;
+      font-size: 1rem;
       line-height: 1.4;
     }
     .hero__botoes {
