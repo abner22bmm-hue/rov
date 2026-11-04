@@ -57,6 +57,34 @@ const h = copy.hero;
     /* Espaço extra calculado por rov-layers.ts quando a tela é baixa demais para o ROV + texto. */
     margin-top: var(--hero-extra, 0px);
   }
+  /* Véu de leitura do hero: elipse marinho atrás do bloco de texto (embaixo à esquerda), sumindo para cima e para a
+     direita. Sobre as nuvens brancas da base do vídeo, garante ≥ 4,5:1 no rótulo, subtítulo e botões. */
+  .hero__texto::before {
+    /* Elipse que começa fora da tela à esquerda (sem borda visível) e some suave antes de cada borda. */
+    inset: -6rem -8rem -10rem -16rem;
+    border-radius: 0;
+    background: radial-gradient(
+      ellipse closest-side at 50% 50%,
+      rgba(4, 30, 62, 0.64) 0%,
+      rgba(4, 30, 62, 0.64) 60%,
+      rgba(4, 30, 62, 0.44) 76%,
+      rgba(4, 30, 62, 0.16) 90%,
+      rgba(4, 30, 62, 0) 100%
+    );
+  }
+  @media (max-width: 819px) {
+    /* Celular: o bloco ocupa a largura toda; faixa horizontal que some em cima e embaixo. */
+    .hero__texto::before {
+      inset: -3.25rem -1rem -4rem -1rem;
+      background: linear-gradient(
+        to bottom,
+        rgba(4, 30, 62, 0) 0%,
+        rgba(4, 30, 62, 0.66) 9%,
+        rgba(4, 30, 62, 0.66) 88%,
+        rgba(4, 30, 62, 0) 100%
+      );
+    }
+  }
   .hero__titulo {
     margin: 0;
   }

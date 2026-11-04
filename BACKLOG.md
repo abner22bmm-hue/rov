@@ -44,7 +44,7 @@ Um item = um bloco de 30 a 60 minutos. Fonte: `docs/FASES.md` + "Extras obrigat�
 
 ## Fase 7 — Acabamento
 - [x] 27 · Mobile (recorte com `focus`, toque, menu), acessibilidade (foco, ordem de tab, labels, alt), desempenho (Lighthouse mobile ≥ 85, só fontes usadas) — Sonnet + Sol
-- [ ] 28 · Revisão independente contra `SPEC.md` (texto palavra por palavra), `BRAND.md` e `MOTION.md` + correções
+- [x] 28 · Revisão independente contra `SPEC.md` (texto palavra por palavra), `BRAND.md` e `MOTION.md` + correções
 - [ ] 29 · Banca de `docs/BANCA.md` (até 3 rodadas) e correções graves/altas; seção "Para o Tony amanhã" no `PROGRESS.md`
 
 ## Avaliação final (depois da banca)

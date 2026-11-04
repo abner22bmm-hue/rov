@@ -36,3 +36,5 @@
 | 06 | Revisão independente contra a BRAND | Sonnet 5.5 (contexto novo) | sem grave; 4 altos (ROV × título no hero, manchas no header, laranja demais, azul chapado do cap. 3 em diante) → `qa/revisao-28/brand.md` |
 | 06 | Motor: quadros em dois níveis, fundo de reserva só no hero, céu e nuvens do placeholder, rodapé sem corte | Opus | primeira carga desktop 5,42 → 1,39 MB; mobile 1,31 → 0,55 MB |
 | 06 | Divisores de meio-tom nas bordas de 4 seções (efeito 3) | Sonnet 5.5 (worktree) | feito; 0,09 ms/quadro por divisor |
+| 06 | Correções da revisão BRAND (hero sem sobreposição, header sem manchas, laranja, rodapé) + 2ª rodada (contraste do hero sobre as nuvens, header mais leve) | Sonnet 5.5 (worktree) | feito; hero 5,3–9,4:1 (era 1,3–3,1), header 5,5–6,7:1 |
+| 06 | Revisão cruzada do motor e dos divisores | Sonnet 5.5 (contexto novo, no lugar do GPT 6.1 Sol) | sem grave/alto; 2 médios (contraste no céu placeholder, rolagem rápida) + 2 baixos → corrigidos pelo Opus |

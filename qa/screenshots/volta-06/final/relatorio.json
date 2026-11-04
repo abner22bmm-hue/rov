@@ -1,6 +1,6 @@
 {
-  "url": "http://127.0.0.1:39027",
-  "data": "2026-11-04T07:21:30.260Z",
+  "url": "http://127.0.0.1:45907",
+  "data": "2026-11-04T07:50:49.841Z",
   "viewports": [
     "desktop",
     "mobile"
@@ -40,6 +40,6 @@
   "errosPagina": [],
   "respostasComErro": [],
   "requisicoesFalhas": [],
-  "cancelamentos": 3,
+  "cancelamentos": 2,
   "ok": true
 }

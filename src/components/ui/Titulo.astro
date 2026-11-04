@@ -74,4 +74,9 @@ function juntar(linha: readonly Trecho[]): Parte[] {
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
+  /* A caixa do marca-texto é mais alta que a linha (1,05) e cobria a base da linha de cima ("Você testa,
+     aprova"): títulos com caixa ganham entrelinha 1,2, que cabe a caixa inteira (revisão 28). */
+  :global(:root:not([data-theme='dark-on-light'])) .titulo:has(.destaque-laranja, .manuscrita) {
+    line-height: 1.2;
+  }
 </style>

@@ -161,3 +161,17 @@ Formato: data · decisão · motivo · como reverter.
 - **Conjunto de quadros (desktop/mobile) escolhido uma vez no carregamento:** trocar no meio da visita descartaria tudo que já foi baixado. Quem cruza 820 px girando um tablet continua com o conjunto inicial.
 - **Normalização pelo centro:** o recorte do vídeo para 16:9 é feito pelo centro, e o `focus` do capítulo só vale no desenho (cover). Todos os vídeos atuais já são 16:9.
 - **Orçamento ≤ 16 ms por quadro:** os números do Chromium headless (renderização por software) não servem de prova. A medição em navegador com GPU fica para a avaliação final (item 30).
+
+## 2026-11-04 · Hero: ROV acima do texto e véu de leitura próprio
+- **Decisão:** o tamanho do ROV gigante é calculado pelo efeito 0 (`rov-layers.ts`), medindo o topo do bloco de texto: a base das letras fica pelo menos 34 px acima do rótulo, com o teto da BRAND (`--fs-rov`; 44vw no celular). O bloco de texto do hero tem um véu próprio. No desktop é uma elipse azul-marinho (~0,64) embaixo à esquerda; no celular, uma faixa de largura total. A dica de rolagem saiu do fluxo no desktop (canto inferior direito, vidro claro).
+- **Motivo:** revisão BRAND (alto): o título colidia com o ROV. Com o texto mais baixo, o subtítulo e o botão de contorno caíram sobre as nuvens brancas (1,3–3,1:1). Com o véu: 5,3–9,4:1.
+- **Reverter:** `Hero.astro` (`.hero__texto::before`) e `dimensionar()` em `rov-layers.ts`.
+
+## 2026-11-04 · Header: véu de largura total no lugar dos halos
+- **Decisão:** sem o `.veu` radial atrás de cada item, que aparecia como manchas. No lugar, um véu único em degradê atrás do header inteiro, e vidro rolado mais transparente no tema azul (6% de `--tint`).
+- **Motivo:** revisão BRAND (alto). Contraste medido por pixel em 20 posições de rolagem: ≥ 5,5:1 no desktop e ≥ 6,7:1 no celular.
+- **Reverter:** `Header.astro` (`::after`).
+
+## 2026-11-04 · Divisores de meio-tom por id de seção
+- **Decisão:** `divisoresMeioTom` em `motion.ts` usa o id HTML da seção (`solucoes`, `por-que`, `pra-quem`, `contato`), não o `secao`, porque prova e perguntas compartilham o `secao` de por-que e pra-quem.
+- **Reverter:** apagar as entradas da chave.

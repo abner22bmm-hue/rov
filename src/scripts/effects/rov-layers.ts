@@ -72,7 +72,7 @@ export function init(root: HTMLElement): { destroy(): void } {
     const k = razaoBase();
     const disponivel = (topoTexto - FOLGA - pad) / k;
     // Piso "gigante": se a tela é baixa demais, o ROV mantém um tamanho mínimo e o texto desce (empurrado por margem).
-    const piso = Math.min(teto, Math.max(PISO, vw * 0.33));
+    const piso = mobile ? Math.min(teto, Math.max(PISO, vw * 0.33)) : PISO;
     const f = Math.max(piso, Math.min(teto, disponivel));
     const extra = Math.max(0, pad + k * f + FOLGA - topoTexto);
     alvoTexto.style.setProperty('--hero-extra', `${Math.ceil(extra)}px`);

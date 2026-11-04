@@ -99,3 +99,51 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 - **Screenshots:** `qa/screenshots/volta-05/`.
 - **Pendências conhecidas (para o Tony decidir):** o rastro laranja é curto porque a câmera do vídeo acompanha a andorinha (um "mergulho longo" exigiria uma trajetória inventada); a asa da andorinha guia às vezes passa da máscara quando bate muito alto.
 - **Próximo item:** 28 · revisão independente contra SPEC, BRAND e MOTION.
+
+### Volta 06 · 07:52 UTC · Revisão independente contra SPEC, BRAND e MOTION (item 28)
+- **Revisores (sem ter escrito o código):**
+  - SPEC: Sonnet 5.5. Sem grave/alto; médios aplicados (CTA leve nas seções 6 e 8).
+  - BRAND: Sonnet 5.5. 4 altos.
+  - MOTION: Sonnet 5.5 no lugar do GPT 6.1 Sol, porque o Codex atingiu o limite de uso (ver BLOCKERS). 1 alto e 8 médios.
+  - Relatórios em `qa/revisao-28/`.
+- **Feito por:**
+  - Opus: motor, contraste no céu e integração.
+  - Sonnet 5.5: correções da BRAND em 2 rodadas e divisores de meio-tom, em worktrees separadas.
+- **Revisado por:** Sonnet 5.5 em contexto novo (motor e divisores). Sem grave/alto; médios corrigidos (`qa/revisao-28/v06-revisao-motor.md`).
+- **Números:**
+  - Primeira carga até `load` + 2 s: desktop 5,42 → 1,40 MB; celular 1,31 → 0,54 MB.
+  - Rolagem rápida, desktop: 6,9 → 5,6 MB.
+  - Contraste medido por pixel:
+    - hero 1,3–3,1 → 5,3–9,4:1;
+    - texto pequeno nas seções 4–8 e no rodapé 3,2–3,7 → ≥ 4,5:1;
+    - header ≥ 5,5:1.
+  - QA: 28 screenshots, 0 erros de console.
+- **O que mudou:**
+  - **Motor:**
+    - quadros em dois níveis (esparso/completo); o S1 só baixa inteiro na primeira interação ou 5 s depois do load;
+    - o fundo de reserva só baixa no hero;
+    - pôster e keyframe sem download duplicado;
+    - céu dos trechos sem vídeo com nuvens de meio-tom animadas pelo scroll e crossfade;
+    - rodapé sem corte depois do S9;
+    - rolagem rápida baixa só o esparso.
+  - **Hero:** o ROV gigante não encosta mais no título; véu de leitura próprio; dica de rolagem em vidro claro no canto.
+  - **Header:** sem as manchas, com véu de largura total.
+  - **Laranja só onde importa:**
+    - a navegação de capítulos fica branca;
+    - a pílula do header fica escura nos capítulos claros;
+    - o selo "Mais completo" sai do laranja.
+  - **Rodapé:** linha legal sem pontos atrás.
+  - **Divisores de meio-tom** na entrada de Soluções, Por que, Pra quem e Contato.
+  - **Títulos com marca-texto:** entrelinha 1,2 (a caixa cobria a linha de cima em "Por que").
+- **Screenshots:** `qa/screenshots/volta-06/` (`final/`, `brand/`, `brand-2/`, `divisores/`, `revisao-motor/`).
+- **Melhorias sugeridas (médias/baixas, sem bloquear):**
+  - banding leve nos quadros WebP q80; q88 custaria +60% de peso;
+  - céu do vídeo mais escuro que o mockup (o próprio vídeo é assim; uma correção de cor no pipeline é decisão visual);
+  - folha de nuvens sem DPR (pontos levemente macios em retina);
+  - download com falha não é refeito (o quadro vizinho cobre);
+  - pontos dos divisores passam atrás do rótulo "CAP." em S7/S9;
+  - conjunto de quadros não troca ao cruzar 820 px girando um tablet;
+  - documentação do MOTION desatualizada em nomes de arquivos;
+  - grade sem a linha horizontal por seção;
+  - botão de envio do formulário não é magnético.
+- **Próximo item:** 29 · banca de `docs/BANCA.md` (rodada 1).

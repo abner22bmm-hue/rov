@@ -160,7 +160,7 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     pointer-events: none;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    background: color-mix(in srgb, var(--tint) 12%, transparent);
+    background: color-mix(in srgb, var(--tint) 6%, transparent);
     transition: opacity var(--dur-med) ease;
   }
   :global(:root[data-theme='dark-on-light']) .header::before {
@@ -174,9 +174,8 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     z-index: -2;
     pointer-events: none;
     background:
-      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.9), transparent 100%),
-      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.6), transparent calc(var(--header-h) * 1.1)),
-      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.5), transparent calc(var(--header-h) * 0.9));
+      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.85), transparent 100%),
+      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.55), transparent calc(var(--header-h) * 1.05));
   }
   .header--rolou::before,
   .header--aberto::before {
