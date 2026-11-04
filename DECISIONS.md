@@ -48,7 +48,8 @@ Formato: data · decisão · motivo · como reverter.
 - **Motivo:** a cena é a mesma, mas a batida de asa pula 1–2 quadros.
 - **Reverter:** desligar `seamBlend` em `src/config/motion.ts`, ou o Tony gera o S4 de novo a partir de `assets/keyframes/from-video/S3-fim.png`.
 
-## 2026-11-04 · Codex só propõe, Claude aplica
-- **Decisão:** o Codex (GPT 6.1 Sol e Terra, logado com a conta ChatGPT do Tony) roda sem permissão de escrita e devolve diffs; o orquestrador revisa e aplica.
-- **Motivo:** escolha do Tony (opção 2). A execução do Codex com escrita direta foi bloqueada pelo controle de permissões desta sessão.
-- **Reverter:** liberar `codex exec` com escrita nas permissões da sessão.
+## 2026-11-04 · Codex edita direto, Claude revisa
+- **Decisão:** o Codex (GPT 6.1 Sol e Terra, logado com a conta ChatGPT do Tony) edita arquivos sozinho com `codex exec -s workspace-write -C <pasta> -m <modelo> "<tarefa>"`, sempre numa pasta ou worktree limitada à tarefa. O orquestrador revisa todo o diff antes do commit.
+- **Motivo:** pedido do Tony para economizar tokens do Claude Code. A permissão está em `.claude/settings.local.json` (não versionado), liberando só comandos `codex exec`.
+- **Observações:** nesta versão do Codex (0.166.0) a opção é `-s workspace-write`; `--full-auto` não existe. O login do Codex vale só enquanto esta máquina estiver ligada; numa sessão nova, refazer `codex login --device-auth`.
+- **Reverter:** apagar as regras de `codex exec` de `.claude/settings.local.json`, ou rodar o Codex com `-s read-only` e aplicar os diffs à mão.

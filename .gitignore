@@ -12,3 +12,6 @@ _ref/
 Thumbs.db
 .DS_Store
 .worktrees/
+
+# Claude Code (local)
+.claude/settings.local.json
