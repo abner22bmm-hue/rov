@@ -59,11 +59,22 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     const focaveis = () => Array.from(gaveta.querySelectorAll<HTMLElement>('a[href]'));
     const aberta = () => botao.getAttribute('aria-expanded') === 'true';
 
+    // Gaveta aberta: a página por trás não rola (motor Lenis, ou overflow no <html> sem motor).
+    function travar(sim: boolean) {
+      const motor = window.rovMotor;
+      if (motor?.lenis) {
+        if (sim) motor.lenis.stop();
+        else motor.lenis.start();
+      }
+      document.documentElement.style.overflow = sim && !motor?.lenis ? 'hidden' : '';
+    }
+
     function abrir() {
       gaveta!.hidden = false;
       botao!.setAttribute('aria-expanded', 'true');
       botao!.setAttribute('aria-label', botao!.dataset.rotuloFechar ?? '');
       header!.classList.add('header--aberto');
+      travar(true);
       focaveis()[0]?.focus();
     }
     function fechar(devolverFoco = true) {
@@ -72,6 +83,7 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
       botao!.setAttribute('aria-expanded', 'false');
       botao!.setAttribute('aria-label', botao!.dataset.rotuloAbrir ?? '');
       header!.classList.remove('header--aberto');
+      travar(false);
       if (devolverFoco) botao!.focus();
     }
 
@@ -113,6 +125,8 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
         const g = header.querySelector<HTMLElement>('[data-gaveta]');
         if (g) g.hidden = true;
         header.classList.remove('header--aberto');
+        window.rovMotor?.lenis?.start();
+        document.documentElement.style.overflow = '';
       }
       if (window.rovMotor) {
         e.preventDefault();
@@ -240,10 +254,16 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     left: var(--gutter);
     padding: 0.75rem 1.25rem;
     border-radius: 1.25rem;
-    background: var(--glass-card);
+    /* Opaca: véu sólido por baixo do vidro, para nenhum texto aparecer por trás. */
+    background:
+      linear-gradient(var(--glass-card), var(--glass-card)),
+      var(--gaveta-base, #0a2a52);
     border: 1px solid var(--glass-card-borda);
     -webkit-backdrop-filter: blur(28px);
     backdrop-filter: blur(28px);
+  }
+  :global(:root[data-theme='dark-on-light']) .gaveta {
+    --gaveta-base: #f3f8fd;
   }
   .gaveta[hidden] {
     display: none;

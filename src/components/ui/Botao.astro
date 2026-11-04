@@ -83,3 +83,18 @@ const relFinal = novaAba
     background: color-mix(in srgb, var(--ink) 82%, var(--cloud));
   }
 </style>
+
+<script>
+  // Clique duplo em link externo (WhatsApp) não abre 2 abas: ignora cliques repetidos por ~800 ms.
+  document.querySelectorAll<HTMLAnchorElement>('a.botao[target="_blank"]').forEach((a) => {
+    let ultimo = 0;
+    a.addEventListener('click', (e) => {
+      const agora = Date.now();
+      if (agora - ultimo < 800) {
+        e.preventDefault();
+        return;
+      }
+      ultimo = agora;
+    });
+  });
+</script>

@@ -76,6 +76,9 @@ for (const [nome, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
     await page.waitForTimeout(1600);
     const caixas = await page.evaluate(() => {
       const out = [];
+      // Faixa do header fixo (barra + véu que desce ~28 px): texto que passa por ali está em trânsito sob o header.
+      const header = document.querySelector('[data-header]');
+      const limiteTopo = header ? header.getBoundingClientRect().bottom + 28 : 0;
       const andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = andar.nextNode(); n; n = andar.nextNode()) {
         if (!n.textContent.trim()) continue;
@@ -93,6 +96,7 @@ for (const [nome, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
         faixa.selectNodeContents(n);
         for (const r of faixa.getClientRects()) {
           if (r.width < 4 || r.height < 6 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
+          if (r.top < limiteTopo && !header?.contains(el)) continue;
           const tam = parseFloat(cs.fontSize);
           const negrito = Number(cs.fontWeight) >= 700;
           // A caixa do Range é a área de conteúdo da fonte (mais alta que a linha): corta 15% em cima e embaixo, onde

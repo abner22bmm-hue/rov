@@ -38,7 +38,11 @@
 | 06 | Divisores de meio-tom nas bordas de 4 seções (efeito 3) | Sonnet 5.5 (worktree) | feito; 0,09 ms/quadro por divisor |
 | 06 | Correções da revisão BRAND (hero sem sobreposição, header sem manchas, laranja, rodapé) + 2ª rodada (contraste do hero sobre as nuvens, header mais leve) | Sonnet 5.5 (worktree) | feito; hero 5,3–9,4:1 (era 1,3–3,1), header 5,5–6,7:1 |
 | 06 | Revisão cruzada do motor e dos divisores | Sonnet 5.5 (contexto novo, no lugar do GPT 6.1 Sol) | sem grave/alto; 2 médios (contraste no céu placeholder, rolagem rápida) + 2 baixos → corrigidos pelo Opus |
-| 07 | Banca rodada 1 · Hacker | GPT 6.1 Sol → **limite de uso do Codex**; Sonnet 5.5 (contexto novo) | em andamento |
-| 07 | Banca rodada 1 · Usuário confuso | Sonnet 5.5 | em andamento |
-| 07 | Banca rodada 1 · Usuário mais velho | Sonnet 5.5 | em andamento |
-| 07 | Banca rodada 1 · Programador sênior | GPT 6.1 Sol → **limite de uso do Codex**; Sonnet 5.5 (contexto novo) | em andamento |
+| 07 | Banca rodada 1 · Hacker | GPT 6.1 Sol → **limite de uso do Codex**; Sonnet 5.5 (contexto novo) | concluído (ver qa/banca/rodada-1/) |
+| 07 | Banca rodada 1 · Usuário confuso | Sonnet 5.5 | concluído (ver qa/banca/rodada-1/) |
+| 07 | Banca rodada 1 · Usuário mais velho | Sonnet 5.5 | concluído (ver qa/banca/rodada-1/) |
+| 07 | Banca rodada 1 · Programador sênior | GPT 6.1 Sol → **limite de uso do Codex**; Sonnet 5.5 (contexto novo) | concluído (ver qa/banca/rodada-1/) |
+| 07 | Banca R1 · Chefe (veredito) | Sonnet 5.5 (contexto novo) | **REPROVADO**: 4 altos de acessibilidade (B1 hero ao rolar, B2 Módulos/Problema, B3 movimento reduzido, B4 teclado) |
+| 07 | Banca R1 · correções de contraste base (véu, vidro, tema do hero, página parada), ?v= nas mídias, config morta | Opus | feito; varredura de contraste 78 → 14 → 0 |
+| 07 | Banca R1 · componentes (marca-texto nos 2 temas, CTA dos Módulos, FAQ, croqui, hero claro, celular deitado, menu, clique duplo) | Sonnet 5.5 (worktree) | feito; varredura normal 0 e reduzida 0 abaixo de AA |
+| 07 | Banca R1 · teclado (B4) | Sonnet 5.5 (worktree) | feito; Tab passa por FAQ e formulário, envio só com teclado |

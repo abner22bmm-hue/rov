@@ -27,7 +27,7 @@ const m = copy.modulos;
         ))
       }
     </ul>
-    <div class="modulos__cta veu"><CtaLeve texto={m.ctaLeve.texto} botao={m.ctaLeve.botao} href="#contato" /></div>
+    <div class="modulos__cta"><CtaLeve texto={m.ctaLeve.texto} botao={m.ctaLeve.botao} href="#contato" /></div>
   </div>
 </Secao>
 
@@ -53,8 +53,16 @@ const m = copy.modulos;
     color: var(--fg);
     text-shadow: var(--fg-shadow);
   }
+  /* O CTA leve tem caixa própria (o .veu esfumado some nas bordas de um bloco pequeno e deixava o texto sobre o céu). */
   .modulos__cta {
     width: fit-content;
+    max-width: 100%;
+    padding: 0.25rem 1.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--glass-card);
+    border: 1px solid var(--glass-card-borda);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
   }
   .modulos__cards {
     list-style: none;

@@ -65,9 +65,9 @@ function juntar(linha: readonly Trecho[]): Parte[] {
     font-size: 1.25em;
     letter-spacing: 0;
   }
-  /* Capítulo azul (tema padrão): marca-texto branco para o laranja passar no contraste. */
-  :global(:root:not([data-theme='dark-on-light'])) .destaque-laranja,
-  :global(:root:not([data-theme='dark-on-light'])) .manuscrita {
+  /* Nos dois temas: marca-texto branco para o laranja passar no contraste. */
+  .destaque-laranja,
+  .manuscrita {
     background: var(--cloud);
     border-radius: 0.18em;
     padding: 0 0.14em;
@@ -76,7 +76,7 @@ function juntar(linha: readonly Trecho[]): Parte[] {
   }
   /* A caixa do marca-texto é mais alta que a linha (1,05) e cobria a base da linha de cima ("Você testa,
      aprova"): títulos com caixa ganham entrelinha 1,2, que cabe a caixa inteira (revisão 28). */
-  :global(:root:not([data-theme='dark-on-light'])) .titulo:has(.destaque-laranja, .manuscrita) {
+  .titulo:has(.destaque-laranja, .manuscrita) {
     line-height: 1.2;
   }
 </style>
