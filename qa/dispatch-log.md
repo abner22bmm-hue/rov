@@ -51,3 +51,5 @@
 | 07 | M1: focusin só rola para foco de teclado; trava do hero volta depois de âncora interrompida | Opus | feito; critérios (a)–(e) do Chefe testados; revisão do Sonnet: sem grave/alto/médio, 1 baixo aplicado (Safari < 15.4) |
 | 08 | Item 30 · avaliação final independente (só mede e recomenda) | Fable 5.1 | feito: `qa/avaliacao-fable/RELATORIO.md`; 15 melhorias (4 de desempenho, nenhuma de impacto alto) |
 | 08 | LCP do celular: imports dos efeitos antecipados em paralelo + preload da Cormorant 300 | GPT 6.1 Sol (Codex) | feito; revisado pelo Opus; LCP 3.503 → 3.329 ms, Performance 90 → 92 |
+| v2 | Vídeos editados: análise dos cortes e cues | Gemini 4 Argon (Antigravity, só leitura) | feito |
+| v2 | Vídeos editados: cortes, pipeline, cues, trilha | GPT 6.1 Sol (Codex) | feito; integrado e verificado pelo Opus |

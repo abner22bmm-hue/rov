@@ -41,18 +41,18 @@ export interface LoopConfig {
 export const chapters: ChapterConfig[] = [
   { id: 'S1', section: 'transicao', placeholderSeconds: 6, focus: [0.62, 0.45] },
   { id: 'S1b', section: null, placeholderSeconds: 6 },
-  // S2: a andorinha encosta no fio por volta do quadro 96 e assenta no 104 (conferido nos quadros).
-  { id: 'S2', section: 'problema', placeholderSeconds: 6, focus: [0.6, 0.45], cues: [{ frame: 104, name: 'pouso-no-fio' }] },
+  // S2 (versão editada pelo Tony, nov/2026): a andorinha assenta no fio no quadro 94 (conferido por comparação de imagem).
+  { id: 'S2', section: 'problema', placeholderSeconds: 6, focus: [0.6, 0.45], cues: [{ frame: 94, name: 'pouso-no-fio' }] },
   { id: 'S3', section: 'rov-faz', placeholderSeconds: 8 },
-  // S4: a 2ª, a 3ª e a 4ª andorinhas entram no bando por volta dos quadros 54, 100 e 150 → um card de módulo cada.
+  // S4 (versão editada): a 2ª, a 3ª e a 4ª andorinhas entram no bando nos quadros 49, 95 e 145 → um card de módulo cada.
   {
     id: 'S4',
     section: 'modulos',
     placeholderSeconds: 8,
     cues: [
-      { frame: 54, name: 'modulo-1' },
-      { frame: 100, name: 'modulo-2' },
-      { frame: 150, name: 'modulo-3' },
+      { frame: 49, name: 'modulo-1' },
+      { frame: 95, name: 'modulo-2' },
+      { frame: 145, name: 'modulo-3' },
     ],
   },
   { id: 'S5', section: 'como-funciona', placeholderSeconds: 8 },

@@ -1,7 +1,7 @@
-// Trajetória da andorinha guia no trecho S1 (quadros desktop 1440x810, índice 0-based 0..144).
-// Medida com rembg (u2net) a cada 6 quadros: maior componente da máscara; ponto = centróide do
-// bico/cabeça (extremo esquerdo do componente no início; região inferior-esquerda a partir do
-// quadro 43, para não pegar a ponta da asa). Suavizada com média [1,2,1]. x/y em fração do quadro (0-1).
+// Trajetória da andorinha guia no S1 (desktop 1440x810; índices base 0, 0..134).
+// Remapeada da medição original com rembg: correspondência crescente por diferença média
+// absoluta de pixels RGB (192x108), a cada 6 quadros e no último; x/y interpolados
+// linearmente na trilha antiga, em frações do quadro (0-1), sem nova medição.
 export const trilhaS1: { quadro: number; x: number; y: number }[] = [
   { quadro: 0, x: 0.5365, y: 0.5017 },
   { quadro: 6, x: 0.5027, y: 0.5065 },
@@ -17,15 +17,14 @@ export const trilhaS1: { quadro: number; x: number; y: number }[] = [
   { quadro: 66, x: 0.4740, y: 0.5578 },
   { quadro: 72, x: 0.4916, y: 0.5490 },
   { quadro: 78, x: 0.5055, y: 0.5377 },
-  { quadro: 84, x: 0.5116, y: 0.5235 },
-  { quadro: 90, x: 0.5097, y: 0.5107 },
-  { quadro: 96, x: 0.5064, y: 0.5006 },
-  { quadro: 102, x: 0.5036, y: 0.4927 },
-  { quadro: 108, x: 0.5027, y: 0.4859 },
-  { quadro: 114, x: 0.5078, y: 0.4818 },
-  { quadro: 120, x: 0.5195, y: 0.4849 },
-  { quadro: 126, x: 0.5354, y: 0.4962 },
-  { quadro: 132, x: 0.5533, y: 0.5121 },
-  { quadro: 138, x: 0.5708, y: 0.5273 },
-  { quadro: 144, x: 0.5860, y: 0.5406 },
+  { quadro: 84, x: 0.5110, y: 0.5192 },
+  { quadro: 90, x: 0.5091, y: 0.5090 },
+  { quadro: 96, x: 0.5059, y: 0.4993 },
+  { quadro: 102, x: 0.5035, y: 0.4916 },
+  { quadro: 108, x: 0.5036, y: 0.4852 },
+  { quadro: 114, x: 0.5098, y: 0.4823 },
+  { quadro: 120, x: 0.5248, y: 0.4887 },
+  { quadro: 126, x: 0.5444, y: 0.5041 },
+  { quadro: 132, x: 0.5679, y: 0.5248 },
+  { quadro: 134, x: 0.5759, y: 0.5317 },
 ];

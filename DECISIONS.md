@@ -209,3 +209,16 @@ Formato: data · decisão · motivo · como reverter.
 - **Motivo:** regra do item 30. O LCP do celular (3,5 s) descumpria a meta de 2,5 s do MOTION; a parte segura o levou a 3,3 s.
 - **Reverter:** `precarregarEfeitos()` em `src/scripts/effects/index.ts` e `src/pages/index.astro`; o preload `fonteRov` em `src/layouts/Base.astro`.
 
+
+## 2026-11-04 · Vídeos de fundo trocados pelas versões editadas pelo Tony (partes 1 e 2)
+- **Decisão:**
+  - `S1`, `S1b` e `S2` vêm de `assets/videos/novos/rov-parte-1.mp4`; `S3` e `S4` vêm de `rov-parte-2.mp4`. Os cortes foram feitos por quadro e conferidos por semelhança com os keyframes de chegada.
+  - Cada trecho foi **desacelerado uniformemente em 1,5×**, porque as partes vieram aceleradas cerca de 1,5×. Assim o ritmo interno da edição se mantém, e a página e o scroll ficam com mais ou menos o mesmo comprimento e a mesma densidade de quadros de antes.
+  - Os vídeos anteriores estão em `assets/videos/versao-anterior/`.
+  - Cues refeitos por comparação de imagem: pouso no fio 104 → 94; módulos 54/100/150 → 49/95/145. O rastro do S1 foi remapeado para os quadros novos.
+  - `--veu-texto` passou de 0,52 para 0,56: uma nuvem mais clara atrás do rótulo do cap. 1 no celular deixava o texto em 4,0–4,3:1.
+- **Quem fez:**
+  - Gemini 4 Argon (Antigravity CLI), só lendo, assistiu aos vídeos e mapeou cortes e cues (`qa/videos-v2/ANALISE-agy.md`).
+  - GPT 6.1 Sol (Codex) cortou, regenerou e ajustou (`qa/videos-v2/RELATORIO.md`).
+  - Opus integrou e verificou: build e check 0/0/0, QA 0 erros, rolagem rápida e lenta sem erro, contraste AA 0 falhas no modo normal e no reduzido.
+- **Reverter:** voltar os arquivos de `assets/videos/versao-anterior/` para `assets/videos/`, rodar `npm run frames` e restaurar os cues e `trilha-s1.ts` pelo git.
