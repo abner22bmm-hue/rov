@@ -29,9 +29,11 @@ const zonaAntes = (secao: SectionId) => zonas.find((z) => z.chegaEm === secao);
 // `comp` = componente pronto; sem ele, bloco provisório com rótulo e título reais.
 // `fixa`: no desktop, a seção fica fixada na tela enquanto o trecho que chega nela toca por baixo (as entradas
 // sincronizadas com o vídeo acontecem à vista). No celular, fluxo normal.
-type Item = { secao: SectionId; id: string; comp?: (props: Record<string, never>) => unknown; capitulo?: string; titulo?: readonly Linha[]; fixa?: boolean };
+// `prende`: a seção fica presa na tela (desktop e celular) durante a zona de viagem SEGUINTE. É o hero: a câmera
+// fica parada nele e o S1 avança ou volta conforme o scroll; quando o trecho acaba, a página volta a rolar.
+type Item = { secao: SectionId; id: string; comp?: (props: Record<string, never>) => unknown; capitulo?: string; titulo?: readonly Linha[]; fixa?: boolean; prende?: boolean };
 const ordem: Item[] = [
-  { secao: 'hero', id: 'inicio', comp: Hero },
+  { secao: 'hero', id: 'inicio', comp: Hero, prende: true },
   { secao: 'transicao', id: 'mergulho' },
   { secao: 'problema', id: 'problema', comp: Problema },
   { secao: 'rov-faz', id: 'a-rov', comp: RovFaz },
@@ -66,9 +68,13 @@ const vistas = new Set<SectionId>();
 
   <main id="conteudo">
     {
-      ordem.map((item) => {
-        const zona = vistas.has(item.secao) ? undefined : zonaAntes(item.secao);
+      ordem.map((item, i) => {
+        // A zona que chega nesta seção já foi desenhada dentro da seção anterior presa (hero).
+        const presaAntes = ordem[i - 1]?.prende === true;
+        const zona = vistas.has(item.secao) || presaAntes ? undefined : zonaAntes(item.secao);
         vistas.add(item.secao);
+        const seguinte = ordem[i + 1];
+        const zonaSeguinte = item.prende && seguinte && !vistas.has(seguinte.secao) ? zonaAntes(seguinte.secao) : undefined;
         const rotuloId = `${item.id}-titulo`;
         const zonaEl = zona && <div class="zona" data-zona={zona.trechos} style={`--altura: ${zona.alturaVh}vh`} aria-hidden="true" />;
         const conteudo = item.comp ? (
@@ -79,6 +85,14 @@ const vistas = new Set<SectionId>();
             {item.titulo && <Titulo linhas={item.titulo} nivel={2} id={rotuloId} />}
           </Secao>
         );
+        if (zonaSeguinte) {
+          return (
+            <div class="prende" style={`--altura: ${zonaSeguinte.alturaVh}vh`}>
+              <div class="prende__secao">{conteudo}</div>
+              <div class="zona" data-zona={zonaSeguinte.trechos} style={`--altura: ${zonaSeguinte.alturaVh}vh`} aria-hidden="true" />
+            </div>
+          );
+        }
         return item.fixa && zonaEl ? (
           <div class="fixa">
             <div class="fixa__secao">{conteudo}</div>
@@ -164,6 +178,29 @@ const vistas = new Set<SectionId>();
     :global(html.motor-ativo) .fixa .zona {
       margin-top: -50vh;
     }
+  }
+  /* Seção presa durante a zona SEGUINTE (hero → S1). A zona fica por cima da seção, sem ocupar altura, e começa
+     2 px abaixo do topo da página: o motor faz o trecho andar de scrollY = 2 px até a altura da zona, e o bloco ::after
+     do invólucro mantém a seção presa exatamente esse percurso. Parado no topo, continua o loop do hero. */
+  :global(html.motor-ativo) .prende {
+    position: relative;
+  }
+  /* O percurso extra é um bloco no fluxo (não padding): o sticky só se prende dentro da área de conteúdo. */
+  :global(html.motor-ativo) .prende::after {
+    content: '';
+    display: block;
+    height: var(--altura);
+  }
+  :global(html.motor-ativo) .prende__secao {
+    position: sticky;
+    top: 0;
+  }
+  :global(html.motor-ativo) .prende .zona {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50vh + 2px);
+    pointer-events: none;
   }
   :global(.secao--respiro) {
     min-height: 60svh;

@@ -236,3 +236,8 @@ Formato: data · decisão · motivo · como reverter.
   - loop volta ao começo antes de ser desenhado.
 - **Custo:** em repouso é zero, porque o próprio `<video>` aparece. Na faixa, cerca de 10 ms por quadro no Chromium sem GPU (vídeo no canvas 6,5 ms, máscara 2,9 ms). Validar num celular real.
 - **Reverter:** `transitions.modo: 'nuvem'` em `src/config/motion.ts`.
+
+## 2026-11-04 · Hero preso durante o S1 (câmera parada)
+- **Decisão:** o hero fica preso na tela (`.prende` + `position: sticky`, desktop e celular) enquanto o S1 anda com o scroll; quando o trecho acaba, a página volta a rolar. A zona do S1 fica dentro do invólucro, absoluta, começando 2 px abaixo do topo: parado no topo continua o loop L0; o primeiro movimento já entra no S1. O percurso extra é um `::after` no fluxo (com `padding-bottom` o sticky não segura). O texto do hero some entre 12% e 50% do S1 (`effects/hero-preso.ts`, GSAP scrub), porque as nuvens brancas derrubariam o contraste AA.
+- **Motivo:** pedido do Tony (gravação do pear.no). Análise do HTML do pear.no feita pelo Codex (GPT 6.1 Terra, só leitura): estrutura `.stage > .pin > canvas`; a lógica fica num bundle externo, nada copiado.
+- **Reverter:** em `index.astro`, tirar `prende: true` do hero; apagar `effects/hero-preso.ts` e o registro em `effects/index.ts`.

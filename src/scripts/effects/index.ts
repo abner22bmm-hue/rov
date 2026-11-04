@@ -18,6 +18,7 @@ const registros: Registro[] = [
   { seletor: 'body', carregar: () => import('./botao-magnetico') },
   { seletor: '[data-rov-camadas]', carregar: () => import('./rov-layers') },
   { seletor: '[data-section="hero"]', carregar: () => import('./signal-rings') },
+  { seletor: '.prende', carregar: () => import('./hero-preso') },
   { seletor: 'body', carregar: () => import('./orange-trail') },
   { seletor: 'body', carregar: () => import('./hairline-grid') },
   { seletor: '[data-chapter-nav]', carregar: () => import('./chapter-nav') },
