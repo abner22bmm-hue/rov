@@ -171,7 +171,13 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     }
     // Rolar só para foco de teclado: mouse e toque já estão onde a pessoa clicou, e o alvo de uma âncora
     // (tabindex=-1) é levado pelo irPara do motor, que este scrollTo interromperia (banca, rodada 2, M1).
-    if (!alvoFoco.matches(':focus-visible') || alvoFoco.getAttribute('tabindex') === '-1') return;
+    let deTeclado = false;
+    try {
+      deTeclado = alvoFoco.matches(':focus-visible');
+    } catch {
+      // Safari < 15.4 não conhece :focus-visible: não rola (a revelação acima já aconteceu).
+    }
+    if (!deTeclado || alvoFoco.getAttribute('tabindex') === '-1') return;
     // Com o Lenis no comando, o salto nativo do foco é desfeito: rola até o elemento, se estiver fora da tela.
     const lenis = window.rovMotor?.lenis;
     if (!lenis) return;
