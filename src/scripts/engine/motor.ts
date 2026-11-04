@@ -212,6 +212,8 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     }
     const passando = chave !== '' && performance.now() - desdeEstado < PERMANENCIA_MS;
     quadros.manter(passando ? pedidos.map((p) => ({ trecho: p.trecho, completo: false })) : pedidos);
+    // Antes do desenho: o loop que entra em cena volta ao começo (pose igual à do filme) antes de ser desenhado.
+    if (modoRolagem) gerirLoopsRolagem(estado);
     const ok = pintarEstado(estado);
     ultimaPinturaReal = ok;
     if (ok && !pintou) {
@@ -220,6 +222,8 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     }
     aplicarTema(estado);
     aplicarLoop(estado);
+    // Modo 'rolagem': na faixa de dissolução o vídeo anda sozinho, então o canvas redesenha a cada quadro.
+    if (modoRolagem && emDissolucao) sujo = true;
     atualizarCues(estado);
     if (mudou(estado, ultimoEstado)) window.dispatchEvent(new CustomEvent('rov:estado', { detail: estado }));
     ultimoEstado = estado;
@@ -260,8 +264,103 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     });
   }
 
+  // ---- Troca loop ↔ filme pela rolagem (modo 'rolagem') ----
+  const modoRolagem = motion.transitions.modo === 'rolagem';
+  const banda = motion.transitions.bandaDissolucao;
+  const loopHeroVideo = manifest.loops.find((l) => l.section === 'hero' && l.source === 'video');
+  const loopDaSecao = (secao: string | null | undefined): LoopEntry | undefined =>
+    secao ? manifest.loops.find((l) => l.section === secao && l.source === 'video') : undefined;
+
+  /** Loops ligados a uma viagem: o da seção de onde o trecho sai e o da seção onde ele chega. */
+  function loopsDaViagem(trecho: ChapterEntry, anterior: ChapterEntry | undefined): { inicio?: LoopEntry; fim?: LoopEntry } {
+    const inicio = trecho.id === manifest.chapters[0]?.id ? loopHeroVideo : loopDaSecao(anterior?.section);
+    return { inicio, fim: loopDaSecao(trecho.section) };
+  }
+
+  /** O que desenhar de um loop agora: o quadro atual do vídeo, ou o pôster enquanto o vídeo não tem dados. */
+  function fonteDoLoop(loop: LoopEntry): (CanvasImageSource & { width: number; height: number }) | null {
+    const v = videos.get(loop.id);
+    if (v && v.readyState >= 2 && v.videoWidth > 0) return v;
+    return quadros.imagem(loop.poster?.[tela]);
+  }
+
+  /** Por cima do quadro da viagem: o loop de saída se desfaz em pontos no começo; o de chegada se forma no fim. */
+  function dissolverLoops(estado: Estado): void {
+    if (!modoRolagem || estado.tipo !== 'viagem') return;
+    const { inicio, fim } = loopsDaViagem(estado.trecho, estado.anterior);
+    const p = estado.progresso;
+    if (inicio && p < banda) {
+      const fonte = fonteDoLoop(inicio);
+      if (fonte) pintor.dissolver(fonte, motion.loopFocus[inicio.id], 1 - p / banda);
+    }
+    if (fim && p > 1 - banda) {
+      const fonte = fonteDoLoop(fim);
+      if (fonte) pintor.dissolver(fonte, motion.loopFocus[fim.id], (p - (1 - banda)) / banda);
+    }
+  }
+
+  /** Quais loops aparecem neste estado (inteiros ou em dissolução) e quais só precisam ir carregando. */
+  function loopsNecessarios(estado: Estado): { visiveis: Set<string>; preparar: Set<string> } {
+    const visiveis = new Set<string>();
+    const preparar = new Set<string>();
+    if (estado.tipo === 'loop' || estado.tipo === 'parado') {
+      if (estado.loop?.source === 'video') visiveis.add(estado.loop.id);
+    } else {
+      const { inicio, fim } = loopsDaViagem(estado.trecho, estado.anterior);
+      if (inicio) (estado.progresso < banda ? visiveis : preparar).add(inicio.id);
+      if (fim) (estado.progresso > 1 - banda ? visiveis : preparar).add(fim.id);
+    }
+    return { visiveis, preparar };
+  }
+
+  /**
+   * Toca os loops visíveis (do começo, quando entram em cena) e pausa os outros. Em repouso (loop inteiro na tela)
+   * quem aparece é o próprio <video>, sem custo de canvas; na faixa de dissolução o <video> some e o canvas desenha
+   * o mesmo quadro no mesmo lugar (a troca não se vê) e redesenha a cada quadro.
+   */
+  const tocando = new Set<string>();
+  const proximaTentativa = new Map<string, number>();
+  let emDissolucao = false;
+  function gerirLoopsRolagem(estado: Estado): void {
+    const { visiveis, preparar } = loopsNecessarios(estado);
+    const inteiro = estado.tipo === 'loop' || estado.tipo === 'parado' ? (estado.loop?.source === 'video' ? estado.loop.id : null) : null;
+    emDissolucao = estado.tipo === 'viagem' && visiveis.size > 0;
+    for (const [id, v] of videos) v.classList.toggle('ativo', id === inteiro);
+    for (const id of [...visiveis, ...preparar]) {
+      const loop = manifest.loops.find((l) => l.id === id);
+      const v = videos.get(id);
+      if (loop && v) prepararVideo(v, loop);
+    }
+    for (const [id, v] of videos) {
+      if (visiveis.has(id)) {
+        if (!tocando.has(id)) {
+          tocando.add(id);
+          v.currentTime = 0; // a 1ª pose do loop é a mesma do quadro do filme que encosta nele
+        }
+        if (v.paused && performance.now() >= (proximaTentativa.get(id) ?? 0)) {
+          proximaTentativa.set(id, performance.now() + 1000);
+          void v.play().catch(() => {
+            // Autoplay bloqueado (iOS em economia de energia): o canvas desenha o pôster; tenta de novo em 1 s.
+          });
+        }
+      } else if (tocando.has(id)) {
+        tocando.delete(id);
+        v.pause();
+      }
+    }
+    loopAtivo = [...visiveis][0] ?? null; // só para o painel de depuração
+  }
+
   /** Desenha o estado; devolve true se desenhou imagem real (não só degradê de espera). */
   function pintarEstado(estado: Estado): boolean {
+    // Modo 'rolagem': o loop de vídeo é desenhado no próprio canvas (o <video> fica invisível, só como fonte).
+    if (modoRolagem && (estado.tipo === 'loop' || estado.tipo === 'parado') && estado.loop?.source === 'video') {
+      const fonte = fonteDoLoop(estado.loop);
+      if (fonte) {
+        pintor.cobrirComoCss(fonte, motion.loopFocus[estado.loop.id]);
+        return true;
+      }
+    }
     if (estado.tipo === 'loop') {
       const img = quadros.imagem(estado.loop.poster?.[tela]);
       if (img) {
@@ -284,9 +383,13 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         pintor.cobrir(bmp, trecho.focus);
         quadros.fixar(bmp);
         avisarQuadro(trecho, quadros.indiceEntregue, total);
+        dissolverLoops(estado);
         return true;
       }
-      return continuidade() || (anterior ? desenharFim(anterior) : degradeDoCapitulo(trecho, false));
+      const ok = continuidade() || (anterior ? desenharFim(anterior) : degradeDoCapitulo(trecho, false));
+      // Quadro do trecho ainda não chegou (rede lenta, âncora): o loop continua se desfazendo por cima, sem sumir.
+      dissolverLoops(estado);
+      return ok;
     }
     // Placeholder (MOTION.md): crossfade do fim do trecho anterior (último quadro, ou o céu dele se também for
     // placeholder) para o céu deste, com leve zoom, e nuvens de meio-tom passando no meio da viagem.
@@ -391,6 +494,8 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   // L2 (seção 2) e LF (rodapé): versão curta (250 + 250 ms), sem travar.
   let loopAlvo: string | null = null;
   function aplicarLoop(estado: Estado): void {
+    // No modo 'rolagem' os loops são geridos antes do desenho (gerirLoopsRolagem, em desenhar()).
+    if (modoRolagem) return;
     const loop = estado.tipo === 'loop' ? estado.loop : estado.tipo === 'parado' ? estado.loop : undefined;
     loopAlvo = loop && loop.source === 'video' ? loop.id : null;
     if (transicao?.emAndamento) return;

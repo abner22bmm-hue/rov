@@ -222,3 +222,17 @@ Formato: data · decisão · motivo · como reverter.
   - GPT 6.1 Sol (Codex) cortou, regenerou e ajustou (`qa/videos-v2/RELATORIO.md`).
   - Opus integrou e verificou: build e check 0/0/0, QA 0 erros, rolagem rápida e lenta sem erro, contraste AA 0 falhas no modo normal e no reduzido.
 - **Reverter:** voltar os arquivos de `assets/videos/versao-anterior/` para `assets/videos/`, rodar `npm run frames` e restaurar os cues e `trilha-s1.ts` pelo git.
+
+## 2026-11-04 · Troca loop ↔ filme pela rolagem, com dissolução em meio-tom (inspiração de conceito no pear.no)
+- **Decisão:** novo modo `transitions.modo: 'rolagem'` (padrão).
+  - Em repouso, o `<video>` do loop aparece como antes.
+  - Na faixa de dissolução (`bandaDissolucao` = 22% do trecho vizinho a um loop), o canvas desenha o quadro atual do vídeo, no mesmo lugar, dentro de uma grade de pontos de meio-tom cuja cobertura segue a rolagem. O loop se esfarela em pontos e revela o filme, e se refaz ao voltar.
+  - Sem trava, sem nuvem branca, sem clarão no celular fraco; reversível.
+  - O modo antigo continua disponível (`modo: 'nuvem'`).
+- **Motivo:** pedido do Tony, que apontou a troca do pear.no como referência. Do HTML enviado só tiramos o conceito (vídeo desenhado no mesmo canvas, troca guiada pela rolagem). Nenhum código, nome ou imagem do pear.no foi copiado (regra 1); a forma é a nossa, os pontos de meio-tom da marca. Também resolve o "clarão branco" apontado pela banca (M2) e pelo Fable (#6).
+- **Revisão:** GPT 6.1 Sol (Codex) achou 1 alto e 2 médios, todos corrigidos:
+  - dissolução também quando o quadro do trecho ainda não chegou;
+  - novas tentativas de `play()` com autoplay bloqueado;
+  - loop volta ao começo antes de ser desenhado.
+- **Custo:** em repouso é zero, porque o próprio `<video>` aparece. Na faixa, cerca de 10 ms por quadro no Chromium sem GPU (vídeo no canvas 6,5 ms, máscara 2,9 ms). Validar num celular real.
+- **Reverter:** `transitions.modo: 'nuvem'` em `src/config/motion.ts`.

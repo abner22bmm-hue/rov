@@ -99,6 +99,12 @@ export const motion = {
    *  vídeo, pôster no canvas, máscara do ROV e anéis usam a mesma conta. */
   loopFocus: { L0: [0.62, 0.5], L2: [0.66, 0.5], LF: [0.5, 0.5] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
   transitions: {
+    /** Troca loop de vídeo ↔ filme do scroll:
+     *  'rolagem' = o loop é desenhado no próprio canvas e se desfaz em pontos de meio-tom conforme a rolagem
+     *  (reversível, sem trava, sem clarão); 'nuvem' = cobertura branca de meio-tom por tempo (versão anterior). */
+    modo: 'rolagem' as 'rolagem' | 'nuvem',
+    /** Fração do trecho (início ou fim) em que o loop se dissolve no filme, no modo 'rolagem'. */
+    bandaDissolucao: 0.22,
     coverMs: 350,
     revealMs: 450,
     shortTotalMs: 500,

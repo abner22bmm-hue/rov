@@ -53,3 +53,4 @@
 | 08 | LCP do celular: imports dos efeitos antecipados em paralelo + preload da Cormorant 300 | GPT 6.1 Sol (Codex) | feito; revisado pelo Opus; LCP 3.503 → 3.329 ms, Performance 90 → 92 |
 | v2 | Vídeos editados: análise dos cortes e cues | Gemini 4 Argon (Antigravity, só leitura) | feito |
 | v2 | Vídeos editados: cortes, pipeline, cues, trilha | GPT 6.1 Sol (Codex) | feito; integrado e verificado pelo Opus |
+| pear | Troca loop ↔ filme pela rolagem (dissolução em meio-tom) | Opus (motor) | feito; revisão do GPT 6.1 Sol: 1 alto + 2 médios corrigidos |
