@@ -32,18 +32,18 @@ Um item = um bloco de 30 a 60 minutos. Fonte: `docs/FASES.md` + "Extras obrigat�
 - [x] 19 · Efeitos 4 grade com estrelas e 5 navegação de capítulos — Terra; Sonnet revisa
 - [x] 20 · Efeitos 6 palavra manuscrita e 7 croqui da andorinha — Sol; Sonnet revisa
 - [x] 21 · Efeitos 8 cards com parallax e 9 formulário-constelação — Sol; Sonnet revisa
-- [ ] 22 · Integração dos efeitos + medição de quadros acima de 16 ms
+- [x] 22 · Integração dos efeitos + medição de quadros acima de 16 ms
 
 ## Extras obrigatórios
 - [x] 23 · Cues por quadro no manifest + animações GSAP sincronizadas com o vídeo (S1: rastro acompanha o mergulho; S2/L2: conversa sem resposta quando a andorinha pousa no fio; S4: cada andorinha que entra no bando dispara um card de módulo) — Opus (cues e motor) + Sonnet
 - [x] 24 · Transições controladas por scroll: L0 → S1 (meio-tom com trava), entrada e saída do L2 na seção 2, S9 → LF; flash no mobile fraco; sem "pulo" de imagem descendo ou subindo — Opus
-- [ ] 25 · Passada de inspiração conceitual (`referencias/pear/README.md`): alternância suave de cor entre capítulos, ritmo do texto, "para quem não somos" — sem acessar nem copiar o pear.no — Sonnet; Opus revisa
+- [x] 25 · Passada de inspiração conceitual (`referencias/pear/README.md`): alternância suave de cor entre capítulos, ritmo do texto, "para quem não somos" — sem acessar nem copiar o pear.no — Sonnet; Opus revisa
 
 ## Fase 6 — Conversão
 - [x] 26 · Links de WhatsApp (contato e demo) com mensagem codificada, formulário (validação, máscara `(34) 99999-9999`, webhook opcional, abertura do WhatsApp, estados de erro e sucesso, `aria-live`), CTAs leves — Sonnet; Sol revisa
 
 ## Fase 7 — Acabamento
-- [ ] 27 · Mobile (recorte com `focus`, toque, menu), acessibilidade (foco, ordem de tab, labels, alt), desempenho (Lighthouse mobile ≥ 85, só fontes usadas) — Sonnet + Sol
+- [x] 27 · Mobile (recorte com `focus`, toque, menu), acessibilidade (foco, ordem de tab, labels, alt), desempenho (Lighthouse mobile ≥ 85, só fontes usadas) — Sonnet + Sol
 - [ ] 28 · Revisão independente contra `SPEC.md` (texto palavra por palavra), `BRAND.md` e `MOTION.md` + correções
 - [ ] 29 · Banca de `docs/BANCA.md` (até 3 rodadas) e correções graves/altas; seção "Para o Tony amanhã" no `PROGRESS.md`
 

@@ -75,7 +75,7 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
 
   // Mesma conta do Pintor.cobrir (modo cover + focus, zoom 1): fração do quadro -> pixel da tela.
   const resize = (): void => {
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
     const fw = 1440, fh = 810;
     const s = Math.max(w / fw, h / fh);
     const dw = fw * s, dh = fh * s;
@@ -86,6 +86,10 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   };
 
   const update = (): void => {
+    if (reduced.matches) {
+      svg.style.opacity = '0';
+      return;
+    }
     svg.style.opacity = active && visible && progress > 0.004 ? '1' : '0';
     if (!active || tela.length < 2) return;
     const qAtual = progress * ULTIMO_QUADRO;
@@ -115,7 +119,8 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
 
   const setState = (state: Estado): void => {
     active = state.tipo === 'viagem' && state.trecho.id === 'S1';
-    if (state.tipo === 'viagem' && active) progress = Math.max(0, Math.min(1, state.progresso));
+    // O progresso vem do quadro realmente desenhado (rov:quadro); este é só o valor inicial.
+    if (state.tipo === 'viagem' && active && progress === 0) progress = Math.max(0, Math.min(1, state.progresso));
     update();
   };
   const onState = (event: CustomEvent<Estado>): void => setState(event.detail);
@@ -130,6 +135,12 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   resize();
   window.addEventListener('resize', resize);
   window.addEventListener('rov:estado', onState);
+  const onQuadro = (e: CustomEvent<{ trecho: string; quadro: number }>): void => {
+    if (e.detail.trecho !== 'S1') return;
+    progress = Math.max(0, Math.min(1, e.detail.quadro / ULTIMO_QUADRO));
+    update();
+  };
+  window.addEventListener('rov:quadro', onQuadro);
   window.addEventListener('rov:pronto', onReady);
   reduced.addEventListener('change', update);
   if (window.rovMotor) onReady();
@@ -138,6 +149,7 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
       observer.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('rov:estado', onState);
+      window.removeEventListener('rov:quadro', onQuadro);
       window.removeEventListener('rov:pronto', onReady);
       reduced.removeEventListener('change', update);
       svg.remove();

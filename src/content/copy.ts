@@ -16,7 +16,7 @@ export const copy = {
       { rotulo: 'Contato', ancora: '#contato' },
     ],
     logo: 'ROV', logoRotulo: 'ROV — início', pilula: 'Falar com a ROV', menuAbrir: 'Abrir menu', menuFechar: 'Fechar menu',
-    pularConteudo: 'Pular para o conteúdo', navRotulo: 'Principal', navMobileRotulo: 'Menu principal',
+    pularConteudo: 'Pular para o conteúdo', navRotulo: 'Principal', navRotuloDireita: 'Principal, continuação', navMobileRotulo: 'Menu principal',
     mensagemWhatsApp: 'Olá! Vim pelo site da ROV e quero falar sobre um agente de IA no WhatsApp.',
   },
   capitulos: { navRotulo: 'Capítulos', inicio: 'INÍCIO' },

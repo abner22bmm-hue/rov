@@ -43,10 +43,17 @@ a {
   color: inherit;
 }
 
+/* Anel de foco triplo: claro por dentro, laranja no meio, escuro por fora. O laranja sozinho some sobre o céu azul
+   (≈1,1:1); com as duas bordas o anel passa de 3:1 sobre qualquer fundo do filme, claro ou escuro. */
 :focus-visible {
   outline: 3px solid var(--orange);
-  outline-offset: 3px;
-  border-radius: 4px;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--cloud),
+    0 0 0 7px var(--ink);
+}
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Véu de leitura: um halo suave atrás de um bloco de texto sobre o vídeo, para garantir contraste AA sem
@@ -58,12 +65,12 @@ a {
 .veu::before {
   content: '';
   position: absolute;
-  inset: -2.5rem -3rem;
+  /* Lateral limitada ao gutter: um halo que passa da tela alarga a viewport no celular (rolagem horizontal). */
+  inset: -2.5rem calc(var(--gutter) * -1);
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(closest-side, var(--veu), transparent);
   border-radius: 50%;
-  filter: blur(8px);
 }
 
 .sr-only {

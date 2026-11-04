@@ -26,6 +26,8 @@ export class FrameStore {
   private imagensProntas = new Map<string, ImageBitmap>();
   private imagensPendentes = new Map<string, AbortController>();
   private destruido = false;
+  /** Índice do último quadro entregue por quadro() (pode ser o vizinho mais próximo do pedido). */
+  indiceEntregue = -1;
   /** Chamado quando chega algo novo para desenhar. */
   aoCarregar: () => void = () => {};
 
@@ -62,12 +64,21 @@ export class FrameStore {
     if (!t) return undefined;
     for (let k = 0; k <= PREFETCH; k++) this.pedir(ch.id, t, indice + k * direcao);
     const exato = this.decodificados.get(`${ch.id}:${indice}`);
-    if (exato) return exato;
+    if (exato) {
+      this.indiceEntregue = indice;
+      return exato;
+    }
     for (let d = 1; d < t.arquivos.length; d++) {
       const antes = this.decodificados.get(`${ch.id}:${indice - d}`);
-      if (antes) return antes;
+      if (antes) {
+        this.indiceEntregue = indice - d;
+        return antes;
+      }
       const depois = this.decodificados.get(`${ch.id}:${indice + d}`);
-      if (depois) return depois;
+      if (depois) {
+        this.indiceEntregue = indice + d;
+        return depois;
+      }
     }
     return undefined;
   }

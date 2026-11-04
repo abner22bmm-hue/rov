@@ -44,6 +44,8 @@ declare global {
     'rov:estado': CustomEvent<Estado>;
     'rov:pronto': CustomEvent<Motor>;
     'rov:cue': CustomEvent<CueDisparado>;
+    /** Quadro que está de fato na tela (índice na escala desktop), durante a viagem de um trecho com vídeo. */
+    'rov:quadro': CustomEvent<{ trecho: string; quadro: number }>;
   }
 }
 
@@ -160,7 +162,10 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     ultimoEstado = estado;
     const custo = performance.now() - inicio;
     debug?.atualizar(estado, quadros, custo, loopAtivo);
-    if (debug) performance.measure('rov:desenho', { start: inicio, duration: custo });
+    if (debug) {
+      performance.measure('rov:desenho', { start: inicio, duration: custo });
+      if (performance.getEntriesByName('rov:desenho').length > 5000) performance.clearMeasures('rov:desenho');
+    }
   };
   gsap.ticker.add(desenhar);
 
@@ -216,6 +221,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       if (bmp) {
         pintor.cobrir(bmp, trecho.focus);
         quadros.fixar(bmp);
+        avisarQuadro(trecho, quadros.indiceEntregue, total);
         return true;
       }
       return continuidade() || (anterior ? desenharFim(anterior) : degradeDoCapitulo(trecho, false));
@@ -226,6 +232,17 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     const de = anterior ? fimDe(anterior) : null;
     if (de && anterior) pintor.cobrir(de, anterior.focus, zoom, 1 - progresso);
     return true;
+  }
+
+  let ultimoQuadroAvisado = '';
+  /** Publica o quadro realmente desenhado (efeitos que acompanham a imagem, como o rastro, usam este). */
+  function avisarQuadro(trecho: ChapterEntry, indice: number, total: number): void {
+    const desk = trecho.frames.desktop;
+    const quadro = total > 1 && desk > 1 ? Math.round((indice * (desk - 1)) / (total - 1)) : indice;
+    const chave = `${trecho.id}:${quadro}`;
+    if (chave === ultimoQuadroAvisado) return;
+    ultimoQuadroAvisado = chave;
+    window.dispatchEvent(new CustomEvent('rov:quadro', { detail: { trecho: trecho.id, quadro } }));
   }
 
   /** Último quadro (ou keyframe) de um trecho com vídeo; null se ainda não chegou. */

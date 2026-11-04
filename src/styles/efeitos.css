@@ -32,6 +32,10 @@
 }
 @media (max-width: 819px) {
   .rov-camadas {
-    padding-top: clamp(5rem, 16vh, 8rem);
+    padding-top: clamp(4.25rem, 11vh, 6rem);
+  }
+  /* No celular o piso de 12rem estoura a largura: o ROV acompanha a tela (com folga do gutter). */
+  .rov-camadas__texto {
+    font-size: min(var(--fs-rov), 31vw);
   }
 }

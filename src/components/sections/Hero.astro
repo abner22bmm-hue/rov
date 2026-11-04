@@ -20,7 +20,7 @@ const h = copy.hero;
       <Botao href={linkWhatsApp(site.demoAgentNumber, copy.prova.demo.mensagemWhatsApp)} variante="contorno" externo>{h.ctaSecundario}</Botao>
     </div>
   </div>
-  <p class="hero__scroll veu">
+  <p class="hero__scroll">
     <span class="hero__scroll-texto">{h.indicadorScroll}</span>
     <span class="hero__scroll-linha" aria-hidden="true"></span>
   </p>
@@ -79,11 +79,19 @@ const h = copy.hero;
     align-items: flex-start;
     gap: 0.6rem;
     margin: 0;
+    align-self: flex-start;
+    padding: 0.75rem 1.25rem;
+    border-radius: 2rem;
+    /* Mais opaco que o vidro dos cards: fica sobre as nuvens brancas (contraste ≥ 4,5:1). */
+    background: rgba(6, 36, 72, 0.68);
+    border: 1px solid var(--glass-card-borda);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+    color: var(--fg);
     font-family: var(--font-mono);
     font-size: var(--fs-label);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--fg-soft);
     text-shadow: var(--fg-shadow);
   }
   .hero__scroll-linha {

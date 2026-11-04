@@ -19,7 +19,7 @@ import Perguntas from '../components/sections/Perguntas.astro';
 import Contato from '../components/sections/Contato.astro';
 import Rodape from '../components/sections/Rodape.astro';
 import type { Linha } from '../content/copy';
-import { zonasDeViagem } from '../lib/filme';
+import { zonasDeViagem, fundoEstatico } from '../lib/filme';
 import type { SectionId } from '../config/motion';
 
 const zonas = zonasDeViagem();
@@ -47,7 +47,7 @@ const ordem: Item[] = [
 const vistas = new Set<SectionId>();
 ---
 
-<Base>
+<Base preloadHero={{ desktop: fundoEstatico('hero', 'desktop'), mobile: fundoEstatico('hero', 'mobile') }}>
   <script is:inline slot="head">
     // Antes da primeira pintura: liga as zonas de viagem (sem JS ou com movimento reduzido, a página fica estática).
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motor-ativo');

@@ -83,3 +83,19 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 - **Screenshots:** `qa/screenshots/volta-04/` (desktop e mobile + `transicao-hero-S1.jpg`, `transicao-L2-ida-e-volta.jpg`, `modulos-cues-S4.jpg`, `hero-rov-camadas.jpg`).
 - **Pendências conhecidas:** picos de 17–31 ms no desenho do motor durante a rolagem (item 22); rastro laranja curto demais (medir a trajetória real da andorinha no S1); "role para ver como" fraco sobre as nuvens; recorte mobile do hero (item 27).
 - **Próximo item:** 22 (desempenho do motor e integração dos efeitos), 25 (passada de inspiração conceitual), 27 (mobile, acessibilidade, Lighthouse).
+
+### Volta 05 · 07:20 UTC · Desempenho, acabamento mobile e acessibilidade (itens 22, 25, 27)
+- **Feito por:** Opus (medição da rolagem, desfoque mais leve, foco dos loops alinhado, `--tint` animável, evento `rov:quadro`), Sonnet 5.5 (item 27: acessibilidade, mobile, carregamento, Lighthouse; rastro laranja com a trajetória medida).
+- **Revisado por:** GPT 6.1 Sol (duas revisões: sem grave/alto; médios aplicados — rastro preso ao quadro desenhado, medidas sem a barra de rolagem, pílula do hero mais opaca, preload só na página inicial).
+- **Números:**
+  - Rolagem completa (Chromium headless, 1440×900): desenho do motor 0,27 ms (mediana); quadros > 17 ms 361 → 174 e tarefas longas 27 → 1 com o desfoque mais leve.
+  - Lighthouse (build local): mobile **Performance 100**, LCP 0,9 s, CLS 0, TBT 20 ms, Acessibilidade 100, Boas práticas 100, SEO 100; desktop 100/100/100/100 (LCP 0,2 s).
+  - axe-core: 0 violações em 1440×900, 390×844 e 360×640.
+- **O que mudou:**
+  - Anel de foco triplo (visível sobre céu, nuvem e vidro); textos ≥ 16 px no mobile; áreas de toque ≥ 44 px; sem rolagem horizontal real (halo do `.veu` limitado ao gutter); "role para ver como" em pílula legível; ROV gigante do hero cabe no celular.
+  - Preload da fonte do título e do pôster do hero (só na home); favicon.
+  - Vídeo, pôster, máscara do ROV e anéis com o mesmo recorte (andorinha guia não fica mais cortada no celular).
+  - Cor de apoio (`--tint`) muda suave entre capítulos (header, grade, vidro).
+- **Screenshots:** `qa/screenshots/volta-05/`.
+- **Pendências conhecidas (para o Tony decidir):** o rastro laranja é curto porque a câmera do vídeo acompanha a andorinha (um "mergulho longo" exigiria uma trajetória inventada); a asa da andorinha guia às vezes passa da máscara quando bate muito alto.
+- **Próximo item:** 28 · revisão independente contra SPEC, BRAND e MOTION.

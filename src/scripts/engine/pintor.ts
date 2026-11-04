@@ -19,8 +19,9 @@ export class Pintor {
   /** Ajusta o tamanho do canvas à janela (DPR limitado). Devolve true se mudou. */
   redimensionar(): boolean {
     const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
-    const w = Math.round(window.innerWidth * dpr);
-    const h = Math.round(window.innerHeight * dpr);
+    // Área sem a barra de rolagem (igual ao <video> e à máscara, que ocupam 100% do palco fixo).
+    const w = Math.round(document.documentElement.clientWidth * dpr);
+    const h = Math.round(document.documentElement.clientHeight * dpr);
     if (w === this.largura && h === this.altura) return false;
     this.largura = this.canvas.width = w;
     this.altura = this.canvas.height = h;
