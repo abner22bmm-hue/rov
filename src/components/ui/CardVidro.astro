@@ -12,10 +12,11 @@ const { as: Tag = 'div', destaque = false, class: classe } = Astro.props;
 
 <style>
   .card-vidro {
-    background: var(--glass);
+    background: var(--glass-card);
+    color: var(--fg);
     -webkit-backdrop-filter: blur(var(--glass-blur));
     backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--glass-card-borda);
     border-radius: var(--radius);
     padding: clamp(1.25rem, 2.5vw, 2rem);
     transition: transform var(--dur-med) var(--ease-out);

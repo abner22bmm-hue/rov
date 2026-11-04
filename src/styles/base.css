@@ -47,6 +47,23 @@ a {
   border-radius: 4px;
 }
 
+/* Véu de leitura: um halo suave atrás de um bloco de texto sobre o vídeo, para garantir contraste AA sem
+   escurecer a tela inteira. Use no contêiner do texto (título + parágrafos), não na seção. */
+.veu {
+  position: relative;
+  isolation: isolate;
+}
+.veu::before {
+  content: '';
+  position: absolute;
+  inset: -2.5rem -3rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--veu), transparent);
+  border-radius: 50%;
+  filter: blur(8px);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

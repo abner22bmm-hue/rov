@@ -91,3 +91,8 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão:** o `<head>` liga as zonas de viagem (`motor-ativo`) antes da pintura, mas os fundos estáticos de cada seção (keyframe/pôster) só somem quando o motor pinta o primeiro quadro (`motor-pintou`). Se o motor falhar, a página volta a ficar estática (`motor-parado`).
 - **Motivo:** rede lenta não pode mostrar só o céu vazio; falha do motor não pode deixar a página sem fundo. Achado da revisão do GPT 6.1 Sol.
 - **Reverter:** trocar `motor-pintou` por `motor-ativo` nos seletores de fundo em `src/pages/index.astro`.
+
+## 2026-11-04 · Vidro dos cards e véu de leitura
+- **Decisão:** cards com texto usam `--glass-card` (azul-escuro translúcido nos capítulos azuis; branco leitoso nos claros) em vez de `--glass` (14% branco). Blocos de texto sobre o vídeo usam a classe `.veu` (halo suave atrás do texto).
+- **Motivo:** texto branco sobre céu claro com vidro 14% branco fica abaixo de 3:1; a regra 10 (contraste AA) vale para o texto sobre o fundo. O halo localizado preserva o visual claro (sem escurecer a tela inteira).
+- **Reverter:** `CardVidro.astro` voltar a `var(--glass)`; remover `.veu` de `base.css` e dos componentes.

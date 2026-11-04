@@ -16,6 +16,12 @@
   --ink-soft: #4a6280;
   --glass: rgba(253, 253, 254, 0.14);
   --glass-blur: 18px;
+  /* Vidro dos cards com texto (contraste AA sobre o vídeo; DECISIONS.md): azul-escuro translúcido nos
+     capítulos azuis, branco leitoso nos claros. --glass (14% branco) fica para superfícies sem texto. */
+  --glass-card: rgba(6, 36, 72, 0.42);
+  --glass-card-borda: rgba(253, 253, 254, 0.28);
+  /* Véu de leitura atrás de blocos de texto sobre o vídeo (classe .veu em base.css). */
+  --veu: rgba(4, 30, 62, 0.42);
   --hairline: rgba(253, 253, 254, 0.35);
   --text-shadow-on-sky: 0 1px 24px rgba(0, 40, 90, 0.25);
 
@@ -68,4 +74,7 @@
   --fg-soft: var(--ink-soft);
   --fg-shadow: none;
   --hairline: rgba(11, 37, 64, 0.18);
+  --glass-card: rgba(253, 253, 254, 0.78);
+  --glass-card-borda: rgba(11, 37, 64, 0.12);
+  --veu: rgba(253, 253, 254, 0.62);
 }
