@@ -32,3 +32,4 @@
 | 05 | Item 22 · medição do desempenho da rolagem; desfoque mais leve; foco dos loops alinhado (vídeo, pôster, máscara, anéis); --tint animável | Opus | desenho do motor 0,27 ms; quadros > 17 ms 361 → 174 com o desfoque mais leve |
 | 05 | Item 27 · acessibilidade, mobile, carregamento, Lighthouse | Sonnet 5.5 | feito; Lighthouse 100 (mobile e desktop), axe 0 violações; revisão do Sol: sem grave/alto, 2 médios aplicados pelo Opus |
 | 05 | Revisão do rastro e das mudanças do Opus | GPT 6.1 Sol (Codex, só leitura) | sem grave/alto; 3 médios + 1 baixo aplicados pelo Opus |
+| 06 | Revisão independente contra o MOTION | GPT 6.1 Sol → **limite de uso do Codex**; refeita por Sonnet 5.5 (contexto novo) | em andamento |

@@ -125,3 +125,8 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão:** `--glass-blur` de 18 px para 12 px (8 px no celular) e o halo `.veu` sem `filter: blur` (o degradê radial já é suave).
 - **Motivo:** medição da rolagem completa (Chromium headless, 1440×900): o desenho do motor custa 0,27 ms (mediana), mas os desfoques faziam 361 quadros acima de 17 ms e 27 tarefas longas. Véu sem filtro + vidro 12 px: 174 quadros > 17 ms e 1 tarefa longa (sem nenhum desfoque: 55 e 2). O visual muda muito pouco.
 - **Reverter:** `--glass-blur: 18px` em `tokens.css` e `filter: blur(8px)` em `.veu::before` (`base.css`).
+
+## 2026-11-04 · Codex sem limite de uso: Sonnet assume os papéis do GPT 6.1
+- **Decisão:** enquanto o Codex estiver bloqueado pelo limite de uso (até ~10h26), revisões e os revisores "Hacker" e "Programador sênior" da banca usam Sonnet 5.5 em contexto novo, que não escreveu o código revisado. A revisão cruzada continua valendo (quem revisa nunca é quem fez).
+- **Motivo:** o loop não pode parar (modo noturno); ver BLOCKERS.md.
+- **Reverter:** voltar ao roteamento original quando o Codex responder (testar com `codex exec -m gpt-6.1-terra "ok"`).
