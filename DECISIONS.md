@@ -191,3 +191,13 @@ Formato: data · decisão · motivo · como reverter.
   - A varredura `scripts/contraste.mjs` mede todo texto visível por pixel, a cada 450 px de rolagem.
 - **Motivo:** banca, rodada 1 (REPROVADO pela regra 10: B1–B3). A regra AA vem antes da BRAND ("claro e vibrante"): o site fica um pouco mais escuro atrás do texto.
 - **Reverter:** `tokens.css`, `.veu` em `base.css` e as regras `.fundo-estatico` em `src/pages/index.astro`.
+
+## 2026-11-04 · Foco: revelar sempre, rolar só no teclado (banca, rodada 2, M1)
+- **Decisão:** quando um item ainda transparente recebe foco, ele aparece. A página só rola até ele se o foco veio do teclado (`:focus-visible`) e se ele não é o alvo de uma âncora (`tabindex=-1`), porque esse rolamento é do `irPara`. Se outro `scrollTo` interromper o `irPara`, um timeout de 1,6 s religa a trava do hero.
+- **Motivo:** o rolamento do foco brigava com as âncoras do header. A seção pousava a 1/3 da tela, a trava do hero ficava desligada para sempre e um clique de mouse num item cortado fazia a página saltar 565 px.
+- **Reverter:** o filtro `:focus-visible` em `aoFocar` (`entradas.ts`) e `fimAncora` em `motor.ts`.
+
+## 2026-11-04 · Nuvem branca das transições mantida (banca, rodada 2, M2)
+- **Decisão:** a cobertura branca de meio-tom na entrada e saída dos loops (hero↔S1, L2) fica como está, com cobertura total. No celular fraco ela vira um flash branco curto.
+- **Motivo:** está especificada no MOTION.md e esconde a troca entre o vídeo e o canvas: com teto de opacidade, a troca apareceria. Ela dura 250–800 ms, aparece 1 vez por passagem e fica abaixo de 3 por segundo. Dois revisores acharam forte. Deixar azulada ou mais leve é decisão visual do Tony (ver PROGRESS, "Para o Tony amanhã").
+- **Reverter / mudar:** a cor `'#FDFDFE'` passada à `Transicao` em `motor.ts`.

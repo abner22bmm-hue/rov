@@ -147,3 +147,54 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
   - grade sem a linha horizontal por seção;
   - botão de envio do formulário não é magnético.
 - **Próximo item:** 29 · banca de `docs/BANCA.md` (rodada 1).
+
+### Volta 07 · 09:40 UTC · Banca de revisão final (item 29): REPROVADO na rodada 1, APROVADO na rodada 2
+- **Banca:**
+  - Hacker, Usuário confuso, Usuário mais velho e Programador sênior, mais o Chefe, cada um em contexto novo e sem ter escrito o código.
+  - Os papéis do GPT 6.1 Sol foram para o Sonnet 5.5 por causa do limite de uso do Codex; ver BLOCKERS e DECISIONS.
+  - Relatórios em `qa/banca/rodada-1/` e `qa/banca/rodada-2/`.
+- **Rodada 1 — REPROVADO.** Quatro altos de acessibilidade (regra 10):
+  - B1: texto do hero escuro sobre o véu escuro ao começar a rolar.
+  - B2: texto branco sobre o céu claro em Módulos e Problema.
+  - B3: contraste no modo movimento reduzido.
+  - B4: Tab não chegava ao FAQ nem ao formulário.
+- **Correções:**
+  - **Opus:**
+    - tema do 1º trecho;
+    - véu de leitura retangular esfumado e vidro mais escuro;
+    - página parada com céu fundo, véu por seção e emendas suaves;
+    - rótulos de 15 px;
+    - fontes fora de `data:` (CSP);
+    - `?v=` nas URLs de mídia;
+    - config morta;
+    - varredura `scripts/contraste.mjs`.
+  - **Sonnet:**
+    - componentes: marca-texto nos 2 temas, CTA dos Módulos, FAQ, croqui, hero claro, celular deitado, menu que trava a rolagem, clique duplo;
+    - teclado: entradas só com opacidade e revelação no foco.
+- **Rodada 2 — APROVADO.**
+  - B1–B4 resolvidos.
+  - Contraste: 0 textos abaixo de AA em 1132 caixas (normal) e 1035 (reduzido).
+  - Hacker: CSP real sem violações, `npm audit` 0.
+  - Memória sem vazamento.
+  - O único médio recomendado (M1: o foco brigava com as âncoras) foi corrigido pelo Opus e testado com os critérios do Chefe.
+- **Screenshots:** `qa/screenshots/volta-07/` (`final/`, `componentes/`, `teclado/`) e as evidências da banca.
+- **Melhorias sugeridas pela banca (médio/baixo, não bloqueiam):**
+  - **Nuvem branca das transições:** forte para quem é sensível a luz (decisão visual; ver "Para o Tony amanhã").
+  - **"role para ver como"** soa cortado, apontado por 3 revisores. Sugestão: "role para ver como funciona". O texto é da SPEC.
+  - **CSP:** trocar `'unsafe-inline'` por hash do único script inline; `connect-src` com a origem exata do webhook.
+  - **Webhook de leads:** `PUBLIC_LEAD_WEBHOOK` é público quando preenchido; o endpoint precisa de limite de taxa e validação no servidor.
+  - **Letras e alvos pequenos:**
+    - números 01–05 e "21:47" com 12 px; corpo em 17 px (18 seria mais confortável);
+    - navegação lateral com 26×24 px; link da privacidade com 21 px de altura;
+    - header quebra a pílula em zoom de 200% com 195 px.
+  - **Formulário:** foco no campo errado após clique duplo no desktop; mensagem de erro repetida no status; no celular o envio troca a aba para o WhatsApp.
+  - **Celular deitado muito baixo** (740×360): corta 7 px do botão do hero.
+  - **Contraste no limite:** parágrafo dos Módulos a 4,38:1 em um ponto de rolagem.
+  - **Código e configuração:**
+    - conta de "cover" repetida em `orange-trail` e `signal-rings`;
+    - `pararEfeitos()` sem chamada;
+    - `temManifest` sem uso;
+    - COOP e HSTS preload;
+    - privacidade citando WhatsApp/Meta na transferência internacional.
+  - **Lighthouse mobile** oscilou entre 74 e 92 (mediana 85) com a máquina carregada; medir de novo com ela ociosa (item 30).
+- **Próximo item:** 30 · avaliação final com Fable 5.1.

@@ -103,6 +103,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     ? new Transicao(canvasTransicao, '#FDFDFE', { entrarMs: motion.transitions.flashInMs, sairMs: motion.transitions.flashOutMs })
     : null;
   let navegandoPorAncora = false;
+  let fimAncora = 0;
   let ultimaPinturaReal = false;
 
   const lenis = new Lenis({ autoRaf: false, lerp: 0.12, wheelMultiplier: 0.9 });
@@ -376,8 +377,8 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   function aplicarTema(estado: Estado): void {
     const fonte: ChapterEntry | LoopEntry = estado.tipo === 'loop' ? estado.loop : estado.trecho;
     // Na viagem, o tema troca na metade do trecho (o texto que entra é o da próxima seção).
-    const tema: Theme =
-      estado.tipo === 'viagem' && estado.progresso < 0.5 && temaAnterior(estado) ? (temaAnterior(estado) ?? fonte.theme) : fonte.theme;
+    const anteriorTema = estado.tipo === 'viagem' && estado.progresso < 0.5 ? temaAnterior(estado) : undefined;
+    const tema: Theme = anteriorTema ?? fonte.theme;
     if (tema !== ultimoTema) {
       raiz.dataset.theme = tema;
       ultimoTema = tema;
@@ -492,11 +493,18 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     },
     irPara(alvo) {
       navegandoPorAncora = true;
+      // Se outro scrollTo interromper este, o onComplete não roda: a trava do hero não pode ficar desligada
+      // para sempre (banca, rodada 2, M1).
+      window.clearTimeout(fimAncora);
+      fimAncora = window.setTimeout(() => {
+        navegandoPorAncora = false;
+      }, 1600);
       lenis.scrollTo(alvo, {
         offset: 0,
         duration: 1.2,
         onComplete: () => {
           navegandoPorAncora = false;
+          window.clearTimeout(fimAncora);
         },
       });
     },
@@ -517,6 +525,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idNuvens);
       window.clearTimeout(idNuvens);
       window.clearTimeout(esperaPermanencia);
+      window.clearTimeout(fimAncora);
       nuvens.liberar();
       window.clearTimeout(esperaS1);
       for (const ev of INTERACOES) window.removeEventListener(ev, liberarS1);

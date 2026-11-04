@@ -169,6 +169,9 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
       gsap.set(el, { opacity: 1, y: 0 });
       entrou.add(el);
     }
+    // Rolar só para foco de teclado: mouse e toque já estão onde a pessoa clicou, e o alvo de uma âncora
+    // (tabindex=-1) é levado pelo irPara do motor, que este scrollTo interromperia (banca, rodada 2, M1).
+    if (!alvoFoco.matches(':focus-visible') || alvoFoco.getAttribute('tabindex') === '-1') return;
     // Com o Lenis no comando, o salto nativo do foco é desfeito: rola até o elemento, se estiver fora da tela.
     const lenis = window.rovMotor?.lenis;
     if (!lenis) return;

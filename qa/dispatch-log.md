@@ -46,4 +46,6 @@
 | 07 | Banca R1 · correções de contraste base (véu, vidro, tema do hero, página parada), ?v= nas mídias, config morta | Opus | feito; varredura de contraste 78 → 14 → 0 |
 | 07 | Banca R1 · componentes (marca-texto nos 2 temas, CTA dos Módulos, FAQ, croqui, hero claro, celular deitado, menu, clique duplo) | Sonnet 5.5 (worktree) | feito; varredura normal 0 e reduzida 0 abaixo de AA |
 | 07 | Banca R1 · teclado (B4) | Sonnet 5.5 (worktree) | feito; Tab passa por FAQ e formulário, envio só com teclado |
-| 07 | Banca rodada 2 · Hacker, Usuário confuso, Usuário mais velho, Programador sênior (este também revisa o código das correções da R1) | Sonnet 5.5 (contexto novo; Codex no limite até 10h26) | em andamento |
+| 07 | Banca rodada 2 · Hacker, Usuário confuso, Usuário mais velho, Programador sênior (este também revisa o código das correções da R1) | Sonnet 5.5 (contexto novo; Codex no limite até 10h26) | concluído; 3 retomados depois do limite de 5 h do Claude (09h30) |
+| 07 | Banca rodada 2 · Chefe (veredito) | Sonnet 5.5 (contexto novo) | **APROVADO**; B1–B4 resolvidos; 1 médio recomendado (M1, âncora × focusin) |
+| 07 | M1: focusin só rola para foco de teclado; trava do hero volta depois de âncora interrompida | Opus | feito; critérios (a)–(e) do Chefe testados no navegador; revisão do Sonnet em andamento |
