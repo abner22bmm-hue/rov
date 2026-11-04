@@ -16,6 +16,12 @@ Situações conhecidas, que não são defeito:
 - Prova social, depoimentos e números ficam escondidos por flag até existirem (regra 3).
 - Não há preço em lugar nenhum (regra 4).
 
+## Rodadas seguintes (N ≥ 2)
+- Leia o veredito da rodada anterior em `qa/banca/rodada-<N-1>/chefe.md` e o seu próprio relatório daquela rodada.
+- Confira, com evidência, se cada item bloqueante foi resolvido. Procure regressões que as correções possam ter criado e problemas novos.
+- O que mudou desde a rodada 1: `git -C /home/user/rov diff 94091b7..HEAD -- src scripts astro.config.mjs vercel.json` e `git -C /home/user/rov log --oneline 94091b7..HEAD`.
+- Existe agora `scripts/contraste.mjs`, uma varredura de contraste por pixel em toda a rolagem. Você pode usá-la como apoio (`node scripts/contraste.mjs --passo 450`, e `--reduzido`), mas confira por conta própria; ela pode ter pontos cegos.
+
 ## Como testar
 - O build de produção já está em `/home/user/rov/dist`. **Não rode `npm run build`**: outros revisores estão usando o mesmo `dist/`.
 - Sirva com:
