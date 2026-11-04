@@ -1,0 +1,8 @@
+# Registro de despachos
+
+| Volta | Tarefa | Modelo | Resultado |
+| --- | --- | --- | --- |
+| 01 | `src/content/copy.ts` com todo o texto da SPEC | GPT 6.1 Terra (Codex) | feito; 149 linhas |
+| 01 | Revisão do `copy.ts` contra a SPEC | Sonnet 5.5 | sem grave/alto; 4 baixos (2 aplicados: seta no "Chamar no WhatsApp →", tipos readonly) |
+| 01 | `scripts/qa.mjs` (screenshots + rolagem + erros) | Sonnet 5.5 | feito; teste com servidor estático ok |
+| 01 | Revisão do `scripts/qa.mjs` | GPT 6.1 Sol (Codex, só leitura) | 2 altos (processo órfão, prontidão falsa) + 4 médios → devolvido ao Sonnet |

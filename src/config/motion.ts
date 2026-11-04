@@ -1,0 +1,83 @@
+// Configuração do filme de fundo: ordem dos trechos e loops, seções, ritmo do scroll e placeholders.
+// Fonte: docs/MOTION.md. O motor (src/scripts/engine/) lê daqui e do manifest gerado por `npm run frames`.
+
+export type SectionId =
+  | 'hero'
+  | 'transicao'
+  | 'problema'
+  | 'rov-faz'
+  | 'modulos'
+  | 'como-funciona'
+  | 'solucoes'
+  | 'por-que'
+  | 'pra-quem'
+  | 'contato'
+  | 'rodape';
+
+export type Theme = 'light-on-dark' | 'dark-on-light';
+
+export interface ChapterConfig {
+  /** Nome do arquivo em assets/videos/ sem extensão (S1, S1b, S2…). */
+  id: string;
+  /** Seção onde o trecho pousa; null = continua a zona de viagem com o trecho seguinte. */
+  section: SectionId | null;
+  /** Duração usada enquanto o trecho está em placeholder (segundos). */
+  placeholderSeconds: number;
+  /** Sobrescreve o tema calculado pelo manifest, se preciso. */
+  theme?: Theme;
+  /** Ponto de interesse para o recorte cover no mobile (0–1). */
+  focus?: [number, number];
+}
+
+export interface LoopConfig {
+  id: 'L0' | 'L2' | 'LF';
+  file: string;
+  section: SectionId;
+}
+
+/** Ordem do filme. A ordem desta lista é a verdade (não a ordem alfabética dos arquivos). */
+export const chapters: ChapterConfig[] = [
+  { id: 'S1', section: 'transicao', placeholderSeconds: 6, focus: [0.62, 0.45] },
+  { id: 'S1b', section: null, placeholderSeconds: 6 },
+  { id: 'S2', section: 'problema', placeholderSeconds: 6, focus: [0.6, 0.45] },
+  { id: 'S3', section: 'rov-faz', placeholderSeconds: 8 },
+  { id: 'S4', section: 'modulos', placeholderSeconds: 8 },
+  { id: 'S5', section: 'como-funciona', placeholderSeconds: 8 },
+  { id: 'S6', section: 'solucoes', placeholderSeconds: 8 },
+  { id: 'S7', section: 'por-que', placeholderSeconds: 8 },
+  { id: 'S8', section: 'pra-quem', placeholderSeconds: 8 },
+  { id: 'S9', section: 'contato', placeholderSeconds: 8 },
+];
+
+export const loops: LoopConfig[] = [
+  { id: 'L0', file: 'L0-hero-loop', section: 'hero' },
+  { id: 'L2', file: 'L2-fio-loop', section: 'problema' },
+  { id: 'LF', file: 'LF-footer-loop', section: 'rodape' },
+];
+
+export const motion = {
+  /** Altura da zona de viagem por segundo de vídeo (8 s → 144vh). */
+  travelVhPerSecond: 18,
+  /** Fusão de emenda: abaixo deste SSIM, os primeiros quadros do trecho seguinte são fundidos. */
+  seamBlend: { enabled: true, threshold: 0.85, frames: 3 },
+  fps: { desktop: 24, mobile: 12 },
+  /** Largura de viewport abaixo da qual usamos o conjunto mobile. */
+  mobileBreakpoint: 820,
+  maxDevicePixelRatio: 1.5,
+  /** Trechos mantidos decodificados ao mesmo tempo (atual + próximo). */
+  maxDecodedChapters: 2,
+  /** Respiração do pôster de um loop sem vídeo (escala, período em s). */
+  posterBreath: { scale: 1.015, seconds: 8 },
+  /** Cores do degradê placeholder (padrão vibrante do MOTION.md). */
+  placeholderColors: ['#0099FF', '#36ADFF', '#E9F5FF', '#6CC4FF', '#0089E6', '#FFFFFF', '#4FB6FF', '#BFE3FF', '#0077D9', '#A8D8FF'],
+  /** Andorinha guia no primeiro quadro do L0 (percentual do quadro), medida em from-video/L0-inicio.png. */
+  guideBird: { x: 0.565, y: 0.46 },
+  transitions: {
+    heroLockMs: 800,
+    coverMs: 350,
+    revealMs: 450,
+    shortTotalMs: 500,
+    flashInMs: 250,
+    flashOutMs: 400,
+  },
+} as const;

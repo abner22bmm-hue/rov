@@ -53,3 +53,18 @@ Formato: data · decisão · motivo · como reverter.
 - **Motivo:** pedido do Tony para economizar tokens do Claude Code. A permissão está em `.claude/settings.local.json` (não versionado), liberando só comandos `codex exec`.
 - **Observações:** nesta versão do Codex (0.166.0) a opção é `-s workspace-write`; `--full-auto` não existe. O login do Codex vale só enquanto esta máquina estiver ligada; numa sessão nova, refazer `codex login --device-auth`.
 - **Reverter:** apagar as regras de `codex exec` de `.claude/settings.local.json`, ou rodar o Codex com `-s read-only` e aplicar os diffs à mão.
+
+## 2026-11-04 · Site antigo em `_legado/`
+- **Decisão:** o código, os relatórios e o QA do site antigo foram movidos com `git mv` para `_legado/` (`site-antigo/`, `docs/`, `verificacao/`). Ficaram na raiz só os dados reais reaproveitados: `rov.config.json` e `content/legal/`.
+- **Motivo:** o site novo substitui o antigo nesta branch, sem apagar nada (pedido do Tony). `_legado/` está fora do build e do `tsconfig`.
+- **Reverter:** `git mv` de volta, ou usar a `main`, que continua intacta.
+
+## 2026-11-04 · Versões e ferramentas
+- **Decisão:** Astro 7.4.5, TypeScript 6.0.3 (o `@astrojs/check` ainda não aceita o TS 7), GSAP 3.15.1, Lenis 1.3.27. Playwright usado pela instalação global (não entra no `package.json`). O `astro preview` do Astro 7 usa trava de arquivo; o `scripts/qa.mjs` passa `--ignore-lock` depois de conferir que a porta está livre.
+- **Motivo:** versões estáveis mais recentes compatíveis entre si.
+- **Reverter:** ajustar o `package.json`.
+
+## 2026-11-04 · Demo sem número ainda
+- **Decisão:** enquanto o número do agente de demonstração não existir, os botões "Falar com nosso agente agora" abrem o WhatsApp de contato, com a mensagem da demo.
+- **Motivo:** o botão não pode ficar quebrado; o número da demo é TODO do Tony.
+- **Reverter:** preencher `demoAgentNumber` em `src/config/site.ts`.

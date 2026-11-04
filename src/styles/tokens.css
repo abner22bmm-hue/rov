@@ -1,0 +1,65 @@
+/* Tokens da ROV — fonte: docs/BRAND.md. Toda cor, fonte e escala do site sai daqui. */
+:root {
+  /* Cores */
+  --sky: #0099ff;
+  --sky-deep: #0077d9;
+  --cloud: #fdfdfe;
+  --orange: #ff6a00;
+  --orange-hover: #e85f00;
+  --ink: #0b2540;
+  --ink-soft: #4a6280;
+  --glass: rgba(253, 253, 254, 0.14);
+  --glass-blur: 18px;
+  --hairline: rgba(253, 253, 254, 0.35);
+  --text-shadow-on-sky: 0 1px 24px rgba(0, 40, 90, 0.25);
+
+  /* Tema do capítulo atual (o motor troca por data-theme no <html>) */
+  --fg: var(--cloud);
+  --fg-soft: rgba(253, 253, 254, 0.86);
+  --fg-shadow: var(--text-shadow-on-sky);
+  --tint: #bfe3ff;
+
+  /* Fontes */
+  --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-script: 'Allura', cursive;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Escala tipográfica (desktop → mobile) */
+  --fs-rov: clamp(12rem, 34vw, 34rem);
+  --fs-h1: clamp(2.6rem, 6vw, 5.5rem);
+  --fs-h2: clamp(2rem, 4vw, 3.75rem);
+  --fs-h3: clamp(1.25rem, 1.6vw, 1.5rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.9375rem;
+  --fs-label: 0.8125rem;
+  --lh-body: 1.6;
+  --lh-tight: 1.05;
+
+  /* Espaço e layout */
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --max-w: 76rem;
+  --radius: 1.25rem;
+  --radius-pill: 999px;
+  --header-h: 4.5rem;
+
+  /* Movimento */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-med: 420ms;
+
+  /* Camadas */
+  --z-canvas: 0;
+  --z-content: 2;
+  --z-grid: 1;
+  --z-header: 20;
+  --z-transition: 40;
+}
+
+/* Capítulo claro: texto escuro (o manifest informa "dark-on-light"). */
+:root[data-theme='dark-on-light'] {
+  --fg: var(--ink);
+  --fg-soft: var(--ink-soft);
+  --fg-shadow: none;
+  --hairline: rgba(11, 37, 64, 0.18);
+}

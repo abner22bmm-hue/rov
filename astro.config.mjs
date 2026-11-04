@@ -3,25 +3,17 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
+// Dados reais da empresa (domínio, CNPJ, WhatsApp): fonte única em rov.config.json.
 const rov = JSON.parse(readFileSync(new URL('./rov.config.json', import.meta.url), 'utf8'));
-// O resto da validação está em src/lib/site.ts (validarConfig); aqui só o que o Astro usa antes dela.
-if (typeof rov.siteUrl !== 'string' || !rov.siteUrl.startsWith('https://')) {
-  throw new Error(`[config] rov.config.json: "siteUrl" precisa começar com https:// (recebido: ${JSON.stringify(rov.siteUrl)})`);
-}
 
 export default defineConfig({
   site: rov.siteUrl,
   output: 'static',
-  trailingSlash: 'always',
-  build: {
-    format: 'directory',
-    // CSS pequeno e crítico: inline evita uma requisição bloqueante no mobile.
-    inlineStylesheets: 'always',
-  },
+  build: { format: 'directory' },
   compressHTML: true,
-  integrations: [
-    sitemap({
-      filter: (page) => !page.includes('/404'),
-    }),
-  ],
+  integrations: [sitemap()],
+  vite: {
+    // Pastas que não fazem parte do site novo.
+    server: { watch: { ignored: ['**/_legado/**', '**/.worktrees/**', '**/assets/videos/**', '**/qa/**'] } },
+  },
 });

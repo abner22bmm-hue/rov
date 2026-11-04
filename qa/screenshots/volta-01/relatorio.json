@@ -1,0 +1,18 @@
+{
+  "url": "http://localhost:4329",
+  "data": "2026-11-04T05:42:52.822Z",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "screenshots": [
+    "qa/screenshots/volta-01/desktop/00-pagina-inteira.png",
+    "qa/screenshots/volta-01/mobile/00-pagina-inteira.png"
+  ],
+  "errosConsole": [],
+  "avisosConsole": [],
+  "errosPagina": [],
+  "respostasComErro": [],
+  "requisicoesFalhas": [],
+  "ok": true
+}
