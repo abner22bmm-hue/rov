@@ -1,0 +1,27 @@
+---
+interface Props {
+  texto: string;
+  class?: string;
+}
+
+const { texto, class: classe } = Astro.props;
+---
+
+<p class:list={['rotulo', classe]}><span class="rotulo__marca" aria-hidden="true">✦</span>{texto}</p>
+
+<style>
+  .rotulo {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.6em;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.12em;
+    color: var(--fg-soft);
+    text-shadow: var(--fg-shadow);
+  }
+  .rotulo__marca {
+    font-size: 0.9em;
+  }
+</style>

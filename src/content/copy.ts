@@ -15,7 +15,7 @@ export const copy = {
       { rotulo: 'Perguntas', ancora: '#perguntas' },
       { rotulo: 'Contato', ancora: '#contato' },
     ],
-    logo: 'ROV', pilula: 'Falar com a ROV', menuAbrir: 'Abrir menu', menuFechar: 'Fechar menu',
+    logo: 'ROV', logoRotulo: 'ROV — início', pilula: 'Falar com a ROV', menuAbrir: 'Abrir menu', menuFechar: 'Fechar menu',
   },
   ctaLeve: { texto: 'Agendar diagnóstico →' },
   hero: {

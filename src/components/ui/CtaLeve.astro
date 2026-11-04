@@ -1,0 +1,31 @@
+---
+interface Props {
+  texto?: string;
+  botao: string;
+  href: string;
+  class?: string;
+}
+
+const { texto, botao, href, class: classe } = Astro.props;
+---
+
+<p class:list={['cta-leve', classe]}>{texto && <span class="cta-leve__texto">{texto} </span>}<a class="cta-leve__link" {href}>{botao}</a></p>
+
+<style>
+  .cta-leve {
+    color: var(--fg);
+    text-shadow: var(--fg-shadow);
+  }
+  .cta-leve__link {
+    display: inline-block;
+    padding-block: 0.6rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-thickness var(--dur-fast) ease;
+  }
+  .cta-leve__link:hover {
+    text-decoration-thickness: 2px;
+  }
+</style>

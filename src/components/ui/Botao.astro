@@ -1,0 +1,85 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'href'> {
+  href: string;
+  variante: 'principal' | 'contorno' | 'pilula';
+  externo?: boolean;
+  /** Texto de acessibilidade para links que abrem em nova aba. */
+  textoNovaAba?: string;
+  class?: string;
+  id?: string;
+}
+
+const { href, variante, externo = false, textoNovaAba = '(abre em nova aba)', class: classe, id, target, rel, ...rest } = Astro.props;
+const alvo = externo ? '_blank' : target;
+const novaAba = alvo === '_blank';
+const relFinal = novaAba
+  ? [...new Set([...(rel ?? '').split(/\s+/).filter(Boolean), 'noopener', 'noreferrer'])].join(' ')
+  : rel;
+---
+
+<a {href} {id} class:list={['botao', `botao--${variante}`, classe]} data-magnetic {...rest} target={alvo} rel={relFinal}><slot />{novaAba && <span class="sr-only"> {textoNovaAba}</span>}</a>
+
+<style>
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    text-decoration: none;
+    text-align: center;
+    line-height: 1.2;
+    cursor: pointer;
+    border: 0;
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease;
+  }
+
+  .botao--principal {
+    background: var(--orange-cta);
+    color: var(--cloud);
+    font-weight: 800;
+    font-size: 1.1875rem;
+    padding: 1rem 2.25rem;
+  }
+  .botao--principal:hover {
+    background: var(--orange-cta-hover);
+  }
+
+  .botao--contorno {
+    background: transparent;
+    color: var(--fg);
+    border: 1.5px solid currentColor;
+    font-weight: 600;
+    font-size: var(--fs-body);
+    padding: 0.9rem 2rem;
+  }
+  .botao--contorno:hover {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+  }
+
+  .botao--pilula {
+    background: var(--cloud);
+    color: var(--orange-text);
+    font-weight: 700;
+    font-size: var(--fs-small);
+    padding: 0.6rem 1.25rem;
+  }
+  :global(:root[data-theme='dark-on-light']) .botao--pilula {
+    background: var(--orange-text);
+    color: var(--cloud);
+    font-weight: 800;
+  }
+  :global(:root[data-theme='dark-on-light']) .botao--pilula:hover {
+    filter: brightness(0.92);
+  }
+</style>

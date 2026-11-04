@@ -68,3 +68,11 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão:** enquanto o número do agente de demonstração não existir, os botões "Falar com nosso agente agora" abrem o WhatsApp de contato, com a mensagem da demo.
 - **Motivo:** o botão não pode ficar quebrado; o número da demo é TODO do Tony.
 - **Reverter:** preencher `demoAgentNumber` em `src/config/site.ts`.
+
+## 2026-11-04 · Contraste AA com o laranja da marca
+- **Decisão:** o laranja da marca `#FF6A00` continua sendo o acento, mas o texto usa tons que passam no AA:
+  - botão principal: fundo `--orange-cta` (`#E85F00`) com texto branco em 800 e ≥ 1.1875rem (texto grande, 3,5:1);
+  - texto laranja pequeno e pílula do header no tema claro: `--orange-text` (`#B84700`, 5,3:1 sobre branco);
+  - palavra em destaque dos títulos: `--orange-cta`; sobre os capítulos azuis ela ganha um "marca-texto" branco (laranja sobre azul não tem contraste de luminância nenhum, 1,1:1).
+- **Motivo:** `#FF6A00` com branco dá 2,9:1 e sobre o azul `#0099FF` dá 1,1:1; a regra fixa 10 do CLAUDE.md exige AA. Achado da revisão do GPT 6.1 Sol.
+- **Reverter:** em `Titulo.astro`, tirar o fundo do destaque e voltar a cor para `var(--orange)`; em `tokens.css`, apontar `--orange-cta` para `#FF6A00`.

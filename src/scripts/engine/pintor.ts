@@ -1,0 +1,64 @@
+// Desenho no canvas fixo: imagem em modo "cover" respeitando o ponto de interesse (focus),
+// crossfade entre duas imagens e degradê de céu do modo placeholder.
+
+export class Pintor {
+  private readonly ctx: CanvasRenderingContext2D;
+  private largura = 0;
+  private altura = 0;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly maxDpr: number,
+  ) {
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw new Error('Canvas 2D indisponível');
+    this.ctx = ctx;
+    this.redimensionar();
+  }
+
+  /** Ajusta o tamanho do canvas à janela (DPR limitado). Devolve true se mudou. */
+  redimensionar(): boolean {
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
+    const w = Math.round(window.innerWidth * dpr);
+    const h = Math.round(window.innerHeight * dpr);
+    if (w === this.largura && h === this.altura) return false;
+    this.largura = this.canvas.width = w;
+    this.altura = this.canvas.height = h;
+    return true;
+  }
+
+  /** Desenha `img` cobrindo o canvas, mantendo `foco` (0–1) visível; `zoom` ≥ 1; `alpha` 0–1. */
+  cobrir(img: CanvasImageSource & { width: number; height: number }, foco: [number, number], zoom = 1, alpha = 1): void {
+    const { largura: cw, altura: ch, ctx } = this;
+    const escala = Math.max(cw / img.width, ch / img.height) * zoom;
+    const dw = img.width * escala;
+    const dh = img.height * escala;
+    const dx = limitar(cw / 2 - foco[0] * dw, cw - dw, 0);
+    const dy = limitar(ch / 2 - foco[1] * dh, ch - dh, 0);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.globalAlpha = 1;
+  }
+
+  /** Degradê vertical de céu entre duas cores-base, com uma faixa clara embaixo (nuvens). */
+  degrade(topo: string, base: string, alpha = 1): void {
+    const { largura: cw, altura: ch, ctx } = this;
+    const g = ctx.createLinearGradient(0, 0, 0, ch);
+    g.addColorStop(0, topo);
+    g.addColorStop(0.62, base);
+    g.addColorStop(1, '#FFFFFF');
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.globalAlpha = 1;
+  }
+
+  limpar(cor: string): void {
+    this.ctx.fillStyle = cor;
+    this.ctx.fillRect(0, 0, this.largura, this.altura);
+  }
+}
+
+function limitar(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, v));
+}

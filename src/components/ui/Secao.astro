@@ -1,0 +1,33 @@
+---
+import type { SectionId } from '../../config/motion';
+
+interface Props {
+  id: string;
+  secao: SectionId;
+  rotuloId?: string;
+  class?: string;
+  /** Variáveis de estilo (ex.: fundo estático da seção). */
+  style?: string;
+}
+
+const { id, secao, rotuloId, class: classe, style } = Astro.props;
+---
+
+<section {id} data-section={secao} aria-labelledby={rotuloId} class:list={['secao', classe]} {style}>
+  <div class="secao__conteudo"><slot /></div>
+</section>
+
+<style>
+  .secao {
+    position: relative;
+    min-height: 100svh;
+    padding-block: clamp(5rem, 12vh, 9rem);
+  }
+  .secao__conteudo {
+    position: relative;
+    z-index: var(--z-content);
+    max-width: var(--max-w);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+</style>

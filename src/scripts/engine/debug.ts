@@ -1,0 +1,65 @@
+// Painel de depuração (?debug=1): seção, trecho, quadro, quadros carregados, fps do canvas e modo.
+import type { FrameStore } from './frames';
+import type { Estado } from './linha-do-tempo';
+
+export class PainelDebug {
+  private readonly el: HTMLElement;
+  private quadrosNoSegundo = 0;
+  private fps = 0;
+  private marca = performance.now();
+  private piorMs = 0;
+
+  constructor() {
+    this.el = document.createElement('pre');
+    this.el.setAttribute('aria-hidden', 'true');
+    this.el.dataset.debug = '';
+    Object.assign(this.el.style, {
+      position: 'fixed',
+      right: '12px',
+      bottom: '12px',
+      zIndex: '9999',
+      margin: '0',
+      padding: '10px 12px',
+      font: '12px/1.45 ui-monospace, monospace',
+      color: '#fdfdfe',
+      background: 'rgba(11, 37, 64, 0.82)',
+      borderRadius: '8px',
+      pointerEvents: 'none',
+      whiteSpace: 'pre',
+    });
+    document.body.append(this.el);
+  }
+
+  atualizar(estado: Estado, quadros: FrameStore, msDesenho: number, loop: string | null): void {
+    this.quadrosNoSegundo++;
+    this.piorMs = Math.max(this.piorMs, msDesenho);
+    const agora = performance.now();
+    if (agora - this.marca >= 1000) {
+      this.fps = this.quadrosNoSegundo;
+      this.quadrosNoSegundo = 0;
+      this.marca = agora;
+    }
+    const linhas: string[] = [];
+    if (estado.tipo === 'loop') {
+      linhas.push(`seção   ${estado.secao}`, `modo    loop ${estado.loop.id} (${estado.loop.source})`);
+    } else {
+      const t = estado.trecho;
+      const total = t.frames.desktop || 0;
+      const secao = estado.tipo === 'parado' ? estado.secao : `viagem → ${t.section ?? '(continua)'}`;
+      const quadro =
+        estado.tipo === 'viagem' ? `${Math.round(estado.progresso * Math.max(0, total - 1))}/${total}` : `fim (${total})`;
+      linhas.push(
+        `seção   ${secao}`,
+        `trecho  ${t.id} (${t.source})`,
+        `quadro  ${quadro}`,
+        `baixado ${quadros.carregados(t.id)}`,
+      );
+    }
+    linhas.push(`loop    ${loop ?? '—'}`, `fps     ${this.fps}`, `pior    ${this.piorMs.toFixed(1)} ms`);
+    this.el.textContent = linhas.join('\n');
+  }
+
+  destruir(): void {
+    this.el.remove();
+  }
+}

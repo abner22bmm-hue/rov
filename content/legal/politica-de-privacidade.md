@@ -9,7 +9,8 @@ order: 1
 ## Resumo
 
 - Somos a {{marca}}, uma empresa que cria sites e agentes de inteligência artificial (IA) para atendimento pelo WhatsApp de pequenas e médias empresas.
-- No nosso site não usamos ferramentas de análise de audiência nem cookies de publicidade, e não há formulários. Você fala com a gente por WhatsApp, telefone ou e-mail.
+<!-- REVISAR COM O TONY: trecho do formulário reescrito -->
+- No nosso site não usamos ferramentas de análise de audiência nem cookies de publicidade. O formulário de contato pede seu nome, WhatsApp e o que sua empresa vende para abrir uma conversa no WhatsApp da {{marca}} com uma mensagem pronta. Se configurado, também enviamos esses dados a um webhook de registro de contatos, usado só para retornar o contato sobre o diagnóstico. Você também pode falar com a gente por WhatsApp, telefone ou e-mail.
 - Usamos os dados de quem nos procura para responder, entender o negócio e apresentar uma proposta. Não vendemos dados pessoais.
 - Quando operamos um agente de IA para uma empresa cliente, quem decide sobre os dados das conversas é essa empresa. Nós tratamos esses dados em nome dela, só para prestar o serviço.
 - Se você nos mandar prints de conversas para o diagnóstico, pedimos que esconda nomes e números de telefone. Se não houver contrato, apagamos esses prints em até 30 dias depois da apresentação da proposta (ou do último contato, se não chegarmos a apresentar proposta).
@@ -44,8 +45,11 @@ Também somos operadora dos prints de conversas que uma empresa nos envia para o
 
 ## Quais dados tratamos e por quê (como controladora)
 
+<!-- REVISAR COM O TONY: trecho do formulário reescrito -->
+
 | Situação | Dados | Para quê | Base legal (LGPD) | Por quanto tempo |
 |---|---|---|---|---|
+| Você preenche o formulário de contato | nome, WhatsApp e o que sua empresa vende | abrir uma conversa no WhatsApp com uma mensagem pronta e, se configurado, registrar o contato por webhook para retornar sobre o diagnóstico | procedimentos preliminares a um contrato, a seu pedido (art. 7º, V), quando você é parte; legítimo interesse (art. 7º, IX), para representantes de empresas | 12 meses após o último contato, se não houver contratação |
 | Você visita o site | endereço IP, data e hora, página acessada, tipo de navegador e de aparelho, página de origem | entregar as páginas, manter o site seguro e investigar abusos | legítimo interesse (art. 7º, IX) | esses registros técnicos ficam com o provedor de hospedagem do site, pelo prazo previsto na política dele |
 | Você fala com a {{marca}} | nome, telefone, e-mail, empresa, cargo, cidade, o que você escreve ou envia (texto, áudio, imagens, arquivos) e informações sobre o seu negócio | responder, entender a necessidade, marcar e fazer o diagnóstico, preparar e apresentar a proposta | legítimo interesse (art. 7º, IX), para responder e preparar a proposta que a sua empresa pediu, e também para retomar um contato sem resposta; se você mesmo for parte do contrato (por exemplo, MEI ou empresário individual): procedimentos preliminares a um contrato, a seu pedido (art. 7º, V) | 12 meses após o último contato, se não houver contratação |
 | Sua empresa contrata a {{marca}} | nome, CPF e cargo de quem assina, e-mail, telefone, assinatura, mensagens e registros do projeto | fazer e cumprir o contrato, dar suporte | legítimo interesse (art. 7º, IX), para representantes da empresa; execução de contrato (art. 7º, V), quando você mesmo é parte | durante o contrato e por 5 anos após o fim |
@@ -203,7 +207,6 @@ O site não usa cookies de análise nem de publicidade. Os detalhes estão na [P
 
 Podemos atualizar esta política quando mudarem nossos serviços, fornecedores ou a lei. A data da última atualização fica no topo da página. Quando a mudança for importante (novas finalidades, novos tipos de fornecedor, nova transferência internacional ou mudança de prazos), avisaremos com destaque no site e, para clientes, pelos canais do contrato.
 
-Veja também: [Termos de Uso](/legal/termos-de-uso/) · [Política de Cookies](/legal/politica-de-cookies/) · [Instruções de Exclusão de Dados](/legal/exclusao-de-dados/) · [Política de Uso Aceitável dos Agentes](/legal/uso-aceitavel/).
 
 ## Histórico de versões
 

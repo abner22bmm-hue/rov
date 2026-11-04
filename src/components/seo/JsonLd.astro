@@ -1,0 +1,29 @@
+---
+import { site } from '../../config/site';
+import rov from '../../../rov.config.json';
+
+const endereco = {
+  '@type': 'PostalAddress',
+  streetAddress: `${rov.logradouro}, ${rov.bairro}`,
+  addressLocality: rov.cidade,
+  addressRegion: rov.uf,
+  postalCode: rov.cep,
+  addressCountry: 'BR',
+};
+const empresa = {
+  name: site.marca,
+  legalName: site.razaoSocial,
+  url: site.domain,
+  email: site.email,
+  address: endereco,
+  areaServed: { '@type': 'Country', name: 'BR' },
+};
+const dados = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', '@id': `${site.domain}/#organization`, ...empresa },
+    { '@type': 'LocalBusiness', '@id': `${site.domain}/#localbusiness`, ...empresa },
+  ],
+};
+---
+<script type="application/ld+json" set:html={JSON.stringify(dados)} />

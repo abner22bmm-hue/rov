@@ -1,11 +1,120 @@
 ---
-// Página única. Fase 0: só a base (fontes e tokens). As seções entram na fase 1.
+// Página única: palco do filme (canvas + loops) atrás e as seções por cima, com zonas de viagem entre elas.
+// As seções completas entram nos itens 03–09 do BACKLOG; por enquanto cada uma mostra só o título real.
 import Base from '../layouts/Base.astro';
-import { copy } from '../content/copy';
+import Secao from '../components/ui/Secao.astro';
+import Titulo from '../components/ui/Titulo.astro';
+import Rotulo from '../components/ui/Rotulo.astro';
+import { copy, type Linha } from '../content/copy';
+import { zonasDeViagem, fundoEstatico } from '../lib/filme';
+import type { SectionId } from '../config/motion';
+
+const zonas = zonasDeViagem();
+const zonaAntes = (secao: SectionId) => zonas.find((z) => z.chegaEm === secao);
+const fundo = (secao: SectionId) => {
+  const d = fundoEstatico(secao, 'desktop');
+  const m = fundoEstatico(secao, 'mobile');
+  return [d ? `--fundo-d: url(${d});` : '', m ? `--fundo-m: url(${m});` : ''].join(' ');
+};
+
+// Ordem da página (SPEC): seção, e a zona de viagem que chega nela antes dela.
+const ordem: { secao: SectionId; id: string; capitulo?: string; titulo?: readonly Linha[] }[] = [
+  { secao: 'hero', id: 'inicio', titulo: copy.hero.titulo },
+  { secao: 'transicao', id: 'mergulho' },
+  { secao: 'problema', id: 'problema', capitulo: copy.problema.capitulo, titulo: copy.problema.titulo },
+  { secao: 'rov-faz', id: 'a-rov', capitulo: copy.rovFaz.capitulo, titulo: copy.rovFaz.titulo },
+  { secao: 'modulos', id: 'modulos', titulo: copy.modulos.titulo },
+  { secao: 'como-funciona', id: 'como-funciona', capitulo: copy.comoFunciona.capitulo, titulo: copy.comoFunciona.titulo },
+  { secao: 'solucoes', id: 'solucoes', capitulo: copy.solucoes.capitulo, titulo: copy.solucoes.titulo },
+  { secao: 'por-que', id: 'por-que', capitulo: copy.porQue.capitulo, titulo: copy.porQue.titulo },
+  { secao: 'por-que', id: 'prova', titulo: copy.prova.titulo },
+  { secao: 'pra-quem', id: 'pra-quem', capitulo: copy.praQuem.capitulo, titulo: copy.praQuem.titulo },
+  { secao: 'pra-quem', id: 'perguntas', capitulo: copy.perguntas.capitulo, titulo: copy.perguntas.titulo },
+  { secao: 'contato', id: 'contato', capitulo: copy.contato.capitulo, titulo: copy.contato.titulo },
+];
+const vistas = new Set<SectionId>();
 ---
 
 <Base>
+  <script is:inline slot="head">
+    // Antes da primeira pintura: liga as zonas de viagem (sem JS ou com movimento reduzido, a página fica estática).
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motor-ativo');
+  </script>
+
+  <div class="palco" aria-hidden="true">
+    <canvas class="palco__canvas" data-motor-canvas></canvas>
+    <video class="palco__video" data-loop="L0" muted playsinline loop preload="none"></video>
+    <video class="palco__video" data-loop="L2" muted playsinline loop preload="none"></video>
+    <video class="palco__video" data-loop="LF" muted playsinline loop preload="none"></video>
+  </div>
+
   <main id="conteudo">
-    <h1 class="sr-only">{copy.meta.titulo}</h1>
+    {
+      ordem.map((item) => {
+        const zona = vistas.has(item.secao) ? undefined : zonaAntes(item.secao);
+        vistas.add(item.secao);
+        const rotuloId = `${item.id}-titulo`;
+        return (
+          <>
+            {zona && <div class="zona" data-zona={zona.trechos} style={`--altura: ${zona.alturaVh}vh`} aria-hidden="true" />}
+            <Secao id={item.id} secao={item.secao} rotuloId={item.titulo ? rotuloId : undefined} class={`fundo-estatico ${item.secao === 'transicao' ? 'secao--respiro' : ''}`} style={fundo(item.secao)}>
+              {item.capitulo && <Rotulo texto={item.capitulo} />}
+              {item.titulo && <Titulo linhas={item.titulo} nivel={item.secao === 'hero' ? 1 : 2} id={rotuloId} />}
+            </Secao>
+          </>
+        );
+      })
+    }
   </main>
 </Base>
+
+<script>
+  import { iniciarMotor } from '../scripts/engine/motor';
+  void iniciarMotor();
+</script>
+
+<style>
+  .palco {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-canvas);
+    background: var(--sky);
+  }
+  .palco__canvas,
+  .palco__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .palco__video {
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity var(--dur-med) var(--ease-out);
+  }
+  .palco__video:global(.ativo) {
+    opacity: 1;
+  }
+  .zona {
+    display: none;
+  }
+  :global(html.motor-ativo) .zona {
+    display: block;
+    height: var(--altura);
+  }
+  :global(.secao--respiro) {
+    min-height: 60svh;
+  }
+  /* Sem motor (sem JS ou movimento reduzido): cada seção mostra o keyframe parado como fundo. */
+  :global(html:not(.motor-ativo)) :global(.fundo-estatico) {
+    background-color: var(--sky);
+    background-image: var(--fundo-d, linear-gradient(180deg, var(--sky), #bfe3ff));
+    background-size: cover;
+    background-position: center;
+  }
+  @media (max-width: 819px) {
+    :global(html:not(.motor-ativo)) :global(.fundo-estatico) {
+      background-image: var(--fundo-m, var(--fundo-d, linear-gradient(180deg, var(--sky), #bfe3ff)));
+    }
+  }
+</style>

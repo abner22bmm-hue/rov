@@ -1,0 +1,173 @@
+{
+  "url": "http://localhost:4329",
+  "data": "2026-11-04T05:55:24.848Z",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "screenshots": [
+    "qa/screenshots/volta-02/desktop/00-pagina-inteira.png",
+    "qa/screenshots/volta-02/desktop/01-hero.png",
+    "qa/screenshots/volta-02/desktop/02-transicao.png",
+    "qa/screenshots/volta-02/desktop/03-problema.png",
+    "qa/screenshots/volta-02/desktop/04-rov-faz.png",
+    "qa/screenshots/volta-02/desktop/05-modulos.png",
+    "qa/screenshots/volta-02/desktop/06-como-funciona.png",
+    "qa/screenshots/volta-02/desktop/07-solucoes.png",
+    "qa/screenshots/volta-02/desktop/08-por-que.png",
+    "qa/screenshots/volta-02/desktop/09-por-que.png",
+    "qa/screenshots/volta-02/desktop/10-pra-quem.png",
+    "qa/screenshots/volta-02/desktop/11-pra-quem.png",
+    "qa/screenshots/volta-02/desktop/12-contato.png",
+    "qa/screenshots/volta-02/mobile/00-pagina-inteira.png",
+    "qa/screenshots/volta-02/mobile/01-hero.png",
+    "qa/screenshots/volta-02/mobile/02-transicao.png",
+    "qa/screenshots/volta-02/mobile/03-problema.png",
+    "qa/screenshots/volta-02/mobile/04-rov-faz.png",
+    "qa/screenshots/volta-02/mobile/05-modulos.png",
+    "qa/screenshots/volta-02/mobile/06-como-funciona.png",
+    "qa/screenshots/volta-02/mobile/07-solucoes.png",
+    "qa/screenshots/volta-02/mobile/08-por-que.png",
+    "qa/screenshots/volta-02/mobile/09-por-que.png",
+    "qa/screenshots/volta-02/mobile/10-pra-quem.png",
+    "qa/screenshots/volta-02/mobile/11-pra-quem.png",
+    "qa/screenshots/volta-02/mobile/12-contato.png"
+  ],
+  "errosConsole": [],
+  "avisosConsole": [],
+  "errosPagina": [],
+  "respostasComErro": [],
+  "requisicoesFalhas": [
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1b/0060.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1b/0062.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1b/0064.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0180.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0182.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0184.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1/0111.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1/0115.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1/0117.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1/0119.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S3/0155.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S3/0157.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S3/0159.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S3/0163.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0092.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0094.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0068.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0070.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0072.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0074.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S4/0076.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S3/0004.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S2/0127.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S2/0131.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1b/0117.webp",
+      "motivo": "net::ERR_ABORTED"
+    },
+    {
+      "viewport": "desktop",
+      "url": "http://localhost:4329/frames/desktop/S1b/0119.webp",
+      "motivo": "net::ERR_ABORTED"
+    }
+  ],
+  "ok": false
+}

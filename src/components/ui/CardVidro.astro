@@ -1,0 +1,31 @@
+---
+interface Props {
+  as?: 'div' | 'article' | 'li' | 'section';
+  destaque?: boolean;
+  class?: string;
+}
+
+const { as: Tag = 'div', destaque = false, class: classe } = Astro.props;
+---
+
+<Tag class:list={['card-vidro', { 'card-vidro--destaque': destaque }, classe]}><slot /></Tag>
+
+<style>
+  .card-vidro {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    transition: transform var(--dur-med) var(--ease-out);
+  }
+  .card-vidro--destaque {
+    border: 1.5px solid var(--orange);
+  }
+  @media (hover: hover) {
+    .card-vidro:hover {
+      transform: translateY(-2px);
+    }
+  }
+</style>

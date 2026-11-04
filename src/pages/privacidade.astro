@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { carregarPolitica } from '../lib/legal';
+
+const politica = carregarPolitica();
+---
+<Base title={politica.titulo} description={politica.descricao} path="/privacidade">
+  <main class="politica">
+    <a href="/">← Voltar ao site</a>
+    <h1>{politica.titulo}</h1>
+    <article class="conteudo" set:html={politica.html} />
+  </main>
+</Base>
+
+<style>
+  .politica {
+    --fg: var(--ink);
+    background: var(--cloud);
+    color: var(--fg);
+    min-height: 100vh;
+    padding: 3rem max(var(--gutter), calc((100% - 44rem) / 2));
+    overflow-wrap: break-word;
+  }
+  h1 { font-size: var(--fs-h2); line-height: var(--lh-tight); margin: 2rem 0; }
+  .conteudo :global(h2) { font-size: var(--fs-h3); line-height: 1.25; margin: 2rem 0 1rem; }
+  .conteudo :global(p), .conteudo :global(ul), .conteudo :global(ol) { margin: 1rem 0; }
+  .conteudo :global(a) { color: var(--ink); text-decoration: underline; }
+  .conteudo :global(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; }
+  .conteudo :global(th), .conteudo :global(td) { border: 1px solid var(--ink-soft); padding: .6rem; text-align: left; vertical-align: top; min-width: 10rem; }
+</style>

@@ -142,7 +142,13 @@ try {
       if (r.status() >= 400) relatorio.respostasComErro.push({ viewport: nome, url: r.url(), status: r.status() });
     });
     page.on('requestfailed', (r) => {
-      relatorio.requisicoesFalhas.push({ viewport: nome, url: r.url(), motivo: r.failure()?.errorText });
+      const motivo = r.failure()?.errorText ?? '';
+      // Cancelamento proposital: o motor aborta o download dos quadros de um trecho que saiu do cache.
+      if (motivo.includes('ERR_ABORTED') && r.url().includes('/frames/')) {
+        relatorio.cancelamentos = (relatorio.cancelamentos ?? 0) + 1;
+        return;
+      }
+      relatorio.requisicoesFalhas.push({ viewport: nome, url: r.url(), motivo });
     });
 
     await page.goto(`${baseUrl}/?debug=1`);

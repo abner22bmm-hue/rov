@@ -1,0 +1,42 @@
+---
+// Wordmark provisório. Para trocar pelo logo vetorial, substitua o <span class="logo__marca"> por um <svg>
+// (mantendo currentColor) sem mexer em quem usa o componente.
+interface Props {
+  /** Texto exibido (vem do copy). */
+  marca: string;
+  href?: string;
+  tamanho?: 'header' | 'grande';
+  /** Rótulo acessível quando o logo é link. */
+  rotulo?: string;
+  class?: string;
+}
+
+const { marca, href, tamanho = 'header', rotulo, class: classe } = Astro.props;
+const Tag = href ? 'a' : 'span';
+---
+
+<Tag {...(href ? { href, 'aria-label': rotulo ?? marca } : {})} class:list={['logo', `logo--${tamanho}`, classe]}><span class="logo__marca" aria-hidden={href ? 'true' : undefined}>{marca}</span></Tag>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: currentColor;
+    text-decoration: none;
+    font-family: var(--font-sans);
+    font-weight: 300;
+    letter-spacing: 0.2em;
+    line-height: 1;
+  }
+  .logo--header {
+    font-size: 1.5rem;
+  }
+  .logo--grande {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .logo__marca {
+    /* compensa o espaçamento final para centralizar visualmente */
+    margin-right: -0.2em;
+  }
+</style>
