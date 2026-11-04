@@ -1,0 +1,64 @@
+# assets/videos
+
+Vídeos originais do fundo do site. **Só o Tony coloca arquivos aqui.** Nunca apagar nem sobrescrever.
+
+## Ordem do filme e situação
+
+| Ordem | Arquivo | Tipo | O que mostra | Chega em | Situação |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `L0-hero-loop.mp4` | loop | 3 andorinhas paradas no quadro, batendo as asas, nuvens embaixo | 1. Hero | ✅ |
+| 2 | `S1.mp4` | trecho | A andorinha guia se separa e entra nas nuvens | Transição | ✅ |
+| 3 | `S1b.mp4` | trecho | Descida das nuvens até um nível mais baixo (campos e cidade) | — (continua a zona de viagem) | ✅ |
+| 4 | `S2.mp4` | trecho | Do nível baixo até pousar no fio | 2. O problema | ✅ |
+| 5 | `L2-fio-loop.mp4` | loop | Andorinha pousada no fio, coçando a asa | 2. O problema (toca enquanto a seção está na tela) | ✅ |
+| 6 | `S3.mp4` | trecho | Decola do fio e faz voo rasante sobre o campo | 3A. O que a ROV faz | ✅ |
+| 7 | `S4.mp4` | trecho | Voo sobre o campo; outras andorinhas entram e formam o bando | 3B. Módulos | ✅ |
+| 8 | `S5.mp4` | trecho | — | 4. Como funciona | placeholder |
+| 9 | `S6.mp4` | trecho | — | 5. Soluções | placeholder |
+| 10 | `S7.mp4` | trecho | — | 6 + 7. Por que a ROV + Prova | placeholder |
+| 11 | `S8.mp4` | trecho | — | 8 + 9. Pra quem é + Perguntas | placeholder |
+| 12 | `S9.mp4` | trecho | — | 10. CTA final | placeholder |
+| 13 | `LF-footer-loop.mp4` | loop | Andorinha pousada no fio, crepúsculo | Rodapé | placeholder |
+
+Nomes: `S` = trecho tocado pelo scroll, `L` = loop. Trechos podem ter sufixo de letra (`S1b`) quando são inseridos depois; a ordem vale pela tabela acima e por `src/config/motion.ts`.
+
+## Origem de cada arquivo (mapeamento de 04/11/2026)
+
+Cada arquivo aqui é uma **cópia** do original enviado pelo Tony; os originais não foram alterados. O mapeamento foi feito pelo conteúdo dos quadros, não pelo nome.
+
+| Arquivo | Original | Formato original |
+| --- | --- | --- |
+| `L0-hero-loop.mp4` | `hf_20261104_031424_d5cd41a6-….mp4` | 1928×1076, 24 fps, H.264, 8,04 s, com áudio |
+| `S1.mp4` | `hf_20261104_033247_35c4b7c7-….mp4` | 1934×1080, 24 fps, H.264, 6,04 s |
+| `S1b.mp4` | `hf_20261104_035724_5cdbb21f-….mp4` | 1934×1080, 24 fps, H.264, 6,04 s |
+| `S2.mp4` | `hf_20261104_041202_82da34bc-….mp4` | 2048×1144, **30 fps, HEVC**, 6,00 s |
+| `L2-fio-loop.mp4` | `Barn_swallow_preening_on_wire_9a072dc6_1080p.mp4` | 1920×1080, 24 fps, H.264, 7,93 s, com áudio |
+| `S3.mp4` | `Barn_swallow_flying_over_meadow_116b9c19_1080p.mp4` | 1920×1080, 24 fps, H.264, 7,93 s, com áudio |
+| `S4.mp4` | `Swallows_flying_in_formation_6a386fc7_1080p.mp4` | 1920×1080, 24 fps, H.264, 7,93 s, com áudio |
+
+Não usado: `hf_20261104_032553_561af842-….mp4` (é o mesmo S1 em 856×478, 30 fps).
+
+## Emendas (último quadro de um × primeiro do seguinte, SSIM em 1920×1080)
+
+| Emenda | Nota | |
+| --- | --- | --- |
+| L0 → S1 | 0,963 | ok |
+| S1 → S1b | 0,941 | ok |
+| S1b → S2 | 0,930 | ok |
+| S2 → L2 | 0,926 | ok |
+| L2 → S3 | 0,952 | ok |
+| **S3 → S4** | **0,607** | ⚠ mesma cena, a batida de asa pula 1–2 quadros; o pipeline funde 3 quadros nessa emenda |
+
+## Formato
+
+**Qualquer formato serve.** O pipeline normaliza toda entrada: corta e redimensiona para 16:9 1920×1080, converte para 24 fps e descarta o áudio. Nunca rejeita um vídeo por resolução, fps ou codec (H.264, HEVC, VP9…). Só não pode ter texto nem marca d'água.
+
+## Depois de colocar ou trocar um vídeo
+
+```bash
+npm run frames   # normaliza, gera public/frames, public/video, os keyframes e o manifest
+npm run mask     # (re)gera a máscara das andorinhas do hero, se o L0 mudar
+npm run dev
+```
+
+Pode colocar os vídeos aos poucos: o que faltar continua no modo placeholder.

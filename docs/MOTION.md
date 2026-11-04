@@ -2,12 +2,38 @@
 
 ## Conceito
 
-O fundo é um filme único: uma andorinha voando do hero até o rodapé. Ele é feito de **2 loops** (hero e rodapé) e **9 trechos** controlados pelo scroll (S1–S9). Cada trecho liga um keyframe ao seguinte, então o último quadro de um trecho é igual ao primeiro do próximo e a emenda é invisível.
+O fundo é um filme único: uma andorinha voando do hero até o rodapé. Ele é feito de **loops** (no hero, no rodapé e, quando a história pede, no meio da página) e de **trechos** controlados pelo scroll. O último quadro de um trecho é igual ao primeiro do próximo, então a emenda é invisível.
 
 ```
-[L0 loop] → (transição meio-tom) → S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9 → (transição curta) → [LF loop]
-   K0                               K0→K1 ... ...........................................K8→K9          F
+[L0] →meio-tom→ S1 → S1b → S2 →meio-tom curta→ [L2 na seção 2] →meio-tom curta→ S3 → S4 → S5 … S9 →transição curta→ [LF]
+hero            mergulho  descida  até o fio      andorinha no fio                decola  bando    (placeholder)        rodapé
 ```
+
+### Nomes e sufixos
+
+- **Trechos** (`S…`): tocados pelo scroll. Podem ter sufixo de letra quando um trecho foi dividido ou inserido depois: `S1`, `S1b`, `S2`… A ordem é a da tabela de capítulos em `src/config/motion.ts`, não a ordem alfabética.
+- **Loops** (`L…`): `<video>` em loop. `L0` é o hero, `LF` o rodapé, e `L2` é um **loop no meio da página**, que toca enquanto a seção 2 ("Ninguém respondeu") está na tela.
+- Dois ou mais trechos seguidos sem seção entre eles formam **uma zona de viagem só** (a altura é a soma das durações). É o caso de `S1b` + `S2`, entre a transição e a seção 2.
+
+### A verdade são os vídeos
+
+O **keyframe de cada seção é o último quadro do trecho que chega nela**, extraído do vídeo pelo pipeline. Os quadros extraídos ficam em `assets/keyframes/from-video/` (`S1-fim.png`, `S2-fim.png`…, e `L0-inicio.png` / `L2-inicio.png` para os loops). `K0.png` e `K1.png` ficam guardados como referência e só são usados se não houver vídeo.
+
+### Situação atual dos vídeos
+
+| Ordem | Id | Arquivo | Chega em | Situação |
+| --- | --- | --- | --- | --- |
+| 1 | L0 | `L0-hero-loop.mp4` | 1. Hero | vídeo |
+| 2 | S1 | `S1.mp4` | Transição (mergulho nas nuvens) | vídeo |
+| 3 | S1b | `S1b.mp4` | (zona de viagem, sem seção) | vídeo |
+| 4 | S2 | `S2.mp4` | 2. O problema | vídeo |
+| 5 | L2 | `L2-fio-loop.mp4` | 2. O problema (loop enquanto a seção está na tela) | vídeo |
+| 6 | S3 | `S3.mp4` | 3A. O que a ROV faz | vídeo |
+| 7 | S4 | `S4.mp4` | 3B. Módulos (o bando se forma) | vídeo |
+| 8–12 | S5–S9 | — | 4, 5, 6+7, 8+9, 10 | placeholder |
+| 13 | LF | — | Rodapé | placeholder |
+
+Emenda conhecida: **S3 → S4** tem nota de semelhança 0,61 (o resto fica acima de 0,92). A cena é a mesma, mas a batida de asa pula 1–2 quadros; o pipeline aplica fusão de emenda nela (ver abaixo).
 
 Visual: **claro e vibrante** (céu azul forte e saturado, nuvens brancas brilhantes). Cada trecho pode ter um clima de cor diferente; o texto se adapta pelo campo `theme` do manifest.
 
@@ -15,47 +41,72 @@ Visual: **claro e vibrante** (céu azul forte e saturado, nuvens brancas brilhan
 
 | Arquivo | Pasta | Observação |
 | --- | --- | --- |
-| `L0-hero-loop.mp4` | `assets/videos/` | Gerado só com quadro inicial; o loop perfeito é feito pelo script (crossfade) |
-| `S1.mp4` … `S9.mp4` | `assets/videos/` | 16:9, 1080p, 24 fps; durações variam (S1 tem 10 s, os outros ~8 s) |
+| `L0-hero-loop.mp4` | `assets/videos/` | Loop do hero; o loop perfeito é feito pelo script (crossfade) |
+| `L2-fio-loop.mp4` | `assets/videos/` | Loop do meio da página (seção 2); mesmo tratamento do L0 |
+| `S1.mp4`, `S1b.mp4`, `S2.mp4` … `S9.mp4` | `assets/videos/` | Trechos; qualquer formato (ver normalização) |
 | `LF-footer-loop.mp4` | `assets/videos/` | Mesmo tratamento do L0 |
-| `K0.png` … `K9.png`, `F.png` | `assets/keyframes/` | Hoje existem só `K0.png` e `K1.png` |
+| `K0.png`, `K1.png` | `assets/keyframes/` | Referência antiga; só usados se faltar o vídeo |
+| `from-video/*.png` | `assets/keyframes/` | Gerados pelo pipeline a partir dos vídeos; não editar à mão |
 
 Nenhum arquivo é obrigatório para o site funcionar: o que faltar cai no **modo placeholder**.
+
+### Normalização (o pipeline nunca rejeita um vídeo por formato)
+
+Toda entrada passa por esta etapa antes de qualquer outra:
+- corta para 16:9 pelo centro (ou pelo `focus` do capítulo) e redimensiona para **1920×1080**;
+- converte para **24 fps** (vídeos em 30 fps, como o `S2.mp4`, são reamostrados);
+- **descarta o áudio**;
+- aceita qualquer codec que o ffmpeg leia (H.264, HEVC, VP9, ProRes…) e qualquer resolução.
+
+O resultado intermediário fica em `.cache/normalized/` (fora do git) e é a base de tudo o que vem depois.
 
 ## Script `npm run frames` (`scripts/extract-frames.mjs`)
 
 Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O script deve ser idempotente e só reprocessar o que mudou (comparar mtime ou hash).
 
-1. **Trechos S1–S9** → sequências `.webp`:
+0. **Normalização** de cada vídeo (ver acima).
+1. **Trechos** (`S1`, `S1b`, `S2`…) → sequências `.webp`:
    - Desktop: `fps=24`, largura 1440, qualidade 80 → `public/frames/desktop/S1/0001.webp`…
    - Mobile: `fps=12`, largura 720, qualidade 70 → `public/frames/mobile/S1/0001.webp`…
-2. **Loops L0 e LF** → loop sem emenda:
+   - **Fusão de emenda:** se a semelhança (SSIM) entre o último quadro de um trecho e o primeiro do seguinte ficar abaixo de 0,85, os 3 primeiros quadros do trecho seguinte são fundidos a partir do último quadro do anterior. A lista de emendas e notas vai para o manifest (`seams`).
+2. **Loops** (`L0`, `L2`, `LF`) → loop sem emenda:
    - Crossfade de 1 s do fim para o começo (o vídeo final fica 1 s mais curto e o último segundo funde no primeiro).
    - Saída em `public/video/L0.mp4` (H.264, sem áudio, `+faststart`) e `public/video/L0.webm` (VP9), mais versões mobile com 720 px.
    - Pôster: primeiro quadro do loop final em `.webp`.
-3. **Pôsteres/fallbacks:** copiar `assets/keyframes/*.png` para `public/keyframes/*.webp` (1920 e 960 px).
+3. **Keyframes a partir dos vídeos:** último quadro de cada trecho e primeiro de cada loop → `assets/keyframes/from-video/*.png` (1920×1080) e `public/keyframes/*.webp` (1920 e 960 px). `K0.png`/`K1.png` só entram em `public/keyframes/` se não houver vídeo correspondente.
 4. **Manifest** `public/frames/manifest.json`:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "fps": { "desktop": 24, "mobile": 12 },
   "loops": {
-    "L0": { "mp4": "/video/L0.mp4", "webm": "/video/L0.webm", "poster": "/video/L0.webp" },
-    "LF": { "mp4": "/video/LF.mp4", "webm": "/video/LF.webm", "poster": "/video/LF.webp" }
+    "L0": { "section": "hero", "mp4": "/video/L0.mp4", "webm": "/video/L0.webm", "poster": "/video/L0.webp" },
+    "L2": { "section": "problema", "mp4": "/video/L2.mp4", "webm": "/video/L2.webm", "poster": "/video/L2.webp" },
+    "LF": { "section": "rodape", "placeholder": true }
   },
   "chapters": [
     {
-      "id": "S1", "from": "K0", "to": "K1", "section": "transicao",
-      "frames": { "desktop": 240, "mobile": 120 },
-      "seconds": 10,
+      "id": "S1", "order": 2, "section": "transicao",
+      "source": "video",
+      "keyframe": "/keyframes/S1-fim.webp",
+      "frames": { "desktop": 145, "mobile": 73 },
+      "seconds": 6.04,
       "theme": "light-on-dark",
       "tint": "#BFE3FF",
       "focus": [0.62, 0.45]
-    }
+    },
+    { "id": "S1b", "order": 3, "section": null, "source": "video", "…": "…" },
+    { "id": "S5", "order": 8, "section": "como-funciona", "source": "placeholder" }
+  ],
+  "seams": [
+    { "from": "S3", "to": "S4", "ssim": 0.61, "blended": 3 }
   ]
 }
 ```
+
+- `section: null` = o trecho não pousa numa seção; ele continua a zona de viagem com o trecho seguinte.
+- `source`: `"video"` ou `"placeholder"`. O motor decide o desenho por este campo, nunca pelo nome do arquivo.
 
 - `theme`: calculado pela luminância média do último quadro (`> 0.6` → `"dark-on-light"`, texto `--ink`; senão `"light-on-dark"`, texto branco). Pode ser sobrescrito em `src/config/motion.ts`.
 - `tint`: cor média do último quadro (usada na grade, no header e nos cards de vidro).
@@ -79,12 +130,12 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
 - Limitar `devicePixelRatio` do canvas a 1.5. Escolher conjunto desktop/mobile por largura de viewport (`< 820px` → mobile).
 - Pausar os `<video>` de loop quando estiverem fora da tela.
 
-### Modo placeholder (enquanto os vídeos não existem)
+### Modo placeholder (trechos que ainda não têm vídeo)
 
-Para cada trecho sem quadros no manifest:
-- Se existirem os dois keyframes (`from` e `to`) em `public/keyframes/`, fazer crossfade entre eles no canvas conforme o scroll, com um leve zoom (1.0 → 1.06).
+Hoje: S5–S9 e LF. Para cada trecho com `source: "placeholder"`:
+- Se existirem o keyframe de chegada do trecho anterior e o do próximo em `public/keyframes/`, fazer crossfade entre eles no canvas conforme o scroll, com um leve zoom (1.0 → 1.06). O primeiro placeholder (S5) parte do `S4-fim`.
 - Se só existir um, ou nenhum, desenhar um degradê de céu gerado no canvas usando a lista de cores de `src/config/motion.ts` (padrão vibrante: `#0099FF`, `#36ADFF`, `#E9F5FF`, `#6CC4FF`, `#0089E6`, `#FFFFFF`, `#4FB6FF`, `#BFE3FF`, `#0077D9`, `#A8D8FF`), com nuvens de meio-tom (efeito 3) animadas pelo scroll.
-- Para o L0 sem vídeo: `K0.png` parado com leve "respiração" (escala 1.00 ↔ 1.015 em 8 s).
+- Para um loop sem vídeo (hoje só o LF): o pôster parado com leve "respiração" (escala 1.00 ↔ 1.015 em 8 s); sem pôster, o degradê.
 
 Assim o site inteiro é navegável e revisável hoje, e passa a usar os vídeos reais só com `npm run frames`.
 
@@ -98,7 +149,7 @@ Assim o site inteiro é navegável e revisável hoje, e passa a usar os vídeos 
 
 ### Hero → S1 ("nuvem de meio-tom")
 
-Problema: o loop do hero pode estar em qualquer quadro quando a pessoa rola, e o S1 começa sempre no K0. Sem disfarce a imagem "pula".
+Problema: o loop do hero pode estar em qualquer quadro quando a pessoa rola, e o S1 começa sempre no primeiro quadro do L0. Sem disfarce a imagem "pula".
 
 1. No primeiro movimento de scroll a partir do topo, travar o scroll por ~0,8 s (Lenis `stop()`).
 2. Uma nuvem branca de pontos de meio-tom cresce a partir da base da tela e cobre tudo em ~350 ms (canvas por cima de tudo).
@@ -107,6 +158,16 @@ Problema: o loop do hero pode estar em qualquer quadro quando a pessoa rola, e o
 5. Voltando ao topo: o mesmo efeito ao contrário, e o loop volta a tocar.
 
 Fallback se ficar pesado no mobile: "flash" branco (`--cloud`) de 250 ms entrando e 400 ms saindo.
+
+### Loops no meio da página (L2 na seção 2)
+
+O L2 também pode estar em qualquer quadro, então a entrada e a saída usam a **nuvem de meio-tom curta** (~500 ms no total, **sem travar o scroll**):
+
+1. **Entrada** (fim do S2 → seção 2): quando a zona de viagem S1b+S2 termina, a nuvem curta cobre a tela; por baixo, o canvas para no último quadro do S2, o `<video>` L2 aparece no quadro 1 e começa a tocar; a nuvem se desfaz.
+2. **Na seção:** o L2 toca em loop; o canvas fica escondido atrás dele.
+3. **Saída** (seção 2 → S3): ao entrar na zona de viagem do S3, a nuvem curta cobre a tela; por baixo, o L2 pausa e some e o canvas mostra o quadro 1 do S3; a nuvem se desfaz.
+4. **Rolando para cima:** o mesmo, ao contrário (S3 → L2 e L2 → fim do S2).
+5. Com movimento reduzido ou sem JS: o pôster do L2 parado, sem nuvem.
 
 ### S9 → rodapé (LF)
 
@@ -117,13 +178,13 @@ Mesma nuvem, versão curta (~500 ms no total) e **sem travar o scroll**.
 Todos respeitam `prefers-reduced-motion`, param quando fora da tela e não bloqueiam a thread principal por mais de 4 ms por quadro.
 
 **0. "ROV" gigante em camadas (hero).** O "ROV" em serifa fina fica por cima do vídeo, e as andorinhas que estão "na frente" das letras recortam o texto. Como no L0 os pássaros ficam parados no quadro (só batem as asas), uma **máscara estática** funciona:
-- `scripts/make-bird-mask.py`: remove o fundo do `K0.png` (biblioteca `rembg`, modelo `u2net`), gera `public/masks/K0-birds.png` em preto e branco, com dilatação de ~12 px para cobrir o bater das asas.
+- `scripts/make-bird-mask.py`: remove o fundo do primeiro quadro do L0 (`assets/keyframes/from-video/L0-inicio.png`; se não existir, `K0.png`) com a biblioteca `rembg`, modelo `u2net`, e gera `public/masks/L0-birds.png` em preto e branco, com dilatação de ~12 px para cobrir o bater das asas.
 - A camada de texto usa `mask-image` com essa máscara invertida, recortando só a andorinha guia e a segunda (configurável). A terceira fica atrás das letras.
 - Se o `rembg` não instalar ou não baixar o modelo, usar o texto com 85% de opacidade sem recorte, e registrar em `BLOCKERS.md`.
 
-**1. Anéis de sinal (hero).** Círculos concêntricos pontilhados saindo da andorinha guia, como o "ping" de uma mensagem chegando: um anel a cada 2,4 s, raio até ~38vw, opacidade 0.5 → 0. Posição da andorinha guia em `src/config/motion.ts` (percentual do quadro K0; medir no `K0.png`).
+**1. Anéis de sinal (hero).** Círculos concêntricos pontilhados saindo da andorinha guia, como o "ping" de uma mensagem chegando: um anel a cada 2,4 s, raio até ~38vw, opacidade 0.5 → 0. Posição da andorinha guia em `src/config/motion.ts` (percentual do quadro; medir no `from-video/L0-inicio.png`).
 
-**2. Rastro laranja (S1).** Uma linha fina laranja com leve brilho iridescente desenha o caminho do mergulho (do ponto da andorinha guia no K0 ao ponto dela no K1), ligada ao progresso do S1 via `stroke-dashoffset`. Some ao fim do trecho.
+**2. Rastro laranja (S1).** Uma linha fina laranja com leve brilho iridescente desenha o caminho do mergulho (do ponto da andorinha guia no `L0-inicio` ao ponto dela no `S1-fim`), ligada ao progresso do S1 via `stroke-dashoffset`. Some ao fim do trecho.
 
 **3. Nuvens de meio-tom.** Nuvens feitas de pontinhos (ruído → grade de pontos com raio proporcional à densidade), em `--cloud`. Usadas na transição do hero, como divisores suaves nas bordas das seções e no rodapé. É a assinatura visual recorrente do site.
 

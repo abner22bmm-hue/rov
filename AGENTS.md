@@ -1,4 +1,7 @@
-# ROV — site institucional (rov.ia.br)
+# AGENTS.md — instruções para o Codex
+
+> Mesmo conteúdo do `CLAUDE.md`. Se você é o Codex: implemente só os arquivos que a tarefa enviada pelo orquestrador permitir, e não mexa em `src/scripts/engine/`.
+
 
 Você está construindo o site da **ROV Soluções Inteligentes**, empresa de Uberlândia-MG que vende **agentes de IA no WhatsApp** e **sites** para pequenas e médias empresas brasileiras. O dono é o Tony (os clientes o chamam de Abner). Este arquivo vale para o Claude Code; o `AGENTS.md` tem o mesmo conteúdo para o Codex.
 
@@ -87,4 +90,4 @@ O Tony pode deixar a sessão rodando sozinha. Nesse caso:
 
 ## Status dos vídeos
 
-Os vídeos ainda estão sendo gerados pelo Tony. **Construa tudo com placeholders** (ver `docs/MOTION.md`, seção "Modo placeholder"). Quando ele colocar os `.mp4` em `assets/videos/`, o comando `npm run frames` deve gerar os frames e o site passar a usá-los sem mudar código.
+Já existem em `assets/videos/`: `L0-hero-loop.mp4`, `S1.mp4`, `S1b.mp4`, `S2.mp4`, `L2-fio-loop.mp4`, `S3.mp4` e `S4.mp4` (mapeamento em `assets/videos/README.md` e `DECISIONS.md`). **S5–S9 e LF ainda não existem e ficam em placeholder** (ver `docs/MOTION.md`, seção "Modo placeholder"). Os vídeos são a verdade: o keyframe de cada seção é o último quadro do trecho que chega nela (`assets/keyframes/from-video/`). Quando o Tony colocar novos `.mp4` em `assets/videos/`, o comando `npm run frames` deve gerar os frames e o site passar a usá-los sem mudar código.

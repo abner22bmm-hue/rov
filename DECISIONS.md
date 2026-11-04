@@ -1,0 +1,54 @@
+# DECISIONS
+
+Formato: data · decisão · motivo · como reverter.
+
+## 2026-11-04 · Branch do site novo
+- **Decisão:** a branch `claude/festive-meitner-iw03tk` parte da `rov-site-pack`; o pack foi movido de `rov-site-pack/` para a raiz (`CLAUDE.md`, `AGENTS.md`, `docs/`, `referencias/`, `assets/`). A `main` não muda.
+- **Motivo:** aprovado pelo Tony (branch nova a partir da `rov-site-pack`, com o pack na raiz).
+- **Reverter:** `git mv` de volta para `rov-site-pack/` ou recriar a branch a partir de `origin/rov-site-pack`.
+
+## 2026-11-04 · Mapeamento dos vídeos (pelo conteúdo, não pelo nome)
+| Item do Tony | Arquivo no repositório | Original |
+| --- | --- | --- |
+| S0, loop do hero | `assets/videos/L0-hero-loop.mp4` | `hf_20261104_031424_d5cd41a6-….mp4` |
+| S1, mergulho | `assets/videos/S1.mp4` | `hf_20261104_033247_35c4b7c7-….mp4` |
+| S1.5, descida | `assets/videos/S1b.mp4` | `hf_20261104_035724_5cdbb21f-….mp4` |
+| S2, até o fio | `assets/videos/S2.mp4` | `hf_20261104_041202_82da34bc-….mp4` |
+| Loop do fio | `assets/videos/L2-fio-loop.mp4` | `Barn_swallow_preening_on_wire_9a072dc6_1080p.mp4` |
+| S3, decolagem e rasante | `assets/videos/S3.mp4` | `Barn_swallow_flying_over_meadow_116b9c19_1080p.mp4` |
+| S4, formação do bando | `assets/videos/S4.mp4` | `Swallows_flying_in_formation_6a386fc7_1080p.mp4` |
+
+- Não usado: `hf_20261104_032553_561af842-….mp4` (o mesmo S1 em 856×478, 30 fps).
+- Os arquivos são **cópias** idênticas (conferidas por hash) dos originais enviados na conversa; os originais não foram alterados.
+- Diferenças de conteúdo em relação à descrição: no S1 a guia entra nas nuvens, mas não vira de cabeça para baixo; o S4 termina com 4 andorinhas em fila diagonal, não em V.
+- **Reverter:** renomear os arquivos em `assets/videos/` e rodar `npm run frames`.
+
+## 2026-11-04 · Estrutura de trechos e loops
+- **Decisão:** trechos podem ter sufixo de letra (`S1b`). Ordem: L0 → S1 → S1b → S2 → L2 (seção 2) → S3 → S4 → S5…S9 → LF. S1b e S2 formam uma zona de viagem só. S5–S9 e LF em placeholder.
+- **Motivo:** vídeos gerados pelo Tony (itens D e E do inventário, ajustados à lista final de 7 vídeos).
+- **Reverter:** editar a tabela de capítulos em `src/config/motion.ts` e a seção "Conceito" de `docs/MOTION.md`.
+
+## 2026-11-04 · Loop no meio da página (L2)
+- **Decisão:** o L2 toca enquanto a seção 2 está na tela; entrada e saída com a nuvem de meio-tom curta, sem travar o scroll.
+- **Motivo:** o loop pode estar em qualquer quadro; sem disfarce a imagem pula.
+- **Reverter:** marcar o L2 como desativado em `src/config/motion.ts`; a seção 2 fica parada no `S2-fim`.
+
+## 2026-11-04 · Os vídeos são a verdade
+- **Decisão:** o keyframe de cada seção é o último quadro do trecho que chega nela, em `assets/keyframes/from-video/`. `K0.png` e `K1.png` ficam só como reserva.
+- **Motivo:** K0 × início do L0 = 0,83 e K1 × fim do S1 = 0,85 (não batem com os vídeos).
+- **Reverter:** apontar os pôsteres de volta para `K0.png`/`K1.png` em `src/config/motion.ts`.
+
+## 2026-11-04 · Normalização de toda entrada de vídeo
+- **Decisão:** o pipeline corta e redimensiona para 16:9 1920×1080, converte para 24 fps e descarta o áudio; aceita qualquer codec. Nunca rejeita um vídeo por formato.
+- **Motivo:** os vídeos chegam em 1928×1076, 1934×1080, 2048×1144, 24 e 30 fps, H.264 e HEVC.
+- **Reverter:** ajustar os parâmetros em `scripts/extract-frames.mjs`.
+
+## 2026-11-04 · Fusão na emenda S3 → S4
+- **Decisão:** quando o SSIM entre o fim de um trecho e o início do seguinte for menor que 0,85, fundir os 3 primeiros quadros do seguinte. Hoje só a S3 → S4 (0,607) se enquadra.
+- **Motivo:** a cena é a mesma, mas a batida de asa pula 1–2 quadros.
+- **Reverter:** desligar `seamBlend` em `src/config/motion.ts`, ou o Tony gera o S4 de novo a partir de `assets/keyframes/from-video/S3-fim.png`.
+
+## 2026-11-04 · Codex só propõe, Claude aplica
+- **Decisão:** o Codex (GPT 6.1 Sol e Terra, logado com a conta ChatGPT do Tony) roda sem permissão de escrita e devolve diffs; o orquestrador revisa e aplica.
+- **Motivo:** escolha do Tony (opção 2). A execução do Codex com escrita direta foi bloqueada pelo controle de permissões desta sessão.
+- **Reverter:** liberar `codex exec` com escrita nas permissões da sessão.

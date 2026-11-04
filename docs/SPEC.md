@@ -1,16 +1,16 @@
 # SPEC — seções e texto final
 
-Página única. Cada seção fica "pousada" sobre um keyframe do vídeo de fundo; entre uma seção e a próxima, o trecho de vídeo correspondente é tocado pelo scroll (detalhes em `MOTION.md`). Todo o texto abaixo vai para `src/content/copy.ts` exatamente como está. Trechos entre `*asteriscos*` são a palavra de destaque (laranja ou manuscrita, conforme indicado).
+Página única. Cada seção fica "pousada" sobre um keyframe do vídeo de fundo (o último quadro do trecho que chega nela; ver `docs/MOTION.md`); entre uma seção e a próxima, o trecho de vídeo correspondente é tocado pelo scroll (detalhes em `MOTION.md`). Todo o texto abaixo vai para `src/content/copy.ts` exatamente como está. Trechos entre `*asteriscos*` são a palavra de destaque (laranja ou manuscrita, conforme indicado).
 
 ## Visão geral
 
 | # | Seção | Etapa do funil | Keyframe | Trecho que chega nela | Tema do texto |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Hero | Atenção | K0 | L0 (loop) | claro sobre azul |
-| — | Transição | Atenção | K1 | S1 | — |
-| 2 | O problema | Interesse | K2 | S2 | definido pelo manifest |
-| 3A | O que a ROV faz | Interesse | K3 | S3 | manifest |
-| 3B | Módulos | Interesse | K4 | S4 | manifest |
+| 1 | Hero | Atenção | L0-inicio | L0 (loop) | claro sobre azul |
+| — | Transição | Atenção | S1-fim | S1 | — |
+| 2 | O problema | Interesse | S2-fim (+ loop L2) | S1b + S2 | definido pelo manifest |
+| 3A | O que a ROV faz | Interesse | S3-fim | S3 | manifest |
+| 3B | Módulos | Interesse | S4-fim | S4 | manifest |
 | 4 | Como funciona | Interesse | K5 | S5 | manifest |
 | 5 | Soluções | Interesse → Desejo | K6 | S6 | manifest |
 | 6 + 7 | Por que a ROV + Prova | Desejo | K7 | S7 | manifest |
@@ -36,7 +36,7 @@ Lateral esquerda (desktop): **navegação de capítulos** (efeito 5 do `MOTION.m
 
 Gera no cliente: *"Que bonito, isso é sério e é pra mim."*
 
-- Fundo: loop L0 (3 andorinhas voando, nuvens passando). Pôster: `assets/keyframes/K0.png`.
+- Fundo: loop L0 (3 andorinhas voando, nuvens passando). Pôster: `assets/keyframes/from-video/L0-inicio.png`.
 - "ROV" gigante em serifa fina atravessando a largura da tela, com as andorinhas passando na frente e atrás das letras (efeito 0).
 - Rótulo pequeno: `Agentes de IA no WhatsApp`
 - H1: **Quem lidera, chega *primeiro*.** (`primeiro.` em laranja)
@@ -49,6 +49,8 @@ Gera no cliente: *"Que bonito, isso é sério e é pra mim."*
 ## 2. O problema — Interesse
 
 Gera: *"Isso acontece comigo."*
+
+- Fundo: a andorinha desce das nuvens (S1b + S2) e pousa no fio; enquanto a seção está na tela, toca o loop L2 (andorinha no fio coçando a asa). Entrada e saída do loop com a nuvem de meio-tom curta (ver `MOTION.md`).
 
 - Rótulo: `CAP. 01 — O PROBLEMA`
 - H2: **Seu cliente chamou às 21h47.** / ***Ninguém respondeu.*** (segunda linha em laranja)
