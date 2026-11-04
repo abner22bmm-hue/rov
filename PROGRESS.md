@@ -39,3 +39,17 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 - **Busca da identidade antiga** ("amber", "âmbar", "#F5A", "#FFB", "Fraunces", "Instrument"): **zero** no código do site novo e no `dist/`. Ocorrências só em `_legado/`, `instagram/` (pasta protegida, fora do site), no próprio texto da regra em `.claude/loop.md` e um falso positivo binário em `assets/videos/S2.mp4`.
 - **Screenshots:** `qa/screenshots/volta-01/` (página vazia, azul `--sky`).
 - **Próximo item:** 02 · UI base (Sonnet).
+
+### Volta 02 · 06:10 UTC · UI base, privacidade/SEO, motor de scroll e pipeline (itens 02, 10, 12, 13, 14)
+- **Feito por:** Sonnet 5.5 (UI base, pipeline), GPT 6.1 Terra (privacidade + SEO), Opus (motor de scroll, esqueleto da página, integração).
+- **Revisado por:** GPT 6.1 Sol (UI: 2 altos de contraste; pipeline: 1 alto de cache; motor: 3 altos), Sonnet (privacidade/SEO: sem grave/alto). Todos os altos corrigidos, exceto a transição com meio-tom entre loop e trecho, que é o item 24.
+- **O que mudou:**
+  - `src/components/ui/`: Botao, Logo, CardVidro, Titulo (destaque laranja com "marca-texto" branco para contraste), Rotulo, CtaLeve, Secao.
+  - `/privacidade` (texto do formulário reescrito e marcado para revisão), Open Graph 1200×630, JSON-LD Organization + LocalBusiness (sem telefone), robots.txt, sitemap.
+  - `scripts/extract-frames.mjs`: normaliza qualquer vídeo (1920×1080, 24 fps, sem áudio), gera quadros webp desktop/mobile, loops sem emenda (mp4/webm/pôster), keyframes, manifest v2, fusão na emenda S3→S4 (SSIM 0,609, 3 quadros), cache idempotente e à prova de interrupção.
+  - `src/scripts/engine/`: canvas fixo, Lenis + GSAP/ScrollTrigger, zonas de viagem medidas no DOM (S1b+S2 juntos), cover com focus, quadros comprimidos + janela decodificada, placeholder em degradê para S5–S9, tema por capítulo, loops L0/L2 (troca básica), rodapé (LF), movimento reduzido/sem JS, painel `?debug=1`.
+  - `src/pages/index.astro`: palco + 12 seções (por enquanto só rótulo e título reais) + zonas de viagem com altura pela duração real.
+- **Verificação:** build ok sem aviso; `astro check` 0/0; `npm run qa` ok (0 erros de console, 0 requisições com erro; cancelamentos propositais de quadros não contam); fallbacks de movimento reduzido e sem JS conferidos (keyframes parados, sem zonas, sem erros).
+- **Screenshots:** `qa/screenshots/volta-02/` (desktop e mobile, 12 seções + página inteira).
+- **Pendências conhecidas:** legibilidade do texto branco sobre céu claro (item 11, véu de leitura); recorte mobile do loop do hero (item 27); transição meio-tom dos loops (item 24); "ROV" da imagem OG em serifa genérica (baixo).
+- **Próximo item:** 03 · Header + Rodapé, e seções 04–09 em paralelo (Sonnet).

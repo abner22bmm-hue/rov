@@ -6,7 +6,7 @@ Um item = um bloco de 30 a 60 minutos. Fonte: `docs/FASES.md` + "Extras obrigat�
 - [x] 01 · Base do projeto: Astro + TS, dependências, `tokens.css`, `copy.ts` (Terra), `site.ts`, `motion.ts`, `vercel.json`, scripts npm, `scripts/qa.mjs` (Sonnet), site antigo movido para `_legado/`
 
 ## Fase 1 — Conteúdo e layout estático
-- [ ] 02 · UI base: `Botao` (principal, contorno, pílula), `Logo`, `CardVidro`, `Titulo` (renderiza `Linha[]` com destaques), `Rotulo` (CAP.), `CtaLeve` — Sonnet
+- [x] 02 · UI base: `Botao` (principal, contorno, pílula), `Logo`, `CardVidro`, `Titulo` (renderiza `Linha[]` com destaques), `Rotulo` (CAP.), `CtaLeve` — Sonnet
 - [ ] 03 · `Header` fixo (links, pílula, tema por capítulo, menu em gaveta no mobile) + `Rodape` (ROV gigante, links, linha legal) — Sonnet
 - [ ] 04 · Seções 1 Hero e 2 Problema (card de conversa WhatsApp sem resposta + 3 dores) — Sonnet
 - [ ] 05 · Seções 3A O que a ROV faz (conversa respondida, 4 funções) e 3B Módulos (3 cards + CTA leve) — Sonnet
@@ -14,15 +14,15 @@ Um item = um bloco de 30 a 60 minutos. Fonte: `docs/FASES.md` + "Extras obrigat�
 - [ ] 07 · Seções 6 Por que (4 diferenciais + tabela que vira cards no mobile) e 7 Prova (demo, portfólio/cases por flag, fundador) — Sonnet
 - [ ] 08 · Seções 8 Pra quem e 9 Perguntas (acordeão acessível, um aberto por vez) — Sonnet
 - [ ] 09 · Seção 10 Contato (formulário com labels, sem efeito ainda) — Sonnet
-- [ ] 10 · `/privacidade` (base em `content/legal/politica-de-privacidade.md`, trecho do formulário reescrito e marcado) + SEO (OG 1200×630 do L0, JSON-LD Organization/LocalBusiness, robots, sitemap) — Terra
+- [x] 10 · `/privacidade` (base em `content/legal/politica-de-privacidade.md`, trecho do formulário reescrito e marcado) + SEO (OG 1200×630 do L0, JSON-LD Organization/LocalBusiness, robots, sitemap) — Terra
 - [ ] 11 · Integração da fase 1 no `index.astro` sobre fundos estáticos (keyframes `from-video` e degradês), screenshots `fase-1`, contraste AA — Opus integra, Sol revisa
 
 ## Fase 2 — Motor de scroll (só o orquestrador)
-- [ ] 12 · Canvas fixo, Lenis + ScrollTrigger, zonas de viagem, leitura do manifest, desenho `cover` com `focus`
-- [ ] 13 · Carregamento por trecho (máx. 2 decodificados), modo placeholder, tema por capítulo, movimento reduzido / sem JS, painel `?debug=1`
+- [x] 12 · Canvas fixo, Lenis + ScrollTrigger, zonas de viagem, leitura do manifest, desenho `cover` com `focus`
+- [x] 13 · Carregamento por trecho (máx. 2 decodificados), modo placeholder, tema por capítulo, movimento reduzido / sem JS, painel `?debug=1`
 
 ## Fase 3 — Pipeline de mídia
-- [ ] 14 · `scripts/extract-frames.mjs`: normalização (1920×1080, 24 fps, sem áudio), frames `.webp` desktop/mobile, loops com crossfade, keyframes, manifest v2, fusão de emenda, idempotência — Sonnet; Sol revisa
+- [x] 14 · `scripts/extract-frames.mjs`: normalização (1920×1080, 24 fps, sem áudio), frames `.webp` desktop/mobile, loops com crossfade, keyframes, manifest v2, fusão de emenda, idempotência — Sonnet; Sol revisa
 - [ ] 15 · `scripts/make-bird-mask.py` (rembg) + teste de ponta a ponta com vídeo `testsrc2` temporário (apagado depois) + `npm run frames` real com os 7 vídeos — Sonnet
 
 ## Fase 4 — Efeitos (`src/scripts/effects/`, interface `init(root, options) → { destroy() }`)

@@ -76,3 +76,18 @@ Formato: data · decisão · motivo · como reverter.
   - palavra em destaque dos títulos: `--orange-cta`; sobre os capítulos azuis ela ganha um "marca-texto" branco (laranja sobre azul não tem contraste de luminância nenhum, 1,1:1).
 - **Motivo:** `#FF6A00` com branco dá 2,9:1 e sobre o azul `#0099FF` dá 1,1:1; a regra fixa 10 do CLAUDE.md exige AA. Achado da revisão do GPT 6.1 Sol.
 - **Reverter:** em `Titulo.astro`, tirar o fundo do destaque e voltar a cor para `var(--orange)`; em `tokens.css`, apontar `--orange-cta` para `#FF6A00`.
+
+## 2026-11-04 · Quadros comprimidos na memória, poucos decodificados
+- **Decisão:** o motor guarda os quadros ainda comprimidos (~40 KB cada) dos 3 trechos mais próximos (atual, à frente e atrás na direção do scroll) e mantém decodificados só 24 quadros no desktop / 48 no mobile, ao redor do quadro atual. O último quadro desenhado nunca é liberado (continuidade).
+- **Motivo:** um quadro desktop decodificado ocupa ~4,7 MB; um trecho inteiro passaria de 600 MB. A versão anterior (trechos inteiros decodificados) derrubaria navegadores fracos.
+- **Reverter:** ajustar os limites em `montar()` (`new FrameStore(tela, 3, 24)`) em `src/scripts/engine/motor.ts`.
+
+## 2026-11-04 · Frames gerados no build, não versionados
+- **Decisão:** `public/frames/`, `public/video/` e `public/keyframes/` ficam fora do git; o `vercel.json` roda `npm run frames && npm run build` (≈ 3 min a frio). `assets/keyframes/from-video/*.png` (gerados pelo pipeline) continuam versionados porque são a referência visual dos keyframes.
+- **Motivo:** ~43 MB de quadros gerados mudariam a cada ajuste do pipeline e incham o histórico.
+- **Reverter:** tirar as linhas do `.gitignore` e versionar `public/frames` etc.; voltar o `buildCommand` para `npm run build`.
+
+## 2026-11-04 · Fundo estático até a primeira pintura do motor
+- **Decisão:** o `<head>` liga as zonas de viagem (`motor-ativo`) antes da pintura, mas os fundos estáticos de cada seção (keyframe/pôster) só somem quando o motor pinta o primeiro quadro (`motor-pintou`). Se o motor falhar, a página volta a ficar estática (`motor-parado`).
+- **Motivo:** rede lenta não pode mostrar só o céu vazio; falha do motor não pode deixar a página sem fundo. Achado da revisão do GPT 6.1 Sol.
+- **Reverter:** trocar `motor-pintou` por `motor-ativo` nos seletores de fundo em `src/pages/index.astro`.

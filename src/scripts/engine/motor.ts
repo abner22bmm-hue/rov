@@ -1,16 +1,21 @@
 // Motor de scroll da ROV (docs/MOTION.md). Só o orquestrador mexe aqui.
 // Canvas fixo + Lenis + GSAP/ScrollTrigger. Desenha o quadro do trecho conforme o scroll, toca os loops
 // nas seções que têm loop, troca o tema do texto por capítulo e expõe eventos para os efeitos.
+//
+// Classes no <html>:
+//  - motor-ativo  (posta no <head>, antes da pintura): zonas de viagem existem no layout.
+//  - motor-pintou (posta aqui, após o 1º quadro válido): os fundos estáticos das seções somem.
+//  - motor-parado (movimento reduzido ou falha): página estática com keyframes.
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { motion } from '../../config/motion';
+import { PainelDebug } from './debug';
 import { FrameStore } from './frames';
 import { LinhaDoTempo, type Estado } from './linha-do-tempo';
 import { carregarManifest } from './manifest';
 import { Pintor } from './pintor';
 import type { ChapterEntry, LoopEntry, Manifest, Theme } from './types';
-import { PainelDebug } from './debug';
 
 export interface Motor {
   lenis: Lenis;
@@ -33,26 +38,50 @@ declare global {
 
 gsap.registerPlugin(ScrollTrigger);
 
+const raiz = document.documentElement;
+const consultaReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/** Página estática: sem zonas de viagem, keyframes parados como fundo. */
+function pararMotor(): void {
+  raiz.classList.remove('motor-ativo', 'motor-pintou');
+  raiz.classList.add('motor-parado');
+}
+
 export async function iniciarMotor(): Promise<Motor | null> {
-  const raiz = document.documentElement;
-  const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canvas = document.querySelector<HTMLCanvasElement>('[data-motor-canvas]');
-  if (reduzido || !canvas) {
-    // Movimento reduzido: cada seção usa o keyframe parado (CSS em index.astro). Nada de scroll de vídeo.
-    raiz.classList.add('motor-parado');
+  if (consultaReduzido.matches || !canvas) {
+    pararMotor();
     return null;
   }
+  try {
+    const motor = await montar(canvas);
+    // Se a pessoa ligar "reduzir movimento" com a página aberta, o motor sai e a página fica estática.
+    consultaReduzido.addEventListener('change', function aoMudar(e) {
+      if (!e.matches) return;
+      consultaReduzido.removeEventListener('change', aoMudar);
+      motor.destruir();
+      pararMotor();
+      ScrollTrigger.refresh();
+    });
+    return motor;
+  } catch (erro) {
+    console.error('[motor] falhou ao iniciar; página fica estática.', erro);
+    pararMotor();
+    return null;
+  }
+}
 
+async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const manifest = await carregarManifest();
   const tela: 'desktop' | 'mobile' = window.innerWidth < motion.mobileBreakpoint ? 'mobile' : 'desktop';
   const pintor = new Pintor(canvas, motion.maxDevicePixelRatio);
-  const quadros = new FrameStore(tela, motion.maxDecodedChapters);
+  const quadros = new FrameStore(tela, 3, tela === 'desktop' ? 24 : 48);
   const linha = new LinhaDoTempo(manifest);
   const videos = new Map<string, HTMLVideoElement>();
   for (const v of document.querySelectorAll<HTMLVideoElement>('video[data-loop]')) {
     if (v.dataset.loop) videos.set(v.dataset.loop, v);
   }
-  const debug = new URLSearchParams(location.search).has('debug') ? new PainelDebug() : null;
+  const debug = new URLSearchParams(location.search).get('debug') === '1' ? new PainelDebug(tela) : null;
 
   const lenis = new Lenis({ autoRaf: false, lerp: 0.12, wheelMultiplier: 0.9 });
   lenis.on('scroll', ScrollTrigger.update);
@@ -61,13 +90,24 @@ export async function iniciarMotor(): Promise<Motor | null> {
   gsap.ticker.lagSmoothing(0);
 
   let sujo = true;
+  let pintou = false;
+  let direcao: 1 | -1 = 1;
   let ultimoEstado: Estado | null = null;
   let ultimoTema: Theme | null = null;
   let loopAtivo: string | null = null;
+  // O S1 só começa a baixar depois do load (prioridade para o hero).
+  let liberado = document.readyState === 'complete';
+  const aoLoad = (): void => {
+    liberado = true;
+    sujo = true;
+  };
+  if (!liberado) window.addEventListener('load', aoLoad, { once: true });
+
   quadros.aoCarregar = () => {
     sujo = true;
   };
-  lenis.on('scroll', () => {
+  lenis.on('scroll', (l: Lenis) => {
+    if (l.direction === 1 || l.direction === -1) direcao = l.direction;
     sujo = true;
   });
 
@@ -90,65 +130,83 @@ export async function iniciarMotor(): Promise<Motor | null> {
     sujo = false;
     const inicio = performance.now();
     const estado = linha.estado(window.scrollY);
-    quadros.manter(linha.prioridade(estado));
-    pintarEstado(estado);
+    const prioridade = linha.prioridade(estado, direcao);
+    quadros.manter(liberado ? prioridade : prioridade.filter((c) => estado.tipo !== 'loop' || c.id !== manifest.chapters[0]?.id));
+    const ok = pintarEstado(estado);
+    if (ok && !pintou) {
+      pintou = true;
+      raiz.classList.add('motor-pintou');
+    }
     aplicarTema(estado);
     aplicarLoop(estado);
-    if (mudou(estado, ultimoEstado)) {
-      window.dispatchEvent(new CustomEvent('rov:estado', { detail: estado }));
-    }
+    if (mudou(estado, ultimoEstado)) window.dispatchEvent(new CustomEvent('rov:estado', { detail: estado }));
     ultimoEstado = estado;
     debug?.atualizar(estado, quadros, performance.now() - inicio, loopAtivo);
   };
   gsap.ticker.add(desenhar);
 
-  function pintarEstado(estado: Estado): void {
+  /** Desenha o estado; devolve true se desenhou imagem real (não só degradê de espera). */
+  function pintarEstado(estado: Estado): boolean {
     if (estado.tipo === 'loop') {
-      // O <video> cobre o canvas; o canvas mostra o pôster por baixo (sem tela vazia enquanto o vídeo carrega).
-      const poster = estado.loop.poster?.[tela];
-      const img = quadros.imagem(poster);
-      if (img) pintor.cobrir(img, [0.5, 0.5]);
-      else degradeDoCapitulo(manifest.chapters[0]);
-      return;
+      const img = quadros.imagem(estado.loop.poster?.[tela]);
+      if (img) {
+        pintor.cobrir(img, [0.5, 0.5]);
+        return true;
+      }
+      return continuidade() || degradeDoCapitulo(manifest.chapters[0], estado.loop.source === 'placeholder');
     }
-    if (estado.tipo === 'parado') {
-      desenharFim(estado.trecho);
-      return;
-    }
+    if (estado.tipo === 'parado') return desenharFim(estado.trecho);
     const { trecho, progresso, anterior } = estado;
     if (trecho.source === 'video') {
       const total = trecho.frames[tela];
       const indice = Math.round(progresso * (total - 1));
-      const bmp = quadros.quadro(trecho, indice);
-      if (bmp) pintor.cobrir(bmp, trecho.focus);
-      else if (anterior) desenharFim(anterior);
-      else degradeDoCapitulo(trecho);
-      return;
+      const bmp = quadros.quadro(trecho, indice, direcao);
+      if (bmp) {
+        pintor.cobrir(bmp, trecho.focus);
+        quadros.fixar(bmp);
+        return true;
+      }
+      return continuidade() || (anterior ? desenharFim(anterior) : degradeDoCapitulo(trecho, false));
     }
-    // Placeholder: crossfade do keyframe de chegada do trecho anterior para o degradê deste, com leve zoom.
+    // Placeholder: do último quadro do trecho anterior para o degradê deste, com leve zoom (MOTION.md).
     const zoom = 1 + 0.06 * progresso;
-    const deImg = anterior ? quadros.imagem(anterior.keyframe?.[tela]) : null;
-    degradeDoCapitulo(trecho);
-    if (deImg) pintor.cobrir(deImg, anterior?.focus ?? trecho.focus, zoom, 1 - progresso);
+    degradeDoCapitulo(trecho, true);
+    const de = anterior ? fimDe(anterior) : null;
+    if (de && anterior) pintor.cobrir(de, anterior.focus, zoom, 1 - progresso);
+    return true;
   }
 
-  function desenharFim(trecho: ChapterEntry): void {
-    if (trecho.source === 'video') {
-      const total = trecho.frames[tela];
-      const ultimo = quadros.quadro(trecho, total - 1);
-      if (ultimo) return pintor.cobrir(ultimo, trecho.focus);
-      const kf = quadros.imagem(trecho.keyframe?.[tela]);
-      if (kf) return pintor.cobrir(kf, trecho.focus);
+  /** Último quadro (ou keyframe) de um trecho com vídeo; null se ainda não chegou. */
+  function fimDe(trecho: ChapterEntry): ImageBitmap | null {
+    if (trecho.source !== 'video') return null;
+    return quadros.quadro(trecho, trecho.frames[tela] - 1, -1) ?? quadros.imagem(trecho.keyframe?.[tela]);
+  }
+
+  function desenharFim(trecho: ChapterEntry): boolean {
+    const img = fimDe(trecho);
+    if (img) {
+      pintor.cobrir(img, trecho.focus);
+      quadros.fixar(img);
+      return true;
     }
-    degradeDoCapitulo(trecho);
+    if (trecho.source === 'placeholder') return degradeDoCapitulo(trecho, true);
+    return continuidade() || degradeDoCapitulo(trecho, false);
   }
 
-  function degradeDoCapitulo(trecho: ChapterEntry | undefined): void {
+  /** Redesenha o último quadro mostrado (nunca tela vazia enquanto o próximo carrega). */
+  function continuidade(): boolean {
+    const ultimo = quadros.ultimoDesenhado;
+    if (!ultimo) return false;
+    pintor.cobrir(ultimo, [0.5, 0.5]);
+    return true;
+  }
+
+  /** Degradê de céu. `definitivo` = é o visual oficial do placeholder (conta como pintura válida). */
+  function degradeDoCapitulo(trecho: ChapterEntry | undefined, definitivo: boolean): boolean {
     const cores = motion.placeholderColors;
     const ordem = trecho?.order ?? 0;
-    const topo = cores[ordem % cores.length] ?? '#0099FF';
-    const base = cores[(ordem + 3) % cores.length] ?? '#BFE3FF';
-    pintor.degrade(topo, base);
+    pintor.degrade(cores[ordem % cores.length] ?? '#0099FF', cores[(ordem + 3) % cores.length] ?? '#BFE3FF');
+    return definitivo;
   }
 
   function aplicarTema(estado: Estado): void {
@@ -163,6 +221,7 @@ export async function iniciarMotor(): Promise<Motor | null> {
     raiz.style.setProperty('--tint', fonte.tint);
   }
 
+  // Transições com nuvem de meio-tom entre loop e trecho: item 24 do BACKLOG (aqui só a troca básica).
   function aplicarLoop(estado: Estado): void {
     const loop = estado.tipo === 'loop' ? estado.loop : estado.tipo === 'parado' ? estado.loop : undefined;
     const id = loop && loop.source === 'video' ? loop.id : null;
@@ -173,16 +232,15 @@ export async function iniciarMotor(): Promise<Motor | null> {
       v?.classList.remove('ativo');
     }
     loopAtivo = id;
-    if (id && loop) {
-      const v = videos.get(id);
-      if (v) {
-        prepararVideo(v, loop);
-        v.classList.add('ativo');
-        void v.play().catch(() => {
-          // Autoplay bloqueado: fica o pôster (o canvas já desenha por baixo).
-        });
-      }
-    }
+    if (!id || !loop) return;
+    const v = videos.get(id);
+    if (!v) return;
+    prepararVideo(v, loop);
+    v.currentTime = 0;
+    v.classList.add('ativo');
+    void v.play().catch(() => {
+      // Autoplay bloqueado: fica o pôster (o canvas já desenha por baixo).
+    });
   }
 
   /** Na primeira vez que um loop é usado: pôster e fonte (WebM VP9 se o navegador tocar, senão MP4). */
@@ -200,12 +258,20 @@ export async function iniciarMotor(): Promise<Motor | null> {
     }
   }
 
+  // Pausa o loop quando a aba some (economia); volta ao reaparecer.
+  const aoVisibilidade = (): void => {
+    const v = loopAtivo ? videos.get(loopAtivo) : undefined;
+    if (!v) return;
+    if (document.hidden) v.pause();
+    else void v.play().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', aoVisibilidade);
+
   // Carrega já o loop do hero (primeira coisa que a pessoa vê).
   const loopHero = manifest.loops.find((l) => l.section === 'hero' && l.source === 'video');
   const videoHero = loopHero ? videos.get(loopHero.id) : undefined;
   if (loopHero && videoHero) prepararVideo(videoHero, loopHero);
 
-  raiz.classList.add('motor-ativo');
   const motor: Motor = {
     lenis,
     manifest,
@@ -217,11 +283,17 @@ export async function iniciarMotor(): Promise<Motor | null> {
       gsap.ticker.remove(tick);
       gsap.ticker.remove(desenhar);
       window.removeEventListener('resize', aoRedimensionar);
+      window.removeEventListener('load', aoLoad);
+      document.removeEventListener('visibilitychange', aoVisibilidade);
       observador.disconnect();
       lenis.destroy();
+      for (const v of videos.values()) {
+        v.pause();
+        v.classList.remove('ativo');
+      }
       quadros.destruir();
       debug?.destruir();
-      raiz.classList.remove('motor-ativo');
+      if (window.rovMotor === motor) delete window.rovMotor;
     },
   };
   window.rovMotor = motor;

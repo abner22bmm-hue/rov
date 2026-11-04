@@ -1,110 +1,146 @@
-// Carregamento e cache dos quadros (ImageBitmap) por trecho.
-// Regras (MOTION.md): no máximo N trechos decodificados (atual + próximo); se o quadro pedido ainda não
-// chegou, devolve o mais próximo já carregado; nunca tela vazia.
+// Quadros do filme. Memória (MOTION.md + revisão): um quadro desktop decodificado ocupa ~4,7 MB, então
+// NÃO mantemos trechos inteiros decodificados. Guardamos os arquivos comprimidos (~40 KB) dos trechos
+// próximos e decodificamos só uma janela pequena ao redor do quadro atual, na direção do scroll.
+// Regra de continuidade: nunca tela vazia — se o quadro pedido não está pronto, usa o mais próximo
+// decodificado do mesmo trecho e, em último caso, o último quadro desenhado (que nunca é liberado).
 import { urlDoQuadro } from './manifest';
 import type { ChapterEntry } from './types';
 
-interface TrechoCarregado {
-  id: string;
-  quadros: (ImageBitmap | undefined)[];
+interface Trecho {
+  arquivos: (Blob | undefined)[];
   controle: AbortController;
-  carregados: number;
+  baixados: number;
 }
 
-const CONCORRENCIA = 6;
+const CONCORRENCIA_REDE = 6;
+const CONCORRENCIA_DECODIFICACAO = 3;
+const PREFETCH = 6;
 
 export class FrameStore {
-  private trechos = new Map<string, TrechoCarregado>();
-  private imagens = new Map<string, Promise<ImageBitmap | null>>();
+  private trechos = new Map<string, Trecho>();
+  private decodificados = new Map<string, ImageBitmap>();
+  private emDecodificacao = new Set<string>();
+  private fila: { chave: string; blob: Blob }[] = [];
+  private decodificando = 0;
+  private fixado: ImageBitmap | null = null;
   private imagensProntas = new Map<string, ImageBitmap>();
-  /** Chamado quando chega um quadro novo (o pintor redesenha). */
+  private imagensPendentes = new Map<string, AbortController>();
+  private destruido = false;
+  /** Chamado quando chega algo novo para desenhar. */
   aoCarregar: () => void = () => {};
 
   constructor(
     private readonly tela: 'desktop' | 'mobile',
     private readonly maxTrechos: number,
+    private readonly maxDecodificados: number,
   ) {}
 
-  /** Garante que os trechos pedidos estão carregando e libera os demais. A ordem define a prioridade. */
+  /** Mantém baixados (comprimidos) os trechos da lista, em ordem de prioridade; libera os demais. */
   manter(lista: ChapterEntry[]): void {
-    const ids = new Set(lista.slice(0, this.maxTrechos).map((c) => c.id));
+    const escolhidos = lista.slice(0, this.maxTrechos);
+    const ids = new Set(escolhidos.map((c) => c.id));
     for (const [id, t] of this.trechos) {
       if (ids.has(id)) continue;
       t.controle.abort();
-      for (const q of t.quadros) q?.close();
       this.trechos.delete(id);
+      for (const [chave, bmp] of this.decodificados) {
+        if (chave.startsWith(`${id}:`) && bmp !== this.fixado) {
+          bmp.close();
+          this.decodificados.delete(chave);
+        }
+      }
     }
-    for (const ch of lista.slice(0, this.maxTrechos)) this.iniciar(ch);
+    for (const ch of escolhidos) this.iniciar(ch);
   }
 
-  /** Quadro mais próximo de `indice` já decodificado, ou undefined se nenhum chegou. */
-  quadro(ch: ChapterEntry, indice: number): ImageBitmap | undefined {
+  /**
+   * Quadro para desenhar agora. Pede a decodificação do exato e dos próximos na direção do scroll.
+   * Devolve o exato, ou o decodificado mais próximo do mesmo trecho, ou undefined.
+   */
+  quadro(ch: ChapterEntry, indice: number, direcao: 1 | -1 = 1): ImageBitmap | undefined {
     const t = this.trechos.get(ch.id);
     if (!t) return undefined;
-    const exato = t.quadros[indice];
+    for (let k = 0; k <= PREFETCH; k++) this.pedir(ch.id, t, indice + k * direcao);
+    const exato = this.decodificados.get(`${ch.id}:${indice}`);
     if (exato) return exato;
-    for (let d = 1; d < t.quadros.length; d++) {
-      const antes = t.quadros[indice - d];
+    for (let d = 1; d < t.arquivos.length; d++) {
+      const antes = this.decodificados.get(`${ch.id}:${indice - d}`);
       if (antes) return antes;
-      const depois = t.quadros[indice + d];
+      const depois = this.decodificados.get(`${ch.id}:${indice + d}`);
       if (depois) return depois;
     }
     return undefined;
   }
 
-  carregados(id: string): number {
-    return this.trechos.get(id)?.carregados ?? 0;
+  /** Marca o bitmap que acabou de ser desenhado: ele nunca é liberado enquanto for o último na tela. */
+  fixar(bmp: ImageBitmap): void {
+    this.fixado = bmp;
   }
 
-  /** Imagem avulsa (keyframe/pôster), com cache. Devolve a já pronta, ou null e dispara o carregamento. */
+  /** Último quadro desenhado (continuidade quando nada mais está pronto). */
+  get ultimoDesenhado(): ImageBitmap | null {
+    return this.fixado;
+  }
+
+  baixados(id: string): number {
+    return this.trechos.get(id)?.baixados ?? 0;
+  }
+
+  /** Imagem avulsa (keyframe/pôster), com cache. Devolve a pronta, ou null e dispara o download. */
   imagem(url: string | undefined): ImageBitmap | null {
-    if (!url) return null;
+    if (!url || this.destruido) return null;
     const pronta = this.imagensProntas.get(url);
     if (pronta) return pronta;
-    if (!this.imagens.has(url)) {
-      this.imagens.set(
-        url,
-        baixar(url).then((bmp) => {
-          if (bmp) {
-            this.imagensProntas.set(url, bmp);
-            this.aoCarregar();
-          }
-          return bmp;
-        }),
-      );
+    if (!this.imagensPendentes.has(url)) {
+      const controle = new AbortController();
+      this.imagensPendentes.set(url, controle);
+      void baixarBitmap(url, controle.signal).then((bmp) => {
+        this.imagensPendentes.delete(url);
+        if (!bmp) return;
+        if (this.destruido) return bmp.close();
+        this.imagensProntas.set(url, bmp);
+        this.aoCarregar();
+      });
     }
     return null;
   }
 
   destruir(): void {
+    this.destruido = true;
+    this.aoCarregar = () => {};
     this.manter([]);
+    for (const c of this.imagensPendentes.values()) c.abort();
+    this.imagensPendentes.clear();
     for (const bmp of this.imagensProntas.values()) bmp.close();
     this.imagensProntas.clear();
-    this.imagens.clear();
+    for (const bmp of this.decodificados.values()) bmp.close();
+    this.decodificados.clear();
+    this.fixado = null;
+    this.fila = [];
   }
 
   private iniciar(ch: ChapterEntry): void {
-    if (ch.source !== 'video' || this.trechos.has(ch.id)) return;
+    if (ch.source !== 'video' || this.trechos.has(ch.id) || this.destruido) return;
     const total = ch.frames[this.tela];
     if (!total) return;
-    const t: TrechoCarregado = { id: ch.id, quadros: new Array(total), controle: new AbortController(), carregados: 0 };
+    const t: Trecho = { arquivos: new Array(total), controle: new AbortController(), baixados: 0 };
     this.trechos.set(ch.id, t);
-    void this.carregarTrecho(ch, t, total);
+    void this.baixarTrecho(ch, t, total);
   }
 
-  /** Ordem progressiva: primeiro 1 a cada 8 quadros (scrub funciona cedo), depois 1 a cada 2, depois o resto. */
-  private async carregarTrecho(ch: ChapterEntry, t: TrechoCarregado, total: number): Promise<void> {
+  /** Ordem: primeiro e último quadros, depois 1 a cada 8 (scrub funciona cedo), 1 a cada 2, e o resto. */
+  private async baixarTrecho(ch: ChapterEntry, t: Trecho, total: number): Promise<void> {
     const ordem: number[] = [];
     const vistos = new Set<number>();
-    for (const passo of [8, 2, 1]) {
-      for (let i = 0; i < total; i += passo) {
-        if (!vistos.has(i)) {
-          vistos.add(i);
-          ordem.push(i);
-        }
+    const pôr = (i: number): void => {
+      if (i >= 0 && i < total && !vistos.has(i)) {
+        vistos.add(i);
+        ordem.push(i);
       }
-    }
-    if (!vistos.has(total - 1)) ordem.splice(1, 0, total - 1);
+    };
+    pôr(0);
+    pôr(total - 1);
+    for (const passo of [8, 2, 1]) for (let i = 0; i < total; i += passo) pôr(i);
     let proximo = 0;
     const trabalhador = async (): Promise<void> => {
       while (proximo < ordem.length && !t.controle.signal.aborted) {
@@ -112,26 +148,79 @@ export class FrameStore {
         if (indice === undefined) break;
         const url = urlDoQuadro(ch, this.tela, indice);
         if (!url) continue;
-        const bmp = await baixar(url, t.controle.signal);
-        if (!bmp) continue;
-        if (t.controle.signal.aborted) {
-          bmp.close();
-          return;
-        }
-        t.quadros[indice] = bmp;
-        t.carregados++;
+        const blob = await baixarBlob(url, t.controle.signal);
+        if (!blob || t.controle.signal.aborted) continue;
+        t.arquivos[indice] = blob;
+        t.baixados++;
+        // O primeiro e o último quadros já ficam decodificados (pousos e começo da viagem).
+        if (indice === 0 || indice === total - 1) this.pedir(ch.id, t, indice);
         this.aoCarregar();
       }
     };
-    await Promise.all(Array.from({ length: CONCORRENCIA }, trabalhador));
+    await Promise.all(Array.from({ length: CONCORRENCIA_REDE }, trabalhador));
+  }
+
+  private pedir(id: string, t: Trecho, indice: number): void {
+    const chave = `${id}:${indice}`;
+    if (this.decodificados.has(chave) || this.emDecodificacao.has(chave)) return;
+    const blob = t.arquivos[indice];
+    if (!blob) return;
+    this.emDecodificacao.add(chave);
+    this.fila.push({ chave, blob });
+    this.drenar();
+  }
+
+  private drenar(): void {
+    while (this.decodificando < CONCORRENCIA_DECODIFICACAO && this.fila.length > 0) {
+      // Mais recente primeiro: o pedido de agora vale mais que um prefetch antigo.
+      const item = this.fila.pop();
+      if (!item) break;
+      this.decodificando++;
+      void createImageBitmap(item.blob)
+        .then((bmp) => {
+          if (this.destruido || !this.trechos.has(item.chave.split(':')[0] ?? '')) return bmp.close();
+          this.decodificados.set(item.chave, bmp);
+          this.limitar();
+          this.aoCarregar();
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.emDecodificacao.delete(item.chave);
+          this.decodificando--;
+          this.drenar();
+        });
+    }
+    // Pedidos velhos demais saem da fila (o scroll já passou por eles).
+    if (this.fila.length > PREFETCH * 4) {
+      for (const velho of this.fila.splice(0, this.fila.length - PREFETCH * 4)) this.emDecodificacao.delete(velho.chave);
+    }
+  }
+
+  /** Libera os decodificados mais antigos além do limite (nunca o fixado). Map mantém ordem de inserção. */
+  private limitar(): void {
+    for (const [chave, bmp] of this.decodificados) {
+      if (this.decodificados.size <= this.maxDecodificados) break;
+      if (bmp === this.fixado) continue;
+      bmp.close();
+      this.decodificados.delete(chave);
+    }
   }
 }
 
-async function baixar(url: string, signal?: AbortSignal): Promise<ImageBitmap | null> {
+async function baixarBlob(url: string, signal: AbortSignal): Promise<Blob | null> {
   try {
     const resposta = await fetch(url, { signal });
-    if (!resposta.ok) return null;
-    return await createImageBitmap(await resposta.blob());
+    return resposta.ok ? await resposta.blob() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function baixarBitmap(url: string, signal: AbortSignal): Promise<ImageBitmap | null> {
+  const blob = await baixarBlob(url, signal);
+  if (!blob) return null;
+  try {
+    return await createImageBitmap(blob);
   } catch {
     return null;
   }

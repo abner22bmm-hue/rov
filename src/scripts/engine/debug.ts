@@ -9,7 +9,7 @@ export class PainelDebug {
   private marca = performance.now();
   private piorMs = 0;
 
-  constructor() {
+  constructor(private readonly tela: 'desktop' | 'mobile') {
     this.el = document.createElement('pre');
     this.el.setAttribute('aria-hidden', 'true');
     this.el.dataset.debug = '';
@@ -44,7 +44,7 @@ export class PainelDebug {
       linhas.push(`seção   ${estado.secao}`, `modo    loop ${estado.loop.id} (${estado.loop.source})`);
     } else {
       const t = estado.trecho;
-      const total = t.frames.desktop || 0;
+      const total = t.frames[this.tela] || 0;
       const secao = estado.tipo === 'parado' ? estado.secao : `viagem → ${t.section ?? '(continua)'}`;
       const quadro =
         estado.tipo === 'viagem' ? `${Math.round(estado.progresso * Math.max(0, total - 1))}/${total}` : `fim (${total})`;
@@ -52,10 +52,10 @@ export class PainelDebug {
         `seção   ${secao}`,
         `trecho  ${t.id} (${t.source})`,
         `quadro  ${quadro}`,
-        `baixado ${quadros.carregados(t.id)}`,
+        `baixado ${quadros.baixados(t.id)}/${total}`,
       );
     }
-    linhas.push(`loop    ${loop ?? '—'}`, `fps     ${this.fps}`, `pior    ${this.piorMs.toFixed(1)} ms`);
+    linhas.push(`tela    ${this.tela}`, `loop    ${loop ?? '—'}`, `fps     ${this.fps}`, `pior    ${this.piorMs.toFixed(1)} ms`);
     this.el.textContent = linhas.join('\n');
   }
 

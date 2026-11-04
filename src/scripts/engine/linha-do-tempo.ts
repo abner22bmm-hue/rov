@@ -18,6 +18,8 @@ export class LinhaDoTempo {
   zonas: Zona[] = [];
   private limites: { inicio: number; fim: number }[] = [];
   private secaoApos: (string | null)[] = [];
+  /** A partir daqui vale o loop do rodapé (LF). */
+  private inicioRodape = Number.POSITIVE_INFINITY;
 
   constructor(private readonly manifest: Manifest) {}
 
@@ -41,10 +43,14 @@ export class LinhaDoTempo {
       this.limites.push({ inicio: topo - vh * 0.5, fim: topo + el.offsetHeight - vh * 0.5 });
       this.secaoApos.push(trechos[trechos.length - 1]?.section ?? null);
     }
+    const rodape = document.querySelector<HTMLElement>('[data-section="rodape"]');
+    this.inicioRodape = rodape ? rodape.getBoundingClientRect().top + window.scrollY - vh * 0.5 : Number.POSITIVE_INFINITY;
   }
 
   /** Estado do filme para a posição de scroll dada. */
   estado(scrollY: number): Estado {
+    const loopRodape = this.loop('rodape');
+    if (loopRodape && scrollY >= this.inicioRodape) return { tipo: 'loop', loop: loopRodape, secao: 'rodape' };
     const loopHero = this.loop('hero');
     const primeiro = this.limites[0];
     if (!primeiro || scrollY < primeiro.inicio) {
@@ -82,22 +88,29 @@ export class LinhaDoTempo {
     return i > 0 ? lista[i - 1] : undefined;
   }
 
-  /** Trechos que valem a pena manter carregados agora: o atual e o próximo. */
-  prioridade(estado: Estado): ChapterEntry[] {
+  /**
+   * Trechos a manter baixados, em ordem: o atual, o vizinho na direção do scroll e o do outro lado
+   * (para voltar sem "pulo"). Parado numa seção: o que chegou nela e o próximo.
+   */
+  prioridade(estado: Estado, direcao: 1 | -1): ChapterEntry[] {
     const lista = this.manifest.chapters;
-    const atual = estado.tipo === 'loop' ? undefined : estado.trecho;
-    const i = atual ? lista.findIndex((c) => c.id === atual.id) : -1;
-    const resultado: ChapterEntry[] = [];
-    if (estado.tipo === 'viagem' || estado.tipo === 'parado') {
-      if (atual) resultado.push(atual);
-      // Durante a viagem (ou parado numa seção), já baixa o próximo.
-      const prox = lista[i + 1];
-      if (prox) resultado.push(prox);
-    } else {
+    if (estado.tipo === 'loop') {
+      if (estado.secao !== 'hero') {
+        const ultimo = lista[lista.length - 1];
+        return ultimo ? [ultimo] : [];
+      }
       const s1 = lista[0];
-      if (s1) resultado.push(s1);
+      return s1 ? [s1] : [];
     }
-    return resultado;
+    const i = lista.findIndex((c) => c.id === estado.trecho.id);
+    const atual = lista[i];
+    const proximo = lista[i + 1];
+    const anterior = lista[i - 1];
+    if (!atual) return [];
+    if (estado.tipo === 'parado') return [atual, proximo, anterior].filter((c): c is ChapterEntry => Boolean(c));
+    const frente = direcao > 0 ? proximo : anterior;
+    const tras = direcao > 0 ? anterior : proximo;
+    return [atual, frente, tras].filter((c): c is ChapterEntry => Boolean(c));
   }
 
   private naZona(zona: Zona, p: number, indiceZona: number): Estado {

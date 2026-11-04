@@ -6,7 +6,7 @@ import Secao from '../components/ui/Secao.astro';
 import Titulo from '../components/ui/Titulo.astro';
 import Rotulo from '../components/ui/Rotulo.astro';
 import { copy, type Linha } from '../content/copy';
-import { zonasDeViagem, fundoEstatico } from '../lib/filme';
+import { zonasDeViagem, fundoEstatico, temaEstatico } from '../lib/filme';
 import type { SectionId } from '../config/motion';
 
 const zonas = zonasDeViagem();
@@ -57,7 +57,7 @@ const vistas = new Set<SectionId>();
         return (
           <>
             {zona && <div class="zona" data-zona={zona.trechos} style={`--altura: ${zona.alturaVh}vh`} aria-hidden="true" />}
-            <Secao id={item.id} secao={item.secao} rotuloId={item.titulo ? rotuloId : undefined} class={`fundo-estatico ${item.secao === 'transicao' ? 'secao--respiro' : ''}`} style={fundo(item.secao)}>
+            <Secao id={item.id} secao={item.secao} rotuloId={item.titulo ? rotuloId : undefined} class={`fundo-estatico ${temaEstatico(item.secao) === 'dark-on-light' ? 'tema-claro' : ''} ${item.secao === 'transicao' ? 'secao--respiro' : ''}`} style={fundo(item.secao)}>
               {item.capitulo && <Rotulo texto={item.capitulo} />}
               {item.titulo && <Titulo linhas={item.titulo} nivel={item.secao === 'hero' ? 1 : 2} id={rotuloId} />}
             </Secao>
@@ -105,16 +105,24 @@ const vistas = new Set<SectionId>();
   :global(.secao--respiro) {
     min-height: 60svh;
   }
-  /* Sem motor (sem JS ou movimento reduzido): cada seção mostra o keyframe parado como fundo. */
-  :global(html:not(.motor-ativo)) :global(.fundo-estatico) {
+  /* Até o motor pintar o 1º quadro (e sempre sem JS ou com movimento reduzido): cada seção mostra o keyframe
+     parado como fundo. Assim nunca aparece só o céu vazio enquanto o manifest e os quadros carregam. */
+  :global(html:not(.motor-pintou)) :global(.fundo-estatico) {
     background-color: var(--sky);
     background-image: var(--fundo-d, linear-gradient(180deg, var(--sky), #bfe3ff));
     background-size: cover;
     background-position: center;
   }
   @media (max-width: 819px) {
-    :global(html:not(.motor-ativo)) :global(.fundo-estatico) {
+    :global(html:not(.motor-pintou)) :global(.fundo-estatico) {
       background-image: var(--fundo-m, var(--fundo-d, linear-gradient(180deg, var(--sky), #bfe3ff)));
     }
+  }
+  /* Tema do texto por seção na página estática (com o motor, o tema vem do capítulo atual). */
+  :global(html:not(.motor-pintou)) :global(.tema-claro) {
+    --fg: var(--ink);
+    --fg-soft: var(--ink-soft);
+    --fg-shadow: none;
+    color: var(--fg);
   }
 </style>

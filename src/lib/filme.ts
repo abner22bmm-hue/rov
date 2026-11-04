@@ -45,14 +45,19 @@ export function zonasDeViagem(): ZonaDeViagem[] {
   return zonas;
 }
 
-/** URL do fundo estático de uma seção (keyframe do trecho que chega nela), se existir no build. */
+/** URL do fundo estático de uma seção: pôster do loop da seção, se houver; senão o keyframe de chegada. */
 export function fundoEstatico(secao: SectionId, tela: 'desktop' | 'mobile' = 'desktop'): string | null {
-  if (secao === 'hero') {
-    const l0 = manifest?.loops.find((l) => l.id === 'L0');
-    return l0?.poster?.[tela] ?? null;
-  }
+  const loop = manifest?.loops.find((l) => l.section === secao && l.source === 'video');
+  if (loop?.poster) return loop.poster[tela];
   const trecho = manifest?.chapters.find((c) => c.section === secao);
   return trecho?.keyframe?.[tela] ?? null;
+}
+
+/** Tema do texto de uma seção na página estática (o mesmo que o motor aplicaria ao pousar nela). */
+export function temaEstatico(secao: SectionId): 'light-on-dark' | 'dark-on-light' {
+  const loop = manifest?.loops.find((l) => l.section === secao && l.source === 'video');
+  if (loop) return loop.theme;
+  return manifest?.chapters.find((c) => c.section === secao)?.theme ?? 'light-on-dark';
 }
 
 export const temManifest = manifest !== null;
