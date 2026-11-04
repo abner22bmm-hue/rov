@@ -57,5 +57,6 @@ export function manifestPlaceholder(): Manifest {
 export function urlDoQuadro(ch: ChapterEntry, tela: 'desktop' | 'mobile', indice: number): string | null {
   const pasta = ch.path?.[tela];
   if (!pasta) return null;
-  return `${pasta}${String(indice + 1).padStart(4, '0')}.${ch.ext}`;
+  const nome = `${pasta}${String(indice + 1).padStart(4, '0')}.${ch.ext}`;
+  return ch.rev ? `${nome}?v=${ch.rev}` : nome;
 }

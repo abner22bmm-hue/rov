@@ -491,6 +491,11 @@ async function main() {
 
   // Manifest
   const ordemDe = (id) => filme.findIndex((f) => f.cfg.id === id) + 1;
+  // Versão de cada vídeo nas URLs (?v=…): o vercel.json guarda /frames, /video e /keyframes por 1 ano (immutable)
+  // e os nomes não mudam (0001.webp, L0.mp4). Trocar um vídeo muda o hash e quem já visitou baixa o novo.
+  const rev = (id) => (estado.itens[id]?.hash ?? '').slice(0, 10);
+  const comV = (url, id) => (rev(id) ? `${url}?v=${rev(id)}` : url);
+  const porTelaV = (o, id) => ({ desktop: comV(o.desktop, id), mobile: comV(o.mobile, id) });
   const manifest = {
     version: 2,
     generatedAt: new Date().toISOString(),
@@ -502,9 +507,9 @@ async function main() {
       if (!r.video) return { ...base, theme: r.theme, tint: r.tint };
       return {
         ...base,
-        mp4: { desktop: `/video/${l.id}.mp4`, mobile: `/video/${l.id}-m.mp4` },
-        webm: { desktop: `/video/${l.id}.webm`, mobile: `/video/${l.id}-m.webm` },
-        poster: { desktop: `/video/${l.id}.webp`, mobile: `/video/${l.id}-m.webp` },
+        mp4: porTelaV({ desktop: `/video/${l.id}.mp4`, mobile: `/video/${l.id}-m.mp4` }, l.id),
+        webm: porTelaV({ desktop: `/video/${l.id}.webm`, mobile: `/video/${l.id}-m.webm` }, l.id),
+        poster: porTelaV({ desktop: `/video/${l.id}.webp`, mobile: `/video/${l.id}-m.webp` }, l.id),
         seconds: r.seconds, theme: r.theme, tint: r.tint,
       };
     }),
@@ -518,7 +523,8 @@ async function main() {
       };
       if (r.video) {
         comum.path = { desktop: `/frames/desktop/${c.id}/`, mobile: `/frames/mobile/${c.id}/` };
-        comum.keyframe = kfPorTela(`${c.id}-fim`);
+        comum.keyframe = porTelaV(kfPorTela(`${c.id}-fim`), c.id);
+        if (rev(c.id)) comum.rev = rev(c.id);
       }
       return {
         ...comum, ext: 'webp',

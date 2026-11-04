@@ -43,6 +43,8 @@ export interface ChapterEntry {
   path?: PorTela;
   /** Quadros numerados com 4 dígitos a partir de 0001: `${path}${String(i + 1).padStart(4, '0')}.webp`. */
   ext: 'webp';
+  /** Versão do vídeo (hash curto): vai como ?v= nas URLs dos quadros, que ficam em cache por 1 ano. */
+  rev?: string;
   /** Último quadro (keyframe de chegada) em .webp: desktop 1920 px, mobile 960 px. Ausente se não houver vídeo. */
   keyframe?: PorTela;
   theme: Theme;

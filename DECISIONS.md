@@ -175,3 +175,19 @@ Formato: data · decisão · motivo · como reverter.
 ## 2026-11-04 · Divisores de meio-tom por id de seção
 - **Decisão:** `divisoresMeioTom` em `motion.ts` usa o id HTML da seção (`solucoes`, `por-que`, `pra-quem`, `contato`), não o `secao`, porque prova e perguntas compartilham o `secao` de por-que e pra-quem.
 - **Reverter:** apagar as entradas da chave.
+
+## 2026-11-04 · Versão do vídeo nas URLs de mídia (?v=)
+- **Decisão:** o manifest leva um hash curto de cada vídeo (`rev`). As URLs de vídeo, pôster e keyframe saem do pipeline com `?v=<hash>`, e o motor acrescenta o mesmo `?v=` a cada quadro.
+- **Motivo:** banca, rodada 1 (Programador sênior). O `vercel.json` guarda `/frames`, `/video` e `/keyframes` por 1 ano (`immutable`), e os nomes não mudam (`0001.webp`, `L0.mp4`). Se o Tony trocasse um vídeo já existente, quem já visitou continuaria vendo o antigo. Com o hash na URL, trocar o vídeo muda o endereço.
+- **Reverter:** `rev`/`comV` em `scripts/extract-frames.mjs` e `urlDoQuadro` em `src/scripts/engine/manifest.ts`.
+
+## 2026-11-04 · Contraste AA: véu retangular, vidro mais escuro, rótulos de 15 px (banca, rodada 1)
+- **Decisão:**
+  - O `.veu` deixa de ser um halo radial e vira um retângulo de bordas esfumadas, com `--veu-texto` a 0,52 nos capítulos azuis e 0,72 de branco nos claros. O halo radial sumia nos cantos do bloco de texto.
+  - `--glass-card` passa de 0,42 para 0,62.
+  - Rótulos passam de 13 para 15 px.
+  - Na página parada (movimento reduzido ou sem JS): céu de reserva azul fundo, véu leve por seção e emendas suaves entre seções.
+  - O 1º trecho herda o tema do loop do hero até a metade.
+  - A varredura `scripts/contraste.mjs` mede todo texto visível por pixel, a cada 450 px de rolagem.
+- **Motivo:** banca, rodada 1 (REPROVADO pela regra 10: B1–B3). A regra AA vem antes da BRAND ("claro e vibrante"): o site fica um pouco mais escuro atrás do texto.
+- **Reverter:** `tokens.css`, `.veu` em `base.css` e as regras `.fundo-estatico` em `src/pages/index.astro`.
