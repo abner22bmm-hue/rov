@@ -241,3 +241,14 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão:** o hero fica preso na tela (`.prende` + `position: sticky`, desktop e celular) enquanto o S1 anda com o scroll; quando o trecho acaba, a página volta a rolar. A zona do S1 fica dentro do invólucro, absoluta, começando 2 px abaixo do topo: parado no topo continua o loop L0; o primeiro movimento já entra no S1. O percurso extra é um `::after` no fluxo (com `padding-bottom` o sticky não segura). O texto do hero some entre 12% e 50% do S1 (`effects/hero-preso.ts`, GSAP scrub), porque as nuvens brancas derrubariam o contraste AA.
 - **Motivo:** pedido do Tony (gravação do pear.no). Análise do HTML do pear.no feita pelo Codex (GPT 6.1 Terra, só leitura): estrutura `.stage > .pin > canvas`; a lógica fica num bundle externo, nada copiado.
 - **Reverter:** em `index.astro`, tirar `prende: true` do hero; apagar `effects/hero-preso.ts` e o registro em `effects/index.ts`.
+
+## 2026-11-04 · Filme do fundo mais lento e mais suave
+- **Decisão:**
+  - `motion.travelVhPerSecond` de 18 para 33: cada trecho de 8 s passa de ~144vh para ~264vh de rolagem (1,8× mais lento). Zonas, hero preso e `filme.ts` já liam o valor; nada mais assumia 18.
+  - Suavização no motor (`motion.suavizacao`): a posição de scroll usada para escolher estado e quadro (`yExibido`) persegue `window.scrollY` com amortecimento exponencial dependente de dt (tau 140 ms no desktop, 190 ms no celular), então um tranco da roda vira movimento contínuo. Ao chegar a menos de 0,4 px do alvo, encosta e para de pedir desenho.
+  - Mistura entre quadros: o quadro N+1 é desenhado por cima do N com `globalAlpha` igual à fração, só se o vizinho já estiver decodificado (`FrameStore.decodificado`); senão desenha só o atual. Sem quadros extras na memória além da janela já existente.
+  - Lenis: `lerp` 0,12 para 0,1 e `wheelMultiplier` 0,9 para 1 (`motion.lenis`).
+  - Estado, tema, loops, dissolução em meio-tom, cues e `rov:quadro` passam a usar a posição exibida; `motor.estado()` continua devolvendo o alvo e `motor.estadoExibido()` é novo.
+  - Revisão do orquestrador: mistura desligada no celular (`misturaQuadros.mobile: false`; a 12 fps aparecia asa "fantasma") e o texto do hero some mais cedo (4%–30% do S1).
+- **Motivo:** reclamação do Tony ("os vídeos passam muito rápido"); o quadro seguia o scroll direto e pulava a cada tranco da roda, principalmente a 12 fps no celular.
+- **Reverter:** `travelVhPerSecond: 18`; `suavizacao.tauMs` baixo (1) e `misturaQuadros: false` desligam a suavização; `lenis: { lerp: 0.12, wheelMultiplier: 0.9 }`.

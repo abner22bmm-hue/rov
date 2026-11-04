@@ -29,7 +29,10 @@ export interface CueDisparado {
 export interface Motor {
   lenis: Lenis;
   manifest: Manifest;
+  /** Estado para a posição REAL do scroll (o alvo). */
   estado(): Estado;
+  /** Estado que está de fato na tela: segue o alvo com atraso suave (ver `motion.suavizacao`). */
+  estadoExibido(): Estado;
   /** Nomes dos cues que o scroll atual já passou (para quem começa a ouvir depois). */
   cuesPassados(): Set<string>;
   /** Rola até um alvo (âncora, elemento ou posição) com o Lenis. */
@@ -106,13 +109,30 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   let fimAncora = 0;
   let ultimaPinturaReal = false;
 
-  const lenis = new Lenis({ autoRaf: false, lerp: 0.12, wheelMultiplier: 0.9 });
+  const lenis = new Lenis({ autoRaf: false, lerp: motion.lenis.lerp, wheelMultiplier: motion.lenis.wheelMultiplier });
   lenis.on('scroll', ScrollTrigger.update);
   const tick = (tempo: number): void => lenis.raf(tempo * 1000);
   gsap.ticker.add(tick);
   gsap.ticker.lagSmoothing(0);
 
   let sujo = true;
+  // Suavização do filme: `yExibido` (posição de scroll usada para escolher estado e quadro) persegue
+  // `window.scrollY` com amortecimento exponencial por dt; ao alcançar o alvo para e deixa de pedir desenho.
+  const tauS = motion.suavizacao.tauMs[tela] / 1000;
+  let yExibido = window.scrollY;
+  const suavizar = (_tempo: number, deltaMs: number): void => {
+    const alvo = window.scrollY;
+    const dif = alvo - yExibido;
+    if (dif === 0) return;
+    if (Math.abs(dif) <= motion.suavizacao.paradaPx) {
+      yExibido = alvo;
+    } else {
+      const dt = Math.min(deltaMs, 100) / 1000; // aba em segundo plano: não dá salto
+      yExibido += dif * (1 - Math.exp(-dt / tauS));
+    }
+    sujo = true;
+  };
+  gsap.ticker.add(suavizar); // antes de `desenhar` (mesma ordem de registro)
   let pintou = false;
   let direcao: 1 | -1 = 1;
   let ultimoEstado: Estado | null = null;
@@ -192,7 +212,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     if (!sujo) return;
     sujo = false;
     const inicio = performance.now();
-    const estado = linha.estado(window.scrollY);
+    const estado = linha.estado(yExibido);
     const s1 = manifest.chapters[0]?.id;
     const noHero = estado.tipo === 'loop' && estado.secao === 'hero';
     const pedidos = linha
@@ -377,12 +397,24 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     const { trecho, progresso, anterior } = estado;
     if (trecho.source === 'video') {
       const total = trecho.frames[tela];
-      const indice = Math.round(progresso * (total - 1));
-      const bmp = quadros.quadro(trecho, indice, direcao);
+      const posicao = progresso * (total - 1);
+      const base = Math.floor(posicao);
+      const fracao = posicao - base;
+      // Mistura entre quadros: só quando o quadro N exato e o N+1 já estão decodificados (senão, só o atual).
+      const misturar = motion.suavizacao.misturaQuadros[tela] && fracao > 0.02 && base + 1 < total;
+      const bmp = quadros.quadro(trecho, misturar ? base : Math.round(posicao), direcao);
       if (bmp) {
         pintor.cobrir(bmp, trecho.focus);
+        let exibido = quadros.indiceEntregue;
+        if (misturar && exibido === base) {
+          const vizinho = quadros.decodificado(trecho, base + 1);
+          if (vizinho) {
+            pintor.cobrir(vizinho, trecho.focus, 1, fracao);
+            if (fracao >= 0.5) exibido = base + 1;
+          }
+        }
         quadros.fixar(bmp);
-        avisarQuadro(trecho, quadros.indiceEntregue, total);
+        avisarQuadro(trecho, exibido, total);
         dissolverLoops(estado);
         return true;
       }
@@ -588,6 +620,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     lenis,
     manifest,
     estado: () => linha.estado(window.scrollY),
+    estadoExibido: () => linha.estado(yExibido),
     cuesPassados() {
       const passados = new Set<string>();
       for (const c of manifest.chapters) {
@@ -616,6 +649,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     destruir() {
       gsap.ticker.remove(tick);
       gsap.ticker.remove(desenhar);
+      gsap.ticker.remove(suavizar);
       window.removeEventListener('resize', aoRedimensionar);
       window.removeEventListener('load', aoLoad);
       document.removeEventListener('visibilitychange', aoVisibilidade);

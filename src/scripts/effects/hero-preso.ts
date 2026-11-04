@@ -13,9 +13,10 @@ export function init(root: HTMLElement): { destroy(): void } {
   if (!zona || !texto || !document.documentElement.classList.contains('motor-ativo')) return { destroy() {} };
 
   const linha = gsap.timeline({ paused: true });
-  // Progresso 0 → 1 = o S1 inteiro. Indicador some logo no começo; o texto entre 12% e 50% (antes das nuvens).
-  if (indicador) linha.fromTo(indicador, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.15, ease: 'none' }, 0);
-  linha.fromTo(texto, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.38, ease: 'power1.in' }, 0.12);
+  // Progresso 0 → 1 = o S1 inteiro. Indicador some logo no começo; o texto entre 4% e 30% (bem antes das nuvens:
+  // o filme segue o scroll com ~0,2 s de atraso, então o texto precisa sair cedo para não ficar meio apagado no branco).
+  if (indicador) linha.fromTo(indicador, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.1, ease: 'none' }, 0);
+  linha.fromTo(texto, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.26, ease: 'power1.in' }, 0.04);
   linha.set({}, {}, 1);
 
   const gatilho = ScrollTrigger.create({

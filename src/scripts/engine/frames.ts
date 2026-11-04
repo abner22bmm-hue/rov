@@ -113,6 +113,17 @@ export class FrameStore {
     return undefined;
   }
 
+  /**
+   * Quadro exato já decodificado (sem vizinho mais próximo), para a mistura entre quadros. Pede a decodificação
+   * se o arquivo já foi baixado, mas nunca devolve outro quadro no lugar.
+   */
+  decodificado(ch: ChapterEntry, indice: number): ImageBitmap | undefined {
+    const t = this.trechos.get(ch.id);
+    if (!t || indice < 0 || indice >= t.arquivos.length) return undefined;
+    this.pedir(ch.id, t, indice);
+    return this.decodificados.get(`${ch.id}:${indice}`);
+  }
+
   /** Marca o bitmap que acabou de ser desenhado: ele nunca é liberado enquanto for o último na tela. */
   fixar(bmp: ImageBitmap): void {
     this.fixado = bmp;

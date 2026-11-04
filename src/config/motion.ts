@@ -79,8 +79,20 @@ export const divisoresMeioTom: Record<string, { borda: 'topo' | 'base'; alturaVh
 };
 
 export const motion = {
-  /** Altura da zona de viagem por segundo de vídeo (8 s → 144vh). */
-  travelVhPerSecond: 18,
+  /** Altura da zona de viagem por segundo de vídeo (8 s → 264vh). Era 18 (8 s → 144vh): o Tony achou que os
+   *  vídeos passavam rápido demais. 33 deixa cada trecho de 8 s com ~2,6 telas de rolagem (1,8× mais lento),
+   *  ainda curto o bastante para a página não ficar arrastada. Valores entre 30 e 36 são razoáveis. */
+  travelVhPerSecond: 33,
+  /** Suavização do filme: o quadro exibido persegue a posição real do scroll com amortecimento exponencial
+   *  (independe da taxa de quadros). `tauMs` = tempo para cobrir ~63% da distância; maior = mais macio e mais
+   *  atrasado. O celular tem só 12 fps nos quadros e toque nativo (sem inércia do Lenis), então amortece mais.
+   *  `misturaQuadros` = crossfade entre o quadro N e o N+1 conforme a fração (só se o vizinho já estiver
+   *  decodificado; não aumenta a memória). Desligado no celular: a 12 fps a asa anda muito entre dois quadros e a
+   *  mistura mostra uma asa "fantasma". `paradaPx` = distância (px) abaixo da qual o filme encosta no alvo e para. */
+  suavizacao: { tauMs: { desktop: 140, mobile: 190 }, misturaQuadros: { desktop: true, mobile: false }, paradaPx: 0.4 },
+  /** Opções do Lenis (rolagem da página): `lerp` é o amortecimento da roda (menor = mais macio); `wheelMultiplier` 1
+   *  = distância natural da roda, para quem lê o texto não sentir a página pesada. */
+  lenis: { lerp: 0.1, wheelMultiplier: 1 },
   /** Fusão de emenda: abaixo deste SSIM, os primeiros quadros do trecho seguinte são fundidos. */
   seamBlend: { enabled: true, threshold: 0.85, frames: 3 },
   fps: { desktop: 24, mobile: 12 },
