@@ -3,7 +3,7 @@
 //  - [data-entra]: itens, em ordem de data-entra-ordem dentro do mesmo pai.
 //  - [data-cue="<nome>"]: entram no cue do motor (`rov:cue`), sincronizados com o vídeo; direcao -1 = sai.
 //    Sem o cue em ~1,2 s com o item na tela, entram mesmo assim (nunca ficam invisíveis).
-// Só transform + opacidade (autoAlpha/y). Movimento reduzido: não faz nada (tudo visível).
+// Só transform + opacidade (nunca visibility: o que ainda não entrou continua focável por teclado; ao receber foco, aparece na hora). Movimento reduzido: não faz nada (tudo visível).
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -44,16 +44,16 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
   const itens = Array.from(root.querySelectorAll<HTMLElement>('[data-entra]')).filter((el) => !dentroDeCue(el));
 
   const entrar = (el: Element): void => {
-    gsap.to(el, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });
+    gsap.to(el, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });
   };
   const sair = (el: Element): void => {
-    gsap.to(el, { autoAlpha: 0, y: SOBE, duration: 0.45, ease: 'power2.in', overwrite: 'auto' });
+    gsap.to(el, { opacity: 0, y: SOBE, duration: 0.45, ease: 'power2.in', overwrite: 'auto' });
   };
 
   // Estado inicial: só agora (sem JS, tudo visível).
   const todos = [...linhas, ...itens, ...comCue];
   todos.forEach((el) => alvos.add(el));
-  gsap.set(todos, { autoAlpha: 0, y: SOBE });
+  gsap.set(todos, { opacity: 0, y: SOBE });
   html.classList.add('entradas-ativas');
 
   // Agrupa por pai: um gatilho por grupo, com stagger na ordem do DOM (linhas) ou de data-entra-ordem (itens).
@@ -76,7 +76,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
   const criar = (grupos: Map<Element, HTMLElement[]>, stagger: number): void => {
     for (const [pai, filhos] of grupos) {
       const tween = gsap.to(filhos, {
-        autoAlpha: 1,
+        opacity: 1,
         y: 0,
         duration: 0.7,
         ease: 'power3.out',
@@ -121,7 +121,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     for (const el of comCue) {
       if (el.dataset.cue && passados.has(el.dataset.cue)) {
         entrou.add(el);
-        gsap.set(el, { autoAlpha: 1, y: 0 });
+        gsap.set(el, { opacity: 1, y: 0 });
       }
     }
   }
@@ -157,12 +157,36 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     );
   }
 
+  // Teclado: foco em elemento ainda transparente (ou dentro dele) revela na hora e rola até ele.
+  const aoFocar = (e: FocusEvent): void => {
+    const alvoFoco = e.target instanceof HTMLElement ? e.target : null;
+    if (!alvoFoco) return;
+    let el: Element | null = alvoFoco;
+    while (el && !alvos.has(el)) el = el.parentElement;
+    const escondido = !!el && Number(gsap.getProperty(el, 'opacity')) < 0.9;
+    if (el && escondido) {
+      gsap.killTweensOf(el);
+      gsap.set(el, { opacity: 1, y: 0 });
+      entrou.add(el);
+    }
+    // Com o Lenis no comando, o salto nativo do foco é desfeito: rola até o elemento, se estiver fora da tela.
+    const lenis = window.rovMotor?.lenis;
+    if (!lenis) return;
+    const r = (el ?? alvoFoco).getBoundingClientRect();
+    if (!escondido && r.top >= 0 && r.bottom <= window.innerHeight) return;
+    // Posição absoluta a partir do scroll nativo (o Lenis ainda guarda o valor anterior ao salto do foco).
+    const destino = window.scrollY + r.top - (escondido ? 120 : window.innerHeight / 3);
+    lenis.scrollTo(Math.max(0, destino), { duration: 0.8 });
+  };
+  document.addEventListener('focusin', aoFocar);
+
   const consultaReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
   let desligado = false;
   const desligar = (): void => {
     if (desligado) return;
     desligado = true;
     window.removeEventListener('rov:cue', aoCue as EventListener);
+    document.removeEventListener('focusin', aoFocar);
     timers.forEach((t) => window.clearTimeout(t));
     timers.clear();
     gatilhos.forEach((g) => g.kill());
