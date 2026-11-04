@@ -29,7 +29,62 @@ export function init(root: HTMLElement): { destroy(): void } {
     camada.style.setProperty('--mascara-foco', `${fx * 100}% ${fy * 100}%`);
     camada.classList.add('rov-camadas--mascara');
   };
+  // Mesmo modo (cors) do mask-image do CSS: os dois pedidos compartilham o cache (antes a máscara baixava 2x).
+  img.crossOrigin = 'anonymous';
   img.src = MASCARA;
+
+  // Tamanho do ROV: a base das letras fica pelo menos FOLGA px acima do rótulo do hero (sem sobreposição com o texto).
+  const FOLGA = 34; // 24 px de folga visível + margem da medição da linha de base
+  const PISO = 96;
+  const alvoTexto = root.querySelector<HTMLElement>('.hero__texto') ?? document.querySelector<HTMLElement>('.hero__texto');
+  const topoDoDocumento = (el: HTMLElement): number => {
+    let y = 0;
+    let n: HTMLElement | null = el;
+    while (n) {
+      y += n.offsetTop;
+      n = n.offsetParent as HTMLElement | null;
+    }
+    return y;
+  };
+  // Razão (linha de base - topo da caixa de linha) / tamanho da fonte, medida com a fonte real (line-height 0.8).
+  const razaoBase = (): number => {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) return 0.62;
+    const familia = getComputedStyle(texto).fontFamily;
+    ctx.font = `300 100px ${familia}`;
+    const m = ctx.measureText('ROV');
+    const asc = m.fontBoundingBoxAscent;
+    const desc = m.fontBoundingBoxDescent;
+    if (!asc || !(asc + desc)) return 0.62;
+    return ((80 - (asc + desc) * 1) / 2 + asc) / 100;
+  };
+  const dimensionar = (): void => {
+    if (!alvoTexto) return;
+    const vw = window.innerWidth;
+    const mobile = vw < 820;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    let teto = Math.min(Math.max(12 * rem, vw * 0.34), 34 * rem);
+    if (mobile) teto = Math.min(teto, vw * 0.44);
+    // Mede o texto sem o espaço extra de uma rodada anterior.
+    alvoTexto.style.setProperty('--hero-extra', '0px');
+    const topoTexto = topoDoDocumento(alvoTexto);
+    const pad = parseFloat(getComputedStyle(camada).paddingTop) || 0;
+    const k = razaoBase();
+    const disponivel = (topoTexto - FOLGA - pad) / k;
+    // Piso "gigante": se a tela é baixa demais, o ROV mantém um tamanho mínimo e o texto desce (empurrado por margem).
+    const piso = Math.min(teto, Math.max(PISO, vw * 0.33));
+    const f = Math.max(piso, Math.min(teto, disponivel));
+    const extra = Math.max(0, pad + k * f + FOLGA - topoTexto);
+    alvoTexto.style.setProperty('--hero-extra', `${Math.ceil(extra)}px`);
+    camada.style.setProperty('--rov-fs', `${f.toFixed(1)}px`);
+    // Nunca passa dos gutters.
+    const maxLarg = vw - 2 * 16;
+    const larg = texto.getBoundingClientRect().width;
+    if (larg > maxLarg) camada.style.setProperty('--rov-fs', `${(f * (maxLarg / larg)).toFixed(1)}px`);
+  };
+  dimensionar();
+  window.addEventListener('resize', dimensionar);
+  void document.fonts?.ready.then(dimensionar);
 
   // Começa oculta e aplica o estado atual do motor (o efeito pode carregar depois do 1º rov:estado).
   let visivel = true;
@@ -60,6 +115,7 @@ export function init(root: HTMLElement): { destroy(): void } {
   return {
     destroy() {
       window.removeEventListener('rov:estado', aoEstado);
+      window.removeEventListener('resize', dimensionar);
       observador?.disconnect();
       camada.remove();
     },

@@ -54,13 +54,15 @@ const h = copy.hero;
     align-items: flex-start;
     gap: 1.25rem;
     max-width: 44rem;
+    /* Espaço extra calculado por rov-layers.ts quando a tela é baixa demais para o ROV + texto. */
+    margin-top: var(--hero-extra, 0px);
   }
   .hero__titulo {
     margin: 0;
   }
   .hero__sub {
     margin: 0;
-    max-width: 34rem;
+    max-width: 40rem;
     font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
     line-height: var(--lh-body);
     color: var(--fg);
@@ -73,32 +75,40 @@ const h = copy.hero;
     margin-top: 0.5rem;
   }
   .hero__scroll {
-    margin-top: 1.5rem !important;
+    margin: 1.5rem 0 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 0.6rem;
-    margin: 0;
     align-self: flex-start;
     padding: 0.75rem 1.25rem;
     border-radius: 2rem;
-    /* Mais opaco que o vidro dos cards: fica sobre as nuvens brancas (contraste ≥ 4,5:1). */
-    background: rgba(6, 36, 72, 0.68);
-    border: 1px solid var(--glass-card-borda);
+    /* Vidro claro: fica bem sobre nuvens e céu; texto --ink (≥ 4,5:1). */
+    background: color-mix(in srgb, var(--cloud) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cloud) 70%, transparent);
     -webkit-backdrop-filter: blur(var(--glass-blur));
     backdrop-filter: blur(var(--glass-blur));
-    color: var(--fg);
+    color: var(--ink);
     font-family: var(--font-mono);
     font-size: var(--fs-label);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    text-shadow: var(--fg-shadow);
+  }
+  /* Desktop: fora do fluxo, no canto inferior direito (não empurra o texto para cima). */
+  @media (min-width: 820px) {
+    .hero__scroll {
+      position: absolute;
+      z-index: var(--z-content);
+      right: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
+      bottom: clamp(1.5rem, 4vh, 3rem);
+      margin: 0;
+    }
   }
   .hero__scroll-linha {
     position: relative;
     width: 1px;
     height: 2.5rem;
-    background: var(--hairline);
+    background: var(--ink-soft);
   }
   .hero__scroll-linha::after {
     content: '';
@@ -107,8 +117,8 @@ const h = copy.hero;
     left: -3px;
     width: 7px;
     height: 7px;
-    border-right: 1px solid var(--fg-soft);
-    border-bottom: 1px solid var(--fg-soft);
+    border-right: 1px solid var(--ink-soft);
+    border-bottom: 1px solid var(--ink-soft);
     transform: rotate(45deg);
     transform-origin: 70% 70%;
   }

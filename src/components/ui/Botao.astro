@@ -75,11 +75,11 @@ const relFinal = novaAba
     padding: 0.6rem 1.25rem;
   }
   :global(:root[data-theme='dark-on-light']) .botao--pilula {
-    background: var(--orange-text);
+    background: var(--ink);
     color: var(--cloud);
-    font-weight: 800;
+    font-weight: 700;
   }
   :global(:root[data-theme='dark-on-light']) .botao--pilula:hover {
-    filter: brightness(0.92);
+    background: color-mix(in srgb, var(--ink) 82%, var(--cloud));
   }
 </style>

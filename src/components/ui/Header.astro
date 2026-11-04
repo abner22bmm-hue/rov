@@ -14,16 +14,16 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
 
 <header class="header" data-header>
   <div class="header__barra">
-    <nav class="header__nav header__nav--esq veu" aria-label={h.navRotulo}>
+    <nav class="header__nav header__nav--esq" aria-label={h.navRotulo}>
       <ul>
         {esquerda.map((l) => <li><a href={l.ancora} data-ancora>{l.rotulo}</a></li>)}
       </ul>
     </nav>
 
-    <Logo marca={h.logo} href="#inicio" rotulo={h.logoRotulo} class="header__logo veu" />
+    <Logo marca={h.logo} href="#inicio" rotulo={h.logoRotulo} class="header__logo" />
 
     <div class="header__dir">
-      <nav class="header__nav header__nav--dir veu" aria-label={h.navRotuloDireita}>
+      <nav class="header__nav header__nav--dir" aria-label={h.navRotuloDireita}>
         <ul>
           {direita.map((l) => <li><a href={l.ancora} data-ancora>{l.rotulo}</a></li>)}
         </ul>
@@ -160,11 +160,23 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     pointer-events: none;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    background: color-mix(in srgb, var(--tint) 40%, transparent);
+    background: color-mix(in srgb, var(--tint) 12%, transparent);
     transition: opacity var(--dur-med) ease;
   }
   :global(:root[data-theme='dark-on-light']) .header::before {
     background: color-mix(in srgb, var(--cloud) 70%, transparent);
+  }
+  /* Véu único de largura total atrás do header: degradê vertical (opaco na linha do texto, some abaixo). */
+  .header::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -1.75rem 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.9), transparent 100%),
+      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.6), transparent calc(var(--header-h) * 1.1)),
+      linear-gradient(to bottom, var(--veu) 0, var(--veu) calc(var(--header-h) * 0.5), transparent calc(var(--header-h) * 0.9));
   }
   .header--rolou::before,
   .header--aberto::before {

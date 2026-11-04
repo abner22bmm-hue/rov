@@ -17,7 +17,7 @@
 .rov-camadas__texto {
   font-family: var(--font-display);
   font-weight: 300;
-  font-size: var(--fs-rov);
+  font-size: var(--rov-fs, var(--fs-rov));
   line-height: 0.8;
   letter-spacing: -0.02em;
   color: color-mix(in srgb, var(--cloud) 85%, transparent);
@@ -36,6 +36,6 @@
   }
   /* No celular o piso de 12rem estoura a largura: o ROV acompanha a tela (com folga do gutter). */
   .rov-camadas__texto {
-    font-size: min(var(--fs-rov), 31vw);
+    font-size: var(--rov-fs, min(var(--fs-rov), 44vw));
   }
 }

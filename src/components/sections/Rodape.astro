@@ -46,15 +46,17 @@ const [antes, depois] = preencher(r.linhaLegal, {
 </footer>
 
 <style>
+  /* Faixa de pontos ABAIXO da linha legal (no fluxo, sem cruzar o texto), indo até a base da seção. */
   .rodape__meio-tom {
-    position: absolute;
+    position: relative;
     z-index: 0;
-    inset: auto 0 0 0;
-    height: clamp(8rem, 22vh, 14rem);
+    margin: 0.5rem calc(var(--gutter) * -1) calc(var(--rodape-pad) * -1);
+    height: calc(var(--rodape-pad) + 4rem);
     pointer-events: none;
   }
   /* O <section> é renderizado pelo Secao: seletores globais (o escopo do Astro não chega lá). */
   :global(.secao.rodape) {
+    --rodape-pad: clamp(5rem, 12vh, 9rem);
     display: flex;
     align-items: flex-end;
     overflow: hidden;
