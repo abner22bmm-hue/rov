@@ -35,7 +35,8 @@
 
   /* Tema do capítulo atual (o motor troca por data-theme no <html>) */
   --fg: var(--cloud);
-  --fg-soft: rgba(253, 253, 254, 0.86);
+  /* 94% (não 86%): o texto secundário pequeno fica sobre o céu do vídeo e precisa de 4,5:1 com o véu (revisão 28). */
+  --fg-soft: rgba(253, 253, 254, 0.94);
   --fg-shadow: var(--text-shadow-on-sky);
   --tint: #bfe3ff;
   transition: --tint 900ms ease;

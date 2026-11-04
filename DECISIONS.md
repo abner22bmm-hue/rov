@@ -141,10 +141,20 @@ Formato: data · decisão · motivo · como reverter.
 - **Motivo:** revisão 28 (D2): os keyframes das outras seções (~250 KB) baixavam na carga sem nunca aparecer.
 - **Reverter:** apagar a regra `.fundo-estatico:not([data-section='hero'])` em `src/pages/index.astro`.
 
-## 2026-11-04 · Céu do placeholder: paleta do motion.ts com nuvens de meio-tom
-- **Decisão:** os trechos sem vídeo usam as cores de `motion.placeholderColors`, mas só as que mantêm o texto claro legível. Topo e meio usam os azuis em que o branco tem contraste ≥ 3:1 (#0077D9, #0089E6, #0099FF); a base usa os azuis médios (#36ADFF, #4FB6FF, #6CC4FF). Os quase brancos ficam para as nuvens. Entre dois placeholders há crossfade, e não mais troca seca. Nuvens de meio-tom (`engine/nuvens.ts`) cruzam a tela durante a viagem, subindo com o scroll, e somem nas pontas, então nunca ficam atrás do texto parado. O rodapé sem vídeo usa o mesmo céu do último trecho, sem corte na passagem S9 → rodapé.
-- **Motivo:** revisão 28 (D8, D9) e revisão BRAND (item 4: "do cap. 3 ao rodapé vira azul chapado").
-- **Reverter:** `degradeDoCapitulo()` e `nuvensDaViagem()` em `src/scripts/engine/motor.ts`.
+## 2026-11-04 · Céu do placeholder: azul fundo da paleta com nuvens de meio-tom
+- **Decisão:** os trechos sem vídeo usam o azul mais fundo de `motion.placeholderColors` (#0077D9) em toda a altura, com o topo um pouco mais fundo. Não usam o degradê com os azuis claros da lista. A luz e a variação vêm das nuvens de meio-tom (`engine/nuvens.ts`), que cruzam a tela durante a viagem subindo com o scroll e somem nas pontas, então nunca ficam atrás do texto parado. Entre dois placeholders há crossfade. O rodapé sem vídeo usa o mesmo céu do último trecho, sem corte na passagem S9 → rodapé.
+- **Motivo:** revisões 28 (D8, D9) e do motor da volta 06. Com os azuis claros da paleta, o texto pequeno ficava com 3,2–3,7:1 nas seções 4–8 e no rodapé, abaixo do AA, que é regra fixa e vem antes da BRAND. Com #0077D9 o branco tem 4,5:1 mesmo fora do véu de leitura. O "azul chapado" que a revisão BRAND apontou fica atenuado pelas nuvens e pelos divisores de meio-tom, e some de vez quando os vídeos S5–S9 e LF chegarem.
+- **Reverter:** `degradeDoCapitulo()` em `src/scripts/engine/motor.ts`.
+
+## 2026-11-04 · Texto secundário e rótulos mais claros (contraste AA)
+- **Decisão:** `--fg-soft` (texto secundário nos capítulos azuis) passa de 86% para 94% de branco. O rótulo "CAP. …", a linha do fundador e a linha legal do rodapé usam branco pleno (`--fg`).
+- **Motivo:** medição por pixel (fundo p95 atrás de cada texto, com a transparência do texto composta): esses textos ficavam entre 3,8 e 4,4:1.
+- **Reverter:** `tokens.css` (`--fg-soft`), `Rotulo.astro`, `Prova.astro` (`.fundador__meta`) e `Rodape.astro`.
+
+## 2026-11-04 · Rolagem rápida baixa só o conjunto esparso
+- **Decisão:** um trecho só é promovido a "completo" depois de 350 ms no mesmo estado. Quem atravessa o site voando fica com o conjunto esparso (1 a cada 8 quadros), que basta em alta velocidade.
+- **Motivo:** revisão do motor (volta 06): numa rolagem rápida o desktop baixava 6,9 MB; agora baixa 5,6 MB. A rolagem lenta continua igual (todos os quadros, 0 erro).
+- **Reverter:** `PERMANENCIA_MS = 0` em `src/scripts/engine/motor.ts`.
 
 ## 2026-11-04 · Desvios do MOTION mantidos (revisão 28)
 - **Trava do hero em 0,5 tela, não "no primeiro movimento":** o S1 começa quando o hero está meio fora da tela. Assim a pessoa ainda lê e rola o próprio hero (subtítulo e botões) antes da nuvem cobrir. Reverter: `inicio: topo - vh` em `linha-do-tempo.ts → medir()`.

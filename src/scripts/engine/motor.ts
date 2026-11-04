@@ -93,7 +93,6 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const linha = new LinhaDoTempo(manifest);
   const porLuminancia = [...motion.placeholderColors].sort((a, b) => luminancia(a) - luminancia(b));
   const coresEscuras = porLuminancia.filter((c) => luminancia(c) <= 0.31);
-  const coresMedias = porLuminancia.filter((c) => luminancia(c) > 0.31 && luminancia(c) <= 0.5);
   const videos = new Map<string, HTMLVideoElement>();
   for (const v of document.querySelectorAll<HTMLVideoElement>('video[data-loop]')) {
     if (v.dataset.loop) videos.set(v.dataset.loop, v);
@@ -116,10 +115,29 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   let ultimoEstado: Estado | null = null;
   let ultimoTema: Theme | null = null;
   let loopAtivo: string | null = null;
+  let liberado = false;
+  let destruido = false;
+  // Nuvens do modo placeholder: a folha é desenhada no tempo ocioso (e de novo quando a tela muda de tamanho).
+  const nuvens = new NuvensMeioTom();
+  const temPlaceholder = manifest.chapters.some((c) => c.source === 'placeholder');
+  let idNuvens = 0;
+  function agendarNuvens(): void {
+    if (!temPlaceholder || !liberado || destruido) return;
+    const preparar = (): void => {
+      if (!destruido) nuvens.preparar(document.documentElement.clientWidth, document.documentElement.clientHeight);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.cancelIdleCallback(idNuvens);
+      idNuvens = window.requestIdleCallback(preparar, { timeout: 3000 });
+    } else {
+      window.clearTimeout(idNuvens);
+      idNuvens = window.setTimeout(preparar, 500);
+    }
+  }
+
   // O S1 só começa a baixar depois do load (prioridade para o hero), e em duas etapas: o conjunto esparso
   // logo após o load; o resto na primeira interação (roda, toque, tecla) ou 5 s depois do load. Assim quem
   // só olha o hero não baixa o trecho inteiro (revisão 28, D1).
-  let liberado = false;
   let s1Completo = false;
   let esperaS1 = 0;
   const INTERACOES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
@@ -140,23 +158,10 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   if (document.readyState === 'complete') queueMicrotask(aoLoad);
   else window.addEventListener('load', aoLoad, { once: true });
 
-  // Nuvens do modo placeholder: a folha é desenhada no tempo ocioso (e de novo quando a tela muda de tamanho).
-  const nuvens = new NuvensMeioTom();
-  const temPlaceholder = manifest.chapters.some((c) => c.source === 'placeholder');
-  let idNuvens = 0;
-  function agendarNuvens(): void {
-    if (!temPlaceholder || !liberado) return;
-    const preparar = (): void => {
-      nuvens.preparar(document.documentElement.clientWidth, document.documentElement.clientHeight);
-    };
-    if (typeof window.requestIdleCallback === 'function') {
-      window.cancelIdleCallback(idNuvens);
-      idNuvens = window.requestIdleCallback(preparar, { timeout: 3000 });
-    } else {
-      window.clearTimeout(idNuvens);
-      idNuvens = window.setTimeout(preparar, 500);
-    }
-  }
+  const PERMANENCIA_MS = 350;
+  let chaveEstado = '';
+  let desdeEstado = 0;
+  let esperaPermanencia = 0;
 
   quadros.aoCarregar = () => {
     sujo = true;
@@ -191,7 +196,19 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       .prioridade(estado, direcao)
       .filter((p) => liberado || !noHero || p.trecho.id !== s1)
       .map((p) => (noHero && p.trecho.id === s1 ? { trecho: p.trecho, completo: s1Completo } : p));
-    quadros.manter(pedidos);
+    // Rolagem rápida: um trecho só baixa inteiro depois de PERMANENCIA_MS nele; quem passa voando fica com o
+    // conjunto esparso, que basta para a imagem em alta velocidade (revisão do motor, volta 06).
+    const chave = estado.tipo === 'loop' ? '' : `${estado.tipo}:${estado.trecho.id}`;
+    if (chave !== chaveEstado) {
+      chaveEstado = chave;
+      desdeEstado = performance.now();
+      window.clearTimeout(esperaPermanencia);
+      esperaPermanencia = window.setTimeout(() => {
+        sujo = true;
+      }, PERMANENCIA_MS + 20);
+    }
+    const passando = chave !== '' && performance.now() - desdeEstado < PERMANENCIA_MS;
+    quadros.manter(passando ? pedidos.map((p) => ({ trecho: p.trecho, completo: false })) : pedidos);
     const ok = pintarEstado(estado);
     ultimaPinturaReal = ok;
     if (ok && !pintou) {
@@ -331,15 +348,14 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
 
   /**
    * Céu dos trechos sem vídeo, com as cores de `motion.placeholderColors`. O tema desses trechos é "texto
-   * claro", então topo e meio usam só os azuis em que o branco tem contraste ≥ 3:1 e a base, os azuis médios;
-   * os quase brancos ficam para as nuvens. Cada capítulo tem a sua combinação (alternância suave).
-   * `definitivo` = é o visual oficial do placeholder (conta como pintura válida).
+   * claro" e o texto pequeno precisa de 4,5:1 em qualquer ponto da tela, mesmo fora do véu de leitura. `definitivo` = é o visual oficial do placeholder (conta como pintura válida).
    */
   function degradeDoCapitulo(trecho: ChapterEntry | undefined, definitivo: boolean, alpha = 1): boolean {
-    const k = trecho?.order ?? 0;
-    const topo = coresEscuras[k % 2] ?? '#0077D9';
-    const meio = coresEscuras[(k % 2) + 1] ?? '#0099FF';
-    const base = coresMedias[k % Math.max(1, coresMedias.length)] ?? '#36ADFF';
+    // O azul mais fundo da paleta (#0077D9: branco 4,5:1 sem véu) em toda a altura, com o topo um pouco mais
+    // fundo (céu "de cima"). A luz e a variação entre capítulos ficam com as nuvens de meio-tom.
+    const base = coresEscuras[0] ?? '#0077D9';
+    const topo = escurecer(base, 0.14);
+    const meio = base;
     pintor.degrade(topo, meio, alpha, base);
     return definitivo;
   }
@@ -484,6 +500,10 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         v.classList.remove('ativo');
       }
       quadros.destruir();
+      destruido = true;
+      if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idNuvens);
+      window.clearTimeout(idNuvens);
+      window.clearTimeout(esperaPermanencia);
       nuvens.liberar();
       window.clearTimeout(esperaS1);
       for (const ev of INTERACOES) window.removeEventListener(ev, liberarS1);
@@ -494,6 +514,13 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   window.rovMotor = motor;
   window.dispatchEvent(new CustomEvent('rov:pronto', { detail: motor }));
   return motor;
+}
+
+/** Escurece #RRGGBB misturando com o --ink (#0B2540) na proporção `t`. */
+function escurecer(hex: string, t: number): string {
+  const tinta = [0x0b, 0x25, 0x40];
+  const canais = [1, 3, 5].map((i, j) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + (tinta[j] ?? 0) * t));
+  return `#${canais.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Luminância relativa (WCAG) de uma cor #RRGGBB. */
