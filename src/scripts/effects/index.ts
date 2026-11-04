@@ -30,8 +30,20 @@ const registros: Registro[] = [
 ];
 
 const ativos: Efeito[] = [];
+const importacoes = new Map<Registro, Promise<Modulo>>();
 let geracao = 0;
 let emAndamento: Promise<void> | null = null;
+
+/** Antecipa os imports em paralelo, sem inicializar os efeitos nem repetir carregamentos. */
+export function precarregarEfeitos(): void {
+  for (const r of registros) {
+    if (importacoes.has(r) || !document.querySelector(r.seletor)) continue;
+    const promessa = r.carregar();
+    // O import pode falhar antes de montar() chegar nele; o catch por efeito trata o erro depois.
+    void promessa.catch(() => {});
+    importacoes.set(r, promessa);
+  }
+}
 
 /** Liga os efeitos (uma vez; chamadas simultâneas compartilham a mesma inicialização). */
 export function iniciarEfeitos(): Promise<void> {
@@ -42,11 +54,12 @@ export function iniciarEfeitos(): Promise<void> {
 }
 
 async function montar(minha: number): Promise<void> {
+  precarregarEfeitos();
   for (const r of registros) {
     const alvos = r.seletor === 'body' ? [document.body] : [...document.querySelectorAll<HTMLElement>(r.seletor)];
     if (alvos.length === 0) continue;
     try {
-      const modulo = await r.carregar();
+      const modulo = await importacoes.get(r)!;
       // pararEfeitos() durante o import: não monta mais nada desta geração.
       if (minha !== geracao) return;
       for (const alvo of alvos) ativos.push(modulo.init(alvo));

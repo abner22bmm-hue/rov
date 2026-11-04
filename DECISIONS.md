@@ -201,3 +201,11 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão:** a cobertura branca de meio-tom na entrada e saída dos loops (hero↔S1, L2) fica como está, com cobertura total. No celular fraco ela vira um flash branco curto.
 - **Motivo:** está especificada no MOTION.md e esconde a troca entre o vídeo e o canvas: com teto de opacidade, a troca apareceria. Ela dura 250–800 ms, aparece 1 vez por passagem e fica abaixo de 3 por segundo. Dois revisores acharam forte. Deixar azulada ou mais leve é decisão visual do Tony (ver PROGRESS, "Para o Tony amanhã").
 - **Reverter / mudar:** a cor `'#FDFDFE'` passada à `Transicao` em `motor.ts`.
+
+## 2026-11-04 · Avaliação final (Fable 5.1): só a parte segura do LCP foi aplicada
+- **Decisão:**
+  - Aplicadas: imports dos efeitos em paralelo e antecipados (iniciados junto com o motor) e preload da Cormorant 300 na página inicial.
+  - Não aplicadas, porque mudam o visual ou o ritmo e vão para aprovação do Tony (PROGRESS, "Para o Tony amanhã"): as outras sugestões de desempenho, como renderizar o ROV no HTML e trocar o vidro por cor sólida no celular, e todas as de visual, ritmo, cor e texto.
+- **Motivo:** regra do item 30. O LCP do celular (3,5 s) descumpria a meta de 2,5 s do MOTION; a parte segura o levou a 3,3 s.
+- **Reverter:** `precarregarEfeitos()` em `src/scripts/effects/index.ts` e `src/pages/index.astro`; o preload `fonteRov` em `src/layouts/Base.astro`.
+

@@ -198,3 +198,90 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
     - privacidade citando WhatsApp/Meta na transferência internacional.
   - **Lighthouse mobile** oscilou entre 74 e 92 (mediana 85) com a máquina carregada; medir de novo com ela ociosa (item 30).
 - **Próximo item:** 30 · avaliação final com Fable 5.1.
+
+### Volta 08 · 11:00 UTC · Avaliação final com Fable 5.1 (item 30) e encerramento
+- **Avaliador:** Fable 5.1, independente. Só mediu e recomendou, sem alterar código. Relatório em `qa/avaliacao-fable/RELATORIO.md`, com as gravações `qa/avaliacao-fable/rolagem-desktop.webm` e `qa/avaliacao-fable/rolagem-mobile.webm` e as folhas de contato na mesma pasta.
+- **Números principais:**
+  - Primeira carga: 1,35 MB no desktop e 0,53 MB no celular.
+  - Lighthouse celular: 92, LCP 3,3 s, CLS 0. Desktop: 97, LCP 1,2 s.
+  - Desenho do motor: p50 de 0,2 ms no desktop e 1,0 ms no celular com CPU 4×.
+  - Sem vazamento de memória e sem aquecimento em 5 rolagens seguidas no celular.
+  - Transições sem pulo de imagem nos dois sentidos. 0 erros de console.
+- **Aplicado (só desempenho, nada visível):**
+  - Imports dos efeitos antecipados em paralelo e preload da fonte do ROV gigante.
+  - Feito pelo GPT 6.1 Sol (Codex), revisado pelo Opus.
+  - LCP do celular 3.503 → 3.329 ms; Performance 90 → 92. A tabela antes × depois está no fim do relatório.
+- **Verificação final:**
+  - `npm run build` e `npm run check` com 0/0/0.
+  - `node scripts/qa.mjs`: 28 screenshots, 0 erros.
+  - Rolagem de ponta a ponta rápida e lenta, desktop e celular: 0 erros, canvas nunca vazio.
+  - Contraste AA: 0 textos abaixo da meta, normal e reduzido.
+  - Teclado e âncoras OK.
+- **Screenshots:** `qa/screenshots/volta-08/`.
+- **Estado do BACKLOG:** todos os itens marcados; banca APROVADA na rodada 2; avaliação final concluída. Loop encerrado.
+
+## Para o Tony amanhã
+
+### O que ver primeiro
+1. **Rode o site** (comandos abaixo), abra `http://127.0.0.1:4329/` e role do topo ao rodapé. Primeiro devagar, depois rápido e voltando para cima. Com `?debug=1` no fim do endereço aparece um painel com o trecho e o quadro do vídeo.
+2. **Assista às gravações da avaliação final:** `qa/avaliacao-fable/rolagem-desktop.webm` e `qa/avaliacao-fable/rolagem-mobile.webm`. Leia o resumo do `qa/avaliacao-fable/RELATORIO.md`.
+3. **Veja o veredito da banca:** `qa/banca/rodada-2/chefe.md`, que aprovou depois de reprovar na rodada 1 por contraste e teclado. Todo o histórico de decisões está em `DECISIONS.md`.
+
+### Comandos para rodar localmente
+```bash
+npm install
+```
+```bash
+npm run frames
+```
+```bash
+npm run build
+```
+```bash
+npm run preview
+```
+(`npm run dev` também funciona para mexer com recarga automática. `npm run check` confere os tipos. `npm run qa` tira as screenshots por seção.)
+
+### O que depende de você
+- **Vídeos que faltam:** `S5.mp4`, `S6.mp4`, `S7.mp4`, `S8.mp4`, `S9.mp4` e `LF-footer-loop.mp4` em `assets/videos/`. Depois rode `npm run frames`; o site passa a usá-los sem mudar código. Hoje esses trechos (do cap. 3 ao rodapé) ficam em placeholder: céu azul com nuvens de pontinhos. Esse é o maior salto de qualidade possível agora (ver sugestão 1 do Fable).
+- **Número do agente de demonstração:** `demoAgentNumber` em `src/config/site.ts`. Vazio, os botões de demo usam o WhatsApp de contato.
+- **Link do Instagram:** `instagram` em `src/config/site.ts`. Vazio, o link não aparece.
+- **Foto real do fundador:** `founder.photo` em `src/config/site.ts`.
+- **Textos para revisar:**
+  - a resposta "E os dados dos meus clientes?" do FAQ (`src/content/copy.ts`, marcada `// REVISAR COM O TONY`);
+  - o trecho do formulário na política de privacidade (`content/legal/politica-de-privacidade.md`, marcado `REVISAR COM O TONY`);
+  - "role para ver como" no hero, que vem da SPEC e soou cortado para 3 revisores da banca e para o Fable. Sugestão: "role para ver como funciona".
+- **Webhook de leads** (opcional): se quiser registrar os contatos do formulário, defina `PUBLIC_LEAD_WEBHOOK`. A URL fica pública no site, então o endpoint precisa de limite de taxa e validação no servidor.
+- **Codex:** o plano do ChatGPT atingiu o limite de uso durante a noite; o Sonnet cobriu os papéis do GPT 6.1 até as 10h26 (ver `BLOCKERS.md`).
+- **Decisões de visual que tomei e você pode querer rever:**
+  - Para cumprir o contraste AA (regra 10), há um véu escuro atrás dos blocos de texto e vidro mais escuro nos cards. O site ficou um pouco menos "claro e vibrante" que o mockup.
+  - O céu dos trechos sem vídeo ficou no azul mais fundo da paleta (#0077D9).
+  - O rastro laranja do S1 é curto, porque a câmera acompanha a andorinha.
+  - A nuvem branca das transições (hero↔S1 e loop da seção 2) é a do MOTION; dois revisores acharam forte.
+
+### Sugestões do Fable para aprovar (não aplicadas: mudam visual, animação, ritmo, cor ou texto)
+Em ordem de impacto, com a evidência em `qa/avaliacao-fable/`:
+1. **Dar vida à segunda metade da página (S5–S9 e rodapé)** — cor/animação, esforço médio. Hoje é azul liso com a mesma onda de pontinhos. A solução definitiva são os vídeos. Até lá: imagens paradas de céu como keyframes (o crossfade com zoom já existe), 2 ou 3 desenhos diferentes de nuvem por trecho e um degradê de verdade. Evidência: `qa/avaliacao-fable/folha-video-desktop.jpg`, `qa/avaliacao-fable/folha-secoes-desktop.jpg`, `qa/avaliacao-fable/secoes-desktop/`.
+2. **No celular, o texto cobre a andorinha no hero e no cap. 1** — visual, esforço baixo/médio. Mudar o enquadramento do vídeo no celular (`loopFocus`) ou encurtar o véu. Evidência: `qa/avaliacao-fable/carga-mobile-4g-cpu4x-hero-load2s.jpg`, `qa/avaliacao-fable/secoes-mobile/01-inicio.jpg`, `qa/avaliacao-fable/secoes-mobile/03-problema.jpg`.
+3. **Seção de respiro com 100% da tela em vez de 60%** — ritmo, esforço baixo. É um bug de especificidade de CSS: depois do mergulho o quadro fica parado por uns 900 px. Corrigir encurta a página. Evidência: `qa/avaliacao-fable/folha-video-desktop-inicio.jpg` (0:09–0:15).
+4. **Véus retangulares parecem "manchas" sobre o céu liso dos placeholders** — cor, esforço baixo. Nos trechos sem vídeo, o véu e o vidro mais leves bastariam, com um céu um pouco mais escuro. Evidência: `qa/avaliacao-fable/secoes-desktop/06-como-funciona.jpg`, `08-por-que.jpg`, `10-pra-quem.jpg`, `12-contato.jpg`.
+5. **LCP do celular ainda em 3,3 s** (meta 2,5 s) — desempenho com risco visual, esforço baixo/médio. Desenhar o "ROV" gigante já no HTML, em vez de criá-lo por JS, ganharia de 0,5 a 0,9 s, mas o tamanho dele pode ajustar logo depois da carga. Evidência: Lighthouse no relatório, seção 2.3.
+6. **Flash branco liso em celulares de 4 núcleos** (muitos Android e iPhone) — animação/cor, esforço baixo. Usar a nuvem de pontinhos mais aberta ou um tom azul-claro em vez de branco. Evidência: `qa/avaliacao-fable/transicao-mobile-hero-S1-desce.jpg`, `qa/avaliacao-fable/transicao-mobile-S2-L2-entra-desce.jpg`.
+7. **Celular lento: vidro com desfoque, sombras e divisores animados pesam na rolagem** — desempenho que muda o visual, esforço médio. No celular: vidro sólido, divisores parados, sombra só nos títulos. Validar num aparelho real. Evidência: relatório, seção 2.4.
+8. **O filme corre rápido** (18vh por segundo de vídeo) — ritmo, esforço baixo. Subir para 24–28vh/s, pelo menos no S2/S3, deixa a cena do fio respirar. Evidência: relatório, seção 2.4; `qa/avaliacao-fable/folha-video-desktop-inicio.jpg`.
+9. **Croqui técnico do cap. 3 tímido** — visual/animação, esforço médio. Vetorizar da andorinha real, com cotas e 5 chamadas ligadas às etapas. Evidência: `qa/avaliacao-fable/secoes-desktop/06-como-funciona.jpg`.
+10. **O título do hero cruza o "ROV" fixo antes da transição** — ritmo/visual, esforço baixo. Apagar o ROV nos primeiros 300 px de rolagem.
+11. **Textos:** "role para ver como" e a resposta do FAQ sobre dados (ver acima).
+12. **"✦ ✦ ✦" soltos no formulário do celular** — visual, esforço baixo. Evidência: `qa/avaliacao-fable/secoes-mobile/12-contato.jpg`.
+13. **Fontes e JS:** Jakarta 300 só no logo e Allura inteira para 2 palavras. Ganho de 40–60 KB, mas mexe nas fontes.
+14. **Picos ao liberar quadros da memória em celular lento** — desempenho, esforço baixo, impacto baixo.
+15. **Cards de vidro escuro sobre fotos claras (cap. 1 e 2)** — cor, esforço baixo. Vidro branco leitoso com texto escuro nos capítulos claros. Evidência: `qa/avaliacao-fable/secoes-desktop/03-problema.jpg`, `04-a-rov.jpg`.
+
+### Melhorias sugeridas pela banca (médias/baixas, não bloquearam)
+Lista completa na entrada da volta 07 acima e em `qa/banca/rodada-2/chefe.md`. As principais:
+- CSP sem `'unsafe-inline'`, com o hash do único script inline;
+- letras de 12 px em "01–05" e "21:47";
+- alvos pequenos na navegação lateral do desktop;
+- foco do formulário depois de clique duplo;
+- celular deitado muito baixo (740×360).
+

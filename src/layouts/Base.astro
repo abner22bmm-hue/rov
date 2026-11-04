@@ -7,6 +7,7 @@ import '@fontsource/plus-jakarta-sans/500.css';
 import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/800.css';
 import fonteTitulo from '@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-800-normal.woff2?url';
+import fonteRov from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff2?url';
 import '@fontsource/allura/400.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '../styles/tokens.css';
@@ -53,6 +54,7 @@ const imagem = new URL(ogImage, site.domain).href;
     <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" as="font" type="font/woff2" href={fonteTitulo} crossorigin />
+    {preloadHero && <link rel="preload" as="font" type="font/woff2" href={fonteRov} crossorigin />}
     {preloadHero?.mobile && <link rel="preload" as="image" href={preloadHero.mobile} media="(max-width: 819px)" fetchpriority="high" type="image/webp" />}
     {preloadHero?.desktop && <link rel="preload" as="image" href={preloadHero.desktop} media="(min-width: 820px)" fetchpriority="high" type="image/webp" />}
     <JsonLd />

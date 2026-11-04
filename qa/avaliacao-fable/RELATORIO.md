@@ -333,3 +333,28 @@ Tipo: **DESEMPENHO** (não muda nada visível) ou **VISUAL / ANIMAÇÃO / RITMO 
 - Transições: `transicao-desktop-*.jpg`, `transicao-mobile-*.jpg` (8 casos cada).
 - Primeira carga (hero em `load` + 2 s): `carga-desktop-hero-load2s*.jpg`, `carga-mobile-4g-cpu4x-hero-load2s*.jpg`, `carga-mobile-sem-limite-hero-load2s*.jpg`.
 - Dados brutos (fora do repositório): `/tmp/claude-0/-home-user-rov/fe3bcb74-b324-5648-a275-c3de091e4e0c/scratchpad/fable/` (`carga.json`, `rolagem-*.json`, `transicoes-*.json`, `memoria-*.json`, `perfil-*.json`, `lh/*.json`).
+
+## 6. Aplicado pelo orquestrador depois desta avaliação (só desempenho, nada visível)
+
+**Regra do item 30:** aplicar só melhorias de DESEMPENHO de impacto alto e esforço baixo/médio, que não mudam visual nem texto. Nenhuma das 4 melhorias de desempenho veio com impacto alto. O orquestrador aplicou só a parte segura do item 5, porque o LCP do celular descumpre a meta do `docs/MOTION.md` (< 2,5 s). Feito pelo GPT 6.1 Sol (Codex) e revisado pelo Opus.
+- **Imports dos efeitos em paralelo e antecipados:** começam junto com o motor. Antes eram um depois do outro, só depois do motor. A ordem de inicialização ficou igual.
+- **Preload da Cormorant Garamond 300** (latin, woff2), a fonte do "ROV" gigante, só na página inicial.
+- **Fora do que foi aplicado:** renderizar o `span.rov-camadas__texto` no HTML, que é o maior ganho estimado (−0,5 a −0,9 s). Isso pode mudar o tamanho do ROV na carga, então vai para aprovação do Tony.
+
+**Antes × depois** (Lighthouse 13.6, celular, 3 rodadas na mesma máquina ociosa, mesmo script):
+
+| Métrica (mediana) | Antes | Depois |
+|---|---|---|
+| Performance | 90 (92/89/90) | **92** (92/92/92) |
+| LCP | 3.503 ms (3.322/3.503/3.561) | **3.329 ms** (3.289/3.336/3.329) |
+| TBT | 5 ms | 40 ms |
+| FCP | 905 ms | 906 ms |
+| Primeira carga (load + 2 s) | 1,38 MB desktop / 0,54 MB celular | igual (+ ~20 KB da fonte, que já era baixada depois) |
+
+**Verificação depois da mudança:**
+- `npm run check` 0/0/0.
+- QA de 28 screenshots, 0 erros de console.
+- Rolagem rápida e lenta de ponta a ponta, desktop e celular: 0 erros e canvas nunca vazio.
+- Âncoras e teclado: critérios (a)–(e) da banca, rodada 2, cumpridos.
+- Screenshots em `qa/screenshots/volta-08/`, visualmente iguais às de antes.
+

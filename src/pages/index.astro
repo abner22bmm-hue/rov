@@ -99,7 +99,8 @@ const vistas = new Set<SectionId>();
 
 <script>
   import { iniciarMotor } from '../scripts/engine/motor';
-  import { iniciarEfeitos } from '../scripts/effects';
+  import { iniciarEfeitos, precarregarEfeitos } from '../scripts/effects';
+  precarregarEfeitos();
   // Os efeitos começam depois do motor (eles ouvem os eventos dele); sem motor, começam do mesmo jeito.
   void iniciarMotor().finally(() => void iniciarEfeitos());
 </script>
