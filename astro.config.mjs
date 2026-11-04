@@ -13,6 +13,9 @@ export default defineConfig({
   compressHTML: true,
   integrations: [sitemap()],
   vite: {
+    // Nada embutido como data: (as fontes cirílicas/vietnamitas pequenas viravam data: e a CSP font-src 'self'
+    // as bloqueava, com 13 erros no console; banca, rodada 1).
+    build: { assetsInlineLimit: 0 },
     // Pastas que não fazem parte do site novo.
     server: { watch: { ignored: ['**/_legado/**', '**/.worktrees/**', '**/assets/videos/**', '**/qa/**'] } },
   },

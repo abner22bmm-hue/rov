@@ -63,14 +63,24 @@ a {
   isolation: isolate;
 }
 .veu::before {
+  --veu-borda-y: 2.5rem;
   content: '';
   position: absolute;
   /* Lateral limitada ao gutter: um halo que passa da tela alarga a viewport no celular (rolagem horizontal). */
-  inset: -2.5rem calc(var(--gutter) * -1);
+  inset: calc(var(--veu-borda-y) * -1) calc(var(--gutter) * -1);
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(closest-side, var(--veu), transparent);
-  border-radius: 50%;
+  /* Retângulo de bordas esfumadas (dois degradês de máscara cruzados): o bloco de texto inteiro fica sobre o véu,
+     inclusive os cantos, onde o halo radial antigo já tinha sumido (banca, rodada 1). */
+  background: var(--veu-texto);
+  -webkit-mask:
+    linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--veu-borda-y), #000 calc(100% - var(--veu-borda-y)), transparent);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--veu-borda-y), #000 calc(100% - var(--veu-borda-y)), transparent);
+  mask-composite: intersect;
 }
 
 .sr-only {

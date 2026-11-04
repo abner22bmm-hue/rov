@@ -169,16 +169,34 @@ const vistas = new Set<SectionId>();
   }
   /* Até o motor pintar o 1º quadro (e sempre sem JS ou com movimento reduzido): cada seção mostra o keyframe
      parado como fundo. Assim nunca aparece só o céu vazio enquanto o manifest e os quadros carregam. */
+  /* Sem keyframe (trechos em placeholder): o mesmo céu fundo que o motor desenha, para o texto claro ter 4,5:1. */
   :global(html:not(.motor-pintou)) :global(.fundo-estatico) {
-    background-color: var(--sky);
-    background-image: var(--fundo-d, linear-gradient(180deg, var(--sky), #bfe3ff));
+    --ceu-reserva: linear-gradient(180deg, #026bc4, #0077d9);
+    background-color: #0077d9;
+    background-image: var(--fundo-d, var(--ceu-reserva));
     background-size: cover;
     background-position: center;
   }
   @media (max-width: 819px) {
     :global(html:not(.motor-pintou)) :global(.fundo-estatico) {
-      background-image: var(--fundo-m, var(--fundo-d, linear-gradient(180deg, var(--sky), #bfe3ff)));
+      background-image: var(--fundo-m, var(--fundo-d, var(--ceu-reserva)));
     }
+  }
+  /* Página parada (movimento reduzido, sem JS ou motor com falha): um véu leve sobre o keyframe inteiro,
+     do tom do texto da seção, e emendas suaves (cada seção some no mesmo azul nas bordas, sem corte reto entre
+     imagens; banca, rodada 1). Fica abaixo dos divisores e do conteúdo. */
+  :global(html:not(.motor-ativo)) :global(.fundo-estatico)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, #0077d9 0, transparent 7vh, transparent calc(100% - 7vh), #0077d9 100%),
+      linear-gradient(var(--veu-estatico, rgba(4, 30, 62, 0.3)), var(--veu-estatico, rgba(4, 30, 62, 0.3)));
+  }
+  :global(html:not(.motor-ativo)) :global(.fundo-estatico.tema-claro) {
+    --veu-estatico: rgba(253, 253, 254, 0.4);
   }
   /* Tema do texto por seção na página estática (com o motor, o tema vem do capítulo atual). */
   :global(html:not(.motor-pintou)) :global(.tema-claro) {

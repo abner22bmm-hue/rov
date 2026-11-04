@@ -26,10 +26,15 @@
   --glass-blur: 12px;
   /* Vidro dos cards com texto (contraste AA sobre o vídeo; DECISIONS.md): azul-escuro translúcido nos
      capítulos azuis, branco leitoso nos claros. --glass (14% branco) fica para superfícies sem texto. */
-  --glass-card: rgba(6, 36, 72, 0.42);
+  /* 0,62 (não 0,42): sobre quadros claros (céu do S2/S4, nuvens) o vidro mais leve deixava o texto em 2,8–3,4:1
+     (banca, rodada 1). */
+  --glass-card: rgba(6, 36, 72, 0.62);
   --glass-card-borda: rgba(253, 253, 254, 0.28);
   /* Véu de leitura atrás de blocos de texto sobre o vídeo (classe .veu em base.css). */
   --veu: rgba(4, 30, 62, 0.42);
+  /* Véu de leitura dos blocos de texto (.veu): mais forte que o do header, porque cobre texto pequeno sobre o céu
+     claro do vídeo (banca, rodada 1: 4,5:1 sobre céu de luminância ~0,5). */
+  --veu-texto: rgba(4, 30, 62, 0.52);
   --hairline: rgba(253, 253, 254, 0.35);
   --text-shadow-on-sky: 0 1px 24px rgba(0, 40, 90, 0.25);
 
@@ -54,7 +59,8 @@
   --fs-h3: clamp(1.25rem, 1.6vw, 1.5rem);
   --fs-body: 1.0625rem;
   --fs-small: 0.9375rem;
-  --fs-label: 0.8125rem;
+  /* 15 px (era 13): rótulos em mono são lidos por gente com dificuldade de enxergar de perto (banca, rodada 1). */
+  --fs-label: 0.9375rem;
   --lh-body: 1.6;
   --lh-tight: 1.05;
 
@@ -93,4 +99,5 @@
   --glass-card: rgba(253, 253, 254, 0.78);
   --glass-card-borda: rgba(11, 37, 64, 0.12);
   --veu: rgba(253, 253, 254, 0.62);
+  --veu-texto: rgba(253, 253, 254, 0.72);
 }

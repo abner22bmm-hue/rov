@@ -360,11 +360,22 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     return definitivo;
   }
 
+  /**
+   * Tema de quem vem antes na viagem: o trecho anterior ou, para o 1º trecho, o loop do hero. Sem isso o texto do
+   * hero virava escuro logo no começo do S1, ainda na tela e sobre o véu escuro (banca, rodada 1).
+   */
+  const temaDoHero = manifest.loops.find((l) => l.section === 'hero')?.theme;
+  function temaAnterior(estado: Estado): Theme | undefined {
+    if (estado.tipo !== 'viagem') return undefined;
+    if (estado.anterior) return estado.anterior.theme;
+    return estado.trecho.id === manifest.chapters[0]?.id ? temaDoHero : undefined;
+  }
+
   function aplicarTema(estado: Estado): void {
     const fonte: ChapterEntry | LoopEntry = estado.tipo === 'loop' ? estado.loop : estado.trecho;
     // Na viagem, o tema troca na metade do trecho (o texto que entra é o da próxima seção).
     const tema: Theme =
-      estado.tipo === 'viagem' && estado.progresso < 0.5 && estado.anterior ? estado.anterior.theme : fonte.theme;
+      estado.tipo === 'viagem' && estado.progresso < 0.5 && temaAnterior(estado) ? (temaAnterior(estado) ?? fonte.theme) : fonte.theme;
     if (tema !== ultimoTema) {
       raiz.dataset.theme = tema;
       ultimoTema = tema;

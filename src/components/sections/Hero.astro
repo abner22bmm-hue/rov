@@ -63,6 +63,9 @@ const h = copy.hero;
     /* Elipse que começa fora da tela à esquerda (sem borda visível) e some suave antes de cada borda. */
     inset: -6rem -8rem -10rem -16rem;
     border-radius: 0;
+    /* O véu do hero tem forma própria: sem a máscara retangular do .veu genérico (base.css). */
+    -webkit-mask: none;
+    mask: none;
     background: radial-gradient(
       ellipse closest-side at 50% 50%,
       rgba(4, 30, 62, 0.64) 0%,
