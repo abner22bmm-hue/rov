@@ -1,5 +1,5 @@
 ---
-import type { Linha } from '../../content/copy';
+import type { Linha, Trecho } from '../../content/copy';
 
 interface Props {
   linhas: readonly Linha[];
@@ -10,11 +10,29 @@ interface Props {
 
 const { linhas, nivel, id, class: classe } = Astro.props;
 const Tag = `h${nivel}` as 'h1' | 'h2' | 'h3';
+
+// Pontuação logo depois de um destaque fica colada a ele (evita "perguntar" numa linha e "." sozinho na outra).
+type Parte = { t: Trecho; cola?: string };
+function juntar(linha: readonly Trecho[]): Parte[] {
+  const partes: Parte[] = [];
+  for (let i = 0; i < linha.length; i++) {
+    const t = linha[i] as Trecho;
+    const prox = linha[i + 1];
+    if (typeof t !== 'string' && typeof prox === 'string' && /^[.,;:!?…]+$/.test(prox)) {
+      partes.push({ t, cola: prox });
+      i++;
+    } else partes.push({ t });
+  }
+  return partes;
+}
 ---
 
-<Tag {id} class:list={['titulo', `titulo--h${nivel}`, classe]}>{linhas.map((linha) => <span class="titulo__linha" data-linha>{linha.map((t) => typeof t === 'string' ? t : t.destaque === 'laranja' ? <span class="destaque-laranja">{t.texto}</span> : <span class="manuscrita" data-handwrite>{t.texto}</span>)}</span>)}</Tag>
+<Tag {id} class:list={['titulo', `titulo--h${nivel}`, classe]}>{linhas.map((linha) => <span class="titulo__linha" data-linha>{juntar(linha).map((p) => { const el = typeof p.t === 'string' ? p.t : p.t.destaque === 'laranja' ? <span class="destaque-laranja">{p.t.texto}</span> : <span class="manuscrita" data-handwrite>{p.t.texto}</span>; return p.cola ? <span class="titulo__cola">{el}{p.cola}</span> : el; })}</span>)}</Tag>
 
 <style>
+  .titulo__cola {
+    white-space: nowrap;
+  }
   .titulo {
     font-family: var(--font-sans);
     font-weight: 800;

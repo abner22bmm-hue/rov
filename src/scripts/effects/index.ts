@@ -26,6 +26,7 @@ const registros: Registro[] = [
   { seletor: '[data-croqui]', carregar: () => import('./swallow-sketch') },
   { seletor: '#perguntas .lista', carregar: () => import('./faq-parallax') },
   { seletor: 'form[data-constelacao]', carregar: () => import('./constellation-form') },
+  { seletor: 'form[data-constelacao]', carregar: () => import('./formulario') },
 ];
 
 const ativos: Efeito[] = [];

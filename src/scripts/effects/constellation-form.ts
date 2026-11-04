@@ -77,7 +77,7 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
       valid[index] = next;
       checks[index]!.hidden = !reduced.matches || !next;
       const star = stars[index]!;
-      star.setAttribute('fill', next ? 'var(--orange)' : 'var(--fg-soft)');
+      star.style.setProperty('fill', next ? 'var(--orange)' : 'var(--fg-soft)');
       if (changed && !reduced.matches && animate && visible) {
         gsap.killTweensOf(star);
         track(gsap.fromTo(star, { scale: 1, transformOrigin: '50% 50%' }, { scale: next ? 1.25 : 1, duration: 0.15, repeat: next ? 1 : 0, yoyo: next }));
@@ -99,7 +99,9 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
     root.style.paddingLeft = reduced.matches || mobile.matches ? (originalPadding || '0px') : '2.5rem';
     fields.forEach((field) => { field.style.position = 'relative'; });
     if (mobile.matches) {
-      root.insertBefore(svg, root.querySelector('button[type="submit"]'));
+      // O botão pode estar dentro de um <fieldset>: insere no pai real dele (senão, no fim do form).
+      const botao = root.querySelector<HTMLElement>('button[type="submit"]');
+      (botao?.parentElement ?? root).insertBefore(svg, botao);
       svg.style.position = 'relative';
       svg.style.width = '100%';
       svg.style.height = '24px';

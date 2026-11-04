@@ -25,3 +25,6 @@
 | 04 | Item 21 · parallax do FAQ + formulário-constelação | GPT 6.1 Sol | feito; revisão do Sonnet em andamento |
 | 04 | Item 16 · efeito 0 (ROV em camadas), registro dos efeitos, seção de módulos fixada no S4 | Opus | feito; revisão do Sol: 2 médios corrigidos |
 | 04 | Correção das entradas (cues perdidos, movimento reduzido ao vivo) | Sonnet 5.5 | feito; testado (âncora, restauração de scroll, cues em ordem) |
+| 04 | Revisão dos efeitos 1–5 (Codex) | Sonnet 5.5 | 1 alto (área de clique da navegação) + 3 médios → corrigidos pelo Opus (CSS/1 linha); rastro do S1 vai para a próxima volta |
+| 04 | Revisão dos efeitos 6–9 (Codex) | Sonnet 5.5 | sem grave/alto; médios aplicados pelo Opus (etapas acendendo, pontuação colada ao destaque) |
+| 04 | Revisão do item 26 (Sonnet) | GPT 6.1 Sol (Codex, só leitura) | 2 altos (sem JS, espera sem limite) + 3 médios → corrigidos pelo Sonnet e testados |

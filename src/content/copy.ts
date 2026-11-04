@@ -146,6 +146,8 @@ export const copy = {
     campos: { nome: { rotulo: 'Seu nome', placeholder: 'Seu nome' }, whatsapp: { rotulo: 'Seu WhatsApp', placeholder: '(34) 99999-9999' }, negocio: { rotulo: 'O que sua empresa vende?' } },
     botao: 'Agendar diagnóstico', nota: 'Usamos seus dados só para entrar em contato sobre o diagnóstico.',
     sucesso: 'Pronto! Abrimos o WhatsApp para você confirmar.',
+    enviando: 'Abrindo o WhatsApp…',
+    erros: { nome: 'Diga como podemos te chamar.', whatsapp: 'Digite um WhatsApp com DDD, por exemplo (34) 99999-9999.', negocio: 'Conte em poucas palavras o que sua empresa vende.' },
     mensagemWhatsApp: 'Oi! Sou {nome}, minha empresa vende {negocio}. Quero agendar um diagnóstico. Meu WhatsApp: {whatsapp}',
     alternativa: { texto: 'Prefere falar direto?', link: 'Chamar no WhatsApp →', mensagem: 'Olá! Vim pelo site da ROV e quero conversar.' },
     privacidadeLink: 'Política de privacidade',

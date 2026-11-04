@@ -65,3 +65,21 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 - **Screenshots:** `qa/screenshots/volta-03/` (desktop e mobile das 13 seções).
 - **Pendências conhecidas:** recorte mobile do hero (item 27); transição L2 ainda não verificada quadro a quadro (item 24 segue aberto); entradas de texto e efeitos (fase 4).
 - **Próximo item:** volta 04 — efeitos 1–9 (Codex Sol/Terra), máscara do hero e teste do pipeline (item 15, Sonnet), entradas GSAP ligadas aos cues (item 23, Sonnet), efeito 0 (Opus).
+
+### Volta 04 · 07:00 UTC · Efeitos 0–9, entradas sincronizadas com o vídeo, máscara do hero, conversão (itens 15–21, 23, 24, 26)
+- **Feito por:** GPT 6.1 Sol (nuvens de meio-tom; manuscrita + croqui; parallax do FAQ + constelação), GPT 6.1 Terra (anéis + rastro; grade + navegação de capítulos), Sonnet 5.5 (máscara + teste do pipeline; entradas GSAP + cues + botão magnético; envio do formulário), Opus (efeito 0 "ROV em camadas", registro de efeitos, seção de módulos fixada no S4, transições, integração).
+- **Revisado por:** Sonnet (efeitos do Codex: 1 alto na navegação de capítulos — corrigido), GPT 6.1 Sol (trabalho do Sonnet e do Opus: 2 altos nas entradas e 2 altos no formulário — corrigidos pelos autores; 2 médios do Opus corrigidos).
+- **O que mudou:**
+  - Hero: "ROV" gigante em serifa fina com as duas andorinhas da frente passando na frente das letras (máscara do rembg alinhada ao recorte do vídeo); anéis de sinal saindo da andorinha guia; texto ancorado embaixo, como no mockup escolhido.
+  - S1: rastro laranja; transição de meio-tom hero ↔ S1 e na entrada/saída do loop L2 (verificadas quadro a quadro, nos dois sentidos).
+  - Seção 2: o "visto há 14 h" entra no cue `pouso-no-fio`.
+  - Módulos: no desktop a seção fica fixada enquanto o S4 toca; cada card entra quando uma andorinha entra no bando (cues `modulo-1/2/3`), e saem ao rolar de volta.
+  - Como funciona: "medida" se escreve; croqui técnico da andorinha se desenha com o scroll e acende as etapas 01–05.
+  - Perguntas: "perguntar" se escreve; cards com parallax leve e destaque ao abrir.
+  - Contato: constelação de estrelas que acendem com os campos válidos; envio com máscara de telefone, validação (DDD real), webhook opcional e WhatsApp com a mensagem pronta; sem JS, só o link do WhatsApp (sem dados na URL).
+  - Grade fina com estrelas, navegação de capítulos à esquerda (desktop), botões magnéticos, meio-tom no rodapé.
+  - `npm run mask` (rembg) e `npm run test:pipeline` (teste de ponta a ponta com vídeo sintético, ok em 35 s).
+- **Verificação:** build sem aviso; `astro check` 0/0/0; `npm run qa` ok (0 erros); custo medido dos efeitos 1–5 ≤ 0,23 ms/quadro.
+- **Screenshots:** `qa/screenshots/volta-04/` (desktop e mobile + `transicao-hero-S1.jpg`, `transicao-L2-ida-e-volta.jpg`, `modulos-cues-S4.jpg`, `hero-rov-camadas.jpg`).
+- **Pendências conhecidas:** picos de 17–31 ms no desenho do motor durante a rolagem (item 22); rastro laranja curto demais (medir a trajetória real da andorinha no S1); "role para ver como" fraco sobre as nuvens; recorte mobile do hero (item 27).
+- **Próximo item:** 22 (desempenho do motor e integração dos efeitos), 25 (passada de inspiração conceitual), 27 (mobile, acessibilidade, Lighthouse).

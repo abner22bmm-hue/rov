@@ -110,3 +110,13 @@ Formato: data · decisão · motivo · como reverter.
 ## 2026-11-04 · Cues de sincronia com o vídeo
 - **Decisão:** cues definidos em `src/config/motion.ts` (escolhidos olhando os quadros): S2 `pouso-no-fio` no quadro 104; S4 `modulo-1/2/3` nos quadros 54, 100 e 150 (entrada da 2ª, 3ª e 4ª andorinhas). O pipeline copia para o manifest e o motor dispara `rov:cue` (com direção) ao cruzar cada quadro, inclusive em saltos.
 - **Reverter:** apagar os `cues` em `motion.ts` e rodar `npm run frames`.
+
+## 2026-11-04 · Seção de módulos fixada durante o S4 (desktop)
+- **Decisão:** no desktop (≥ 820 px) a seção de módulos fica `sticky` enquanto o S4 toca por baixo (zona de viagem depois da seção, com `margin-top: -50vh` e `padding-bottom: 110vh` no invólucro), para cada card entrar quando a andorinha correspondente entra no bando. No celular, fluxo normal com entrada por scroll.
+- **Motivo:** sem isso a seção só aparecia depois do S4 e os cues disparavam com os cards fora da tela (achado do Sonnet no item 23).
+- **Reverter:** tirar `fixa: true` do item `modulos` em `src/pages/index.astro`.
+
+## 2026-11-04 · Formulário sem JavaScript
+- **Decisão:** campos e botão ficam num `<fieldset disabled>` habilitado pelo script; sem JS aparece só o link do WhatsApp (`<noscript>`).
+- **Motivo:** site estático não recebe POST; sem JS o GET colocaria nome e telefone na URL (achado da revisão do Sol).
+- **Reverter:** remover o `disabled` do fieldset em `Formulario.astro`.

@@ -13,7 +13,8 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   if (!ctx) return { destroy: () => canvas.remove() };
 
   let visible = false;
-  let active = false;
+  // Sem motor (falha), os anéis rodam pelo IntersectionObserver; com motor, só no loop do hero.
+  let active = !window.rovMotor;
   let frame = 0;
   let started = 0;
   let width = 0;

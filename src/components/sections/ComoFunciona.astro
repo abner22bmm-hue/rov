@@ -45,6 +45,14 @@ const c = copy.comoFunciona;
 </Secao>
 
 <style>
+  /* Etapas acendem junto com as chamadas do croqui (classe `ativa` posta pelo efeito 7). Sem o efeito, todas cheias. */
+  :global(html.entradas-ativas) .como__etapas .etapa {
+    opacity: 0.6;
+    transition: opacity var(--dur-med) var(--ease-out);
+  }
+  :global(html.entradas-ativas) .como__etapas .etapa.ativa {
+    opacity: 1;
+  }
   .como {
     display: grid;
     gap: 2rem;

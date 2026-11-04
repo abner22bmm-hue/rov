@@ -4,26 +4,32 @@ import { site, linkWhatsApp } from '../../config/site';
 ---
 
 <form method="get" action="" data-constelacao>
+  <fieldset data-campos disabled>
   <div class="campo" data-estrela="1">
     <label for="contato-nome">{copy.contato.campos.nome.rotulo}</label>
-    <input id="contato-nome" name="nome" autocomplete="name" required />
+    <input id="contato-nome" name="nome" autocomplete="name" maxlength="80" required aria-describedby="contato-nome-erro" />
+    <p class="campo__erro" id="contato-nome-erro"></p>
   </div>
   <div class="campo" data-estrela="2">
     <label for="contato-whatsapp">{copy.contato.campos.whatsapp.rotulo}</label>
-    <input id="contato-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder={copy.contato.campos.whatsapp.placeholder} required />
+    <input id="contato-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder={copy.contato.campos.whatsapp.placeholder} maxlength="18" pattern="\(\d{2}\) \d{4,5}-\d{4}" title={copy.contato.erros.whatsapp} required aria-describedby="contato-whatsapp-erro" />
+    <p class="campo__erro" id="contato-whatsapp-erro"></p>
   </div>
   <div class="campo" data-estrela="3">
     <label for="contato-negocio">{copy.contato.campos.negocio.rotulo}</label>
-    <input id="contato-negocio" name="negocio" required />
+    <input id="contato-negocio" name="negocio" maxlength="160" required aria-describedby="contato-negocio-erro" />
+    <p class="campo__erro" id="contato-negocio-erro"></p>
   </div>
   <button type="submit">{copy.contato.botao}</button>
+  </fieldset>
   <p class="nota">{copy.contato.nota} <a href="/privacidade/">{copy.contato.privacidadeLink}</a></p>
   <p role="status" aria-live="polite" data-form-status></p>
-  <noscript><p><a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)}>{copy.contato.alternativa.link}</a></p></noscript>
+  <noscript><p>{copy.contato.alternativa.texto} <a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)}>{copy.contato.alternativa.link}</a></p></noscript>
 </form>
 
 <style>
   form { display: grid; gap: 1rem; }
+  fieldset { display: grid; gap: 1rem; border: 0; margin: 0; padding: 0; min-width: 0; }
   .campo { display: grid; gap: .4rem; }
   label { font-weight: 700; color: var(--fg); }
   input { width: 100%; min-height: 3.25rem; padding: .75rem 1rem; border: 1px solid var(--glass-card-borda); border-radius: .6rem; background: var(--cloud); color: var(--ink); font: 400 1rem var(--font-sans); }
@@ -32,5 +38,8 @@ import { site, linkWhatsApp } from '../../config/site';
   button:hover { background: var(--orange-cta-hover); }
   .nota { color: var(--fg); font-size: var(--fs-small); }
   a { font-weight: 700; }
+  .campo__erro { margin: 0; color: var(--fg); font-size: var(--fs-small); font-weight: 700; }
+  .campo__erro:empty { display: none; }
+  input[aria-invalid='true'] { border-color: var(--orange-cta); outline: 2px solid var(--orange-cta); outline-offset: 1px; }
   [data-form-status]:empty { display: none; }
 </style>

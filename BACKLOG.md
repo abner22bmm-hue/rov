@@ -23,24 +23,24 @@ Um item = um bloco de 30 a 60 minutos. Fonte: `docs/FASES.md` + "Extras obrigat�
 
 ## Fase 3 — Pipeline de mídia
 - [x] 14 · `scripts/extract-frames.mjs`: normalização (1920×1080, 24 fps, sem áudio), frames `.webp` desktop/mobile, loops com crossfade, keyframes, manifest v2, fusão de emenda, idempotência — Sonnet; Sol revisa
-- [ ] 15 · `scripts/make-bird-mask.py` (rembg) + teste de ponta a ponta com vídeo `testsrc2` temporário (apagado depois) + `npm run frames` real com os 7 vídeos — Sonnet
+- [x] 15 · `scripts/make-bird-mask.py` (rembg) + teste de ponta a ponta com vídeo `testsrc2` temporário (apagado depois) + `npm run frames` real com os 7 vídeos — Sonnet
 
 ## Fase 4 — Efeitos (`src/scripts/effects/`, interface `init(root, options) → { destroy() }`)
-- [ ] 16 · Efeito 0: ROV gigante em camadas + máscara — Opus
-- [ ] 17 · Efeitos 1 anéis de sinal e 2 rastro laranja — Terra; Sonnet revisa
-- [ ] 18 · Efeito 3 nuvens de meio-tom — Sol; Sonnet revisa
-- [ ] 19 · Efeitos 4 grade com estrelas e 5 navegação de capítulos — Terra; Sonnet revisa
-- [ ] 20 · Efeitos 6 palavra manuscrita e 7 croqui da andorinha — Sol; Sonnet revisa
-- [ ] 21 · Efeitos 8 cards com parallax e 9 formulário-constelação — Sol; Sonnet revisa
+- [x] 16 · Efeito 0: ROV gigante em camadas + máscara — Opus
+- [x] 17 · Efeitos 1 anéis de sinal e 2 rastro laranja — Terra; Sonnet revisa
+- [x] 18 · Efeito 3 nuvens de meio-tom — Sol; Sonnet revisa
+- [x] 19 · Efeitos 4 grade com estrelas e 5 navegação de capítulos — Terra; Sonnet revisa
+- [x] 20 · Efeitos 6 palavra manuscrita e 7 croqui da andorinha — Sol; Sonnet revisa
+- [x] 21 · Efeitos 8 cards com parallax e 9 formulário-constelação — Sol; Sonnet revisa
 - [ ] 22 · Integração dos efeitos + medição de quadros acima de 16 ms
 
 ## Extras obrigatórios
-- [ ] 23 · Cues por quadro no manifest + animações GSAP sincronizadas com o vídeo (S1: rastro acompanha o mergulho; S2/L2: conversa sem resposta quando a andorinha pousa no fio; S4: cada andorinha que entra no bando dispara um card de módulo) — Opus (cues e motor) + Sonnet
+- [x] 23 · Cues por quadro no manifest + animações GSAP sincronizadas com o vídeo (S1: rastro acompanha o mergulho; S2/L2: conversa sem resposta quando a andorinha pousa no fio; S4: cada andorinha que entra no bando dispara um card de módulo) — Opus (cues e motor) + Sonnet
 - [x] 24 · Transições controladas por scroll: L0 → S1 (meio-tom com trava), entrada e saída do L2 na seção 2, S9 → LF; flash no mobile fraco; sem "pulo" de imagem descendo ou subindo — Opus
 - [ ] 25 · Passada de inspiração conceitual (`referencias/pear/README.md`): alternância suave de cor entre capítulos, ritmo do texto, "para quem não somos" — sem acessar nem copiar o pear.no — Sonnet; Opus revisa
 
 ## Fase 6 — Conversão
-- [ ] 26 · Links de WhatsApp (contato e demo) com mensagem codificada, formulário (validação, máscara `(34) 99999-9999`, webhook opcional, abertura do WhatsApp, estados de erro e sucesso, `aria-live`), CTAs leves — Sonnet; Sol revisa
+- [x] 26 · Links de WhatsApp (contato e demo) com mensagem codificada, formulário (validação, máscara `(34) 99999-9999`, webhook opcional, abertura do WhatsApp, estados de erro e sucesso, `aria-live`), CTAs leves — Sonnet; Sol revisa
 
 ## Fase 7 — Acabamento
 - [ ] 27 · Mobile (recorte com `focus`, toque, menu), acessibilidade (foco, ordem de tab, labels, alt), desempenho (Lighthouse mobile ≥ 85, só fontes usadas) — Sonnet + Sol
