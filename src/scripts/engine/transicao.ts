@@ -21,6 +21,8 @@ export class Transicao {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly cor: string,
+    /** Duração do flash branco (celular fraco), em ms. */
+    private readonly flashMs: { entrarMs: number; sairMs: number } = { entrarMs: 250, sairMs: 400 },
   ) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D indisponível');
@@ -44,9 +46,9 @@ export class Transicao {
     this.canvas.hidden = false;
     try {
       if (this.modoFlash) {
-        await this.animar(250, (t) => this.flash(t));
+        await this.animar(this.flashMs.entrarMs, (t) => this.flash(t));
         await trocar();
-        await this.animar(400, (t) => this.flash(1 - t));
+        await this.animar(this.flashMs.sairMs, (t) => this.flash(1 - t));
       } else {
         await this.animar(opcoes.cobrirMs, (t) => this.cobrir(suave(t)));
         await trocar();

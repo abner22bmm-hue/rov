@@ -87,10 +87,9 @@ export const motion = {
   /** Largura de viewport abaixo da qual usamos o conjunto mobile. */
   mobileBreakpoint: 820,
   maxDevicePixelRatio: 1.5,
-  /** Trechos mantidos decodificados ao mesmo tempo (atual + próximo). */
-  maxDecodedChapters: 2,
-  /** Respiração do pôster de um loop sem vídeo (escala, período em s). */
-  posterBreath: { scale: 1.015, seconds: 8 },
+  /** Memória do motor: trechos guardados comprimidos (atual, o da frente e o de trás) e quadros decodificados de
+   *  cada vez (um quadro desktop decodificado ocupa ~4,7 MB; no celular ~1,2 MB). */
+  frameCache: { chapters: 3, decoded: { desktop: 24, mobile: 48 } },
   /** Cores do degradê placeholder (padrão vibrante do MOTION.md). */
   placeholderColors: ['#0099FF', '#36ADFF', '#E9F5FF', '#6CC4FF', '#0089E6', '#FFFFFF', '#4FB6FF', '#BFE3FF', '#0077D9', '#A8D8FF'],
   /** Andorinha guia no primeiro quadro do L0 (fração do quadro): corpo/cabeça, medido na máscara do rembg
@@ -100,7 +99,6 @@ export const motion = {
    *  vídeo, pôster no canvas, máscara do ROV e anéis usam a mesma conta. */
   loopFocus: { L0: [0.62, 0.5], L2: [0.66, 0.5], LF: [0.5, 0.5] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
   transitions: {
-    heroLockMs: 800,
     coverMs: 350,
     revealMs: 450,
     shortTotalMs: 500,

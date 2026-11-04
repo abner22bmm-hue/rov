@@ -89,7 +89,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const manifest = await carregarManifest();
   const tela: 'desktop' | 'mobile' = window.innerWidth < motion.mobileBreakpoint ? 'mobile' : 'desktop';
   const pintor = new Pintor(canvas, motion.maxDevicePixelRatio);
-  const quadros = new FrameStore(tela, 3, tela === 'desktop' ? 24 : 48);
+  const quadros = new FrameStore(tela, motion.frameCache.chapters, motion.frameCache.decoded[tela]);
   const linha = new LinhaDoTempo(manifest);
   const porLuminancia = [...motion.placeholderColors].sort((a, b) => luminancia(a) - luminancia(b));
   const coresEscuras = porLuminancia.filter((c) => luminancia(c) <= 0.31);
@@ -99,7 +99,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   }
   const debug = new URLSearchParams(location.search).get('debug') === '1' ? new PainelDebug(tela) : null;
   const canvasTransicao = document.querySelector<HTMLCanvasElement>('[data-transicao]');
-  const transicao = canvasTransicao ? new Transicao(canvasTransicao, '#FDFDFE') : null;
+  const transicao = canvasTransicao
+    ? new Transicao(canvasTransicao, '#FDFDFE', { entrarMs: motion.transitions.flashInMs, sairMs: motion.transitions.flashOutMs })
+    : null;
   let navegandoPorAncora = false;
   let ultimaPinturaReal = false;
 
@@ -350,7 +352,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
    * Céu dos trechos sem vídeo, com as cores de `motion.placeholderColors`. O tema desses trechos é "texto
    * claro" e o texto pequeno precisa de 4,5:1 em qualquer ponto da tela, mesmo fora do véu de leitura. `definitivo` = é o visual oficial do placeholder (conta como pintura válida).
    */
-  function degradeDoCapitulo(trecho: ChapterEntry | undefined, definitivo: boolean, alpha = 1): boolean {
+  function degradeDoCapitulo(_trecho: ChapterEntry | undefined, definitivo: boolean, alpha = 1): boolean {
     // O azul mais fundo da paleta (#0077D9: branco 4,5:1 sem véu) em toda a altura, com o topo um pouco mais
     // fundo (céu "de cima"). A luz e a variação entre capítulos ficam com as nuvens de meio-tom.
     const base = coresEscuras[0] ?? '#0077D9';

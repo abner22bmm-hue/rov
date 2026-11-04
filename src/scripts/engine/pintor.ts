@@ -79,11 +79,6 @@ export class Pintor {
     ctx.drawImage(folha, 0, limitar(desloc, 0, 1) * meia, folha.width, meia, 0, 0, cw, ch);
     ctx.restore();
   }
-
-  limpar(cor: string): void {
-    this.ctx.fillStyle = cor;
-    this.ctx.fillRect(0, 0, this.largura, this.altura);
-  }
 }
 
 function limitar(v: number, min: number, max: number): number {

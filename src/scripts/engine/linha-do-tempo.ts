@@ -82,13 +82,6 @@ export class LinhaDoTempo {
     return { tipo: 'parado', trecho: ultimo, secao: ultimo.section ?? '' };
   }
 
-  /** Trecho anterior a `id` na ordem do filme (para crossfade e emendas). */
-  anterior(id: string): ChapterEntry | undefined {
-    const lista = this.manifest.chapters;
-    const i = lista.findIndex((c) => c.id === id);
-    return i > 0 ? lista[i - 1] : undefined;
-  }
-
   /**
    * Trechos a manter baixados, em ordem, e até onde baixar cada um:
    * - viagem: o atual inteiro; o vizinho na direção do scroll inteiro só depois da metade do atual
