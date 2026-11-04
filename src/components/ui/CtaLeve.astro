@@ -9,7 +9,7 @@ interface Props {
 const { texto, botao, href, class: classe } = Astro.props;
 ---
 
-<p class:list={['cta-leve', classe]}>{texto && <span class="cta-leve__texto">{texto} </span>}<a class="cta-leve__link" {href}>{botao}</a></p>
+<p class:list={['cta-leve', classe]}>{texto && <span class="cta-leve__texto">{texto} <span aria-hidden="true">→</span> </span>}<a class="cta-leve__link" {href}>{botao}</a></p>
 
 <style>
   .cta-leve {

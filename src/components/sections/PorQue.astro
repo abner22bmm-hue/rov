@@ -1,5 +1,6 @@
 ---
 import Secao from '../ui/Secao.astro';
+import CtaLeve from '../ui/CtaLeve.astro';
 import Rotulo from '../ui/Rotulo.astro';
 import Titulo from '../ui/Titulo.astro';
 import CardVidro from '../ui/CardVidro.astro';
@@ -107,9 +108,14 @@ function celula(valor: string) {
       </div>
     </div>
   </div>
+  <div class="cta-leve-wrap veu"><CtaLeve botao={copy.ctaLeve.texto} href="#contato" /></div>
 </Secao>
 
 <style>
+  .cta-leve-wrap {
+    width: fit-content;
+    margin-top: clamp(2rem, 4vh, 3rem);
+  }
   .pq {
     display: grid;
     gap: 2rem;
