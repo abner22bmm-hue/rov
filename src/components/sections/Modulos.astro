@@ -17,7 +17,7 @@ const m = copy.modulos;
     <ul class="modulos__cards">
       {
         m.cards.map((c, i) => (
-          <CardVidro as="li" class="modulo">
+          <CardVidro as="li" class="modulo" cue={`modulo-${i + 1}`}>
             <div class="modulo__interno" data-entra data-entra-ordem={i + 1}>
               <h3 class="modulo__nome">{c.nome}</h3>
               <p class="modulo__texto">{c.texto}</p>

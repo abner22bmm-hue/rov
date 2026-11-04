@@ -19,6 +19,7 @@ export const copy = {
     pularConteudo: 'Pular para o conteúdo', navRotulo: 'Principal', navMobileRotulo: 'Menu principal',
     mensagemWhatsApp: 'Olá! Vim pelo site da ROV e quero falar sobre um agente de IA no WhatsApp.',
   },
+  capitulos: { navRotulo: 'Capítulos', inicio: 'INÍCIO' },
   ctaLeve: { texto: 'Agendar diagnóstico →' },
   conversa: { rotulo: 'Conversa de exemplo no WhatsApp', autorCliente: 'Cliente:', autorAgente: 'Agente da ROV:', tiqueCinza: 'Enviada, ainda não lida', tiqueAzul: 'Enviada e lida' },
   hero: {
@@ -70,6 +71,7 @@ export const copy = {
   },
   comoFunciona: {
     capitulo: 'CAP. 03 — COMO FUNCIONA',
+    croquiRotulo: 'Croqui de uma andorinha em voo com cinco chamadas numeradas, uma para cada etapa.',
     titulo: [['Feito sob ', { texto: 'medida', destaque: 'manuscrita' }, '.']],
     etapas: [
       { numero: '01', titulo: 'Diagnóstico', texto: 'Uma reunião para entender como seu cliente chega, o que ele pergunta e onde você perde vendas.' },

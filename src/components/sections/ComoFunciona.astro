@@ -2,6 +2,7 @@
 import Secao from '../ui/Secao.astro';
 import Rotulo from '../ui/Rotulo.astro';
 import Titulo from '../ui/Titulo.astro';
+import CroquiAndorinha from '../ui/CroquiAndorinha.astro';
 import { copy } from '../../content/copy';
 
 const c = copy.comoFunciona;
@@ -14,7 +15,7 @@ const c = copy.comoFunciona;
       <Titulo linhas={c.titulo} nivel={2} id="como-funciona-titulo" />
     </div>
 
-    <div class="como__croqui" data-croqui aria-hidden="true"></div>
+    <div class="como__croqui" data-croqui><CroquiAndorinha rotulo={c.croquiRotulo} /></div>
 
     <ol class="como__etapas">
       {

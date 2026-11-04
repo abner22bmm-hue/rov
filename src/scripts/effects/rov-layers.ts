@@ -1,0 +1,63 @@
+// Efeito 0 (MOTION.md): "ROV" gigante em serifa fina por cima do vídeo do hero, com as andorinhas da frente
+// passando NA FRENTE das letras. Como no loop do hero as andorinhas ficam no mesmo lugar (só batem as asas),
+// uma máscara estática basta: public/masks/L0-texto.png (alfa 0 = pássaro), gerada por `npm run mask`.
+//
+// A camada é fixa e cobre a tela, como o vídeo; a máscara usa o mesmo recorte "cover" centralizado do vídeo,
+// então o recorte fica alinhado. A camada só aparece enquanto o loop do hero está na tela.
+import type { Estado } from '../engine/linha-do-tempo';
+
+const MASCARA = '/masks/L0-texto.png';
+
+export function init(root: HTMLElement): { destroy(): void } {
+  const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const camada = document.createElement('div');
+  camada.className = 'rov-camadas';
+  camada.setAttribute('aria-hidden', 'true');
+  const texto = document.createElement('span');
+  texto.className = 'rov-camadas__texto';
+  texto.textContent = root.dataset.rovTexto ?? 'ROV';
+  camada.append(texto);
+  document.body.append(camada);
+
+  // Só usa a máscara se ela existir (sem rembg, o ROV fica a 85% sem recorte — ver BLOCKERS se faltar).
+  const img = new Image();
+  img.onload = () => {
+    camada.style.setProperty('--mascara-rov', `url(${MASCARA})`);
+    camada.classList.add('rov-camadas--mascara');
+  };
+  img.src = MASCARA;
+
+  // Começa oculta e aplica o estado atual do motor (o efeito pode carregar depois do 1º rov:estado).
+  let visivel = true;
+  const mostrar = (sim: boolean): void => {
+    if (sim === visivel) return;
+    visivel = sim;
+    camada.classList.toggle('rov-camadas--oculta', !sim);
+  };
+  const aoEstado = (e: CustomEvent<Estado>): void => {
+    const d = e.detail;
+    mostrar(d.tipo === 'loop' && d.secao === 'hero');
+  };
+  window.addEventListener('rov:estado', aoEstado);
+  mostrar(false);
+  const atual = window.rovMotor?.estado();
+  if (atual) mostrar(atual.tipo === 'loop' && atual.secao === 'hero');
+
+  // Sem motor (movimento reduzido ou falha): a página é estática; o ROV acompanha o hero pela posição do scroll.
+  let observador: IntersectionObserver | null = null;
+  if (reduzido || !window.rovMotor) {
+    camada.classList.add('rov-camadas--estatica');
+    observador = new IntersectionObserver(([entrada]) => mostrar(Boolean(entrada?.isIntersecting && entrada.intersectionRatio > 0.5)), {
+      threshold: [0, 0.5, 1],
+    });
+    observador.observe(root);
+  }
+
+  return {
+    destroy() {
+      window.removeEventListener('rov:estado', aoEstado);
+      observador?.disconnect();
+      camada.remove();
+    },
+  };
+}

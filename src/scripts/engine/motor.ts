@@ -29,6 +29,8 @@ export interface Motor {
   lenis: Lenis;
   manifest: Manifest;
   estado(): Estado;
+  /** Nomes dos cues que o scroll atual já passou (para quem começa a ouvir depois). */
+  cuesPassados(): Set<string>;
   /** Rola até um alvo (âncora, elemento ou posição) com o Lenis. */
   irPara(alvo: string | HTMLElement | number): void;
   destruir(): void;
@@ -373,6 +375,14 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     lenis,
     manifest,
     estado: () => linha.estado(window.scrollY),
+    cuesPassados() {
+      const passados = new Set<string>();
+      for (const c of manifest.chapters) {
+        const pos = posicaoCue.get(c.id) ?? -1;
+        for (const cue of c.cues) if (pos >= cue.frame) passados.add(cue.name);
+      }
+      return passados;
+    },
     irPara(alvo) {
       navegandoPorAncora = true;
       lenis.scrollTo(alvo, {

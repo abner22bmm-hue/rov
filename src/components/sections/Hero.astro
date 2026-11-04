@@ -27,15 +27,17 @@ const h = copy.hero;
 </Secao>
 
 <style>
-  .hero :global(.secao__conteudo) {
-    min-height: calc(100svh - 2 * clamp(5rem, 12vh, 9rem));
+  /* O <section> é renderizado pelo Secao: seletores globais (o escopo do Astro não chega lá).
+     Texto ancorado embaixo (sobre as nuvens) e o ROV gigante livre na metade de cima, como no mockup escolhido. */
+  :global(.secao.hero) {
+    padding-block: clamp(6rem, 14vh, 9rem) clamp(1.5rem, 4vh, 3rem);
+  }
+  :global(.secao.hero) :global(.secao__conteudo) {
+    min-height: calc(100svh - clamp(6rem, 14vh, 9rem) - clamp(1.5rem, 4vh, 3rem));
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    gap: 2.5rem;
-  }
-  .hero {
-    padding-block: clamp(6rem, 14vh, 9rem) clamp(1.5rem, 4vh, 3rem);
+    gap: 2rem;
   }
   .hero__texto :global(.titulo) {
     line-height: 1.14;

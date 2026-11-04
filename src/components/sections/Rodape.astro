@@ -41,11 +41,19 @@ const [antes, depois] = preencher(r.linhaLegal, {
     </nav>
     <p class="rodape__legal">{antes}{depois !== undefined && <a href={`mailto:${site.email}`}>{site.email}</a>}{depois}</p>
     </div>
+    <div class="rodape__meio-tom" data-meio-tom data-borda="base" data-densidade="0.55" aria-hidden="true"></div>
   </Secao>
 </footer>
 
 <style>
-  .rodape {
+  .rodape__meio-tom {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: clamp(8rem, 22vh, 14rem);
+    pointer-events: none;
+  }
+  /* O <section> é renderizado pelo Secao: seletores globais (o escopo do Astro não chega lá). */
+  :global(.secao.rodape) {
     display: flex;
     align-items: flex-end;
     overflow: hidden;
@@ -53,10 +61,10 @@ const [antes, depois] = preencher(r.linhaLegal, {
     /* Placeholder até o loop LF: degradê de crepúsculo (o motor toca o vídeo por trás). */
     background: linear-gradient(180deg, var(--sky-deep), var(--ink));
   }
-  :global(html.motor-pintou) .rodape {
+  :global(html.motor-pintou) :global(.secao.rodape) {
     background: transparent;
   }
-  .rodape :global(.secao__conteudo) {
+  :global(.secao.rodape) :global(.secao__conteudo) {
     width: 100%;
   }
   .rodape__rov {

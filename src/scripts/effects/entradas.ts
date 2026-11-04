@@ -1,0 +1,187 @@
+// Entradas de texto (docs/MOTION.md, "Layout do scroll"): fade + subida, linha a linha.
+//  - [data-linha]: linhas dos títulos, por ScrollTrigger (sai ao rolar para cima).
+//  - [data-entra]: itens, em ordem de data-entra-ordem dentro do mesmo pai.
+//  - [data-cue="<nome>"]: entram no cue do motor (`rov:cue`), sincronizados com o vídeo; direcao -1 = sai.
+//    Sem o cue em ~1,2 s com o item na tela, entram mesmo assim (nunca ficam invisíveis).
+// Só transform + opacidade (autoAlpha/y). Movimento reduzido: não faz nada (tudo visível).
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const SOBE = 18;
+const ATRASO_FALLBACK_MS = 1200;
+
+/** Ligações feitas por código enquanto os componentes não trazem `data-cue` (seletor → cue). */
+const MAPA_CUES: { seletor: string; nome: (i: number) => string }[] = [
+  { seletor: '#problema .conversa__visto', nome: () => 'pouso-no-fio' },
+  { seletor: '#modulos [data-entra-ordem]', nome: (i) => `modulo-${i + 1}` },
+];
+
+export function init(root: HTMLElement = document.body): { destroy(): void } {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return { destroy() {} };
+
+  const html = document.documentElement;
+  const gatilhos: { kill(): void }[] = [];
+  const alvos = new Set<Element>();
+  const timers = new Set<number>();
+  const atributosPostos: Element[] = [];
+
+  // Mapeia os cues (o elemento animado do módulo é o card inteiro, o <li>, e não só o texto dentro dele).
+  for (const { seletor, nome } of MAPA_CUES) {
+    root.querySelectorAll<HTMLElement>(seletor).forEach((el, i) => {
+      const alvo = seletor.includes('modulos') ? (el.closest<HTMLElement>('li') ?? el) : el;
+      if (alvo.dataset.cue) return;
+      alvo.dataset.cue = nome(i);
+      atributosPostos.push(alvo);
+    });
+  }
+
+  const comCue = Array.from(root.querySelectorAll<HTMLElement>('[data-cue]'));
+  const dentroDeCue = (el: Element): boolean => el.closest('[data-cue]') !== null;
+
+  const linhas = Array.from(root.querySelectorAll<HTMLElement>('[data-linha]')).filter((el) => !dentroDeCue(el));
+  const itens = Array.from(root.querySelectorAll<HTMLElement>('[data-entra]')).filter((el) => !dentroDeCue(el));
+
+  const entrar = (el: Element): void => {
+    gsap.to(el, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });
+  };
+  const sair = (el: Element): void => {
+    gsap.to(el, { autoAlpha: 0, y: SOBE, duration: 0.45, ease: 'power2.in', overwrite: 'auto' });
+  };
+
+  // Estado inicial: só agora (sem JS, tudo visível).
+  const todos = [...linhas, ...itens, ...comCue];
+  todos.forEach((el) => alvos.add(el));
+  gsap.set(todos, { autoAlpha: 0, y: SOBE });
+  html.classList.add('entradas-ativas');
+
+  // Agrupa por pai: um gatilho por grupo, com stagger na ordem do DOM (linhas) ou de data-entra-ordem (itens).
+  const agrupar = (lista: HTMLElement[], ordenar: boolean): Map<Element, HTMLElement[]> => {
+    const grupos = new Map<Element, HTMLElement[]>();
+    for (const el of lista) {
+      const pai = el.parentElement ?? root;
+      const g = grupos.get(pai);
+      if (g) g.push(el);
+      else grupos.set(pai, [el]);
+    }
+    if (ordenar) {
+      for (const g of grupos.values()) {
+        g.sort((a, b) => Number(a.dataset.entraOrdem ?? 0) - Number(b.dataset.entraOrdem ?? 0));
+      }
+    }
+    return grupos;
+  };
+
+  const criar = (grupos: Map<Element, HTMLElement[]>, stagger: number): void => {
+    for (const [pai, filhos] of grupos) {
+      const tween = gsap.to(filhos, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.7,
+        ease: 'power3.out',
+        stagger,
+        paused: true,
+      });
+      const st = ScrollTrigger.create({
+        trigger: pai,
+        start: 'top 80%',
+        // Ao voltar para cima, a página "respira" no outro sentido (reverse).
+        onEnter: () => tween.play(),
+        onLeaveBack: () => tween.reverse(),
+        onEnterBack: () => tween.play(),
+      });
+      gatilhos.push(st);
+      // O tween pausado não é do ScrollTrigger; guardamos para matar no destroy.
+      gatilhos.push(tween);
+    }
+  };
+  criar(agrupar(linhas, false), 0.09);
+  criar(agrupar(itens, true), 0.08);
+
+  // Cues do motor.
+  const entrou = new WeakSet<Element>();
+  const aoCue = (e: CustomEvent<{ trecho: string; nome: string; direcao: 1 | -1 }>): void => {
+    const { nome, direcao } = e.detail;
+    for (const el of comCue) {
+      if (el.dataset.cue !== nome) continue;
+      if (direcao === 1) {
+        entrou.add(el);
+        entrar(el);
+      } else {
+        entrou.delete(el);
+        sair(el);
+      }
+    }
+  };
+  window.addEventListener('rov:cue', aoCue as EventListener);
+  // Cues já emitidos antes de este efeito existir (âncora, restauração de scroll): mostra sem animar.
+  const passados = window.rovMotor?.cuesPassados?.();
+  if (passados) {
+    for (const el of comCue) {
+      if (el.dataset.cue && passados.has(el.dataset.cue)) {
+        entrou.add(el);
+        gsap.set(el, { autoAlpha: 1, y: 0 });
+      }
+    }
+  }
+
+  // Fallback: na tela e sem cue em ~1,2 s → entra. Só quando o cue não vai chegar à vista: sem motor, ou no
+  // celular (lá a seção não fica fixada durante o trecho, então o cue dispara com o card fora da tela).
+  // Com o motor no desktop, o cue sempre chega (o motor dispara os cues cruzados, inclusive em saltos).
+  const precisaFallback = (): boolean => !window.rovMotor || !window.matchMedia('(min-width: 820px)').matches;
+  for (const el of comCue) {
+    let timer = 0;
+    const limpar = (): void => {
+      window.clearTimeout(timer);
+      timers.delete(timer);
+    };
+    gatilhos.push(
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top 92%',
+        end: 'bottom 8%',
+        onToggle: (self) => {
+          limpar();
+          if (!self.isActive || !precisaFallback()) return;
+          timer = window.setTimeout(() => {
+            timers.delete(timer);
+            if (!entrou.has(el)) {
+              entrou.add(el);
+              entrar(el);
+            }
+          }, ATRASO_FALLBACK_MS);
+          timers.add(timer);
+        },
+      }),
+    );
+  }
+
+  const consultaReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let desligado = false;
+  const desligar = (): void => {
+    if (desligado) return;
+    desligado = true;
+    window.removeEventListener('rov:cue', aoCue as EventListener);
+    timers.forEach((t) => window.clearTimeout(t));
+    timers.clear();
+    gatilhos.forEach((g) => g.kill());
+    gatilhos.length = 0;
+    gsap.killTweensOf(Array.from(alvos));
+    gsap.set(Array.from(alvos), { clearProps: 'opacity,visibility,transform' });
+    atributosPostos.forEach((el) => el.removeAttribute('data-cue'));
+    html.classList.remove('entradas-ativas');
+  };
+  // Movimento reduzido ligado com a página aberta: tudo visível, sem animação.
+  const aoMudarReduzido = (e: MediaQueryListEvent): void => {
+    if (e.matches) desligar();
+  };
+  consultaReduzido.addEventListener('change', aoMudarReduzido);
+
+  return {
+    destroy() {
+      consultaReduzido.removeEventListener('change', aoMudarReduzido);
+      desligar();
+    },
+  };
+}

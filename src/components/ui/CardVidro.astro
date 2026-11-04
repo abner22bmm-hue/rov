@@ -3,12 +3,14 @@ interface Props {
   as?: 'div' | 'article' | 'li' | 'section';
   destaque?: boolean;
   class?: string;
+  /** Marca de sincronia com o vídeo (rov:cue), usada pelas entradas. */
+  cue?: string;
 }
 
-const { as: Tag = 'div', destaque = false, class: classe } = Astro.props;
+const { as: Tag = 'div', destaque = false, class: classe, cue } = Astro.props;
 ---
 
-<Tag class:list={['card-vidro', { 'card-vidro--destaque': destaque }, classe]}><slot /></Tag>
+<Tag class:list={['card-vidro', { 'card-vidro--destaque': destaque }, classe]} data-cue={cue}><slot /></Tag>
 
 <style>
   .card-vidro {

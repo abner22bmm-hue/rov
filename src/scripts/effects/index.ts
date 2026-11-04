@@ -1,0 +1,62 @@
+// Registro dos efeitos (orquestrador). Para cada gancho presente na página, carrega o efeito sob demanda
+// (import dinâmico = pedaço separado do JS) e chama init(root). Cada efeito segue o contrato
+// init(root, opcoes?) → { destroy() } (qa/tarefas/v04-efeitos-comum.md).
+
+interface Efeito {
+  destroy(): void;
+}
+type Modulo = { init(root: HTMLElement, opcoes?: Record<string, unknown>): Efeito };
+
+interface Registro {
+  /** Seletor dos elementos que recebem o efeito; 'body' = um só, global. */
+  seletor: string;
+  carregar: () => Promise<Modulo>;
+}
+
+const registros: Registro[] = [
+  { seletor: 'body', carregar: () => import('./entradas') },
+  { seletor: 'body', carregar: () => import('./botao-magnetico') },
+  { seletor: '[data-rov-camadas]', carregar: () => import('./rov-layers') },
+  { seletor: '[data-section="hero"]', carregar: () => import('./signal-rings') },
+  { seletor: 'body', carregar: () => import('./orange-trail') },
+  { seletor: 'body', carregar: () => import('./hairline-grid') },
+  { seletor: '[data-chapter-nav]', carregar: () => import('./chapter-nav') },
+  { seletor: '[data-meio-tom]', carregar: () => import('./halftone-clouds') },
+  { seletor: '[data-handwrite]', carregar: () => import('./handwrite') },
+  { seletor: '[data-croqui]', carregar: () => import('./swallow-sketch') },
+  { seletor: '#perguntas .lista', carregar: () => import('./faq-parallax') },
+  { seletor: 'form[data-constelacao]', carregar: () => import('./constellation-form') },
+];
+
+const ativos: Efeito[] = [];
+let geracao = 0;
+let emAndamento: Promise<void> | null = null;
+
+/** Liga os efeitos (uma vez; chamadas simultâneas compartilham a mesma inicialização). */
+export function iniciarEfeitos(): Promise<void> {
+  emAndamento ??= montar(++geracao).finally(() => {
+    emAndamento = null;
+  });
+  return emAndamento;
+}
+
+async function montar(minha: number): Promise<void> {
+  for (const r of registros) {
+    const alvos = r.seletor === 'body' ? [document.body] : [...document.querySelectorAll<HTMLElement>(r.seletor)];
+    if (alvos.length === 0) continue;
+    try {
+      const modulo = await r.carregar();
+      // pararEfeitos() durante o import: não monta mais nada desta geração.
+      if (minha !== geracao) return;
+      for (const alvo of alvos) ativos.push(modulo.init(alvo));
+    } catch (erro) {
+      // Um efeito com problema não derruba os outros nem a página.
+      console.error(`[efeitos] falhou: ${r.seletor}`, erro);
+    }
+  }
+}
+
+export function pararEfeitos(): void {
+  geracao++;
+  for (const e of ativos.splice(0)) e.destroy();
+}

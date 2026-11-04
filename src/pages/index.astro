@@ -2,6 +2,7 @@
 // Página única: palco do filme (canvas + loops) atrás e as seções por cima, com zonas de viagem entre elas.
 import Base from '../layouts/Base.astro';
 import Header from '../components/ui/Header.astro';
+import ChapterNav from '../components/ui/ChapterNav.astro';
 import Secao from '../components/ui/Secao.astro';
 import Titulo from '../components/ui/Titulo.astro';
 import Rotulo from '../components/ui/Rotulo.astro';
@@ -17,7 +18,7 @@ import PraQuem from '../components/sections/PraQuem.astro';
 import Perguntas from '../components/sections/Perguntas.astro';
 import Contato from '../components/sections/Contato.astro';
 import Rodape from '../components/sections/Rodape.astro';
-import { copy, type Linha } from '../content/copy';
+import type { Linha } from '../content/copy';
 import { zonasDeViagem } from '../lib/filme';
 import type { SectionId } from '../config/motion';
 
@@ -26,13 +27,15 @@ const zonaAntes = (secao: SectionId) => zonas.find((z) => z.chegaEm === secao);
 
 // Ordem da página (SPEC). Cada seção vem depois da zona de viagem que chega nela.
 // `comp` = componente pronto; sem ele, bloco provisório com rótulo e título reais.
-type Item = { secao: SectionId; id: string; comp?: (props: Record<string, never>) => unknown; capitulo?: string; titulo?: readonly Linha[] };
+// `fixa`: no desktop, a seção fica fixada na tela enquanto o trecho que chega nela toca por baixo (as entradas
+// sincronizadas com o vídeo acontecem à vista). No celular, fluxo normal.
+type Item = { secao: SectionId; id: string; comp?: (props: Record<string, never>) => unknown; capitulo?: string; titulo?: readonly Linha[]; fixa?: boolean };
 const ordem: Item[] = [
   { secao: 'hero', id: 'inicio', comp: Hero },
   { secao: 'transicao', id: 'mergulho' },
   { secao: 'problema', id: 'problema', comp: Problema },
   { secao: 'rov-faz', id: 'a-rov', comp: RovFaz },
-  { secao: 'modulos', id: 'modulos', comp: Modulos },
+  { secao: 'modulos', id: 'modulos', comp: Modulos, fixa: true },
   { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona },
   { secao: 'solucoes', id: 'solucoes', comp: Solucoes },
   { secao: 'por-que', id: 'por-que', comp: PorQue },
@@ -51,6 +54,7 @@ const vistas = new Set<SectionId>();
   </script>
 
   <Header />
+  <ChapterNav />
 
   <div class="palco" aria-hidden="true">
     <canvas class="palco__canvas" data-motor-canvas></canvas>
@@ -66,17 +70,24 @@ const vistas = new Set<SectionId>();
         const zona = vistas.has(item.secao) ? undefined : zonaAntes(item.secao);
         vistas.add(item.secao);
         const rotuloId = `${item.id}-titulo`;
-        return (
+        const zonaEl = zona && <div class="zona" data-zona={zona.trechos} style={`--altura: ${zona.alturaVh}vh`} aria-hidden="true" />;
+        const conteudo = item.comp ? (
+          <item.comp />
+        ) : (
+          <Secao id={item.id} secao={item.secao} rotuloId={item.titulo ? rotuloId : undefined} class={item.secao === 'transicao' ? 'secao--respiro' : undefined}>
+            {item.capitulo && <Rotulo texto={item.capitulo} />}
+            {item.titulo && <Titulo linhas={item.titulo} nivel={2} id={rotuloId} />}
+          </Secao>
+        );
+        return item.fixa && zonaEl ? (
+          <div class="fixa">
+            <div class="fixa__secao">{conteudo}</div>
+            {zonaEl}
+          </div>
+        ) : (
           <>
-            {zona && <div class="zona" data-zona={zona.trechos} style={`--altura: ${zona.alturaVh}vh`} aria-hidden="true" />}
-            {item.comp ? (
-              <item.comp />
-            ) : (
-              <Secao id={item.id} secao={item.secao} rotuloId={item.titulo ? rotuloId : undefined} class={item.secao === 'transicao' ? 'secao--respiro' : undefined}>
-                {item.capitulo && <Rotulo texto={item.capitulo} />}
-                {item.titulo && <Titulo linhas={item.titulo} nivel={2} id={rotuloId} />}
-              </Secao>
-            )}
+            {zonaEl}
+            {conteudo}
           </>
         );
       })
@@ -88,7 +99,9 @@ const vistas = new Set<SectionId>();
 
 <script>
   import { iniciarMotor } from '../scripts/engine/motor';
-  void iniciarMotor();
+  import { iniciarEfeitos } from '../scripts/effects';
+  // Os efeitos começam depois do motor (eles ouvem os eventos dele); sem motor, começam do mesmo jeito.
+  void iniciarMotor().finally(() => void iniciarEfeitos());
 </script>
 
 <style>
@@ -129,6 +142,21 @@ const vistas = new Set<SectionId>();
   :global(html.motor-ativo) .zona {
     display: block;
     height: var(--altura);
+  }
+  /* Seção fixada durante a própria zona de viagem (desktop). */
+  /* A zona começa meia tela antes do fim da seção: o trecho anda enquanto a seção está presa. A fixação dura o
+     trecho + 60% de tela, para o bando formado e todos os cards ficarem à vista um tempo antes de seguir. */
+  @media (min-width: 820px) {
+    :global(html.motor-ativo) .fixa {
+      padding-bottom: 110vh;
+    }
+    :global(html.motor-ativo) .fixa__secao {
+      position: sticky;
+      top: 0;
+    }
+    :global(html.motor-ativo) .fixa .zona {
+      margin-top: -50vh;
+    }
   }
   :global(.secao--respiro) {
     min-height: 60svh;

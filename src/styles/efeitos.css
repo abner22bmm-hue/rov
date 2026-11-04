@@ -1,0 +1,37 @@
+/* Estilos globais dos elementos criados pelos efeitos (src/scripts/effects/). */
+
+/* Efeito 0 — ROV gigante em camadas (hero). */
+.rov-camadas {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-canvas) + 1);
+  display: grid;
+  place-items: start center;
+  padding-top: clamp(4.5rem, 12vh, 9rem);
+  pointer-events: none;
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+.rov-camadas--oculta {
+  opacity: 0;
+}
+.rov-camadas__texto {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: var(--fs-rov);
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--cloud) 85%, transparent);
+  text-shadow: 0 2px 40px rgba(0, 40, 90, 0.12);
+  white-space: nowrap;
+}
+/* Com a máscara: o alfa de L0-texto.png é 0 onde há andorinha da frente (o texto some ali e o pássaro
+   aparece "na frente"). O recorte "cover" centralizado é o mesmo do <video> do hero (object-fit: cover). */
+.rov-camadas--mascara {
+  -webkit-mask: var(--mascara-rov) center / cover no-repeat;
+  mask: var(--mascara-rov) center / cover no-repeat;
+}
+@media (max-width: 819px) {
+  .rov-camadas {
+    padding-top: clamp(5rem, 16vh, 8rem);
+  }
+}

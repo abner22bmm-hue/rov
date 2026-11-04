@@ -57,7 +57,8 @@ Não usado: `hf_20261104_032553_561af842-….mp4` (é o mesmo S1 em 856×478, 30
 
 ```bash
 npm run frames   # normaliza, gera public/frames, public/video, os keyframes e o manifest
-npm run mask     # (re)gera a máscara das andorinhas do hero, se o L0 mudar
+npm run mask     # (re)gera a máscara das andorinhas do hero, se o L0 mudar (precisa do rembg: pip install "rembg[cpu]")
+npm run test:pipeline   # teste de ponta a ponta do pipeline com um vídeo sintético, em pasta temporária (não mexe nos seus arquivos)
 npm run dev
 ```
 

@@ -9,13 +9,15 @@ interface Mensagem {
 interface Props {
   mensagens: readonly Mensagem[];
   vistoTexto?: string;
+  /** Cue do vídeo que faz o "visto" aparecer (rov:cue). */
+  vistoCue?: string;
   tiques?: 'cinza' | 'azul';
   /** aria-label do bloco. */
   rotulo: string;
   class?: string;
 }
 
-const { mensagens, vistoTexto, tiques = 'cinza', rotulo, class: classe } = Astro.props;
+const { mensagens, vistoTexto, vistoCue, tiques = 'cinza', rotulo, class: classe } = Astro.props;
 const rotuloTiques = tiques === 'azul' ? copy.conversa.tiqueAzul : copy.conversa.tiqueCinza;
 ---
 
@@ -40,7 +42,7 @@ const rotuloTiques = tiques === 'azul' ? copy.conversa.tiqueAzul : copy.conversa
       ))
     }
   </ol>
-  {vistoTexto && <p class="conversa__visto" data-entra>{vistoTexto}</p>}
+  {vistoTexto && <p class="conversa__visto" data-entra data-cue={vistoCue}>{vistoTexto}</p>}
 </div>
 
 <style>
