@@ -28,3 +28,5 @@
 | 04 | Revisão dos efeitos 1–5 (Codex) | Sonnet 5.5 | 1 alto (área de clique da navegação) + 3 médios → corrigidos pelo Opus (CSS/1 linha); rastro do S1 vai para a próxima volta |
 | 04 | Revisão dos efeitos 6–9 (Codex) | Sonnet 5.5 | sem grave/alto; médios aplicados pelo Opus (etapas acendendo, pontuação colada ao destaque) |
 | 04 | Revisão do item 26 (Sonnet) | GPT 6.1 Sol (Codex, só leitura) | 2 altos (sem JS, espera sem limite) + 3 médios → corrigidos pelo Sonnet e testados |
+| 05 | Rastro laranja com a trajetória medida da andorinha guia (rembg em 25 quadros do S1) | Sonnet 5.5 | feito; rastro preso à cabeça da andorinha, mas curto (a câmera acompanha a andorinha); revisão do Sol em andamento |
+| 05 | Item 22 · medição do desempenho da rolagem; desfoque mais leve; foco dos loops alinhado (vídeo, pôster, máscara, anéis); --tint animável | Opus | desenho do motor 0,27 ms; quadros > 17 ms 361 → 174 com o desfoque mais leve |

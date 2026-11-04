@@ -40,6 +40,15 @@ export class Pintor {
     ctx.globalAlpha = 1;
   }
 
+  /** Cover com a mesma conta do CSS `object-position: x% y%` (para casar com o <video> e a máscara dos loops). */
+  cobrirComoCss(img: CanvasImageSource & { width: number; height: number }, posicao: [number, number]): void {
+    const { largura: cw, altura: ch, ctx } = this;
+    const escala = Math.max(cw / img.width, ch / img.height);
+    const dw = img.width * escala;
+    const dh = img.height * escala;
+    ctx.drawImage(img, (cw - dw) * posicao[0], (ch - dh) * posicao[1], dw, dh);
+  }
+
   /** Degradê vertical de céu entre duas cores-base, com uma faixa clara embaixo (nuvens). */
   degrade(topo: string, base: string, alpha = 1, fim = '#FFFFFF'): void {
     const { largura: cw, altura: ch, ctx } = this;

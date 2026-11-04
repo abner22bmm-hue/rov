@@ -27,8 +27,8 @@
 /* Com a máscara: o alfa de L0-texto.png é 0 onde há andorinha da frente (o texto some ali e o pássaro
    aparece "na frente"). O recorte "cover" centralizado é o mesmo do <video> do hero (object-fit: cover). */
 .rov-camadas--mascara {
-  -webkit-mask: var(--mascara-rov) center / cover no-repeat;
-  mask: var(--mascara-rov) center / cover no-repeat;
+  -webkit-mask: var(--mascara-rov) var(--mascara-foco, center) / cover no-repeat;
+  mask: var(--mascara-rov) var(--mascara-foco, center) / cover no-repeat;
 }
 @media (max-width: 819px) {
   .rov-camadas {

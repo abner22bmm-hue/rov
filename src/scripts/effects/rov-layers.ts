@@ -5,6 +5,7 @@
 // A camada é fixa e cobre a tela, como o vídeo; a máscara usa o mesmo recorte "cover" centralizado do vídeo,
 // então o recorte fica alinhado. A camada só aparece enquanto o loop do hero está na tela.
 import type { Estado } from '../engine/linha-do-tempo';
+import { motion } from '../../config/motion';
 
 const MASCARA = '/masks/L0-texto.png';
 
@@ -23,6 +24,9 @@ export function init(root: HTMLElement): { destroy(): void } {
   const img = new Image();
   img.onload = () => {
     camada.style.setProperty('--mascara-rov', `url(${MASCARA})`);
+    // Mesmo ponto de interesse do vídeo do hero (o celular corta as laterais).
+    const [fx, fy] = motion.loopFocus.L0;
+    camada.style.setProperty('--mascara-foco', `${fx * 100}% ${fy * 100}%`);
     camada.classList.add('rov-camadas--mascara');
   };
   img.src = MASCARA;

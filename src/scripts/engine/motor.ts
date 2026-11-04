@@ -158,7 +158,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     atualizarCues(estado);
     if (mudou(estado, ultimoEstado)) window.dispatchEvent(new CustomEvent('rov:estado', { detail: estado }));
     ultimoEstado = estado;
-    debug?.atualizar(estado, quadros, performance.now() - inicio, loopAtivo);
+    const custo = performance.now() - inicio;
+    debug?.atualizar(estado, quadros, custo, loopAtivo);
+    if (debug) performance.measure('rov:desenho', { start: inicio, duration: custo });
   };
   gsap.ticker.add(desenhar);
 
@@ -195,7 +197,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     if (estado.tipo === 'loop') {
       const img = quadros.imagem(estado.loop.poster?.[tela]);
       if (img) {
-        pintor.cobrir(img, [0.5, 0.5]);
+        pintor.cobrirComoCss(img, motion.loopFocus[estado.loop.id]);
         return true;
       }
       if (estado.loop.source === 'placeholder' && estado.secao === 'rodape') {
@@ -346,6 +348,8 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   function prepararVideo(v: HTMLVideoElement, loop: LoopEntry): void {
     if (v.dataset.pronto) return;
     v.dataset.pronto = '1';
+    const [fx, fy] = motion.loopFocus[loop.id];
+    v.style.objectPosition = `${fx * 100}% ${fy * 100}%`;
     const poster = loop.poster?.[tela];
     if (poster) v.poster = poster;
     const webm = loop.webm?.[tela];

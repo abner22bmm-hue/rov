@@ -1,3 +1,10 @@
+/* --tint animável: a cor de apoio muda suave entre capítulos (header, grade, vidro). */
+@property --tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #bfe3ff;
+}
+
 /* Tokens da ROV — fonte: docs/BRAND.md. Toda cor, fonte e escala do site sai daqui. */
 :root {
   /* Cores */
@@ -15,7 +22,8 @@
   --ink: #0b2540;
   --ink-soft: #4a6280;
   --glass: rgba(253, 253, 254, 0.14);
-  --glass-blur: 18px;
+  /* 12 px (e 8 px no celular): o desfoque de fundo é o maior custo de pintura na rolagem (DECISIONS.md). */
+  --glass-blur: 12px;
   /* Vidro dos cards com texto (contraste AA sobre o vídeo; DECISIONS.md): azul-escuro translúcido nos
      capítulos azuis, branco leitoso nos claros. --glass (14% branco) fica para superfícies sem texto. */
   --glass-card: rgba(6, 36, 72, 0.42);
@@ -30,6 +38,7 @@
   --fg-soft: rgba(253, 253, 254, 0.86);
   --fg-shadow: var(--text-shadow-on-sky);
   --tint: #bfe3ff;
+  transition: --tint 900ms ease;
 
   /* Fontes */
   --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
@@ -66,6 +75,12 @@
   --z-grid: 1;
   --z-header: 20;
   --z-transition: 40;
+}
+
+@media (max-width: 819px) {
+  :root {
+    --glass-blur: 8px;
+  }
 }
 
 /* Capítulo claro: texto escuro (o manifest informa "dark-on-light"). */

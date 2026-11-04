@@ -33,8 +33,14 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const scale = Math.max(window.innerWidth / 1920, window.innerHeight / 1080);
-    centerX = (window.innerWidth - 1920 * scale) / 2 + motion.guideBird.x * 1920 * scale - rect.left;
-    centerY = (window.innerHeight - 1080 * scale) / 2 + motion.guideBird.y * 1080 * scale - rect.top;
+    // Mesmo recorte "cover" do vídeo do hero (com o foco do L0), para o anel nascer na andorinha guia.
+    const [fx, fy] = motion.loopFocus.L0;
+    const w = 1920 * scale;
+    const h = 1080 * scale;
+    const dx = (window.innerWidth - w) * fx; // mesma conta do object-position do <video>
+    const dy = (window.innerHeight - h) * fy;
+    centerX = dx + motion.guideBird.x * w - rect.left;
+    centerY = dy + motion.guideBird.y * h - rect.top;
     measuredScroll = window.scrollY;
     radius = window.innerWidth * 0.38;
     color = getComputedStyle(document.documentElement).getPropertyValue('--cloud').trim();

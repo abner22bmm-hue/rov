@@ -83,8 +83,12 @@ export const motion = {
   posterBreath: { scale: 1.015, seconds: 8 },
   /** Cores do degradê placeholder (padrão vibrante do MOTION.md). */
   placeholderColors: ['#0099FF', '#36ADFF', '#E9F5FF', '#6CC4FF', '#0089E6', '#FFFFFF', '#4FB6FF', '#BFE3FF', '#0077D9', '#A8D8FF'],
-  /** Andorinha guia no primeiro quadro do L0 (percentual do quadro), medida em from-video/L0-inicio.png. */
-  guideBird: { x: 0.565, y: 0.46 },
+  /** Andorinha guia no primeiro quadro do L0 (fração do quadro): corpo/cabeça, medido na máscara do rembg
+   *  (caixa x 0,518–0,779, y 0,350–0,654). */
+  guideBird: { x: 0.6, y: 0.47 },
+  /** Posição de cada loop no recorte "cover", na semântica do CSS `object-position` (no celular corta as laterais):
+   *  vídeo, pôster no canvas, máscara do ROV e anéis usam a mesma conta. */
+  loopFocus: { L0: [0.62, 0.5], L2: [0.66, 0.5], LF: [0.5, 0.5] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
   transitions: {
     heroLockMs: 800,
     coverMs: 350,

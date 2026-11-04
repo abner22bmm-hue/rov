@@ -120,3 +120,8 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão:** campos e botão ficam num `<fieldset disabled>` habilitado pelo script; sem JS aparece só o link do WhatsApp (`<noscript>`).
 - **Motivo:** site estático não recebe POST; sem JS o GET colocaria nome e telefone na URL (achado da revisão do Sol).
 - **Reverter:** remover o `disabled` do fieldset em `Formulario.astro`.
+
+## 2026-11-04 · Desfoque mais leve (desempenho da rolagem)
+- **Decisão:** `--glass-blur` de 18 px para 12 px (8 px no celular) e o halo `.veu` sem `filter: blur` (o degradê radial já é suave).
+- **Motivo:** medição da rolagem completa (Chromium headless, 1440×900): o desenho do motor custa 0,27 ms (mediana), mas os desfoques faziam 361 quadros acima de 17 ms e 27 tarefas longas. Véu sem filtro + vidro 12 px: 174 quadros > 17 ms e 1 tarefa longa (sem nenhum desfoque: 55 e 2). O visual muda muito pouco.
+- **Reverter:** `--glass-blur: 18px` em `tokens.css` e `filter: blur(8px)` em `.veu::before` (`base.css`).
