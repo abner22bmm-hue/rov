@@ -221,7 +221,7 @@ Critérios pedidos:
 
 | Item | Resultado |
 | --- | --- |
-| Recorte do vídeo (cover, foco 0,62/0,45 e `object-position`) | A andorinha fica enquadrada em todos os trechos; no S2-fim/L2 a cabeça encosta no header (`secoes-mobile/03-problema.jpg`). No hero, a andorinha guia fica **escondida atrás do véu do texto** (`carga-mobile-*-hero-load2s.jpg`): só a ponta da asa aparece, o símbolo da marca some na primeira tela |
+| Recorte do vídeo (cover, foco 0,62/0,45 e `object-position`) | A andorinha fica enquadrada em todos os trechos durante a viagem. Parada nas seções, porém, o **texto cobre a andorinha**: no hero a guia fica atrás do véu do bloco de texto (`carga-mobile-*-hero-load2s.jpg`, só a ponta da asa aparece) e no cap. 1 a andorinha no fio (L2) fica atrás do card de conversa e dos cards de dor, reduzida a um borrão (`secoes-mobile/03-problema.jpg`) |
 | Tamanho do texto | Corpo 17 px, rótulos 15 px, títulos 40 px+; legível. Números 01–05 e "21:47" em 12 px (já apontado pela banca) |
 | Toque | Botões ≥ 44 px; FAQ e formulário funcionam; a constelação do formulário vira três "✦" soltos em linha entre os campos e o botão (`secoes-mobile/12-contato.jpg`) |
 | Menu | Gaveta abre/fecha, trava o scroll do Lenis; sem erro |
@@ -240,11 +240,11 @@ Tipo: **DESEMPENHO** (não muda nada visível) ou **VISUAL / ANIMAÇÃO / RITMO 
 - **Arquivos:** `src/scripts/engine/motor.ts` (`degradeDoCapitulo`, `nuvensDaViagem`), `src/scripts/engine/nuvens.ts`, `src/config/motion.ts`, `assets/keyframes/`, `scripts/extract-frames.mjs` (aceitar keyframe sem vídeo).
 - **Impacto esperado:** a metade final volta a parecer parte do mesmo filme; é o maior salto de "premium" possível antes dos vídeos.
 
-### 2. Andorinha escondida no hero do celular — VISUAL · impacto alto · esforço baixo/médio
-- **Problema:** em 390×844 o véu azul-marinho de largura total do bloco de texto cobre a andorinha guia; na primeira tela só aparece a ponta da asa atrás do subtítulo. O símbolo da marca não é visto por quem chega pelo celular (maioria do tráfego de WhatsApp).
-- **Evidência:** `carga-mobile-4g-cpu4x-hero-load2s.jpg`, `secoes-mobile/01-inicio.jpg`; `heroTexto` ocupa y 239–655 de 844.
-- **Sugestão:** no celular, mudar o foco do L0 (`motion.loopFocus.L0` → x ≈ 0,72, y ≈ 0,30) para a andorinha ficar na faixa entre o "ROV" e o título, ou encurtar o véu (só atrás do título + subtítulo, não dos botões) e baixar sua opacidade para 0,4 com `text-shadow` mais forte; conferir AA de novo com `scripts/contraste.mjs`.
-- **Arquivos:** `src/config/motion.ts` (`loopFocus`), `src/components/sections/Hero.astro` (`.hero__texto::before`), máscara `public/masks/L0-texto.png` (mesmo recorte).
+### 2. No celular, o texto cobre a andorinha (hero e cap. 1) — VISUAL · impacto alto · esforço baixo/médio
+- **Problema:** em 390×844 o véu azul-marinho de largura total do bloco de texto do hero cobre a andorinha guia; na primeira tela só aparece a ponta da asa atrás do subtítulo. No cap. 1, a andorinha no fio (loop L2) fica atrás do card de conversa e dos cards de dor, reduzida a um borrão. O símbolo da marca não é visto por quem chega pelo celular (maioria do tráfego de WhatsApp) nas duas telas que mais importam.
+- **Evidência:** `carga-mobile-4g-cpu4x-hero-load2s.jpg`, `secoes-mobile/01-inicio.jpg` (`heroTexto` ocupa y 239–655 de 844), `secoes-mobile/03-problema.jpg`.
+- **Sugestão:** no celular, mudar o foco dos loops (`motion.loopFocus.L0` → x ≈ 0,72, y ≈ 0,30; `L2` → y ≈ 0,25) para a andorinha ficar na faixa livre entre o "ROV" e o título (hero) e acima do card de conversa (cap. 1), ou encurtar o véu do hero (só atrás do título + subtítulo, não dos botões) e baixar sua opacidade para 0,4 com `text-shadow` mais forte; no cap. 1, deixar a conversa abaixo da dobra no celular. Conferir AA de novo com `scripts/contraste.mjs`.
+- **Arquivos:** `src/config/motion.ts` (`loopFocus`), `src/components/sections/Hero.astro` (`.hero__texto::before`), `src/components/sections/Problema.astro`, máscara `public/masks/L0-texto.png` (mesmo recorte).
 
 ### 3. Seção de respiro em 100 svh em vez de 60 svh — RITMO · impacto médio/alto · esforço baixo
 - **Problema:** `.secao--respiro { min-height: 60svh }` em `index.astro` perde para `.secao { min-height: 100svh }` (seletor com escopo do Astro, mais específico). Resultado: 900 px de quadro congelado (S1-fim) logo depois do mergulho; no vídeo, 0:09–0:16 é a mesma imagem.
