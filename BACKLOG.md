@@ -7,15 +7,15 @@ Um item = um bloco de 30 a 60 minutos. Fonte: `docs/FASES.md` + "Extras obrigat�
 
 ## Fase 1 — Conteúdo e layout estático
 - [x] 02 · UI base: `Botao` (principal, contorno, pílula), `Logo`, `CardVidro`, `Titulo` (renderiza `Linha[]` com destaques), `Rotulo` (CAP.), `CtaLeve` — Sonnet
-- [ ] 03 · `Header` fixo (links, pílula, tema por capítulo, menu em gaveta no mobile) + `Rodape` (ROV gigante, links, linha legal) — Sonnet
-- [ ] 04 · Seções 1 Hero e 2 Problema (card de conversa WhatsApp sem resposta + 3 dores) — Sonnet
-- [ ] 05 · Seções 3A O que a ROV faz (conversa respondida, 4 funções) e 3B Módulos (3 cards + CTA leve) — Sonnet
-- [ ] 06 · Seções 4 Como funciona (5 etapas, 3 garantias; croqui depois) e 5 Soluções (3 cards de vidro, destaque) — Sonnet
-- [ ] 07 · Seções 6 Por que (4 diferenciais + tabela que vira cards no mobile) e 7 Prova (demo, portfólio/cases por flag, fundador) — Sonnet
-- [ ] 08 · Seções 8 Pra quem e 9 Perguntas (acordeão acessível, um aberto por vez) — Sonnet
-- [ ] 09 · Seção 10 Contato (formulário com labels, sem efeito ainda) — Sonnet
+- [x] 03 · `Header` fixo (links, pílula, tema por capítulo, menu em gaveta no mobile) + `Rodape` (ROV gigante, links, linha legal) — Sonnet
+- [x] 04 · Seções 1 Hero e 2 Problema (card de conversa WhatsApp sem resposta + 3 dores) — Sonnet
+- [x] 05 · Seções 3A O que a ROV faz (conversa respondida, 4 funções) e 3B Módulos (3 cards + CTA leve) — Sonnet
+- [x] 06 · Seções 4 Como funciona (5 etapas, 3 garantias; croqui depois) e 5 Soluções (3 cards de vidro, destaque) — Sonnet
+- [x] 07 · Seções 6 Por que (4 diferenciais + tabela que vira cards no mobile) e 7 Prova (demo, portfólio/cases por flag, fundador) — Sonnet
+- [x] 08 · Seções 8 Pra quem e 9 Perguntas (acordeão acessível, um aberto por vez) — Sonnet
+- [x] 09 · Seção 10 Contato (formulário com labels, sem efeito ainda) — Sonnet
 - [x] 10 · `/privacidade` (base em `content/legal/politica-de-privacidade.md`, trecho do formulário reescrito e marcado) + SEO (OG 1200×630 do L0, JSON-LD Organization/LocalBusiness, robots, sitemap) — Terra
-- [ ] 11 · Integração da fase 1 no `index.astro` sobre fundos estáticos (keyframes `from-video` e degradês), screenshots `fase-1`, contraste AA — Opus integra, Sol revisa
+- [x] 11 · Integração da fase 1 no `index.astro` sobre fundos estáticos (keyframes `from-video` e degradês), screenshots `fase-1`, contraste AA — Opus integra, Sol revisa
 
 ## Fase 2 — Motor de scroll (só o orquestrador)
 - [x] 12 · Canvas fixo, Lenis + ScrollTrigger, zonas de viagem, leitura do manifest, desenho `cover` com `focus`

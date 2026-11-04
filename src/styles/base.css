@@ -12,6 +12,8 @@ html {
 
 body {
   margin: 0;
+  /* O halo do .veu passa um pouco da borda do contêiner; clip evita rolagem horizontal sem criar contêiner de rolagem. */
+  overflow-x: clip;
   min-height: 100vh;
   background: var(--sky);
   color: var(--fg);

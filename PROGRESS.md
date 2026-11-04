@@ -53,3 +53,15 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 - **Screenshots:** `qa/screenshots/volta-02/` (desktop e mobile, 12 seções + página inteira).
 - **Pendências conhecidas:** legibilidade do texto branco sobre céu claro (item 11, véu de leitura); recorte mobile do loop do hero (item 27); transição meio-tom dos loops (item 24); "ROV" da imagem OG em serifa genérica (baixo).
 - **Próximo item:** 03 · Header + Rodapé, e seções 04–09 em paralelo (Sonnet).
+
+### Volta 03 · 06:45 UTC · Header, rodapé e as 13 seções (itens 03–09 e 11) + transições e cues no motor
+- **Feito por:** Sonnet 5.5 (header/rodapé; hero, problema, ROV faz, módulos; como funciona, soluções, por que, prova), GPT 6.1 Terra (pra quem é, perguntas, contato/formulário), Opus (integração, `Secao` com fundo de reserva, transições com nuvem de meio-tom, cues, placeholder azul legível).
+- **Revisado por:** GPT 6.1 Sol (seções do Sonnet: 3 altos de contraste/fallback, todos corrigidos) e Sonnet (seções do Terra: sem grave/alto; 1 médio de rolagem horizontal corrigido com `overflow-x: clip`).
+- **O que mudou:**
+  - Página completa com o texto final da SPEC: header fixo com gaveta no mobile, 13 seções, rodapé com ROV gigante e linha legal com a razão social real.
+  - Contraste: `.veu` (halo de leitura) e `--glass-card` nos cards; destaque laranja com marca-texto branco sobre os capítulos azuis.
+  - Motor: transição de meio-tom hero ↔ S1 (com trava de 0,8 s só saindo do hero), L2 e LF (curta, sem trava); cues `rov:cue` (S2 pouso no fio; S4 módulos 1–3); degradês dos placeholders em azuis médios (texto branco legível).
+- **Verificação:** build sem aviso; `astro check` 0/0; `npm run qa` ok (0 erros); acordeão exclusivo e validação do formulário testados no Playwright; sem rolagem horizontal real em 360/390/768/1440.
+- **Screenshots:** `qa/screenshots/volta-03/` (desktop e mobile das 13 seções).
+- **Pendências conhecidas:** recorte mobile do hero (item 27); transição L2 ainda não verificada quadro a quadro (item 24 segue aberto); entradas de texto e efeitos (fase 4).
+- **Próximo item:** volta 04 — efeitos 1–9 (Codex Sol/Terra), máscara do hero e teste do pipeline (item 15, Sonnet), entradas GSAP ligadas aos cues (item 23, Sonnet), efeito 0 (Opus).

@@ -19,7 +19,7 @@ import { site, linkWhatsApp } from '../../config/site';
   <button type="submit">{copy.contato.botao}</button>
   <p class="nota">{copy.contato.nota} <a href="/privacidade/">{copy.contato.privacidadeLink}</a></p>
   <p role="status" aria-live="polite" data-form-status></p>
-  <noscript><p><a href={linkWhatsApp(site.contactNumber)}>{copy.contato.alternativa.link}</a></p></noscript>
+  <noscript><p><a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)}>{copy.contato.alternativa.link}</a></p></noscript>
 </form>
 
 <style>
