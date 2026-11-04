@@ -24,3 +24,4 @@
 | 04 | Item 20 · palavra manuscrita + croqui da andorinha | GPT 6.1 Sol | feito; revisão do Sonnet em andamento |
 | 04 | Item 21 · parallax do FAQ + formulário-constelação | GPT 6.1 Sol | feito; revisão do Sonnet em andamento |
 | 04 | Item 16 · efeito 0 (ROV em camadas), registro dos efeitos, seção de módulos fixada no S4 | Opus | feito; revisão do Sol: 2 médios corrigidos |
+| 04 | Correção das entradas (cues perdidos, movimento reduzido ao vivo) | Sonnet 5.5 | feito; testado (âncora, restauração de scroll, cues em ordem) |

@@ -36,7 +36,7 @@ Um item = um bloco de 30 a 60 minutos. Fonte: `docs/FASES.md` + "Extras obrigat�
 
 ## Extras obrigatórios
 - [ ] 23 · Cues por quadro no manifest + animações GSAP sincronizadas com o vídeo (S1: rastro acompanha o mergulho; S2/L2: conversa sem resposta quando a andorinha pousa no fio; S4: cada andorinha que entra no bando dispara um card de módulo) — Opus (cues e motor) + Sonnet
-- [ ] 24 · Transições controladas por scroll: L0 → S1 (meio-tom com trava), entrada e saída do L2 na seção 2, S9 → LF; flash no mobile fraco; sem "pulo" de imagem descendo ou subindo — Opus
+- [x] 24 · Transições controladas por scroll: L0 → S1 (meio-tom com trava), entrada e saída do L2 na seção 2, S9 → LF; flash no mobile fraco; sem "pulo" de imagem descendo ou subindo — Opus
 - [ ] 25 · Passada de inspiração conceitual (`referencias/pear/README.md`): alternância suave de cor entre capítulos, ritmo do texto, "para quem não somos" — sem acessar nem copiar o pear.no — Sonnet; Opus revisa
 
 ## Fase 6 — Conversão
