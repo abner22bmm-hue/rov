@@ -15,3 +15,9 @@ Thumbs.db
 
 # Claude Code (local)
 .claude/settings.local.json
+
+# Gerado por npm run frames (refeito no build da Vercel)
+public/frames/
+public/video/
+public/keyframes/
+.cache/

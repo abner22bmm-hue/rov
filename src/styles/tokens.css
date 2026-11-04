@@ -6,6 +6,12 @@
   --cloud: #fdfdfe;
   --orange: #ff6a00;
   --orange-hover: #e85f00;
+  /* Contraste AA (DECISIONS.md): #FF6A00 com texto branco dá só 2,9:1.
+     Botão laranja: fundo --orange-cta com texto branco em 800 e ≥ 1.1875rem (texto grande, 3,5:1).
+     Texto laranja pequeno sobre fundo claro: --orange-text (5,3:1). */
+  --orange-cta: #e85f00;
+  --orange-cta-hover: #d45500;
+  --orange-text: #b84700;
   --ink: #0b2540;
   --ink-soft: #4a6280;
   --glass: rgba(253, 253, 254, 0.14);
