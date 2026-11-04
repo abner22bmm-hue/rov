@@ -39,7 +39,7 @@ export interface LoopConfig {
 
 /** Ordem do filme. A ordem desta lista é a verdade (não a ordem alfabética dos arquivos). */
 export const chapters: ChapterConfig[] = [
-  { id: 'S1', section: 'transicao', placeholderSeconds: 6, focus: [0.62, 0.45] },
+  { id: 'S1', section: null, placeholderSeconds: 6, focus: [0.62, 0.45] },
   { id: 'S1b', section: null, placeholderSeconds: 6 },
   // S2 (versão editada pelo Tony, nov/2026): a andorinha assenta no fio no quadro 94 (conferido por comparação de imagem).
   { id: 'S2', section: 'problema', placeholderSeconds: 6, focus: [0.6, 0.45], cues: [{ frame: 94, name: 'pouso-no-fio' }] },
@@ -79,6 +79,16 @@ export const divisoresMeioTom: Record<string, { borda: 'topo' | 'base'; alturaVh
 };
 
 export const motion = {
+  /** Loop exibido enquanto a seção está parada, quando o manifest não define um vídeo próprio. */
+  loopPorSecao: {
+    problema: 'L2',
+    'rov-faz': 'L2',
+    'como-funciona': 'L2',
+    solucoes: 'L2',
+    'por-que': 'L2',
+    'pra-quem': 'L2',
+    contato: 'L2',
+  } as Partial<Record<SectionId, 'L0' | 'L2' | 'LF'>>,
   /** Altura da zona de viagem por segundo de vídeo (8 s → 264vh). Era 18 (8 s → 144vh): o Tony achou que os
    *  vídeos passavam rápido demais. 33 deixa cada trecho de 8 s com ~2,6 telas de rolagem (1,8× mais lento),
    *  ainda curto o bastante para a página não ficar arrastada. Valores entre 30 e 36 são razoáveis. */

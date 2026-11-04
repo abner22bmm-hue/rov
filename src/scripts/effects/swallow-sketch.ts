@@ -24,6 +24,7 @@ export function init(root: HTMLElement, options?: Partial<Opcoes>): { destroy():
   let trigger: ScrollTrigger | undefined;
   let observador: IntersectionObserver | undefined;
   let ultimo = -1;
+  let cena: HTMLElement | null = null;
 
   const pintar = (progresso: number): void => {
     if (progresso === ultimo) return;
@@ -54,27 +55,48 @@ export function init(root: HTMLElement, options?: Partial<Opcoes>): { destroy():
   };
   const aoMovimento = (): void => { if (reduzido.matches) finalizar(); };
 
-  if (reduzido.matches || !('IntersectionObserver' in window)) finalizar();
-  else {
+  const progressoAtual = (gatilho: ScrollTrigger): number => {
+    if (!cena) return gatilho.progress;
+    // As etapas ocupam 20%–82% da cena; o croqui termina junto da quinta, antes do platô de leitura.
+    const leitura = (window.scrollY - gatilho.start) / Math.max(1, cena.offsetHeight - window.innerHeight);
+    return Math.min(1, Math.max(0, (leitura - 0.20) / 0.62));
+  };
+  const desmontar = (): void => {
+    trigger?.kill();
+    trigger = undefined;
+  };
+  const configurar = (): void => {
+    desmontar();
+    cena = secao.closest<HTMLElement>('.cena--ativa');
+    ultimo = -1;
+    if (reduzido.matches || !('IntersectionObserver' in window)) { finalizar(); return; }
     paths.forEach((p, i) => { p.style.strokeDasharray = String(comprimentos[i]); });
     pintar(0);
     trigger = ScrollTrigger.create({
-      trigger: secao,
-      start: 'top bottom',
-      end: `${Math.min(1, Math.max(.1, options?.fim ?? .6)) * 100}% center`,
+      trigger: cena ?? secao,
+      start: cena ? 'top top' : 'top bottom',
+      end: cena ? 'bottom 88%' : `${Math.min(1, Math.max(.1, options?.fim ?? .6)) * 100}% center`,
       scrub: true,
-      onUpdate: (self) => { if (visivel) pintar(self.progress); },
+      onUpdate: (self) => { if (visivel) pintar(progressoAtual(self)); },
     });
+    if (visivel) pintar(progressoAtual(trigger));
+  };
+  if ('IntersectionObserver' in window) {
     observador = new IntersectionObserver(([entrada]) => {
       visivel = entrada?.isIntersecting ?? false;
-      if (visivel && trigger) pintar(trigger.progress);
+      if (visivel && trigger) pintar(progressoAtual(trigger));
     });
     observador.observe(root);
   }
+  configurar();
+  window.addEventListener('rov:cenas-desmontar', desmontar);
+  window.addEventListener('rov:cenas', configurar);
   reduzido.addEventListener('change', aoMovimento);
   return { destroy() {
     trigger?.kill();
     observador?.disconnect();
+    window.removeEventListener('rov:cenas-desmontar', desmontar);
+    window.removeEventListener('rov:cenas', configurar);
     reduzido.removeEventListener('change', aoMovimento);
     estilos.forEach(({ el, estilo }) => {
       if (estilo === null) el.removeAttribute('style');

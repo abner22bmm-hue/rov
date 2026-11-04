@@ -34,7 +34,6 @@ const zonaAntes = (secao: SectionId) => zonas.find((z) => z.chegaEm === secao);
 type Item = { secao: SectionId; id: string; comp?: (props: Record<string, never>) => unknown; capitulo?: string; titulo?: readonly Linha[]; fixa?: boolean; prende?: boolean };
 const ordem: Item[] = [
   { secao: 'hero', id: 'inicio', comp: Hero, prende: true },
-  { secao: 'transicao', id: 'mergulho' },
   { secao: 'problema', id: 'problema', comp: Problema },
   { secao: 'rov-faz', id: 'a-rov', comp: RovFaz },
   { secao: 'modulos', id: 'modulos', comp: Modulos, fixa: true },
@@ -165,18 +164,15 @@ const vistas = new Set<SectionId>();
     background-image: none;
   }
   /* Seção fixada durante a própria zona de viagem (desktop). */
-  /* A zona começa meia tela antes do fim da seção: o trecho anda enquanto a seção está presa. A fixação dura o
-     trecho + 60% de tela, para o bando formado e todos os cards ficarem à vista um tempo antes de seguir. */
+  /* A própria zona sustenta o sticky até S5: não sobra faixa parada depois do bando formado em S4. */
   @media (min-width: 820px) {
-    :global(html.motor-ativo) .fixa {
-      padding-bottom: 110vh;
-    }
     :global(html.motor-ativo) .fixa__secao {
       position: sticky;
       top: 0;
     }
     :global(html.motor-ativo) .fixa .zona {
       margin-top: -50vh;
+      height: calc(var(--altura) + 50vh);
     }
   }
   /* Seção presa durante a zona SEGUINTE (hero → S1). A zona fica por cima da seção, sem ocupar altura, e começa

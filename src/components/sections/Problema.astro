@@ -9,9 +9,11 @@ import { copy } from '../../content/copy';
 const p = copy.problema;
 ---
 
+<div class="cena" data-cena="problema"><div class="cena__palco">
 <Secao id="problema" secao="problema" rotuloId="problema-titulo">
   <div class="problema">
-    <div class="problema__topo">
+    <div class="problema__cena-mobile">
+    <div class="problema__topo" data-cena-mobile-palco>
       <div class="problema__texto veu">
         <Rotulo texto={p.capitulo} />
         <Titulo linhas={p.titulo} nivel={2} id="problema-titulo" />
@@ -24,6 +26,7 @@ const p = copy.problema;
         vistoTexto={p.conversa.visto}
         tiques="cinza"
       />
+    </div>
     </div>
     <ul class="problema__dores">
       {
@@ -39,6 +42,7 @@ const p = copy.problema;
     </ul>
   </div>
 </Secao>
+</div></div>
 
 <style>
   .problema {

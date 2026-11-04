@@ -1,5 +1,6 @@
 // Liga a posição do scroll ao filme. Lê do DOM as seções ([data-section]) e as zonas de viagem
 // ([data-zona="S1b,S2"]), e responde: em que trecho e quadro estamos, ou em que seção paramos.
+import { motion, type SectionId } from '../../config/motion';
 import type { Pedido } from './frames';
 import type { ChapterEntry, LoopEntry, Manifest } from './types';
 
@@ -79,7 +80,8 @@ export class LinhaDoTempo {
     const ultimaZona = this.zonas[this.zonas.length - 1];
     const ultimo = ultimaZona?.trechos[ultimaZona.trechos.length - 1];
     if (!ultimo) throw new Error('Manifest sem trechos');
-    return { tipo: 'parado', trecho: ultimo, secao: ultimo.section ?? '' };
+    const secao = ultimo.section ?? '';
+    return { tipo: 'parado', trecho: ultimo, secao, loop: this.loop(secao) };
   }
 
   /**
@@ -127,6 +129,11 @@ export class LinhaDoTempo {
   }
 
   private loop(secao: string): LoopEntry | undefined {
+    const direto = this.manifest.loops.find((l) => l.section === secao && l.source === 'video');
+    if (direto) return direto;
+    const idMapa = motion.loopPorSecao[secao as SectionId];
+    const mapeado = idMapa && this.manifest.loops.find((l) => l.id === idMapa && l.source === 'video');
+    if (mapeado) return mapeado;
     return this.manifest.loops.find((l) => l.section === secao);
   }
 }

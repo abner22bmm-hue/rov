@@ -9,6 +9,7 @@ import { copy } from '../../content/copy';
 const c = copy.solucoes;
 ---
 
+<div class="cena" data-cena="solucoes"><div class="cena__palco">
 <Secao id="solucoes" secao="solucoes" rotuloId="solucoes-titulo">
   <div class="sol">
     <div class="sol__texto veu">
@@ -41,6 +42,7 @@ const c = copy.solucoes;
     </div>
   </div>
 </Secao>
+</div></div>
 
 <style>
   .sol {
@@ -120,6 +122,9 @@ const c = copy.solucoes;
   }
 
   @media (min-width: 820px) {
+    :global(.cena--ativa) .sol { gap: 1.25rem; }
+    :global(.cena--ativa) .sol__cards { padding-top: 0.5rem; }
+    :global(.cena--ativa) .sol__item--destaque :global(.sol__card) { padding-block: 1.35rem; }
     .sol__cards {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1.5rem;

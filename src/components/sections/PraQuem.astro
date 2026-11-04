@@ -6,6 +6,7 @@ import Titulo from '../ui/Titulo.astro';
 import CardVidro from '../ui/CardVidro.astro';
 import { copy } from '../../content/copy';
 ---
+<div class="cena" data-cena="pra-quem"><div class="cena__palco">
 <Secao id="pra-quem" secao="pra-quem" rotuloId="pra-quem-titulo">
   <div class="cabecalho veu"><Rotulo texto={copy.praQuem.capitulo} /><Titulo linhas={copy.praQuem.titulo} nivel={2} id="pra-quem-titulo" /></div>
   <div class="colunas">
@@ -17,6 +18,7 @@ import { copy } from '../../content/copy';
   </div>
   <div class="cta-leve-wrap veu"><CtaLeve botao={copy.ctaLeve.texto} href="#contato" /></div>
 </Secao>
+</div></div>
 <style>
   .cta-leve-wrap {
     width: fit-content;

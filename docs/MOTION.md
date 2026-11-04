@@ -5,15 +5,15 @@
 O fundo é um filme único: uma andorinha voando do hero até o rodapé. Ele é feito de **loops** (no hero, no rodapé e, quando a história pede, no meio da página) e de **trechos** controlados pelo scroll. O último quadro de um trecho é igual ao primeiro do próximo, então a emenda é invisível.
 
 ```
-[L0] →meio-tom→ S1 → S1b → S2 →meio-tom curta→ [L2 na seção 2] →meio-tom curta→ S3 → S4 → S5 … S9 →transição curta→ [LF]
-hero            mergulho  descida  até o fio      andorinha no fio                decola  bando    (placeholder)        rodapé
+[L0] → S1 + S1b + S2 → [L2] → S3 → [L2] → S4 → S5 → [L2] → S6 → [L2] … S9 → [L2] → [LF]
+hero   viagem única   problema   a ROV     módulos     como funciona    soluções      contato    rodapé
 ```
 
 ### Nomes e sufixos
 
 - **Trechos** (`S…`): tocados pelo scroll. Podem ter sufixo de letra quando um trecho foi dividido ou inserido depois: `S1`, `S1b`, `S2`… A ordem é a da tabela de capítulos em `src/config/motion.ts`, não a ordem alfabética.
-- **Loops** (`L…`): `<video>` em loop. `L0` é o hero, `LF` o rodapé, e `L2` é um **loop no meio da página**, que toca enquanto a seção 2 ("Ninguém respondeu") está na tela.
-- Dois ou mais trechos seguidos sem seção entre eles formam **uma zona de viagem só** (a altura é a soma das durações). É o caso de `S1b` + `S2`, entre a transição e a seção 2.
+- **Loops** (`L…`): `<video>` em loop, independente do scroll. `L0` é o hero, `LF` o rodapé, e `L2` acompanha as sete cenas de leitura (inclusive Prova e Perguntas, que compartilham o fundo do capítulo anterior).
+- Dois ou mais trechos seguidos sem seção entre eles formam **uma zona de viagem só** (a altura é a soma das durações). É o caso de `S1` + `S1b` + `S2`, sob o hero preso, sem uma seção de transição intermediária.
 
 ### A verdade são os vídeos
 
@@ -24,7 +24,7 @@ O **keyframe de cada seção é o último quadro do trecho que chega nela**, ext
 | Ordem | Id | Arquivo | Chega em | Situação |
 | --- | --- | --- | --- | --- |
 | 1 | L0 | `L0-hero-loop.mp4` | 1. Hero | vídeo |
-| 2 | S1 | `S1.mp4` | Transição (mergulho nas nuvens) | vídeo |
+| 2 | S1 | `S1.mp4` | (zona de viagem, sem seção) | vídeo |
 | 3 | S1b | `S1b.mp4` | (zona de viagem, sem seção) | vídeo |
 | 4 | S2 | `S2.mp4` | 2. O problema | vídeo |
 | 5 | L2 | `L2-fio-loop.mp4` | 2. O problema (loop enquanto a seção está na tela) | vídeo |
@@ -116,10 +116,23 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
 
 - Um `<canvas>` fixo cobre a tela atrás de tudo (`position: fixed; inset: 0; z-index: 0`).
 - As seções ficam no fluxo normal da página. **Entre duas seções existe uma "zona de viagem"** (espaçador) onde o trecho de vídeo é tocado pelo scroll.
-- Altura da zona de viagem = `seconds × 18vh` (8 s → 144vh, 10 s → 180vh), configurável em `src/config/motion.ts`.
-- Enquanto uma seção está na tela, o canvas fica parado no último quadro do trecho que chegou nela (o keyframe). O texto da seção entra e sai com GSAP (fade + leve subida, linhas uma a uma).
+- Altura da zona de viagem = `seconds × 33vh` (8 s → 264vh), configurável em `src/config/motion.ts`; não assumir alturas fixas para os trechos reais.
+- Nas seções em repouso, o loop toca livre enquanto o scroll controla as palavras e os argumentos da cena. `motion.loopPorSecao` associa `problema`, `rov-faz`, `como-funciona`, `solucoes`, `por-que`, `pra-quem` e `contato` ao `L2`. Um loop próprio de vídeo no manifest tem prioridade; depois vem o vídeo mapeado; por último, o loop próprio em placeholder (como `LF`).
+- `modulos` não recebe L2: seus cards continuam sincronizados aos cues do S4. No desktop, a zona ganha 50vh e mantém margem superior de -50vh, sem padding inferior no invólucro `.fixa`. Assim `S4.fim === S5.inicio` e não sobra repouso entre os dois trechos. No celular, a seção e as zonas continuam no fluxo normal.
 - O progresso do scroll dentro da zona de viagem → índice do quadro (`Math.round(p × (frames − 1))`). Desenhar com `drawImage` em modo `cover` com `focus`.
 - Lenis para scroll suave; ScrollTrigger lê o scroll do Lenis.
+
+### Cenas de leitura (v09)
+
+- Sete wrappers `.cena[data-cena]` contêm um `.cena__palco`. No desktop (a partir de 820px), `cenas.ts` aplica a compactação e só mantém `.cena--ativa` se o palco couber em `innerHeight + 4px`. O CSS usa `position: sticky; top: 0`, sem `pin` do GSAP, e um `::after` no fluxo cria o percurso extra.
+- Ritmo: 35svh por passo, sem snap. Problema, Soluções, Por que e Pra quem têm 4 passos; A ROV e Como funciona têm 5; Contato tem 1. A timeline dura 1: estabilização em 0–0,05, revelações até 0,86 e leitura final em 0,86–1, com `scrub: 0.5`. Cards revelados permanecem em opacidade 1.
+- `SplitText` divide apenas palavras comuns (`span.palavra`, `aria: 'none'`). Destaques laranja e palavras manuscritas entram inteiros, preservando o texto acessível e o SVG da escrita. Há um espaço real entre as linhas do título. Formulário e alternativa de WhatsApp ficam sempre visíveis, sem fade ou deslocamento.
+- Por que prende apenas `.pq__abertura` (título e quatro diferenciais); tabela, CTA leve e Prova seguem no fluxo. Perguntas também segue no fluxo, com leitura guiada apenas no título.
+- No celular, Problema e A ROV prendem só o topo com título e conversa, caso caiba em `innerHeight - 80px`; o percurso usa respectivamente 3 e 4 passos de 30svh. Os cards abaixo rolam normalmente. Nos outros capítulos, ou quando o palco não cabe, apenas o título recebe leitura guiada em fluxo.
+- `cenas` inicia antes dos outros efeitos e marca seus alvos com `data-cena-controlado`. `entradas.ts` ignora esses alvos, inclusive os cues. O croqui acompanha as cinco etapas entre 20% e 82% da cena, usando a cena como trigger (`top top` / `bottom 88%`).
+- No resize (debounce de 180ms) e após a carga das fontes, o cabimento é medido novamente. Eventos internos `rov:cenas-desmontar` / `rov:cenas` liberam e remontam entradas e croqui conforme a nova distribuição dos alvos; as palavras existentes são preservadas. `ScrollTrigger.refresh()` roda ao montar e ao concluir essa troca.
+- Âncoras de cenas ativas pousam no fim do percurso sticky, com todos os argumentos revelados. A âncora do hero volta a 0. Foco de teclado dentro de uma cena ainda incompleta também leva ao seu platô final, sem tornar controles inertes ou escondê-los com `visibility`.
+- Movimento reduzido: nenhuma cena presa nem SplitText. Ao ativá-lo com a página aberta, o efeito mata timelines, remove marcas/classes e restaura o HTML original. Os fundos estáticos continuam usando `filme.ts`, sem consultar `loopPorSecao`.
 
 ### Carregamento
 
@@ -159,7 +172,11 @@ Problema: o loop do hero pode estar em qualquer quadro quando a pessoa rola, e o
 
 Fallback se ficar pesado no mobile: "flash" branco (`--cloud`) de 250 ms entrando e 400 ms saindo.
 
-### Loops no meio da página (L2 na seção 2)
+### Loops no meio da página (L2 nas cenas)
+
+No modo atual `motion.transitions.modo: 'rolagem'`, o loop se desfaz e se forma numa grade de pontos de meio-tom durante os 22% iniciais/finais do trecho vizinho (`bandaDissolucao: 0.22`). A dissolução também é aplicada aos placeholders S5–S9. Em repouso, tema e tint vêm do loop de vídeo; na primeira metade da viagem, o tema anterior considera o loop de saída. O vídeo continua tocando por tempo, inclusive durante a dissolução.
+
+O modo alternativo `'nuvem'` mantém o comportamento abaixo:
 
 O L2 também pode estar em qualquer quadro, então a entrada e a saída usam a **nuvem de meio-tom curta** (~500 ms no total, **sem travar o scroll**):
 
@@ -205,7 +222,7 @@ Todos respeitam `prefers-reduced-motion`, param quando fora da tela e não bloqu
 ## Microinterações
 
 - Botões: leve efeito magnético no hover (máx. 6 px), transição de cor 160 ms.
-- Headlines: entram por linha (dividir em linhas no build ou com utilitário próprio; não usar plugin pago).
+- Headlines das cenas: leitura por palavra com o SplitText disponível na versão instalada do GSAP; destaques entram inteiros. Fora das cenas, as entradas por linha continuam em `entradas.ts`.
 - Cards: elevação de 2 px no hover. Nada de animação que atrase a leitura.
 
 ## Debug

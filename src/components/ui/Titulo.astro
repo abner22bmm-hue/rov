@@ -27,7 +27,7 @@ function juntar(linha: readonly Trecho[]): Parte[] {
 }
 ---
 
-<Tag {id} class:list={['titulo', `titulo--h${nivel}`, classe]}>{linhas.map((linha) => <span class="titulo__linha" data-linha>{juntar(linha).map((p) => { const el = typeof p.t === 'string' ? p.t : p.t.destaque === 'laranja' ? <span class="destaque-laranja">{p.t.texto}</span> : <span class="manuscrita" data-handwrite>{p.t.texto}</span>; return p.cola ? <span class="titulo__cola">{el}{p.cola}</span> : el; })}</span>)}</Tag>
+<Tag {id} class:list={['titulo', `titulo--h${nivel}`, classe]}>{linhas.map((linha, i) => <>{i > 0 && ' '}<span class="titulo__linha" data-linha>{juntar(linha).map((p) => { const el = typeof p.t === 'string' ? p.t : p.t.destaque === 'laranja' ? <span class="destaque-laranja">{p.t.texto}</span> : <span class="manuscrita" data-handwrite>{p.t.texto}</span>; return p.cola ? <span class="titulo__cola">{el}{p.cola}</span> : el; })}</span></>)}</Tag>
 
 <style>
   .titulo__cola {

@@ -4,7 +4,7 @@ export function init(root: HTMLElement): { destroy(): void } {
   const pares = links.flatMap((link) => {
     const id = link.getAttribute('href')?.slice(1);
     const secao = id ? document.getElementById(id) : null;
-    return secao ? [{ link, secao }] : [];
+    return secao ? [{ link, caixa: secao.closest<HTMLElement>('.cena') ?? secao }] : [];
   });
   const marcar = (link: HTMLAnchorElement): void => {
     for (const item of links) {
@@ -16,13 +16,13 @@ export function init(root: HTMLElement): { destroy(): void } {
     const meio = window.innerHeight / 2;
     let atual = pares[0];
     for (const par of pares) {
-      if (par.secao.getBoundingClientRect().top <= meio) atual = par;
+      if (par.caixa.getBoundingClientRect().top <= meio) atual = par;
       else break;
     }
     if (atual) marcar(atual.link);
   };
   const observador = new IntersectionObserver(atualizar, { rootMargin: '-49% 0px -49% 0px', threshold: 0 });
-  pares.forEach(({ secao }) => observador.observe(secao));
+  pares.forEach(({ caixa }) => observador.observe(caixa));
   const aoClicar = (evento: MouseEvent): void => {
     const alvo = evento.target;
     if (!(alvo instanceof Element)) return;

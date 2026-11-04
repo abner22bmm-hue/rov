@@ -95,6 +95,57 @@ a {
   border: 0;
 }
 
+.palavra {
+  display: inline-block;
+}
+.cena .destaque-laranja {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* O percurso extra fica no fluxo: padding não sustenta um filho sticky até o fim da cena. */
+html.motor-ativo .cena.cena--ativa {
+  position: relative;
+}
+html.motor-ativo .cena.cena--ativa::after {
+  content: '';
+  display: block;
+  height: calc(var(--passos, 4) * var(--passo-vh, 35svh));
+}
+html.motor-ativo .cena.cena--ativa > .cena__palco {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+@media (min-width: 820px) {
+  html.motor-ativo .cena.cena--ativa .secao {
+    padding-block: calc(var(--header-h) + 1.25rem) 1.5rem;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  html.motor-ativo .cena--ativa .secao__conteudo { width: 100%; }
+}
+@media (max-width: 819px) {
+  html.motor-ativo .cena--mobile-topo {
+    position: relative;
+  }
+  html.motor-ativo .cena--mobile-topo::after {
+    content: '';
+    display: block;
+    height: calc(var(--passos-mobile, 3) * 30svh);
+  }
+  html.motor-ativo .cena--mobile-topo > [data-cena-mobile-palco] {
+    position: sticky;
+    top: calc(var(--header-h) + 0.75rem);
+    z-index: 2;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

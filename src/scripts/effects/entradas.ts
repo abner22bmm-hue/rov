@@ -19,6 +19,19 @@ const MAPA_CUES: { seletor: string; nome: (i: number) => string }[] = [
 ];
 
 export function init(root: HTMLElement = document.body): { destroy(): void } {
+  let efeito: { destroy(): void } | undefined = montar(root);
+  const desmontar = (): void => { efeito?.destroy(); efeito = undefined; };
+  const remontar = (): void => { desmontar(); efeito = montar(root); };
+  window.addEventListener('rov:cenas-desmontar', desmontar);
+  window.addEventListener('rov:cenas', remontar);
+  return { destroy() {
+    window.removeEventListener('rov:cenas-desmontar', desmontar);
+    window.removeEventListener('rov:cenas', remontar);
+    desmontar();
+  } };
+}
+
+function montar(root: HTMLElement): { destroy(): void } {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return { destroy() {} };
 
   const html = document.documentElement;
@@ -26,22 +39,23 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
   const alvos = new Set<Element>();
   const timers = new Set<number>();
   const atributosPostos: Element[] = [];
+  const emCena = (el: Element): boolean => el.closest('[data-cena-controlado]') !== null;
 
   // Mapeia os cues (o elemento animado do módulo é o card inteiro, o <li>, e não só o texto dentro dele).
   for (const { seletor, nome } of MAPA_CUES) {
     root.querySelectorAll<HTMLElement>(seletor).forEach((el, i) => {
       const alvo = seletor.includes('modulos') ? (el.closest<HTMLElement>('li') ?? el) : el;
-      if (alvo.dataset.cue) return;
+      if (alvo.dataset.cue || emCena(alvo)) return;
       alvo.dataset.cue = nome(i);
       atributosPostos.push(alvo);
     });
   }
 
-  const comCue = Array.from(root.querySelectorAll<HTMLElement>('[data-cue]'));
+  const comCue = Array.from(root.querySelectorAll<HTMLElement>('[data-cue]')).filter((el) => !emCena(el));
   const dentroDeCue = (el: Element): boolean => el.closest('[data-cue]') !== null;
 
-  const linhas = Array.from(root.querySelectorAll<HTMLElement>('[data-linha]')).filter((el) => !dentroDeCue(el));
-  const itens = Array.from(root.querySelectorAll<HTMLElement>('[data-entra]')).filter((el) => !dentroDeCue(el));
+  const linhas = Array.from(root.querySelectorAll<HTMLElement>('[data-linha]')).filter((el) => !dentroDeCue(el) && !emCena(el));
+  const itens = Array.from(root.querySelectorAll<HTMLElement>('[data-entra]')).filter((el) => !dentroDeCue(el) && !emCena(el));
 
   const entrar = (el: Element): void => {
     gsap.to(el, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });

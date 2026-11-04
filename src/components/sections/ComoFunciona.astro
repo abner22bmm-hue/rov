@@ -8,6 +8,7 @@ import { copy } from '../../content/copy';
 const c = copy.comoFunciona;
 ---
 
+<div class="cena" data-cena="como-funciona"><div class="cena__palco">
 <Secao id="como-funciona" secao="como-funciona" rotuloId="como-funciona-titulo">
   <div class="como">
     <div class="como__texto veu">
@@ -43,10 +44,11 @@ const c = copy.comoFunciona;
     </ul>
   </div>
 </Secao>
+</div></div>
 
 <style>
   /* Etapas acendem junto com as chamadas do croqui (classe `ativa` posta pelo efeito 7). Sem o efeito, todas cheias. */
-  :global(html.entradas-ativas) .como__etapas .etapa {
+  :global(html.entradas-ativas) .como__etapas .etapa:not([data-cena-controlado]) {
     opacity: 0.6;
     transition: opacity var(--dur-med) var(--ease-out);
   }
@@ -143,6 +145,11 @@ const c = copy.comoFunciona;
   }
 
   @media (min-width: 820px) {
+    :global(.cena--ativa) .como { gap: 1rem; }
+    :global(.cena--ativa) .como__etapas { gap: 0.5rem; }
+    :global(.cena--ativa) .etapa { padding: 0.65rem 1rem; }
+    :global(.cena--ativa) .etapa__texto { font-size: 0.95rem; line-height: 1.38; }
+    :global(.cena--ativa) .como__garantias { margin-top: 0.25rem; gap: 1rem; }
     .como {
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
       column-gap: clamp(2rem, 5vw, 5rem);

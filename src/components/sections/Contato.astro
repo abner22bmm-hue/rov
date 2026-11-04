@@ -8,6 +8,7 @@ import { copy } from '../../content/copy';
 import { site, linkWhatsApp } from '../../config/site';
 ---
 
+<div class="cena" data-cena="contato"><div class="cena__palco">
 <Secao id="contato" secao="contato" rotuloId="contato-titulo">
   <div class="contato">
     <div class="contato__intro veu">
@@ -15,12 +16,13 @@ import { site, linkWhatsApp } from '../../config/site';
       <Titulo linhas={copy.contato.titulo} nivel={2} id="contato-titulo" />
       <p>{copy.contato.texto}</p>
     </div>
-    <div data-entra>
+    <div>
       <CardVidro><Formulario /></CardVidro>
       <p class="contato__alternativa veu">{copy.contato.alternativa.texto} <a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)}>{copy.contato.alternativa.link}</a></p>
     </div>
   </div>
 </Secao>
+</div></div>
 
 <style>
   .contato { display: grid; gap: 2rem; max-width: 40rem; }

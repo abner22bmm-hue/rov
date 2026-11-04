@@ -14,6 +14,7 @@ interface Registro {
 }
 
 const registros: Registro[] = [
+  { seletor: 'body', carregar: () => import('./cenas') },
   { seletor: 'body', carregar: () => import('./entradas') },
   { seletor: 'body', carregar: () => import('./botao-magnetico') },
   { seletor: '[data-rov-camadas]', carregar: () => import('./rov-layers') },

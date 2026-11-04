@@ -288,8 +288,22 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const modoRolagem = motion.transitions.modo === 'rolagem';
   const banda = motion.transitions.bandaDissolucao;
   const loopHeroVideo = manifest.loops.find((l) => l.section === 'hero' && l.source === 'video');
-  const loopDaSecao = (secao: string | null | undefined): LoopEntry | undefined =>
-    secao ? manifest.loops.find((l) => l.section === secao && l.source === 'video') : undefined;
+  const loopDaSecao = (secao: string | null | undefined): LoopEntry | undefined => {
+    if (!secao) return undefined;
+    const direto = manifest.loops.find((l) => l.section === secao && l.source === 'video');
+    if (direto) return direto;
+    const idMapa = motion.loopPorSecao[secao as keyof typeof motion.loopPorSecao];
+    return idMapa ? manifest.loops.find((l) => l.id === idMapa && l.source === 'video') : undefined;
+  };
+
+  /** `querySelector` que não quebra com um href qualquer (`#`, `#1abc`): sem elemento, segue o alvo original. */
+  const seletorSeguro = (alvo: string): HTMLElement | null => {
+    try {
+      return document.querySelector<HTMLElement>(alvo);
+    } catch {
+      return null;
+    }
+  };
 
   /** Loops ligados a uma viagem: o da seção de onde o trecho sai e o da seção onde ele chega. */
   function loopsDaViagem(trecho: ChapterEntry, anterior: ChapterEntry | undefined): { inicio?: LoopEntry; fim?: LoopEntry } {
@@ -434,6 +448,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     }
     // Saindo de um quadro de vídeo, as nuvens só ganham força quando a foto já sumiu (pontos sobre a foto pesam).
     nuvensDaViagem(trecho, progresso, anterior?.source === 'video' ? progresso : 1);
+    dissolverLoops(estado);
     return true;
   }
 
@@ -505,12 +520,17 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const temaDoHero = manifest.loops.find((l) => l.section === 'hero')?.theme;
   function temaAnterior(estado: Estado): Theme | undefined {
     if (estado.tipo !== 'viagem') return undefined;
-    if (estado.anterior) return estado.anterior.theme;
+    if (estado.anterior) return loopDaSecao(estado.anterior.section)?.theme ?? estado.anterior.theme;
     return estado.trecho.id === manifest.chapters[0]?.id ? temaDoHero : undefined;
   }
 
   function aplicarTema(estado: Estado): void {
-    const fonte: ChapterEntry | LoopEntry = estado.tipo === 'loop' ? estado.loop : estado.trecho;
+    const fonte: ChapterEntry | LoopEntry =
+      estado.tipo === 'loop'
+        ? estado.loop
+        : estado.tipo === 'parado' && estado.loop?.source === 'video'
+          ? estado.loop
+          : estado.trecho;
     // Na viagem, o tema troca na metade do trecho (o texto que entra é o da próxima seção).
     const anteriorTema = estado.tipo === 'viagem' && estado.progresso < 0.5 ? temaAnterior(estado) : undefined;
     const tema: Theme = anteriorTema ?? fonte.theme;
@@ -630,6 +650,14 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       return passados;
     },
     irPara(alvo) {
+      const el = typeof alvo === 'string' ? seletorSeguro(alvo) : alvo instanceof HTMLElement ? alvo : null;
+      const cena = el?.closest<HTMLElement>('.cena.cena--ativa') ?? el?.querySelector<HTMLElement>('.cena.cena--ativa');
+      // A âncora pousa no platô final: o scrub mantém palavras e cards revelados depois do salto.
+      const destino = el?.id === 'inicio' || el?.closest('.prende')
+        ? 0
+        : cena
+          ? Math.max(0, cena.getBoundingClientRect().top + window.scrollY + cena.offsetHeight - window.innerHeight)
+          : alvo;
       navegandoPorAncora = true;
       // Se outro scrollTo interromper este, o onComplete não roda: a trava do hero não pode ficar desligada
       // para sempre (banca, rodada 2, M1).
@@ -637,7 +665,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       fimAncora = window.setTimeout(() => {
         navegandoPorAncora = false;
       }, 1600);
-      lenis.scrollTo(alvo, {
+      lenis.scrollTo(destino, {
         offset: 0,
         duration: 1.2,
         onComplete: () => {

@@ -20,6 +20,7 @@ function celula(valor: string) {
 
 <Secao id="por-que" secao="por-que" rotuloId="por-que-titulo">
   <div class="pq">
+    <div class="cena" data-cena="por-que"><div class="cena__palco"><div class="pq__abertura">
     <div class="pq__texto veu">
       <Rotulo texto={c.capitulo} />
       <Titulo linhas={c.titulo} nivel={2} id="por-que-titulo" />
@@ -37,6 +38,7 @@ function celula(valor: string) {
         ))
       }
     </ul>
+    </div></div></div>
 
     <div class="pq__tabela" data-entra>
       <table class="tab">
@@ -120,6 +122,11 @@ function celula(valor: string) {
     display: grid;
     gap: 2rem;
   }
+  .pq__abertura {
+    display: grid;
+    gap: 2rem;
+  }
+  :global(html.motor-ativo .secao#por-que:has(.cena--ativa)) { padding-top: 0; }
   .pq__texto {
     display: grid;
     gap: 1rem;
@@ -192,6 +199,14 @@ function celula(valor: string) {
   }
 
   @media (min-width: 820px) {
+    .cena:global(.cena--ativa) .pq__abertura {
+      padding-block: calc(var(--header-h) + 1.5rem) 1.5rem;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.5rem;
+    }
     .pq__difs {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1.5rem;

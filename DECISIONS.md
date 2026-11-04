@@ -252,3 +252,17 @@ Formato: data · decisão · motivo · como reverter.
   - Revisão do orquestrador: mistura desligada no celular (`misturaQuadros.mobile: false`; a 12 fps aparecia asa "fantasma") e o texto do hero some mais cedo (4%–30% do S1).
 - **Motivo:** reclamação do Tony ("os vídeos passam muito rápido"); o quadro seguia o scroll direto e pulava a cada tranco da roda, principalmente a 12 fps no celular.
 - **Reverter:** `travelVhPerSecond: 18`; `suavizacao.tauMs` baixo (1) e `misturaQuadros: false` desligam a suavização; `lenis: { lerp: 0.12, wheelMultiplier: 0.9 }`.
+
+## 2026-11-04 · v09: cenas presas e L2 durante a leitura
+- **Decisão:** aplicar a seção executável v2 de `qa/tarefas/v09-cenas-presas.md`, com as notas do orquestrador tendo prioridade.
+  - `S1.section = null` une S1, S1b e S2 sob o hero preso. O fade do texto continua limitado à fração real do S1, calculada pelas durações do manifest; não existe mais `#mergulho` no DOM.
+  - `motion.loopPorSecao` mantém L2 nas sete seções de leitura e nos blocos que compartilham seus capítulos. A resolução prioriza vídeo próprio, vídeo mapeado e, na linha do tempo, placeholder próprio (LF). Placeholders S5–S9 também dissolvem os loops em meio-tom. Tema e tint do repouso vêm do loop.
+  - Módulos permanece com os cues do S4, sem L2. A zona sustenta a fixação até S5, eliminando o padding que criava repouso sem vídeo.
+  - As sete cenas usam wrappers explícitos nos componentes; `Secao.astro` permanece intacto. Isso permite manter a tabela de Por que fora do palco e prender só o topo de Problema/A ROV no celular, preservando IDs e fundos estáticos.
+  - Desktop: 35svh por passo, de um a cinco passos conforme o roteiro, `scrub: 0.5`, platô de leitura nos 14% finais e cards acumulados em opacidade 1. O snap fica desativado por ausência da opção: os tipos da versão instalada do GSAP não aceitam `snap: false`.
+  - Celular: Problema tem três passos de 30svh no topo e A ROV tem quatro, com o diálogo em pares; os cards ficam no fluxo. O diálogo de A ROV recebe espaçamento compacto. Se o palco não couber, há leitura guiada apenas no título, como nas demais seções móveis.
+  - SplitText usa palavras em spans, `aria: 'none'` e ignora destaques/manuscritas/cola de pontuação. As linhas têm espaço real entre si. Formulário e alternativa não recebem animação de entrada; foco de teclado e âncoras pousam no platô final da cena.
+  - Resize com debounce de 180ms e conclusão da carga das fontes reavaliam o cabimento. Os eventos internos `rov:cenas-desmontar` e `rov:cenas` remontam entradas/croqui com a nova posse dos alvos, sem dividir novamente títulos nem perder o SVG manuscrito. O croqui acompanha as cinco etapas entre 20% e 82% do percurso.
+- **Motivo:** fazer cada rolagem conduzir a leitura enquanto o pássaro continua vivo ao fundo, sem congelamento entre capítulos, conflito entre efeitos ou controles transparentes.
+- **Limites da execução:** não regenerar mídia; manter `filme.ts`, copy, configuração comercial e demais arquivos proibidos intactos. As verificações de navegador (critérios 2–7 do v2) ficam com o orquestrador, pois o sandbox não abre porta/Chromium. Sem commit ou push nesta aplicação.
+- **Reverter:** restaurar pelo diff desta tarefa a configuração de movimento, os dois ajustes pontuais do motor, os wrappers/estilos e o registro dos efeitos; remover `cenas.ts`. Não é necessário regenerar frames para reverter.

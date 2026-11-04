@@ -16,15 +16,18 @@ const icones = [
 ];
 ---
 
+<div class="cena" data-cena="rov-faz"><div class="cena__palco">
 <Secao id="a-rov" secao="rov-faz" rotuloId="a-rov-titulo">
   <div class="rovfaz">
-    <div class="rovfaz__topo">
+    <div class="rovfaz__cena-mobile">
+    <div class="rovfaz__topo" data-cena-mobile-palco>
       <div class="rovfaz__texto veu">
         <Rotulo texto={r.capitulo} />
         <Titulo linhas={r.titulo} nivel={2} id="a-rov-titulo" />
         <p class="rovfaz__intro">{r.texto}</p>
       </div>
       <ConversaWhatsApp class="rovfaz__conversa" rotulo={copy.conversa.rotulo} mensagens={r.conversa} tiques="azul" />
+    </div>
     </div>
     <ul class="rovfaz__funcoes">
       {
@@ -42,6 +45,7 @@ const icones = [
     <CardVidro class="rovfaz__rodape"><p class="rovfaz__rodape-texto">{r.rodape}</p></CardVidro>
   </div>
 </Secao>
+</div></div>
 
 <style>
   .rovfaz {
@@ -109,10 +113,31 @@ const icones = [
     }
   }
   @media (min-width: 820px) {
+    :global(.cena--ativa) .rovfaz { gap: 1.25rem; }
+    :global(.cena--ativa) .rovfaz__topo { gap: 1.5rem; }
+    :global(.cena--ativa) .rovfaz__conversa :global(.msg) {
+      padding: 0.38rem 0.65rem;
+      font-size: 0.9375rem;
+    }
+    :global(.cena--ativa) .rovfaz__funcoes :global(.card-vidro) { padding: 1rem 1.15rem; }
+    :global(.cena--ativa) .funcao__icone {
+      margin-bottom: 0.4rem;
+      width: 24px;
+      height: 24px;
+    }
     .rovfaz__topo {
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
+    }
+  }
+  @media (max-width: 819px) {
+    /* O diálogo inteiro cabe no palco móvel; os quatro cards continuam no fluxo abaixo. */
+    :global(.cena--mobile-topo) .rovfaz__topo { gap: 1rem; }
+    :global(.cena--mobile-topo) .rovfaz__texto { gap: 0.75rem; }
+    :global(.cena--mobile-topo) .rovfaz__conversa :global(.msg) {
+      padding: 0.38rem 0.65rem;
+      font-size: 0.9375rem;
     }
   }
   @media (min-width: 1100px) {
