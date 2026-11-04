@@ -1,0 +1,31 @@
+---
+import Secao from '../ui/Secao.astro';
+import Rotulo from '../ui/Rotulo.astro';
+import Titulo from '../ui/Titulo.astro';
+import CardVidro from '../ui/CardVidro.astro';
+import Formulario from '../ui/Formulario.astro';
+import { copy } from '../../content/copy';
+import { site, linkWhatsApp } from '../../config/site';
+---
+
+<Secao id="contato" secao="contato" rotuloId="contato-titulo">
+  <div class="contato">
+    <div class="contato__intro veu">
+      <Rotulo texto={copy.contato.capitulo} />
+      <Titulo linhas={copy.contato.titulo} nivel={2} id="contato-titulo" />
+      <p>{copy.contato.texto}</p>
+    </div>
+    <div data-entra>
+      <CardVidro><Formulario /></CardVidro>
+      <p class="contato__alternativa veu">{copy.contato.alternativa.texto} <a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)}>{copy.contato.alternativa.link}</a></p>
+    </div>
+  </div>
+</Secao>
+
+<style>
+  .contato { display: grid; gap: 2rem; max-width: 40rem; }
+  .contato__intro { display: grid; gap: 1rem; }
+  .contato__intro p { color: var(--fg-soft); }
+  .contato__alternativa { margin-top: 1.5rem; color: var(--fg); }
+  .contato__alternativa a { display: inline-block; padding-block: .5rem; font-weight: 800; }
+</style>

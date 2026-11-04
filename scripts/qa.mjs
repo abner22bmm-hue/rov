@@ -7,17 +7,26 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { createServer } from 'node:net';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
-const PORTA = '4329';
+// Porta livre escolhida pelo sistema (vários QAs podem rodar em paralelo em worktrees diferentes).
+const PORTA = await new Promise((resolver, rejeitar) => {
+  const srv = createServer();
+  srv.once('error', rejeitar);
+  srv.listen(0, '127.0.0.1', () => {
+    const endereco = srv.address();
+    srv.close(() => resolver(String(typeof endereco === 'object' && endereco ? endereco.port : 4329)));
+  });
+});
 
 const { values: args } = parseArgs({
   options: {
     out: { type: 'string' },
-    url: { type: 'string', default: `http://localhost:${PORTA}` },
+    url: { type: 'string', default: `http://127.0.0.1:${PORTA}` },
     'no-serve': { type: 'boolean', default: false },
     sections: { type: 'string' },
   },

@@ -1,0 +1,26 @@
+---
+import Secao from '../ui/Secao.astro';
+import Rotulo from '../ui/Rotulo.astro';
+import Titulo from '../ui/Titulo.astro';
+import CardVidro from '../ui/CardVidro.astro';
+import { copy } from '../../content/copy';
+---
+<Secao id="pra-quem" secao="pra-quem" rotuloId="pra-quem-titulo">
+  <div class="cabecalho veu"><Rotulo texto={copy.praQuem.capitulo} /><Titulo linhas={copy.praQuem.titulo} nivel={2} id="pra-quem-titulo" /></div>
+  <div class="colunas">
+    {[copy.praQuem.sim, copy.praQuem.nao].map((coluna, indice) => (
+      <CardVidro><Titulo linhas={[[coluna.titulo]]} nivel={3} /><ul>
+        {coluna.itens.map((item) => <li data-entra><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{indice === 0 ? <path d="M5 12l4 4L19 6" /> : <path d="M6 6l12 12M18 6L6 18" />}</svg><span>{item}</span></li>)}
+      </ul></CardVidro>
+    ))}
+  </div>
+</Secao>
+<style>
+  .cabecalho { max-width: 40rem; }
+  .cabecalho :global(.titulo) { margin-top: 1rem; }
+  .colunas { display: grid; gap: 1rem; margin-top: 2.5rem; max-width: 68rem; }
+  ul { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 1rem; }
+  li { display: flex; align-items: flex-start; gap: .75rem; color: var(--fg); }
+  svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .22rem; }
+  @media (min-width: 768px) { .colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

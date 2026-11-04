@@ -1,0 +1,136 @@
+---
+import Secao from '../ui/Secao.astro';
+import Rotulo from '../ui/Rotulo.astro';
+import Titulo from '../ui/Titulo.astro';
+import CardVidro from '../ui/CardVidro.astro';
+import Botao from '../ui/Botao.astro';
+import { copy } from '../../content/copy';
+
+const c = copy.solucoes;
+---
+
+<Secao id="solucoes" secao="solucoes" rotuloId="solucoes-titulo">
+  <div class="sol">
+    <div class="sol__texto veu">
+      <Rotulo texto={c.capitulo} />
+      <Titulo linhas={c.titulo} nivel={2} id="solucoes-titulo" />
+    </div>
+
+    <ul class="sol__cards">
+      {
+        c.cards.map((card, i) => {
+          const destaque = 'destaque' in card && card.destaque === true;
+          return (
+            <li class:list={['sol__item', { 'sol__item--destaque': destaque }]} data-entra data-entra-ordem={i + 1}>
+              <CardVidro as="div" destaque={destaque} class="sol__card">
+                {'selo' in card && destaque && <span class="sol__selo">{card.selo}</span>}
+                <p class="sol__linha">{card.linha}</p>
+                <Titulo linhas={[[card.nome]]} nivel={3} />
+                <p class="sol__descricao">{card.texto}</p>
+                <p class="sol__para">{card.para}</p>
+              </CardVidro>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div class="sol__rodape veu">
+      <p class="sol__nota">{c.nota}</p>
+      <Botao href="#contato" variante="principal">{c.botao}</Botao>
+    </div>
+  </div>
+</Secao>
+
+<style>
+  .sol {
+    display: grid;
+    gap: 2rem;
+  }
+  .sol__texto {
+    display: grid;
+    gap: 1rem;
+    max-width: 40rem;
+  }
+  .sol__cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .sol__item {
+    display: flex;
+  }
+  .sol__item > :global(.sol__card) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: 100%;
+  }
+  .sol__selo {
+    position: absolute;
+    top: 0;
+    right: 1.25rem;
+    transform: translateY(-50%);
+    background: var(--orange-text);
+    color: var(--cloud);
+    font-size: var(--fs-label);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 0.35rem 0.8rem;
+    border-radius: var(--radius-pill);
+  }
+  .sol__linha {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-soft);
+  }
+  .sol__descricao {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--fg);
+  }
+  .sol__para {
+    margin: auto 0 0;
+    padding-top: 0.5rem;
+    font-style: italic;
+    font-size: var(--fs-small);
+    line-height: var(--lh-body);
+    color: var(--fg-soft);
+  }
+  .sol__rodape {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+  }
+  .sol__nota {
+    margin: 0;
+    max-width: 40rem;
+    font-size: var(--fs-body);
+    color: var(--fg);
+    text-shadow: var(--fg-shadow);
+  }
+
+  @media (min-width: 820px) {
+    .sol__cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+      align-items: stretch;
+      padding-top: 1rem;
+    }
+    .sol__item--destaque {
+      transform: scale(1.05);
+      z-index: 1;
+    }
+    .sol__item--destaque :global(.sol__card) {
+      padding-block: clamp(1.75rem, 3vw, 2.5rem);
+    }
+  }
+</style>

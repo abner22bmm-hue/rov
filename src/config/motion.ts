@@ -27,6 +27,8 @@ export interface ChapterConfig {
   theme?: Theme;
   /** Ponto de interesse para o recorte cover no mobile (0–1). */
   focus?: [number, number];
+  /** Marcações por quadro (índice desktop, base 0) que disparam animações sincronizadas com o vídeo. */
+  cues?: { frame: number; name: string }[];
 }
 
 export interface LoopConfig {
@@ -39,9 +41,20 @@ export interface LoopConfig {
 export const chapters: ChapterConfig[] = [
   { id: 'S1', section: 'transicao', placeholderSeconds: 6, focus: [0.62, 0.45] },
   { id: 'S1b', section: null, placeholderSeconds: 6 },
-  { id: 'S2', section: 'problema', placeholderSeconds: 6, focus: [0.6, 0.45] },
+  // S2: a andorinha encosta no fio por volta do quadro 96 e assenta no 104 (conferido nos quadros).
+  { id: 'S2', section: 'problema', placeholderSeconds: 6, focus: [0.6, 0.45], cues: [{ frame: 104, name: 'pouso-no-fio' }] },
   { id: 'S3', section: 'rov-faz', placeholderSeconds: 8 },
-  { id: 'S4', section: 'modulos', placeholderSeconds: 8 },
+  // S4: a 2ª, a 3ª e a 4ª andorinhas entram no bando por volta dos quadros 54, 100 e 150 → um card de módulo cada.
+  {
+    id: 'S4',
+    section: 'modulos',
+    placeholderSeconds: 8,
+    cues: [
+      { frame: 54, name: 'modulo-1' },
+      { frame: 100, name: 'modulo-2' },
+      { frame: 150, name: 'modulo-3' },
+    ],
+  },
   { id: 'S5', section: 'como-funciona', placeholderSeconds: 8 },
   { id: 'S6', section: 'solucoes', placeholderSeconds: 8 },
   { id: 'S7', section: 'por-que', placeholderSeconds: 8 },

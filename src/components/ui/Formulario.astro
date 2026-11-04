@@ -1,0 +1,36 @@
+---
+import { copy } from '../../content/copy';
+import { site, linkWhatsApp } from '../../config/site';
+---
+
+<form method="get" action="" data-constelacao>
+  <div class="campo" data-estrela="1">
+    <label for="contato-nome">{copy.contato.campos.nome.rotulo}</label>
+    <input id="contato-nome" name="nome" autocomplete="name" required />
+  </div>
+  <div class="campo" data-estrela="2">
+    <label for="contato-whatsapp">{copy.contato.campos.whatsapp.rotulo}</label>
+    <input id="contato-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder={copy.contato.campos.whatsapp.placeholder} required />
+  </div>
+  <div class="campo" data-estrela="3">
+    <label for="contato-negocio">{copy.contato.campos.negocio.rotulo}</label>
+    <input id="contato-negocio" name="negocio" required />
+  </div>
+  <button type="submit">{copy.contato.botao}</button>
+  <p class="nota">{copy.contato.nota} <a href="/privacidade/">{copy.contato.privacidadeLink}</a></p>
+  <p role="status" aria-live="polite" data-form-status></p>
+  <noscript><p><a href={linkWhatsApp(site.contactNumber)}>{copy.contato.alternativa.link}</a></p></noscript>
+</form>
+
+<style>
+  form { display: grid; gap: 1rem; }
+  .campo { display: grid; gap: .4rem; }
+  label { font-weight: 700; color: var(--fg); }
+  input { width: 100%; min-height: 3.25rem; padding: .75rem 1rem; border: 1px solid var(--glass-card-borda); border-radius: .6rem; background: var(--cloud); color: var(--ink); font: 400 1rem var(--font-sans); }
+  input::placeholder { color: var(--ink-soft); opacity: 1; }
+  button { min-height: 44px; border: 0; border-radius: var(--radius-pill); padding: 1rem 2.25rem; background: var(--orange-cta); color: var(--cloud); font: 800 1.1875rem/1.2 var(--font-sans); cursor: pointer; transition: background-color var(--dur-fast) ease; }
+  button:hover { background: var(--orange-cta-hover); }
+  .nota { color: var(--fg); font-size: var(--fs-small); }
+  a { font-weight: 700; }
+  [data-form-status]:empty { display: none; }
+</style>

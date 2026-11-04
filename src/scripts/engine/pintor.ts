@@ -41,12 +41,12 @@ export class Pintor {
   }
 
   /** Degradê vertical de céu entre duas cores-base, com uma faixa clara embaixo (nuvens). */
-  degrade(topo: string, base: string, alpha = 1): void {
+  degrade(topo: string, base: string, alpha = 1, fim = '#FFFFFF'): void {
     const { largura: cw, altura: ch, ctx } = this;
     const g = ctx.createLinearGradient(0, 0, 0, ch);
     g.addColorStop(0, topo);
     g.addColorStop(0.62, base);
-    g.addColorStop(1, '#FFFFFF');
+    g.addColorStop(1, fim);
     ctx.globalAlpha = alpha;
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, cw, ch);

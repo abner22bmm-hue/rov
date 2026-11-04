@@ -12,3 +12,7 @@
 | 02 | Motor de scroll (itens 12–13) | Opus | escrito; revisão do Sol em andamento |
 | 02 | Correções do pipeline (1 alto + 3 médios + 1 baixo) | Sonnet 5.5 | feito; `--only S2 --force` e reexecução "inalterado" ok |
 | 02 | Revisão do motor (itens 12–13) | GPT 6.1 Sol (Codex, só leitura) | 3 altos + 4 médios + 1 baixo → corrigidos pelo Opus (o alto "transição dos loops" é o item 24); Opus achou e corrigiu também o uso de memória (quadros decodificados) |
+| 03 | Item 03 · Header + Rodapé | Sonnet 5.5 | feito; revisão do Sol: 1 alto (contraste sem véu) + 2 médios → corrigidos pelo Sonnet |
+| 03 | Itens 04–05 · Hero, Problema, RovFaz, Módulos, ConversaWhatsApp | Sonnet 5.5 | feito; revisão do Sol: 1 alto (fundo estático — resolvido pelo Opus no `Secao`) + 3 médios → corrigidos pelo Sonnet |
+| 03 | Itens 06–07 · Como funciona, Soluções, Por que, Prova | Sonnet 5.5 | feito; revisão do Sol: 1 alto (contraste do selo) + 2 médios → aplicados pelo Opus (1 linha cada) |
+| 03 | Itens 08–09 · Pra quem, Perguntas, Contato, Formulário | GPT 6.1 Terra (Codex) | 1ª tentativa travou esperando stdin (relançado com `< /dev/null`); feito; QA feito pelo Opus (o sandbox do Codex não abre porta nem Chromium); revisão do Sonnet em andamento |

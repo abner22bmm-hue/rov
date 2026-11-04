@@ -15,7 +15,15 @@ import { FrameStore } from './frames';
 import { LinhaDoTempo, type Estado } from './linha-do-tempo';
 import { carregarManifest } from './manifest';
 import { Pintor } from './pintor';
+import { Transicao } from './transicao';
 import type { ChapterEntry, LoopEntry, Manifest, Theme } from './types';
+
+/** Evento de cue: o scroll passou pelo quadro marcado (`direcao` 1 = descendo, -1 = subindo). */
+export interface CueDisparado {
+  trecho: string;
+  nome: string;
+  direcao: 1 | -1;
+}
 
 export interface Motor {
   lenis: Lenis;
@@ -33,6 +41,7 @@ declare global {
   interface WindowEventMap {
     'rov:estado': CustomEvent<Estado>;
     'rov:pronto': CustomEvent<Motor>;
+    'rov:cue': CustomEvent<CueDisparado>;
   }
 }
 
@@ -82,6 +91,10 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     if (v.dataset.loop) videos.set(v.dataset.loop, v);
   }
   const debug = new URLSearchParams(location.search).get('debug') === '1' ? new PainelDebug(tela) : null;
+  const canvasTransicao = document.querySelector<HTMLCanvasElement>('[data-transicao]');
+  const transicao = canvasTransicao ? new Transicao(canvasTransicao, '#FDFDFE') : null;
+  let navegandoPorAncora = false;
+  let ultimaPinturaReal = false;
 
   const lenis = new Lenis({ autoRaf: false, lerp: 0.12, wheelMultiplier: 0.9 });
   lenis.on('scroll', ScrollTrigger.update);
@@ -133,17 +146,47 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     const prioridade = linha.prioridade(estado, direcao);
     quadros.manter(liberado ? prioridade : prioridade.filter((c) => estado.tipo !== 'loop' || c.id !== manifest.chapters[0]?.id));
     const ok = pintarEstado(estado);
+    ultimaPinturaReal = ok;
     if (ok && !pintou) {
       pintou = true;
       raiz.classList.add('motor-pintou');
     }
     aplicarTema(estado);
     aplicarLoop(estado);
+    atualizarCues(estado);
     if (mudou(estado, ultimoEstado)) window.dispatchEvent(new CustomEvent('rov:estado', { detail: estado }));
     ultimoEstado = estado;
     debug?.atualizar(estado, quadros, performance.now() - inicio, loopAtivo);
   };
   gsap.ticker.add(desenhar);
+
+  // Cues: posição (quadro desktop) de cada trecho com cues; dispara os que foram cruzados desde a última vez.
+  const posicaoCue = new Map<string, number>();
+  function atualizarCues(estado: Estado): void {
+    const atualId = estado.tipo === 'loop' ? null : estado.trecho.id;
+    const iAtual = atualId ? manifest.chapters.findIndex((c) => c.id === atualId) : estado.tipo === 'loop' && estado.secao === 'rodape' ? manifest.chapters.length : -1;
+    manifest.chapters.forEach((c, i) => {
+      if (c.cues.length === 0) return;
+      const total = c.frames.desktop || 1;
+      let pos: number;
+      if (i < iAtual) pos = total; // trecho já passou
+      else if (i > iAtual) pos = -1; // ainda não chegou
+      else if (estado.tipo === 'viagem') pos = estado.progresso * (total - 1);
+      else pos = total; // parado no fim deste trecho
+      const antes = posicaoCue.get(c.id) ?? -1;
+      posicaoCue.set(c.id, pos);
+      if (pos === antes) return;
+      const desce = pos > antes;
+      for (const cue of c.cues) {
+        const cruzou = desce ? antes < cue.frame && pos >= cue.frame : pos < cue.frame && antes >= cue.frame;
+        if (cruzou) {
+          window.dispatchEvent(
+            new CustomEvent('rov:cue', { detail: { trecho: c.id, nome: cue.name, direcao: desce ? 1 : -1 } }),
+          );
+        }
+      }
+    });
+  }
 
   /** Desenha o estado; devolve true se desenhou imagem real (não só degradê de espera). */
   function pintarEstado(estado: Estado): boolean {
@@ -151,6 +194,11 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       const img = quadros.imagem(estado.loop.poster?.[tela]);
       if (img) {
         pintor.cobrir(img, [0.5, 0.5]);
+        return true;
+      }
+      if (estado.loop.source === 'placeholder' && estado.secao === 'rodape') {
+        // Rodapé sem vídeo: crepúsculo azul (sem branco no fim, para o texto claro continuar legível).
+        pintor.degrade('#0068C2', '#0089E6', 1, '#36ADFF');
         return true;
       }
       return continuidade() || degradeDoCapitulo(manifest.chapters[0], estado.loop.source === 'placeholder');
@@ -201,11 +249,20 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     return true;
   }
 
-  /** Degradê de céu. `definitivo` = é o visual oficial do placeholder (conta como pintura válida). */
+  /**
+   * Degradê de céu dos trechos sem vídeo. Só azuis médios/escuros (o tema desses trechos é "texto claro"):
+   * cada capítulo ganha um par de cores próprio, para a alternância suave entre capítulos.
+   * `definitivo` = é o visual oficial do placeholder (conta como pintura válida).
+   */
   function degradeDoCapitulo(trecho: ChapterEntry | undefined, definitivo: boolean): boolean {
-    const cores = motion.placeholderColors;
-    const ordem = trecho?.order ?? 0;
-    pintor.degrade(cores[ordem % cores.length] ?? '#0099FF', cores[(ordem + 3) % cores.length] ?? '#BFE3FF');
+    const pares: [string, string, string][] = [
+      ['#0068C2', '#0089E6', '#36ADFF'],
+      ['#0077D9', '#0099FF', '#4FB6FF'],
+      ['#005FB3', '#0080D6', '#2EA6F5'],
+      ['#0070CC', '#1A92E8', '#5ABBFF'],
+    ];
+    const par = pares[(trecho?.order ?? 0) % pares.length] ?? pares[0];
+    if (par) pintor.degrade(par[0], par[1], 1, par[2]);
     return definitivo;
   }
 
@@ -221,26 +278,66 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     raiz.style.setProperty('--tint', fonte.tint);
   }
 
-  // Transições com nuvem de meio-tom entre loop e trecho: item 24 do BACKLOG (aqui só a troca básica).
+  // Troca entre loop de vídeo e canvas, escondida por uma nuvem de meio-tom (MOTION.md, item 24).
+  // Hero ↔ S1: nuvem completa (350 + 450 ms) e, saindo do hero para baixo, o scroll trava enquanto isso.
+  // L2 (seção 2) e LF (rodapé): versão curta (250 + 250 ms), sem travar.
+  let loopAlvo: string | null = null;
   function aplicarLoop(estado: Estado): void {
     const loop = estado.tipo === 'loop' ? estado.loop : estado.tipo === 'parado' ? estado.loop : undefined;
-    const id = loop && loop.source === 'video' ? loop.id : null;
-    if (id === loopAtivo) return;
+    loopAlvo = loop && loop.source === 'video' ? loop.id : null;
+    if (transicao?.emAndamento) return;
+    if (loopAlvo === loopAtivo) return;
+    if (!transicao || !pintou) {
+      trocarLoop(loopAlvo);
+      return;
+    }
+    const doHero = loopAtivo === 'L0' || loopAlvo === 'L0';
+    const travar = loopAtivo === 'L0' && loopAlvo === null && direcao > 0 && !navegandoPorAncora;
+    const t = motion.transitions;
+    const opcoes = doHero ? { cobrirMs: t.coverMs, revelarMs: t.revealMs } : { cobrirMs: t.shortTotalMs / 2, revelarMs: t.shortTotalMs / 2 };
+    if (travar) lenis.stop();
+    void transicao
+      .executar(async () => {
+        trocarLoop(loopAlvo);
+        await esperarPintura();
+      }, opcoes)
+      .finally(() => {
+        if (travar) lenis.start();
+        sujo = true; // reavalia: se o alvo mudou durante a transição, roda outra
+      });
+  }
+
+  /** Troca imediata (por baixo da nuvem): pausa/esconde o loop anterior e mostra o novo do começo. */
+  function trocarLoop(id: string | null): void {
     if (loopAtivo) {
       const v = videos.get(loopAtivo);
       v?.pause();
       v?.classList.remove('ativo');
     }
     loopAtivo = id;
-    if (!id || !loop) return;
-    const v = videos.get(id);
-    if (!v) return;
+    const loop = id ? manifest.loops.find((l) => l.id === id) : undefined;
+    const v = id ? videos.get(id) : undefined;
+    if (!loop || !v) return;
     prepararVideo(v, loop);
     v.currentTime = 0;
     v.classList.add('ativo');
     void v.play().catch(() => {
       // Autoplay bloqueado: fica o pôster (o canvas já desenha por baixo).
     });
+  }
+
+  /** Com a tela coberta: redesenha até ter um quadro real do destino (no máx. ~400 ms). */
+  async function esperarPintura(): Promise<void> {
+    const limite = performance.now() + 400;
+    do {
+      sujo = true;
+      desenhar();
+      if (ultimaPinturaReal) {
+        const v = loopAtivo ? videos.get(loopAtivo) : undefined;
+        if (!v || v.readyState >= 2) return;
+      }
+      await new Promise((r) => requestAnimationFrame(r));
+    } while (performance.now() < limite);
   }
 
   /** Na primeira vez que um loop é usado: pôster e fonte (WebM VP9 se o navegador tocar, senão MP4). */
@@ -277,7 +374,14 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     manifest,
     estado: () => linha.estado(window.scrollY),
     irPara(alvo) {
-      lenis.scrollTo(alvo, { offset: 0, duration: 1.2 });
+      navegandoPorAncora = true;
+      lenis.scrollTo(alvo, {
+        offset: 0,
+        duration: 1.2,
+        onComplete: () => {
+          navegandoPorAncora = false;
+        },
+      });
     },
     destruir() {
       gsap.ticker.remove(tick);

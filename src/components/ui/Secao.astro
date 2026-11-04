@@ -1,19 +1,34 @@
 ---
+// Invólucro de seção. Também cuida do fundo de reserva: sem JS, com movimento reduzido ou até o motor pintar
+// o 1º quadro, a seção mostra o keyframe parado do vídeo e aplica o tema de texto daquele quadro.
 import type { SectionId } from '../../config/motion';
+import { fundoEstatico, temaEstatico } from '../../lib/filme';
 
 interface Props {
   id: string;
   secao: SectionId;
   rotuloId?: string;
   class?: string;
-  /** Variáveis de estilo (ex.: fundo estático da seção). */
+  /** Variáveis de estilo extras. */
   style?: string;
 }
 
 const { id, secao, rotuloId, class: classe, style } = Astro.props;
+const desktop = fundoEstatico(secao, 'desktop');
+const mobile = fundoEstatico(secao, 'mobile');
+const estilo = [desktop ? `--fundo-d: url(${desktop});` : '', mobile ? `--fundo-m: url(${mobile});` : '', style ?? '']
+  .join(' ')
+  .trim();
+const claro = temaEstatico(secao) === 'dark-on-light';
 ---
 
-<section {id} data-section={secao} aria-labelledby={rotuloId} class:list={['secao', classe]} {style}>
+<section
+  {id}
+  data-section={secao}
+  aria-labelledby={rotuloId}
+  class:list={['secao', 'fundo-estatico', { 'tema-claro': claro }, classe]}
+  style={estilo || undefined}
+>
   <div class="secao__conteudo"><slot /></div>
 </section>
 

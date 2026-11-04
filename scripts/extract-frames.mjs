@@ -523,7 +523,7 @@ async function main() {
       return {
         ...comum, ext: 'webp',
         theme: c.theme ?? r.theme, tint: r.tint,
-        focus: c.focus ?? FOCUS_PADRAO, cues: [],
+        focus: c.focus ?? FOCUS_PADRAO, cues: c.cues ?? [],
       };
     }),
     seams: chapters.map((c) => registros[c.id]?.seam).filter(Boolean),

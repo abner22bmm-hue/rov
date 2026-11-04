@@ -1,0 +1,109 @@
+---
+import Secao from '../ui/Secao.astro';
+import { copy } from '../../content/copy';
+import { site, flags, preencher } from '../../config/site';
+
+const r = copy.rodape;
+const links = r.links
+  .filter((l) => l.ancora !== 'instagram' || flags.mostrarInstagram)
+  .map((l) => {
+    if (l.ancora === 'instagram') return { rotulo: l.rotulo, href: site.instagram, externo: true };
+    if (l.ancora === '/privacidade') return { rotulo: r.privacidade, href: '/privacidade/', externo: false };
+    return { rotulo: l.rotulo, href: l.ancora, externo: false };
+  });
+
+// A linha legal vem do copy; o e-mail vira link mailto: (parte antes / depois do marcador).
+const MARCA_EMAIL = '\u0000';
+const [antes, depois] = preencher(r.linhaLegal, {
+  razaoSocial: site.razaoSocial,
+  cnpj: site.cnpj,
+  cidade: site.cidade,
+  email: MARCA_EMAIL,
+}).split(MARCA_EMAIL);
+---
+
+<footer aria-label={r.rotulo} class="rodape-wrap">
+  <Secao id="rodape" secao="rodape" class="rodape">
+    <p class="rodape__rov" aria-hidden="true">{copy.header.logo}</p>
+    <div class="veu rodape__info">
+    <nav aria-label={r.navRotulo} class="rodape__nav">
+      <ul>
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} target={l.externo ? '_blank' : undefined} rel={l.externo ? 'noopener noreferrer' : undefined}>
+                {l.rotulo}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <p class="rodape__legal">{antes}{depois !== undefined && <a href={`mailto:${site.email}`}>{site.email}</a>}{depois}</p>
+    </div>
+  </Secao>
+</footer>
+
+<style>
+  .rodape {
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    color: var(--fg);
+    /* Placeholder até o loop LF: degradê de crepúsculo (o motor toca o vídeo por trás). */
+    background: linear-gradient(180deg, var(--sky-deep), var(--ink));
+  }
+  :global(html.motor-pintou) .rodape {
+    background: transparent;
+  }
+  .rodape :global(.secao__conteudo) {
+    width: 100%;
+  }
+  .rodape__rov {
+    margin: 0 0 1.5rem;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: min(var(--fs-rov), 36vw);
+    line-height: 0.85;
+    letter-spacing: 0.04em;
+    text-align: center;
+    color: color-mix(in srgb, var(--cloud) 85%, transparent);
+    user-select: none;
+  }
+  .rodape__info {
+    position: relative;
+    padding-block: 0.5rem;
+  }
+  .rodape__nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 clamp(1rem, 3vw, 2.5rem);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .rodape a {
+    color: var(--fg);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--fs-small);
+  }
+  .rodape a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  .rodape__legal {
+    margin: 0.75rem 0 0;
+    text-align: center;
+    font-size: var(--fs-small);
+    color: var(--fg-soft);
+  }
+  .rodape__legal a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    color: inherit;
+  }
+</style>

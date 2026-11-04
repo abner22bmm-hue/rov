@@ -1,0 +1,91 @@
+---
+import Secao from '../ui/Secao.astro';
+import Rotulo from '../ui/Rotulo.astro';
+import Titulo from '../ui/Titulo.astro';
+import CardVidro from '../ui/CardVidro.astro';
+import ConversaWhatsApp from '../ui/ConversaWhatsApp.astro';
+import { copy } from '../../content/copy';
+
+const p = copy.problema;
+---
+
+<Secao id="problema" secao="problema" rotuloId="problema-titulo">
+  <div class="problema">
+    <div class="problema__topo">
+      <div class="problema__texto veu">
+        <Rotulo texto={p.capitulo} />
+        <Titulo linhas={p.titulo} nivel={2} id="problema-titulo" />
+      </div>
+      <ConversaWhatsApp
+        class="problema__conversa"
+        rotulo={copy.conversa.rotulo}
+        mensagens={[{ autor: 'cliente', texto: p.conversa.mensagem, hora: p.conversa.hora }]}
+        vistoTexto={p.conversa.visto}
+        tiques="cinza"
+      />
+    </div>
+    <ul class="problema__dores">
+      {
+        p.dores.map((d, i) => (
+          <CardVidro as="li" class="problema__dor">
+            <div data-entra data-entra-ordem={i + 1}>
+              <h3 class="problema__dor-titulo">{d.titulo}</h3>
+              <p class="problema__dor-texto">{d.texto}</p>
+            </div>
+          </CardVidro>
+        ))
+      }
+    </ul>
+  </div>
+</Secao>
+
+<style>
+  .problema {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .problema__topo {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .problema__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-width: 38rem;
+  }
+  .problema__texto :global(.titulo) {
+    line-height: 1.14;
+  }
+  .problema__dores {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .problema__dor-titulo {
+    margin: 0 0 0.5rem;
+    font-size: var(--fs-h3);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .problema__dor-texto {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--fg-soft);
+  }
+  @media (min-width: 820px) {
+    .problema__topo {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .problema__dores {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,245 @@
+---
+import Secao from '../ui/Secao.astro';
+import Rotulo from '../ui/Rotulo.astro';
+import Titulo from '../ui/Titulo.astro';
+import CardVidro from '../ui/CardVidro.astro';
+import { copy } from '../../content/copy';
+
+const c = copy.porQue;
+const t = c.tabela;
+const [, ...colunas] = t.colunas;
+
+/** Separa o símbolo (✓/✗) do texto que vem junto, a partir do próprio copy. */
+function celula(valor: string) {
+  const simbolo = valor.startsWith('✓') ? 'sim' : valor.startsWith('✗') ? 'nao' : null;
+  const texto = simbolo ? valor.slice(1).trim() : valor;
+  return { simbolo, texto };
+}
+---
+
+<Secao id="por-que" secao="por-que" rotuloId="por-que-titulo">
+  <div class="pq">
+    <div class="pq__texto veu">
+      <Rotulo texto={c.capitulo} />
+      <Titulo linhas={c.titulo} nivel={2} id="por-que-titulo" />
+    </div>
+
+    <ul class="pq__difs">
+      {
+        c.diferenciais.map((d, i) => (
+          <li data-entra data-entra-ordem={i + 1}>
+            <CardVidro as="div" class="pq__dif">
+              <h3 class="pq__dif-titulo">{d.titulo}</h3>
+              <p class="pq__dif-texto">{d.texto}</p>
+            </CardVidro>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="pq__tabela" data-entra>
+      <table class="tab">
+        <caption class="sr-only">{t.legenda}</caption>
+        <thead>
+          <tr>
+            <td class="tab__vazio"></td>
+            {
+              colunas.map((col, i) => (
+                <th scope="col" class:list={['tab__col', { 'tab__rov': i === 0 }]}>
+                  {col}
+                </th>
+              ))
+            }
+          </tr>
+        </thead>
+        <tbody>
+          {
+            t.linhas.map((l) => (
+              <tr>
+                <th scope="row" class="tab__criterio">{l.criterio}</th>
+                {l.valores.map((v, i) => {
+                  const { simbolo, texto } = celula(v);
+                  return (
+                    <td class:list={['tab__cel', { 'tab__rov': i === 0 }]}>
+                      {simbolo && (
+                        <>
+                          <span class={`marca marca--${simbolo}`} aria-hidden="true">{simbolo === 'sim' ? '✓' : '✗'}</span>
+                          {!texto && <span class="sr-only">{simbolo === 'sim' ? t.sim : t.nao}</span>}
+                        </>
+                      )}
+                      {texto && <span class="tab__texto">{simbolo === 'sim' && <span class="sr-only">{t.sim}: </span>}{texto}</span>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+
+      <div class="cards-cmp">
+        {
+          colunas.map((col, i) => (
+            <CardVidro as="section" destaque={i === 0} class="cmp">
+              <h3 class="cmp__titulo">{col}</h3>
+              <dl class="cmp__lista">
+                {t.linhas.map((l) => {
+                  const { simbolo, texto } = celula(l.valores[i]);
+                  return (
+                    <div class="cmp__linha">
+                      <dt>{l.criterio}</dt>
+                      <dd>
+                        {simbolo && (
+                          <>
+                            <span class={`marca marca--${simbolo}`} aria-hidden="true">{simbolo === 'sim' ? '✓' : '✗'}</span>
+                            {!texto && <span class="sr-only">{simbolo === 'sim' ? t.sim : t.nao}</span>}
+                          </>
+                        )}
+                        {texto && <span>{simbolo === 'sim' && <span class="sr-only">{t.sim}: </span>}{texto}</span>}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </CardVidro>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</Secao>
+
+<style>
+  .pq {
+    display: grid;
+    gap: 2rem;
+  }
+  .pq__texto {
+    display: grid;
+    gap: 1rem;
+    max-width: 60rem;
+  }
+  .pq__difs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pq__difs > li {
+    display: flex;
+  }
+  .pq__difs > li > :global(.pq__dif) {
+    width: 100%;
+  }
+  .pq__dif-titulo {
+    margin: 0 0 0.4rem;
+    font-size: var(--fs-h3);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .pq__dif-texto {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--fg-soft);
+  }
+
+  .marca {
+    font-weight: 800;
+    margin-right: 0.35em;
+  }
+
+  /* Mobile: cards. A tabela só existe no desktop. */
+  .tab {
+    display: none;
+  }
+  .cards-cmp {
+    display: grid;
+    gap: 1rem;
+  }
+  .cmp__titulo {
+    margin: 0 0 0.75rem;
+    font-size: var(--fs-h3);
+    font-weight: 800;
+  }
+  .cmp__lista {
+    margin: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .cmp__linha {
+    display: grid;
+    gap: 0.15rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--hairline);
+  }
+  .cmp__linha dt {
+    font-size: var(--fs-small);
+    color: var(--fg-soft);
+  }
+  .cmp__linha dd {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+
+  @media (min-width: 820px) {
+    .pq__difs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+    .cards-cmp {
+      display: none;
+    }
+    .tab {
+      display: table;
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: var(--glass-card);
+      border: 1px solid var(--glass-card-borda);
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      backdrop-filter: blur(var(--glass-blur));
+      border-radius: var(--radius);
+      overflow: hidden;
+      color: var(--fg);
+    }
+    .tab th,
+    .tab td {
+      padding: 1rem 1.25rem;
+      text-align: left;
+      vertical-align: middle;
+      font-size: var(--fs-body);
+      line-height: 1.4;
+      border-top: 1px solid var(--hairline);
+    }
+    .tab thead th,
+    .tab thead td {
+      border-top: 0;
+      font-weight: 800;
+    }
+    .tab__criterio {
+      font-weight: 600;
+      width: 32%;
+    }
+    .tab__cel {
+      color: var(--fg-soft);
+    }
+    .tab__rov {
+      background: var(--glass);
+      border-inline: 1.5px solid var(--orange);
+      color: var(--fg);
+      font-weight: 700;
+    }
+    thead .tab__rov {
+      border-top: 1.5px solid var(--orange);
+      border-top-left-radius: var(--radius);
+      border-top-right-radius: var(--radius);
+    }
+    tbody tr:last-child .tab__rov {
+      border-bottom: 1.5px solid var(--orange);
+    }
+  }
+</style>

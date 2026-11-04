@@ -96,3 +96,17 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão:** cards com texto usam `--glass-card` (azul-escuro translúcido nos capítulos azuis; branco leitoso nos claros) em vez de `--glass` (14% branco). Blocos de texto sobre o vídeo usam a classe `.veu` (halo suave atrás do texto).
 - **Motivo:** texto branco sobre céu claro com vidro 14% branco fica abaixo de 3:1; a regra 10 (contraste AA) vale para o texto sobre o fundo. O halo localizado preserva o visual claro (sem escurecer a tela inteira).
 - **Reverter:** `CardVidro.astro` voltar a `var(--glass)`; remover `.veu` de `base.css` e dos componentes.
+
+## 2026-11-04 · Como chamar o Codex
+- **Decisão:** todo `codex exec` em segundo plano roda com `< /dev/null`; o QA visual (Playwright) das tarefas do Codex é feito pelo orquestrador na integração.
+- **Motivo:** sem stdin fechado o `codex exec` fica parado em "Reading additional input from stdin" (perdemos ~15 min na volta 03); o sandbox `workspace-write` do Codex não deixa abrir porta local nem iniciar o Chromium.
+- **Reverter:** nada a reverter; é só o jeito de chamar.
+
+## 2026-11-04 · Fundo de reserva dentro do `Secao`
+- **Decisão:** o componente `Secao` calcula sozinho o fundo estático (pôster do loop ou keyframe de chegada) e o tema do texto daquela seção, pelos helpers de `src/lib/filme.ts`.
+- **Motivo:** cada seção nova ganha o fallback de movimento reduzido/sem JS sem precisar lembrar (achado da revisão do Sol nas seções 04–05).
+- **Reverter:** voltar a passar `class`/`style` de fundo a partir do `index.astro`.
+
+## 2026-11-04 · Cues de sincronia com o vídeo
+- **Decisão:** cues definidos em `src/config/motion.ts` (escolhidos olhando os quadros): S2 `pouso-no-fio` no quadro 104; S4 `modulo-1/2/3` nos quadros 54, 100 e 150 (entrada da 2ª, 3ª e 4ª andorinhas). O pipeline copia para o manifest e o motor dispara `rov:cue` (com direção) ao cruzar cada quadro, inclusive em saltos.
+- **Reverter:** apagar os `cues` em `motion.ts` e rodar `npm run frames`.

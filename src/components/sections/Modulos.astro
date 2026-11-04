@@ -1,0 +1,97 @@
+---
+import Secao from '../ui/Secao.astro';
+import Titulo from '../ui/Titulo.astro';
+import CardVidro from '../ui/CardVidro.astro';
+import CtaLeve from '../ui/CtaLeve.astro';
+import { copy } from '../../content/copy';
+
+const m = copy.modulos;
+---
+
+<Secao id="modulos" secao="modulos" rotuloId="modulos-titulo">
+  <div class="modulos">
+    <div class="modulos__texto veu">
+      <Titulo linhas={m.titulo} nivel={2} id="modulos-titulo" />
+      <p class="modulos__intro">{m.texto}</p>
+    </div>
+    <ul class="modulos__cards">
+      {
+        m.cards.map((c, i) => (
+          <CardVidro as="li" class="modulo">
+            <div class="modulo__interno" data-entra data-entra-ordem={i + 1}>
+              <h3 class="modulo__nome">{c.nome}</h3>
+              <p class="modulo__texto">{c.texto}</p>
+              <p class="modulo__para"><span class="modulo__para-rotulo">{m.paraRotulo}</span> {c.para}</p>
+            </div>
+          </CardVidro>
+        ))
+      }
+    </ul>
+    <div class="modulos__cta veu"><CtaLeve texto={m.ctaLeve.texto} botao={m.ctaLeve.botao} href="#contato" /></div>
+  </div>
+</Secao>
+
+<style>
+  .modulos {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+  .modulos__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-width: 38rem;
+  }
+  .modulos__texto :global(.titulo) {
+    line-height: 1.14;
+  }
+  .modulos__intro {
+    margin: 0;
+    font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+    line-height: var(--lh-body);
+    color: var(--fg);
+    text-shadow: var(--fg-shadow);
+  }
+  .modulos__cta {
+    width: fit-content;
+  }
+  .modulos__cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .modulo__nome {
+    margin: 0 0 0.6rem;
+    font-size: var(--fs-h3);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .modulo__texto {
+    margin: 0 0 1rem;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--fg-soft);
+  }
+  .modulo__para {
+    margin: 0;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--hairline);
+    font-size: var(--fs-small);
+    color: var(--fg);
+  }
+  .modulo__para-rotulo {
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-soft);
+  }
+  @media (min-width: 820px) {
+    .modulos__cards {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

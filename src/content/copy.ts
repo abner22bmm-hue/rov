@@ -16,8 +16,11 @@ export const copy = {
       { rotulo: 'Contato', ancora: '#contato' },
     ],
     logo: 'ROV', logoRotulo: 'ROV — início', pilula: 'Falar com a ROV', menuAbrir: 'Abrir menu', menuFechar: 'Fechar menu',
+    pularConteudo: 'Pular para o conteúdo', navRotulo: 'Principal', navMobileRotulo: 'Menu principal',
+    mensagemWhatsApp: 'Olá! Vim pelo site da ROV e quero falar sobre um agente de IA no WhatsApp.',
   },
   ctaLeve: { texto: 'Agendar diagnóstico →' },
+  conversa: { rotulo: 'Conversa de exemplo no WhatsApp', autorCliente: 'Cliente:', autorAgente: 'Agente da ROV:', tiqueCinza: 'Enviada, ainda não lida', tiqueAzul: 'Enviada e lida' },
   hero: {
     rotulo: 'Agentes de IA no WhatsApp',
     titulo: [['Quem lidera, chega ', { texto: 'primeiro.', destaque: 'laranja' }]],
@@ -57,6 +60,7 @@ export const copy = {
   modulos: {
     titulo: [['Um agente, vários trabalhos.']],
     texto: 'Comece pelo atendimento e adicione os módulos que o seu negócio precisa.',
+    paraRotulo: 'Para:',
     cards: [
       { nome: 'Pagamento em Dia', texto: 'Lembra o cliente antes do vencimento e no dia, com link ou Pix. Menos esquecimento, sem constrangimento.', para: 'mensalidades e cobranças recorrentes.' },
       { nome: 'Agenda Sem Falta + Pós-venda', texto: 'Confirma horários, reduz faltas e, depois do atendimento, faz o pós-venda e pede a avaliação.', para: 'clínicas, estética e serviços com agenda.' },
@@ -95,6 +99,9 @@ export const copy = {
       { titulo: 'Gente de verdade por trás.', texto: 'Atendemos de Uberlândia-MG, com acompanhamento direto de quem construiu o seu agente.' },
     ],
     tabela: {
+      legenda: 'Comparação entre a ROV, um chatbot de menu e a contratação de um atendente',
+      sim: 'Sim',
+      nao: 'Não',
       colunas: ['', 'ROV', 'Chatbot de menu', 'Contratar atendente'],
       linhas: [
         { criterio: 'Atende 24 horas, todos os dias', valores: ['✓', '✓', 'Só no horário de trabalho'] },
@@ -108,6 +115,8 @@ export const copy = {
   prova: {
     titulo: [['Não acredite na gente.'], [{ texto: 'Teste.', destaque: 'laranja' }]],
     demo: { titulo: 'Demo ao vivo', texto: 'Converse agora com o agente da ROV. Pergunte o que quiser — ele responde como responderia ao seu cliente.', botao: 'Falar com nosso agente agora', mensagemWhatsApp: 'Oi! Quero ver como o agente da ROV funciona.' },
+    projetos: { titulo: 'Projetos entregues', segmento: 'Segmento', verProjeto: 'Ver projeto' },
+    cases: { titulo: 'Cases', cliente: 'Cliente', segmento: 'Segmento', desafio: 'Desafio', solucao: 'O que foi feito', resultado: 'Resultado' },
     fundador: { frase: 'Quem constrói o seu agente é quem atende você.', cargo: 'Fundador da ROV', cidade: 'Uberlândia-MG' },
   },
   praQuem: {
@@ -136,7 +145,8 @@ export const copy = {
     botao: 'Agendar diagnóstico', nota: 'Usamos seus dados só para entrar em contato sobre o diagnóstico.',
     sucesso: 'Pronto! Abrimos o WhatsApp para você confirmar.',
     mensagemWhatsApp: 'Oi! Sou {nome}, minha empresa vende {negocio}. Quero agendar um diagnóstico. Meu WhatsApp: {whatsapp}',
-    alternativa: { texto: 'Prefere falar direto?', link: 'Chamar no WhatsApp →' },
+    alternativa: { texto: 'Prefere falar direto?', link: 'Chamar no WhatsApp →', mensagem: 'Olá! Vim pelo site da ROV e quero conversar.' },
+    privacidadeLink: 'Política de privacidade',
   },
   rodape: {
     links: [
@@ -145,5 +155,6 @@ export const copy = {
       { rotulo: 'Instagram', ancora: 'instagram' }, { rotulo: 'Política de privacidade', ancora: '/privacidade' },
     ],
     linhaLegal: '{razaoSocial} · CNPJ {cnpj} · {cidade} · {email}', privacidade: 'Política de privacidade',
+    rotulo: 'Rodapé', navRotulo: 'Links do rodapé',
   },
 } as const;

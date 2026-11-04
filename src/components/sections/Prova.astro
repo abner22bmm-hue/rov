@@ -1,0 +1,204 @@
+---
+import Secao from '../ui/Secao.astro';
+import Titulo from '../ui/Titulo.astro';
+import CardVidro from '../ui/CardVidro.astro';
+import Botao from '../ui/Botao.astro';
+import { copy } from '../../content/copy';
+import { site, flags, linkWhatsApp } from '../../config/site';
+
+const c = copy.prova;
+const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
+---
+
+<Secao id="prova" secao="por-que" rotuloId="prova-titulo">
+  <div class="prova">
+    <div class="prova__texto veu">
+      <Titulo linhas={c.titulo} nivel={2} id="prova-titulo" />
+    </div>
+
+    <div class="demo" data-entra>
+      <CardVidro as="div" destaque class="demo__card">
+        <h3 class="demo__titulo">{c.demo.titulo}</h3>
+        <p class="demo__texto">{c.demo.texto}</p>
+        <Botao href={linkDemo} variante="principal" externo>{c.demo.botao}</Botao>
+      </CardVidro>
+    </div>
+
+    {
+      flags.mostrarPortfolio && (
+        <div class="bloco">
+          <h3 class="bloco__titulo veu">{c.projetos.titulo}</h3>
+          <ul class="grade">
+            {site.portfolio.map((p, i) => (
+              <li data-entra data-entra-ordem={i + 1}>
+                <CardVidro as="div" class="proj">
+                  <img class="proj__img" src={p.image} alt={`${p.name} — ${p.segment}`} loading="lazy" />
+                  <h4 class="proj__nome">{p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer">{p.name}<span class="sr-only"> {c.projetos.verProjeto}</span></a> : p.name}</h4>
+                  <p class="proj__seg">{p.segment}</p>
+                </CardVidro>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    {
+      flags.mostrarCases && (
+        <div class="bloco">
+          <h3 class="bloco__titulo veu">{c.cases.titulo}</h3>
+          <ul class="grade">
+            {site.cases.map((k, i) => (
+              <li data-entra data-entra-ordem={i + 1}>
+                <CardVidro as="div" class="case">
+                  <h4 class="case__cliente">{k.client}</h4>
+                  <p class="case__seg">{k.segment}</p>
+                  <dl class="case__lista">
+                    <dt>{c.cases.desafio}</dt>
+                    <dd>{k.challenge}</dd>
+                    <dt>{c.cases.solucao}</dt>
+                    <dd>{k.solution}</dd>
+                    <dt>{c.cases.resultado}</dt>
+                    <dd>{k.result}</dd>
+                  </dl>
+                </CardVidro>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <div class="fundador veu" data-entra>
+      {flags.mostrarFotoFundador && <img class="fundador__foto" src={site.founder.photo} alt={site.founder.name} loading="lazy" width="96" height="96" />}
+      <div>
+        <p class="fundador__frase">{c.fundador.frase}</p>
+        <p class="fundador__nome">{site.founder.name}</p>
+        <p class="fundador__meta">{c.fundador.cargo} · {c.fundador.cidade}</p>
+      </div>
+    </div>
+  </div>
+</Secao>
+
+<style>
+  .prova {
+    display: grid;
+    gap: 2.5rem;
+  }
+  .prova__texto {
+    max-width: 60rem;
+  }
+  .demo :global(.demo__card) {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+    max-width: 56rem;
+    padding: clamp(1.75rem, 4vw, 3.5rem);
+    box-shadow: 0 24px 60px rgba(0, 30, 70, 0.25);
+  }
+  .demo__titulo {
+    margin: 0;
+    font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .demo__texto {
+    margin: 0;
+    max-width: 36rem;
+    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+    line-height: var(--lh-body);
+    color: var(--fg);
+  }
+  .bloco {
+    display: grid;
+    gap: 1rem;
+  }
+  .bloco__titulo {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 800;
+    color: var(--fg);
+    text-shadow: var(--fg-shadow);
+  }
+  .grade {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+  .proj__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: calc(var(--radius) - 0.4rem);
+    margin-bottom: 0.75rem;
+  }
+  .proj__nome,
+  .case__cliente {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+  .proj__nome a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .proj__seg,
+  .case__seg {
+    margin: 0.2rem 0 0;
+    font-size: var(--fs-small);
+    color: var(--fg-soft);
+  }
+  .case__lista {
+    margin: 0.75rem 0 0;
+  }
+  .case__lista dt {
+    margin-top: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-soft);
+  }
+  .case__lista dd {
+    margin: 0.1rem 0 0;
+    line-height: var(--lh-body);
+  }
+  .fundador {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    max-width: 40rem;
+  }
+  .fundador__foto {
+    flex: none;
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .fundador__frase {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--fg);
+    text-shadow: var(--fg-shadow);
+  }
+  .fundador__nome {
+    margin: 0;
+    font-weight: 700;
+    color: var(--fg);
+    text-shadow: var(--fg-shadow);
+  }
+  .fundador__meta {
+    margin: 0;
+    font-size: var(--fs-small);
+    color: var(--fg-soft);
+    text-shadow: var(--fg-shadow);
+  }
+</style>

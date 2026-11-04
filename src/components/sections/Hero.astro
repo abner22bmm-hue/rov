@@ -1,0 +1,110 @@
+---
+import Secao from '../ui/Secao.astro';
+import Rotulo from '../ui/Rotulo.astro';
+import Titulo from '../ui/Titulo.astro';
+import Botao from '../ui/Botao.astro';
+import { copy } from '../../content/copy';
+import { site, linkWhatsApp } from '../../config/site';
+
+const h = copy.hero;
+---
+
+<Secao id="inicio" secao="hero" rotuloId="hero-titulo" class="hero">
+  <div class="hero__rov" data-rov-camadas aria-hidden="true"></div>
+  <div class="hero__texto veu">
+    <Rotulo texto={h.rotulo} />
+    <Titulo linhas={h.titulo} nivel={1} id="hero-titulo" class="hero__titulo" />
+    <p class="hero__sub" data-entra>{h.subtitulo}</p>
+    <div class="hero__botoes" data-entra data-entra-ordem="2">
+      <Botao href="#contato" variante="principal">{h.ctaPrincipal}</Botao>
+      <Botao href={linkWhatsApp(site.demoAgentNumber, copy.prova.demo.mensagemWhatsApp)} variante="contorno" externo>{h.ctaSecundario}</Botao>
+    </div>
+  </div>
+  <p class="hero__scroll veu">
+    <span class="hero__scroll-texto">{h.indicadorScroll}</span>
+    <span class="hero__scroll-linha" aria-hidden="true"></span>
+  </p>
+</Secao>
+
+<style>
+  .hero :global(.secao__conteudo) {
+    min-height: calc(100svh - 2 * clamp(5rem, 12vh, 9rem));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2.5rem;
+  }
+  .hero {
+    padding-block: clamp(6rem, 14vh, 9rem) clamp(1.5rem, 4vh, 3rem);
+  }
+  .hero__texto :global(.titulo) {
+    line-height: 1.14;
+  }
+  .hero__rov {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .hero__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    max-width: 44rem;
+  }
+  .hero__titulo {
+    margin: 0;
+  }
+  .hero__sub {
+    margin: 0;
+    max-width: 34rem;
+    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+    line-height: var(--lh-body);
+    color: var(--fg);
+    text-shadow: var(--fg-shadow);
+  }
+  .hero__botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+    margin-top: 0.5rem;
+  }
+  .hero__scroll {
+    margin-top: 1.5rem !important;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-soft);
+    text-shadow: var(--fg-shadow);
+  }
+  .hero__scroll-linha {
+    position: relative;
+    width: 1px;
+    height: 2.5rem;
+    background: var(--hairline);
+  }
+  .hero__scroll-linha::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: -3px;
+    width: 7px;
+    height: 7px;
+    border-right: 1px solid var(--fg-soft);
+    border-bottom: 1px solid var(--fg-soft);
+    transform: rotate(45deg);
+    transform-origin: 70% 70%;
+  }
+  @media (max-width: 479px) {
+    .hero__botoes :global(.botao) {
+      width: 100%;
+    }
+  }
+</style>

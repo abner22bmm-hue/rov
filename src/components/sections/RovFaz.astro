@@ -1,0 +1,123 @@
+---
+import Secao from '../ui/Secao.astro';
+import Rotulo from '../ui/Rotulo.astro';
+import Titulo from '../ui/Titulo.astro';
+import CardVidro from '../ui/CardVidro.astro';
+import ConversaWhatsApp from '../ui/ConversaWhatsApp.astro';
+import { copy } from '../../content/copy';
+
+const r = copy.rovFaz;
+// Ícones de linha (traço 1.5, currentColor), na ordem de r.funcoes: atende, qualifica, agenda, reativa.
+const icones = [
+  '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  '<path d="M4 5h16l-6 7v6l-4 2v-8z"/>',
+  '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="m9.5 15 2 2 3.5-4"/>',
+  '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
+];
+---
+
+<Secao id="a-rov" secao="rov-faz" rotuloId="a-rov-titulo">
+  <div class="rovfaz">
+    <div class="rovfaz__topo">
+      <div class="rovfaz__texto veu">
+        <Rotulo texto={r.capitulo} />
+        <Titulo linhas={r.titulo} nivel={2} id="a-rov-titulo" />
+        <p class="rovfaz__intro">{r.texto}</p>
+      </div>
+      <ConversaWhatsApp class="rovfaz__conversa" rotulo={copy.conversa.rotulo} mensagens={r.conversa} tiques="azul" />
+    </div>
+    <ul class="rovfaz__funcoes">
+      {
+        r.funcoes.map((f, i) => (
+          <CardVidro as="li">
+            <div data-entra data-entra-ordem={i + 1}>
+              <svg class="funcao__icone" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icones[i]} />
+              <h3 class="funcao__titulo">{f.titulo}</h3>
+              <p class="funcao__texto">{f.texto}</p>
+            </div>
+          </CardVidro>
+        ))
+      }
+    </ul>
+    <CardVidro class="rovfaz__rodape"><p class="rovfaz__rodape-texto">{r.rodape}</p></CardVidro>
+  </div>
+</Secao>
+
+<style>
+  .rovfaz {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .rovfaz__topo {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .rovfaz__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-width: 38rem;
+  }
+  .rovfaz__intro {
+    margin: 0;
+    font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+    line-height: var(--lh-body);
+    color: var(--fg);
+    text-shadow: var(--fg-shadow);
+  }
+  .rovfaz__texto :global(.titulo) {
+    line-height: 1.14;
+  }
+  .rovfaz__funcoes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+  }
+  .funcao__icone {
+    display: block;
+    margin-bottom: 0.875rem;
+    color: var(--fg);
+  }
+  .funcao__titulo {
+    margin: 0 0 0.5rem;
+    font-size: var(--fs-h3);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .funcao__texto {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--fg-soft);
+  }
+  .rovfaz__rodape {
+    max-width: 44rem;
+  }
+  .rovfaz__rodape-texto {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+  @media (min-width: 600px) {
+    .rovfaz__funcoes {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 820px) {
+    .rovfaz__topo {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+  @media (min-width: 1100px) {
+    .rovfaz__funcoes {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+</style>

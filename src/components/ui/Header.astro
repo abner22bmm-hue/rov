@@ -1,0 +1,270 @@
+---
+import Logo from './Logo.astro';
+import Botao from './Botao.astro';
+import { copy } from '../../content/copy';
+import { site, linkWhatsApp } from '../../config/site';
+
+const h = copy.header;
+const esquerda = h.links.slice(0, 2);
+const direita = h.links.slice(2);
+const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
+---
+
+<a href="#conteudo" class="pular sr-only">{h.pularConteudo}</a>
+
+<header class="header" data-header>
+  <div class="header__barra">
+    <nav class="header__nav header__nav--esq veu" aria-label={h.navRotulo}>
+      <ul>
+        {esquerda.map((l) => <li><a href={l.ancora} data-ancora>{l.rotulo}</a></li>)}
+      </ul>
+    </nav>
+
+    <Logo marca={h.logo} href="#inicio" rotulo={h.logoRotulo} class="header__logo veu" />
+
+    <div class="header__dir">
+      <nav class="header__nav header__nav--dir veu" aria-label={h.navRotulo}>
+        <ul>
+          {direita.map((l) => <li><a href={l.ancora} data-ancora>{l.rotulo}</a></li>)}
+        </ul>
+      </nav>
+      <Botao href={whatsapp} variante="pilula" externo class="header__pilula">{h.pilula}</Botao>
+      <button type="button" class="header__menu" aria-expanded="false" aria-controls="gaveta" aria-label={h.menuAbrir} data-menu data-rotulo-abrir={h.menuAbrir} data-rotulo-fechar={h.menuFechar}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="gaveta" id="gaveta" data-gaveta hidden>
+    <nav aria-label={h.navMobileRotulo}>
+      <ul>
+        {h.links.map((l) => <li><a href={l.ancora} data-ancora>{l.rotulo}</a></li>)}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const botao = header?.querySelector<HTMLButtonElement>('[data-menu]');
+  const gaveta = header?.querySelector<HTMLElement>('[data-gaveta]');
+
+  if (header && botao && gaveta) {
+    const atualizar = () => header.classList.toggle('header--rolou', window.scrollY > 40);
+    atualizar();
+    window.addEventListener('scroll', atualizar, { passive: true });
+
+    const focaveis = () => Array.from(gaveta.querySelectorAll<HTMLElement>('a[href]'));
+    const aberta = () => botao.getAttribute('aria-expanded') === 'true';
+
+    function abrir() {
+      gaveta!.hidden = false;
+      botao!.setAttribute('aria-expanded', 'true');
+      botao!.setAttribute('aria-label', botao!.dataset.rotuloFechar ?? '');
+      header!.classList.add('header--aberto');
+      focaveis()[0]?.focus();
+    }
+    function fechar(devolverFoco = true) {
+      if (!devolverFoco && gaveta!.contains(document.activeElement)) header!.querySelector<HTMLElement>('a.header__logo')?.focus();
+      gaveta!.hidden = true;
+      botao!.setAttribute('aria-expanded', 'false');
+      botao!.setAttribute('aria-label', botao!.dataset.rotuloAbrir ?? '');
+      header!.classList.remove('header--aberto');
+      if (devolverFoco) botao!.focus();
+    }
+
+    botao.addEventListener('click', () => (aberta() ? fechar() : abrir()));
+
+    document.addEventListener('keydown', (e) => {
+      if (!aberta()) return;
+      if (e.key === 'Escape') {
+        fechar();
+        return;
+      }
+      if (e.key === 'Tab') {
+        // foco preso entre o botão de menu e os links da gaveta
+        const ciclo = [botao, ...focaveis()];
+        const i = ciclo.indexOf(document.activeElement as HTMLElement);
+        const prox = e.shiftKey ? (i <= 0 ? ciclo.length - 1 : i - 1) : i === ciclo.length - 1 ? 0 : i + 1;
+        e.preventDefault();
+        ciclo[prox]?.focus();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (aberta() && !header.contains(e.target as Node)) fechar(false);
+    });
+
+    // se a janela crescer para desktop com a gaveta aberta, fecha
+    window.matchMedia('(min-width: 820px)').addEventListener('change', (m) => {
+      if (m.matches && aberta()) fechar(false);
+    });
+  }
+
+  // Âncoras: rolagem pelo motor (se existir) e foco na seção de destino.
+  document.querySelectorAll<HTMLAnchorElement>('[data-ancora], a.header__logo').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const alvo = document.querySelector<HTMLElement>(a.getAttribute('href') ?? '');
+      if (!alvo) return;
+      if (header?.classList.contains('header--aberto')) {
+        header.querySelector<HTMLButtonElement>('[data-menu]')?.setAttribute('aria-expanded', 'false');
+        const g = header.querySelector<HTMLElement>('[data-gaveta]');
+        if (g) g.hidden = true;
+        header.classList.remove('header--aberto');
+      }
+      if (window.rovMotor) {
+        e.preventDefault();
+        window.rovMotor.irPara(alvo);
+        history.replaceState(null, '', a.getAttribute('href'));
+      }
+      if (!alvo.hasAttribute('tabindex')) alvo.setAttribute('tabindex', '-1');
+      alvo.focus({ preventScroll: true });
+    });
+  });
+</script>
+
+<style>
+  .pular:focus {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--cloud);
+    color: var(--ink);
+    z-index: calc(var(--z-header) + 1);
+    font-weight: 600;
+  }
+
+  .header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: var(--z-header);
+    height: var(--header-h);
+    color: var(--fg);
+    background: transparent;
+  }
+  /* O véu fica num pseudo-elemento: backdrop-filter no próprio header impediria o blur da gaveta (raiz de backdrop). */
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--tint) 40%, transparent);
+    transition: opacity var(--dur-med) ease;
+  }
+  :global(:root[data-theme='dark-on-light']) .header::before {
+    background: color-mix(in srgb, var(--cloud) 70%, transparent);
+  }
+  .header--rolou::before,
+  .header--aberto::before {
+    opacity: 1;
+  }
+
+  .header__barra {
+    height: 100%;
+    max-width: var(--max-w);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+  }
+  .header__nav ul {
+    display: flex;
+    gap: clamp(1rem, 2.4vw, 2.25rem);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .header__nav a,
+  .gaveta a {
+    color: var(--fg);
+    text-decoration: none;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .header__nav a:hover,
+  .gaveta a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  .header__dir {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(1rem, 2.4vw, 2.25rem);
+  }
+  .header__menu {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    cursor: pointer;
+  }
+
+  .gaveta {
+    position: absolute;
+    top: calc(var(--header-h) - 0.25rem);
+    right: var(--gutter);
+    left: var(--gutter);
+    padding: 0.75rem 1.25rem;
+    border-radius: 1.25rem;
+    background: var(--glass-card);
+    border: 1px solid var(--glass-card-borda);
+    -webkit-backdrop-filter: blur(28px);
+    backdrop-filter: blur(28px);
+  }
+  .gaveta[hidden] {
+    display: none;
+  }
+  .gaveta ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .gaveta a {
+    width: 100%;
+    min-height: 48px;
+    font-size: var(--fs-body);
+  }
+
+  @media (max-width: 819px) {
+    .header__barra {
+      grid-template-columns: 1fr auto;
+    }
+    .header__nav {
+      display: none;
+    }
+    .header__dir {
+      gap: 0.5rem;
+    }
+    .header__menu {
+      display: inline-flex;
+    }
+  }
+  @media (min-width: 820px) {
+    .gaveta {
+      display: none;
+    }
+  }
+</style>
