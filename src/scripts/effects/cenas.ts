@@ -256,6 +256,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     montar();
     window.dispatchEvent(new Event('rov:cenas'));
     ScrollTrigger.refresh();
+    repousar();
   };
   const aoRedimensionar = (): void => {
     window.clearTimeout(timer);
@@ -274,15 +275,34 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     percurso.gatilho.getTween()?.progress(1);
     percurso.linha.progress(1);
   };
-  // Âncora direta (#solucoes) ou hashchange: pousa no fim da cena, como o clique no header (banca B2).
-  const pousarNaAncora = (): void => {
+  // Âncora direta (#solucoes) ou hashchange: pousa no fim da cena, como o clique no header (banca B2/B4).
+  // Enquanto a pessoa não rolar, o pouso é refeito depois de cada reconstrução de layout (alturas finais).
+  let ancoraViva = false;
+  let timerAncora = 0;
+  const temCena = (alvo: HTMLElement): boolean => !!(
+    alvo.closest('.cena.cena--ativa, .cena--mobile-topo') ?? alvo.querySelector('.cena.cena--ativa, .cena--mobile-topo')
+  );
+  const pousar = (): void => {
     const id = decodeURIComponent(location.hash.slice(1));
     const alvo = id ? document.getElementById(id) : null;
-    if (!alvo || !window.rovMotor) return;
-    if (!(alvo.closest('.cena.cena--ativa') ?? alvo.querySelector('.cena.cena--ativa'))) return;
+    if (!alvo || !window.rovMotor || !temCena(alvo)) return;
     window.rovMotor.irPara(alvo, true);
     ScrollTrigger.update();
   };
+  const pousarNaAncora = (): void => {
+    ancoraViva = true;
+    pousar();
+  };
+  const repousar = (): void => {
+    window.clearTimeout(timerAncora);
+    if (!ancoraViva) return;
+    timerAncora = window.setTimeout(() => { if (ancoraViva && !desligado) pousar(); }, 120);
+  };
+  const soltarAncora = (): void => { ancoraViva = false; };
+  const aoLayout = new ResizeObserver(repousar);
+  aoLayout.observe(document.body);
+  const eventosPessoa = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  for (const ev of eventosPessoa) window.addEventListener(ev, soltarAncora, { passive: true });
   const destroy = (): void => {
     if (desligado) return;
     desligado = true;
@@ -290,6 +310,9 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     window.removeEventListener('resize', aoRedimensionar);
     document.removeEventListener('focusin', aoFocar);
     window.removeEventListener('hashchange', pousarNaAncora);
+    window.clearTimeout(timerAncora);
+    aoLayout.disconnect();
+    for (const ev of eventosPessoa) window.removeEventListener(ev, soltarAncora);
     reduzido.removeEventListener('change', aoMovimento);
     limpar();
     divisoes.forEach((split) => split.revert());

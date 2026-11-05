@@ -737,11 +737,17 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       const el = typeof alvo === 'string' ? seletorSeguro(alvo) : alvo instanceof HTMLElement ? alvo : null;
       const cena = el?.closest<HTMLElement>('.cena.cena--ativa') ?? el?.querySelector<HTMLElement>('.cena.cena--ativa');
       // A âncora pousa no platô final: o scrub mantém palavras e cards revelados depois do salto.
+      // Celular: só o bloco de topo fica preso; o platô é o fim desse percurso (mesma conta do ScrollTrigger).
+      const caixa = cena ? null : (el?.closest<HTMLElement>('.cena--mobile-topo') ?? el?.querySelector<HTMLElement>('.cena--mobile-topo') ?? null);
+      const palcoTopo = caixa?.querySelector<HTMLElement>(':scope > [data-cena-mobile-palco]');
       const destino = el?.id === 'inicio' || el?.closest('.prende')
         ? 0
         : cena
           ? Math.max(0, cena.getBoundingClientRect().top + window.scrollY + cena.offsetHeight - window.innerHeight)
-          : alvo;
+          : caixa && palcoTopo
+            ? Math.max(0, caixa.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(palcoTopo).top) || 84)
+              + caixa.offsetHeight - palcoTopo.offsetHeight)
+            : alvo;
       navegandoPorAncora = true;
       // Se outro scrollTo interromper este, o onComplete não roda: a trava do hero não pode ficar desligada
       // para sempre (banca, rodada 2, M1).
@@ -749,6 +755,8 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       fimAncora = window.setTimeout(() => {
         navegandoPorAncora = false;
       }, 1600);
+      // O limite do Lenis pode estar velho (layout ainda crescendo): remede antes, senão o pouso é cortado.
+      lenis.resize();
       lenis.scrollTo(destino, {
         offset: 0,
         duration: 1.2,
