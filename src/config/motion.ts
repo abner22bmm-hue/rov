@@ -45,6 +45,23 @@ export function fpsDoTrecho(c: Pick<ChapterConfig, 'fps'>, tela: 'desktop' | 'mo
   return c.fps?.[tela] ?? motion.fps[tela];
 }
 
+/** v12: estilo de UMA transição líquida (WebGL), pedido por faixa em `motion.transitions.liquida.porFaixa`.
+ *  Cores: `'#rrggbb'` ou o nome de um token do tokens.css (`'--ink'`, `'--cloud'`…). */
+export interface EstiloLiquido {
+  /** 'abrir': origem → cobertura → destino (a transição normal). 'fechar': o líquido fecha sobre a origem (a frente vem das
+   *  bordas para o centro) e a tela termina inteira na cor de cobertura; não há destino. Reversível nas duas. */
+  forma: 'abrir' | 'fechar';
+  /** Cor da cobertura (padrão `--ink`). */
+  cobertura: string;
+  /** Cores do anel: do azul para o laranja, ao longo da onda. */
+  anel: [string, string];
+  /** Força do anel e do brilho (0 = sem anel, 1 = cheio). Cobertura clara pede ~0,4 (anel sutil). */
+  intensidadeAnel?: number;
+  /** Centro do anel: fração da IMAGEM do loop (a andorinha); a conversão para a tela usa a mesma conta de cover do loop.
+   *  Sem ele, vale `liquida.centros[loop]`. */
+  centro?: [number, number];
+}
+
 export interface LoopConfig {
   id: 'L0' | 'L2' | 'LF';
   file: string;
@@ -166,6 +183,46 @@ export const motion = {
     /** Resolução das camadas do efeito em relação aos pixels CSS; o fundo final continua nítido. */
     resolucaoEfeito: { desktop: 0.5, mobile: 0.34 },
     barrasGlitch: { desktop: 28, mobile: 9 },
+    /** v12: estilo da transição loop ↔ filme. 'liquida' = WebGL "liquid ripple" (src/scripts/engine/transicao-liquida.ts);
+     *  'preta' = a transição preta da v11 em Canvas 2D (desintegrar.ts), que também é o fallback sem WebGL ou com o
+     *  contexto perdido. Para reverter tudo: 'preta'. */
+    estilo: 'liquida' as 'liquida' | 'preta',
+    liquida: {
+      /** Estilos nomeados. Cada transição aponta para um deles em `porFaixa` (ou usa 'padrao'). Cores = tokens.css. */
+      estilos: {
+        padrao: { forma: 'abrir', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
+        // Pronto para a fase 3 (fluxo branco até o vídeo da mesa): fecha em branco, anel azul-claro e laranja sutil.
+        'fechar-branco': { forma: 'fechar', cobertura: '--cloud', anel: ['#6CC4FF', '--orange'], intensidadeAnel: 0.45 },
+        'fechar-ink': { forma: 'fechar', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
+      } as Record<string, EstiloLiquido>,
+      /** Estilo por faixa; a chave é `<trecho>:<saida|chegada>:<loop>` (ex.: 'S1:saida:L0', 'S1:chegada:L2', 'S3:saida:L2').
+       *  Faixa que não está aqui usa 'padrao'. Em ?debug=1, `?liquida=<estilo>` força um estilo em todas as faixas. */
+      porFaixa: {} as Record<string, string>,
+      /** Centro do anel por loop: a andorinha, em fração da imagem do loop (L0 = `guideBird`; L2 = a andorinha no fio). */
+      centros: { L0: [0.44, 0.38], L2: [0.66, 0.38], LF: [0.5, 0.45] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
+      /** Janela de t em que a tela fica toda na cor de cobertura ('abrir'): a frente da cobertura chega ao canto em
+       *  janela[0] e a do destino parte em janela[1]. */
+      janelaCobertura: [0.44, 0.56] as [number, number],
+      /** Onda do PageTransitionShader: amplitude (fração da altura), frequência (rad por unidade), velocidade
+       *  (multiplicada por u_time = t × tempoPorT, então anda com o scroll, nunca com o relógio). */
+      onda: { amplitude: 0.04, frequencia: 28, velocidade: 8 },
+      tempoPorT: 6,
+      /** Força da separação de canais R/G/B (1 = a calculada a partir da onda). */
+      aberracao: 0.7,
+      /** Amplitude do ruído fluido (3 oitavas) na borda do anel, só perto da frente. */
+      bordaFluida: 0.07,
+      /** Quanto a frente passa além da tela antes/depois ('abrir'), para sair limpa nas pontas. */
+      larguraMacia: 0.3,
+      /** Perto de t = 0 e t = 1 (±extremo) o motor pinta o quadro nítido sozinho; o shader já está sem onda ali. */
+      extremo: 0.012,
+      /** Janela de t em que o tema do texto fica claro-sobre-escuro ('abrir' com cobertura escura). */
+      janelaTema: [0.34, 0.66] as [number, number],
+      /** Resolução do canvas WebGL em relação aos pixels CSS (o fundo nítido continua em resolução integral). É a de
+       *  partida: se o desenho passar de `orcamentoMs` (média móvel de CPU), desce ×0,85 por vez até `resolucaoMin`. */
+      resolucao: { desktop: 0.75, mobile: 0.6 },
+      orcamentoMs: 6,
+      resolucaoMin: 0.3,
+    },
     coverMs: 350,
     revealMs: 450,
     shortTotalMs: 500,

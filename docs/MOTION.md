@@ -170,9 +170,33 @@ Assim o site inteiro é navegável e revisável hoje, e passa a usar os vídeos 
 - Loops viram o pôster parado. Efeitos 1, 2, 6, 7 e 9 mostram o estado final, sem animação.
 - Todo o texto continua presente e legível no HTML.
 
+## Transição líquida (v12, WebGL), reutilizável e controlada por scroll
+
+Substitui a transição PRETA da v11 como padrão (`motion.transitions.estilo: 'liquida'`). Arquivo: `src/scripts/engine/transicao-liquida.ts`. Baseada no componente `PageTransitionShader` do Great UI (MIT, Saurabh Sharma, crédito no topo do arquivo), modo "ripple" (`sin(π·t)`, onda `sin(dist·28 − time·8)·0,04`, anel em `smoothstep`) com a borda fluida (fbm) do modo "liquid". Origem e destino são as **imagens reais** como texturas (mesma conta de cover do pintor: o loop pelo `object-position`, o filme pelo `focus`), deformadas pela onda, com aberração cromática real (R/G/B deslocados, proporcional a `sin(π·t)`). Vale para todas as faixas loop ↔ filme, nos dois sentidos.
+
+**Tudo pelo scroll:** `u_progress = t` e `u_time = t × tempoPorT`; sem relógio, sem rAF próprio, sem repintura parado, exatamente reversível (o shader não guarda estado). Sem salto em t = 0 nem em t = 1: nas pontas (±`extremo` = 1,2 %) o motor/ repouso pinta o quadro nítido e o shader já está sem onda. O GL desenha num canvas fora da tela e o resultado vai por `drawImage` ao canvas 2D no mesmo quadro (programa, buffers e texturas reaproveitados; sem alocação por quadro). A resolução do GL parte de `liquida.resolucao` (0,75 desktop / 0,6 celular) e **desce ×0,85 por vez** (mínimo 0,3) se a média móvel do tempo de CPU do desenho passar de `orcamentoMs` (6 ms), o que só acontece em GL por software; em GPU de verdade fica na resolução de partida.
+
+### Como pedir uma transição (a API)
+
+Cada faixa tem uma chave `<trecho>:<saida|chegada>:<loop>` (hoje `S1:saida:L0`, `S1:chegada:L2`, `S3:saida:L2`). Em `src/config/motion.ts`, `transitions.liquida`:
+
+1. **Estilos nomeados** em `estilos` (tipo `EstiloLiquido`): `forma` (`'abrir'` | `'fechar'`), `cobertura` (cor da cobertura), `anel` (`[azul, laranja]`), `intensidadeAnel` (0–1) e `centro` (opcional). Cores = `'#rrggbb'` ou token do `tokens.css` (`'--ink'`, `'--cloud'`…).
+2. **Qual faixa usa qual estilo:** `porFaixa: { 'S1:chegada:L2': 'fechar-branco' }`. Faixa que não está lá usa `padrao`.
+3. **`forma: 'abrir'`** é a transição normal: a cobertura nasce no centro e engole a origem (0 → 0,44), tela toda na cor (0,44 → 0,56) e o mesmo anel revela o destino (0,56 → 1). **`forma: 'fechar'`**: a frente vem das bordas para o centro, fecha sobre a origem e **termina com a tela inteira na cor de cobertura** (t = 0: 100 % origem; t = 1: 100 % cor); não há destino e o filme extremo nem é pintado na saída. Reversível nas duas.
+4. **Centro:** `centro` (fração da imagem do loop, ex.: `[0.44, 0.38]`) ou, sem ele, `liquida.centros[loop]` (L0 = `guideBird`, L2 = a andorinha no fio, LF no meio). A conversão para a tela usa a mesma conta de cover do loop e fica presa a 6–94 % da tela.
+5. **Estilos prontos:** `padrao` (abrir; cobertura `--ink` `#0b2540`; anel `--sky` → `--orange`), `fechar-ink` e **`fechar-branco`** (fechar; cobertura `--cloud` `#fdfdfe`; anel azul-claro `#6CC4FF` e laranja a 45 %: sutil), este último pronto e testado, ainda não ligado a nenhuma faixa (fase 3).
+
+Tema do texto: cobertura escura em 'abrir' põe o texto claro-sobre-escuro entre `janelaTema` (0,34–0,66); cobertura clara nunca pede texto claro (`faixaEscuraLiquida`). A fase 3 deve decidir o tema perto de t = 1 de um 'fechar' branco (hoje não há regra: vale o tema normal do trecho).
+
+**Debug:** `?liquida=fechar-branco` força um estilo em todas as faixas (qualquer chave de `estilos`); `?semwebgl` força a falta de WebGL (testa o fallback); `?debug=1` mostra `faixa  <sentido> t=…`.
+
+**Fallback e reversão:** sem WebGL, com o shader sem compilar ou com `webglcontextlost`, o `Pintor` usa o `Desintegrador` (a transição preta da v11, abaixo), sem erro e sem recarregar. `desintegrar.ts` continua sendo a captura da saída congelada nos dois estilos. Para voltar tudo à v11: `transitions.estilo = 'preta'`.
+
+Testes: `qa/tests/transicao-liquida.mjs` (capturas por t, `QA_FECHAR=1`, `QA_FALLBACK=1`, `QA_PERDA=1` perde o contexto no meio da faixa, `QA_REVERSO=1`, `QA_PERF=1`).
+
 ## Transições entre loop e scroll (v10)
 
-### Modo atual: desintegração por rolagem
+### Modo atual: desintegração por rolagem (transição preta; fallback da líquida)
 
 `motion.transitions.modo: 'rolagem'` usa Canvas 2D e **70vh exclusivos por transição** (`percursoVh`), somados por `filme.ts` sem sobrepor o filme. A antiga `bandaDissolucao: 0.22` foi removida: a velocidade da viagem continua definida por `travelVhPerSecond`. A altura efetiva da zona inclui os +50vh de `.fixa` no desktop; a faixa de transição é medida em pixels sobre essa altura, mantendo 70vh, e os cues continuam usando apenas o progresso central do S4.
 

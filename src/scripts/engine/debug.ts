@@ -2,6 +2,16 @@
 import type { FrameStore } from './frames';
 import type { Estado } from './linha-do-tempo';
 
+/** `?semwebgl` força a falta de WebGL (testa o fallback para a transição preta). */
+export function semWebglForcado(): boolean {
+  try { return new URLSearchParams(location.search).has('semwebgl'); } catch { return false; }
+}
+
+/** `?liquida=<estilo>` força um estilo de `motion.transitions.liquida.estilos` em TODAS as faixas (ex.: `fechar-branco`). */
+export function estiloForcado(): string | null {
+  try { return new URLSearchParams(location.search).get('liquida'); } catch { return null; }
+}
+
 export class PainelDebug {
   private readonly el: HTMLElement;
   private quadrosNoSegundo = 0;
@@ -56,6 +66,9 @@ export class PainelDebug {
         `baixado ${quadros.baixados(t.id)}/${total}`,
         `entregue ${quadros.indiceEntregue}`,
       );
+    }
+    if (estado.tipo === 'viagem' && estado.transicao) {
+      linhas.push(`faixa   ${estado.transicao.sentido} t=${estado.transicao.progresso.toFixed(3)}`);
     }
     linhas.push(`tela    ${this.tela}`, `loop    ${loop ?? '—'}`, `fps     ${this.fps}`, `pior    ${this.piorMs.toFixed(1)} ms`);
     this.el.textContent = linhas.join('\n');

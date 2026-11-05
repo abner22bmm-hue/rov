@@ -11,7 +11,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { motion } from '../../config/motion';
 import { PainelDebug } from './debug';
-import { filmeVisivel } from './desintegrar';
 import { FrameStore } from './frames';
 import { LinhaDoTempo, type Estado } from './linha-do-tempo';
 import { carregarManifest } from './manifest';
@@ -336,9 +335,14 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     const fonte = fonteDoLoop(loop, sentido === 'chegada');
     const chave = `${estado.trecho.id}:${sentido}:${loop.id}`;
     // A captura já existente continua válida se o vídeo perder dados ou estiver buscando o início.
-    const ok = pintor.desintegrar(fonte, motion.loopFocus[loop.id], progresso, sentido, telaDoEfeito(), chave, bmpFilme, estado.trecho.focus);
+    const ok = pintor.desintegrar(fonte, loop.id, motion.loopFocus[loop.id], progresso, sentido, telaDoEfeito(), chave, bmpFilme, estado.trecho.focus);
     if (pintor.transicaoAnimando()) sujo = true; // rampa de 300 ms ao liberar o quadro 0 do filme (rede lenta)
     return ok;
+  }
+
+  /** Chave da faixa de transição (`<trecho>:<saida|chegada>:<loop>`); também escolhe o estilo da transição líquida. */
+  function chaveDaFaixa(estado: Estado): string {
+    return estado.tipo === 'viagem' && estado.transicao ? `${estado.trecho.id}:${estado.transicao.sentido}:${estado.transicao.loop.id}` : '';
   }
 
   /** Quais loops estão tocando em repouso (`tocando`) e quais precisam estar carregados/pausados para a transição. */
@@ -504,7 +508,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         if (bmp) {
           // O quadro extremo integral só aparece quando a transição o expõe (filmeVisivel); antes disso ele existe
           // apenas no buffer reduzido do desintegrador, e o canvas é pintado por inteiro por ele (D3).
-          if (filmeVisivel(estado.transicao.progresso, estado.transicao.sentido, telaDoEfeito())) pintor.cobrir(bmp, trecho.focus);
+          if (pintor.filmeVisivel(estado.transicao.progresso, estado.transicao.sentido, telaDoEfeito(), chaveDaFaixa(estado))) pintor.cobrir(bmp, trecho.focus);
           quadros.fixar(bmp);
         } else pintor.segurarPreto();
         // Zera o rastro também quando o quadro 0 ainda está na rede: o filme segue parado nesse extremo.
@@ -648,7 +652,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     const anteriorTema = estado.tipo === 'viagem' && estado.progresso < 0.5 ? temaAnterior(estado) : undefined;
     // Na faixa da transição preta (t de 0,2 a 0,8) o fundo é quase todo preto: o texto fica claro (D13).
     const naFaixaPreta = estado.tipo === 'viagem' && estado.transicao !== undefined
-      && estado.transicao.progresso >= 0.2 && estado.transicao.progresso <= 0.8;
+      && pintor.faixaEscura(estado.transicao.progresso, chaveDaFaixa(estado));
     const tema: Theme = naFaixaPreta ? 'light-on-dark' : (anteriorTema ?? fonte.theme);
     if (tema !== ultimoTema) {
       raiz.dataset.theme = tema;

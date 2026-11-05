@@ -386,3 +386,29 @@ Formato: data · decisão · motivo · como reverter.
 - **Atenção (peso):** o S1 desktop tem 56 MB de quadros e baixa inteiro 5 s após o load ou na primeira interação. A otimização
   (qualidade/formato) é de outro agente, como combinado.
 - **Reverter:** `git revert` do commit da fase 1 e `npm run frames`.
+
+## 2026-11-05 · v12 fase 2: transição líquida (WebGL), reutilizável e controlada por scroll
+- **Decisão 1:** a transição padrão entre loop e filme passa a ser a LÍQUIDA (`motion.transitions.estilo = 'liquida'`;
+  `transicao-liquida.ts`, baseada no PageTransitionShader do Great UI, MIT, Saurabh Sharma). A preta da v11 (`desintegrar.ts`,
+  Canvas 2D) não foi apagada: é o fallback (sem WebGL, shader que não compila ou `webglcontextlost`) e a captura da saída
+  congelada continua sendo dela. **Reverter: `estilo = 'preta'`.**
+- **Decisão 2, API reutilizável (pedido do Tony: "vamos usar ela mais vezes"):** `EstiloLiquido` em `motion.ts` com forma
+  (`abrir`/`fechar`), cor de cobertura, cores do anel, intensidade e centro; estilos nomeados em `liquida.estilos` e escolha
+  por faixa em `liquida.porFaixa` (chave `<trecho>:<saida|chegada>:<loop>`). `fechar-branco` (cobertura `--cloud`, anel azul-claro
+  e laranja sutil) está pronto e testado para a fase 3, mas não ligado. `?liquida=<estilo>` força um estilo (debug).
+- **Decisão 3, centro do anel:** a andorinha do loop em fração da imagem (`liquida.centros`: L0 = `guideBird`; L2 = (0,66; 0,38),
+  medido no `L2-inicio.png`), convertida pela conta de cover do loop (`object-position`). Não é o `loopFocus` (esse é o ponto
+  de recorte, não a posição da ave).
+- **Decisão 4, resolução adaptativa:** o GL parte de 0,75× (desktop) / 0,6× (celular) e desce ×0,85 por vez até 0,3× se o
+  tempo de CPU do desenho (média móvel) passar de 6 ms. Motivo: o Chromium sem GPU (headless) roda GL por software e o
+  custo cresce com a área (desktop a 0,75× = 85 ms por quadro; a 0,5× = 26 ms). Com GPU real o custo de CPU é só submissão
+  e a resolução não desce. O orçamento de < 4 ms por quadro no desktop NÃO pôde ser verificado com GPU nesta máquina.
+- **Decisão 5, ajustes visuais após olhar as capturas:** aberração cromática a 70 % da calculada (a 100 % as bordas das
+  letras do vídeo ficavam arco-íris demais); anel e brilho por `mix` (não soma), para a cobertura branca não estourar;
+  fbm de 3 oitavas e cor do anel sem `atan` (mais barato em GPU fraca).
+- **Mudanças em `motor.ts` (mínimas):** (1) saiu o import de `filmeVisivel`; (2) nova função `chaveDaFaixa(estado)`;
+  (3) `pintor.filmeVisivel(t, sentido, tela, chave)` no lugar do import; (4) `pintor.desintegrar(...)` recebe `loop.id` como
+  2º argumento; (5) `naFaixaPreta` agora pergunta a `pintor.faixaEscura(t, chave)` (a janela de tema depende do estilo).
+  Mudanças em `pintor.ts`: instancia a líquida, decide entre ela e o Desintegrador e expõe `liquidaAtiva`, `filmeVisivel`,
+  `faixaEscura`. `debug.ts`: `semWebglForcado`, `estiloForcado` e a linha `faixa`.
+- **Pendências:** ligar `fechar-branco` (fase 3, com o tema do texto perto de t = 1); medir o custo com GPU real.

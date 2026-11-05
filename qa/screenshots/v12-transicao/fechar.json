@@ -1,0 +1,152 @@
+{
+  "fechar-desktop": {
+    "faixas": [
+      {
+        "nome": "S1-saida",
+        "sentido": "saida",
+        "loop": "L0",
+        "yIni": 8,
+        "yFim": 1800
+      },
+      {
+        "nome": "S1-chegada",
+        "sentido": "chegada",
+        "loop": "L2",
+        "yIni": 13368,
+        "yFim": 15160
+      },
+      {
+        "nome": "S3-saida",
+        "sentido": "saida",
+        "loop": "L2",
+        "yIni": 18856,
+        "yFim": 20648
+      }
+    ],
+    "capturas": [
+      {
+        "faixa": "S1-saida",
+        "t": 0.25,
+        "tReal": 0.25,
+        "arq": "qa/screenshots/v12-transicao/desktop-fechar-branco/S1-saida-0.25.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.5,
+        "tReal": 0.5,
+        "arq": "qa/screenshots/v12-transicao/desktop-fechar-branco/S1-saida-0.50.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.75,
+        "tReal": 0.75,
+        "arq": "qa/screenshots/v12-transicao/desktop-fechar-branco/S1-saida-0.75.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 1,
+        "tReal": 0.9988888888888888,
+        "arq": "qa/screenshots/v12-transicao/desktop-fechar-branco/S1-saida-1.00.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.25,
+        "tReal": 0.2500000000000002,
+        "arq": "qa/screenshots/v12-transicao/desktop-fechar-branco/S1-chegada-0.25.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.5,
+        "tReal": 0.5005555555555553,
+        "arq": "qa/screenshots/v12-transicao/desktop-fechar-branco/S1-chegada-0.50.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.75,
+        "tReal": 0.7505555555555555,
+        "arq": "qa/screenshots/v12-transicao/desktop-fechar-branco/S1-chegada-0.75.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 1,
+        "tReal": 0.9961111111111112,
+        "arq": "qa/screenshots/v12-transicao/desktop-fechar-branco/S1-chegada-1.00.png"
+      }
+    ]
+  },
+  "fechar-mobile": {
+    "faixas": [
+      {
+        "nome": "S1-saida",
+        "sentido": "saida",
+        "loop": "L0",
+        "yIni": 8,
+        "yFim": 1688
+      },
+      {
+        "nome": "S1-chegada",
+        "sentido": "chegada",
+        "loop": "L2",
+        "yIni": 12536,
+        "yFim": 14216
+      },
+      {
+        "nome": "S3-saida",
+        "sentido": "saida",
+        "loop": "L2",
+        "yIni": 17392,
+        "yFim": 19072
+      }
+    ],
+    "capturas": [
+      {
+        "faixa": "S1-saida",
+        "t": 0.25,
+        "tReal": 0.25,
+        "arq": "qa/screenshots/v12-transicao/mobile-fechar-branco/S1-saida-0.25.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.5,
+        "tReal": 0.5,
+        "arq": "qa/screenshots/v12-transicao/mobile-fechar-branco/S1-saida-0.50.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.75,
+        "tReal": 0.7500000000000001,
+        "arq": "qa/screenshots/v12-transicao/mobile-fechar-branco/S1-saida-0.75.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 1,
+        "tReal": 0.9988151658767773,
+        "arq": "qa/screenshots/v12-transicao/mobile-fechar-branco/S1-saida-1.00.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.25,
+        "tReal": 0.2500000000000003,
+        "arq": "qa/screenshots/v12-transicao/mobile-fechar-branco/S1-chegada-0.25.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.5,
+        "tReal": 0.5000000000000006,
+        "arq": "qa/screenshots/v12-transicao/mobile-fechar-branco/S1-chegada-0.50.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.75,
+        "tReal": 0.7505924170616112,
+        "arq": "qa/screenshots/v12-transicao/mobile-fechar-branco/S1-chegada-0.75.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 1,
+        "tReal": 0.9958530805687208,
+        "arq": "qa/screenshots/v12-transicao/mobile-fechar-branco/S1-chegada-1.00.png"
+      }
+    ]
+  }
+}

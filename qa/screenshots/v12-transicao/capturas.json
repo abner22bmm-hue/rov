@@ -1,0 +1,236 @@
+{
+  "desktop": {
+    "faixas": [
+      {
+        "nome": "S1-saida",
+        "sentido": "saida",
+        "loop": "L0",
+        "yIni": 8,
+        "yFim": 1800
+      },
+      {
+        "nome": "S1-chegada",
+        "sentido": "chegada",
+        "loop": "L2",
+        "yIni": 13368,
+        "yFim": 15160
+      },
+      {
+        "nome": "S3-saida",
+        "sentido": "saida",
+        "loop": "L2",
+        "yIni": 18856,
+        "yFim": 20648
+      }
+    ],
+    "capturas": [
+      {
+        "faixa": "S1-saida",
+        "t": 0.1,
+        "tReal": 0.1,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-saida-0.10.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.3,
+        "tReal": 0.3,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-saida-0.30.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.5,
+        "tReal": 0.5,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-saida-0.50.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.7,
+        "tReal": 0.7,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-saida-0.70.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.9,
+        "tReal": 0.9005555555555556,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-saida-0.90.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.1,
+        "tReal": 0.10055555555555551,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-chegada-0.10.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.3,
+        "tReal": 0.30000000000000004,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-chegada-0.30.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.5,
+        "tReal": 0.5005555555555553,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-chegada-0.50.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.7,
+        "tReal": 0.7005555555555556,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-chegada-0.70.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.9,
+        "tReal": 0.9000000000000001,
+        "arq": "qa/screenshots/v12-transicao/desktop/S1-chegada-0.90.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.1,
+        "tReal": 0.10055555555555555,
+        "arq": "qa/screenshots/v12-transicao/desktop/S3-saida-0.10.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.3,
+        "tReal": 0.30000000000000004,
+        "arq": "qa/screenshots/v12-transicao/desktop/S3-saida-0.30.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.5,
+        "tReal": 0.5,
+        "arq": "qa/screenshots/v12-transicao/desktop/S3-saida-0.50.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.7,
+        "tReal": 0.7,
+        "arq": "qa/screenshots/v12-transicao/desktop/S3-saida-0.70.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.9,
+        "tReal": 0.9,
+        "arq": "qa/screenshots/v12-transicao/desktop/S3-saida-0.90.png"
+      }
+    ]
+  },
+  "mobile": {
+    "faixas": [
+      {
+        "nome": "S1-saida",
+        "sentido": "saida",
+        "loop": "L0",
+        "yIni": 8,
+        "yFim": 1688
+      },
+      {
+        "nome": "S1-chegada",
+        "sentido": "chegada",
+        "loop": "L2",
+        "yIni": 12536,
+        "yFim": 14216
+      },
+      {
+        "nome": "S3-saida",
+        "sentido": "saida",
+        "loop": "L2",
+        "yIni": 17392,
+        "yFim": 19072
+      }
+    ],
+    "capturas": [
+      {
+        "faixa": "S1-saida",
+        "t": 0.1,
+        "tReal": 0.10011848341232228,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-saida-0.10.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.3,
+        "tReal": 0.30035545023696686,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-saida-0.30.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.5,
+        "tReal": 0.5,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-saida-0.50.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.7,
+        "tReal": 0.7002369668246445,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-saida-0.70.png"
+      },
+      {
+        "faixa": "S1-saida",
+        "t": 0.9,
+        "tReal": 0.9004739336492892,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-saida-0.90.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.1,
+        "tReal": 0.10011848341232217,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-chegada-0.10.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.3,
+        "tReal": 0.30035545023696747,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-chegada-0.30.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.5,
+        "tReal": 0.5000000000000006,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-chegada-0.50.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.7,
+        "tReal": 0.700236966824645,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-chegada-0.70.png"
+      },
+      {
+        "faixa": "S1-chegada",
+        "t": 0.9,
+        "tReal": 0.9004739336492893,
+        "arq": "qa/screenshots/v12-transicao/mobile/S1-chegada-0.90.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.1,
+        "tReal": 0.10008145734597156,
+        "arq": "qa/screenshots/v12-transicao/mobile/S3-saida-0.10.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.3,
+        "tReal": 0.3003184241706161,
+        "arq": "qa/screenshots/v12-transicao/mobile/S3-saida-0.30.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.5,
+        "tReal": 0.5005553909952607,
+        "arq": "qa/screenshots/v12-transicao/mobile/S3-saida-0.50.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.7,
+        "tReal": 0.7001999407582937,
+        "arq": "qa/screenshots/v12-transicao/mobile/S3-saida-0.70.png"
+      },
+      {
+        "faixa": "S3-saida",
+        "t": 0.9,
+        "tReal": 0.9004369075829384,
+        "arq": "qa/screenshots/v12-transicao/mobile/S3-saida-0.90.png"
+      }
+    ]
+  }
+}

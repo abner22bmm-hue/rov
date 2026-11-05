@@ -1,12 +1,19 @@
 // Desenho no canvas fixo: imagem em modo "cover" respeitando o ponto de interesse (focus),
-// transição por desintegração loop ↔ filme e degradê de céu do modo placeholder.
-import { Desintegrador } from './desintegrar';
+// transição loop ↔ filme (líquida em WebGL, ou a preta em Canvas 2D como fallback) e degradê de céu do modo placeholder.
+import { motion } from '../../config/motion';
+import { semWebglForcado } from './debug';
+import { Desintegrador, filmeVisivel } from './desintegrar';
+import { TransicaoLiquida, estiloDaFaixa, faixaEscuraLiquida, filmeVisivelLiquida } from './transicao-liquida';
 
 type Imagem = CanvasImageSource & { width: number; height: number };
 
 export class Pintor {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly desintegrador = new Desintegrador();
+  /** v12: transição líquida em WebGL; null quando o estilo é 'preta'. Sem WebGL ou com o contexto perdido, o
+   *  Desintegrador (transição preta) assume sem quebrar. */
+  private readonly liquida: TransicaoLiquida | null =
+    motion.transitions.estilo === 'liquida' && !semWebglForcado() ? new TransicaoLiquida() : null;
   private largura = 0;
   private altura = 0;
   private larguraCss = 0;
@@ -60,12 +67,14 @@ export class Pintor {
   }
 
   /**
-   * Transição preta: o loop congelado desaparece no preto e o filme nasce dele (`saida`), ou o último quadro do filme
-   * desaparece e o loop nasce (`chegada`). `bmpFilme` é o quadro extremo do filme (única fonte de captura do lado
-   * do filme, nunca o canvas); `focoFilme` é o foco do trecho. Sem `bmpFilme` na saída o preto segura em t = 0,5.
+   * Transição loop ↔ filme. Líquida (WebGL) quando há WebGL; senão a preta: o loop congelado desaparece no preto e o filme
+   * nasce dele (`saida`), ou o último quadro do filme desaparece e o loop nasce (`chegada`). `bmpFilme` é o quadro extremo
+   * do filme (única fonte de captura do lado do filme, nunca o canvas); `focoFilme` é o foco do trecho. Sem `bmpFilme` na
+   * saída a cobertura segura em t = 0,5. `chave` = `<trecho>:<saida|chegada>:<loop>` (também escolhe o estilo líquido).
    */
   desintegrar(
     imgLoop: Imagem | null,
+    idLoop: 'L0' | 'L2' | 'LF',
     posicao: [number, number],
     progresso: number,
     sentido: 'saida' | 'chegada',
@@ -74,10 +83,38 @@ export class Pintor {
     bmpFilme: Imagem | null,
     focoFilme: [number, number],
   ): boolean {
+    if (this.liquidaAtiva()) {
+      // A saída continua sendo congelada pelo Desintegrador (mesma captura do fallback); a líquida só a lê.
+      const congelado = sentido === 'saida' && this.desintegrador.congelarSaida(imgLoop, chave)
+        ? this.desintegrador.saidaCongelada(chave) : null;
+      if (sentido === 'chegada' || congelado) {
+        return this.liquida!.desenhar(
+          this.ctx, this.canvas, congelado, imgLoop, idLoop, posicao, progresso, sentido, tela, chave, bmpFilme, focoFilme,
+          this.larguraCss, this.alturaCss, estiloDaFaixa(chave),
+        );
+      }
+      return false;
+    }
     return this.desintegrador.desenhar(
       this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave, bmpFilme, focoFilme,
       this.larguraCss, this.alturaCss,
     );
+  }
+
+  /** Há transição líquida em uso agora (estilo 'liquida' com WebGL vivo). */
+  liquidaAtiva(): boolean {
+    return this.liquida !== null && this.liquida.ativa;
+  }
+
+  /** O motor deve pintar o quadro extremo do filme em resolução integral neste t? Depende do efeito em uso. */
+  filmeVisivel(t: number, sentido: 'saida' | 'chegada', tela: 'desktop' | 'mobile', chave: string): boolean {
+    return this.liquidaAtiva() ? filmeVisivelLiquida(t, sentido, estiloDaFaixa(chave)) : filmeVisivel(t, sentido, tela);
+  }
+
+  /** O texto deve estar claro-sobre-escuro neste t da faixa? (a cobertura preta ou azul-marinho domina a tela) */
+  faixaEscura(t: number, chave: string): boolean {
+    if (this.liquidaAtiva()) return faixaEscuraLiquida(t, estiloDaFaixa(chave));
+    return t >= 0.2 && t <= 0.8;
   }
 
   /** A rampa de 300 ms (quadro 0 do filme chegou atrasado) pede redesenho mesmo sem rolagem. */
@@ -106,6 +143,7 @@ export class Pintor {
   }
 
   limparTransicao(): void {
+    this.liquida?.limpar();
     this.desintegrador.limparCongelamento();
   }
 

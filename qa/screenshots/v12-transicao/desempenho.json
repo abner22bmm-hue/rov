@@ -1,0 +1,78 @@
+{
+  "perf-desktop": {
+    "S1-saida@cpu1x": {
+      "n": 299,
+      "medMs": 12.67,
+      "p95Ms": 17.9,
+      "maxMs": 168.8
+    },
+    "S1-chegada@cpu1x": {
+      "n": 299,
+      "medMs": 11.15,
+      "p95Ms": 19.1,
+      "maxMs": 63.3
+    },
+    "S3-saida@cpu1x": {
+      "n": 299,
+      "medMs": 9.68,
+      "p95Ms": 13.5,
+      "maxMs": 28.5
+    },
+    "S1-saida@cpu4x": {
+      "n": 299,
+      "medMs": 17.83,
+      "p95Ms": 24.7,
+      "maxMs": 88.5
+    },
+    "S1-chegada@cpu4x": {
+      "n": 299,
+      "medMs": 16.97,
+      "p95Ms": 22.1,
+      "maxMs": 194.7
+    },
+    "S3-saida@cpu4x": {
+      "n": 299,
+      "medMs": 16.56,
+      "p95Ms": 21.5,
+      "maxMs": 92
+    }
+  },
+  "perf-mobile": {
+    "S1-saida@cpu1x": {
+      "n": 281,
+      "medMs": 4.76,
+      "p95Ms": 7.3,
+      "maxMs": 76.1
+    },
+    "S1-chegada@cpu1x": {
+      "n": 281,
+      "medMs": 3.46,
+      "p95Ms": 4.9,
+      "maxMs": 12.4
+    },
+    "S3-saida@cpu1x": {
+      "n": 281,
+      "medMs": 3.73,
+      "p95Ms": 5,
+      "maxMs": 8.2
+    },
+    "S1-saida@cpu4x": {
+      "n": 281,
+      "medMs": 8.53,
+      "p95Ms": 12.5,
+      "maxMs": 29.5
+    },
+    "S1-chegada@cpu4x": {
+      "n": 281,
+      "medMs": 6.99,
+      "p95Ms": 9.9,
+      "maxMs": 41.2
+    },
+    "S3-saida@cpu4x": {
+      "n": 281,
+      "medMs": 8.75,
+      "p95Ms": 11.7,
+      "maxMs": 22.7
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "reverso-desktop": [
+    {
+      "faixa": "S1-saida",
+      "t": 0.3,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0
+    },
+    {
+      "faixa": "S1-saida",
+      "t": 0.7,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0
+    },
+    {
+      "faixa": "S1-chegada",
+      "t": 0.3,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0
+    },
+    {
+      "faixa": "S1-chegada",
+      "t": 0.7,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0
+    }
+  ],
+  "reverso-mobile": [
+    {
+      "faixa": "S1-saida",
+      "t": 0.3,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0
+    },
+    {
+      "faixa": "S1-saida",
+      "t": 0.7,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0
+    },
+    {
+      "faixa": "S1-chegada",
+      "t": 0.3,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0
+    },
+    {
+      "faixa": "S1-chegada",
+      "t": 0.7,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0
+    }
+  ]
+}
