@@ -220,6 +220,23 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 - **Screenshots:** `qa/screenshots/volta-08/`.
 - **Estado do BACKLOG:** todos os itens marcados; banca APROVADA na rodada 2; avaliação final concluída. Loop encerrado.
 
+### Volta v11 · 05/11 · Banca encerrada + transição preta, texto sobre os vídeos, design
+- **Banca de testes (qa/banca/RESUMO.md):** rodada 2 revisão APROVADA (B4); rodada 3 APROVADA (5 testadores Gemini 3.8
+  Flash, 0 GRAVE/ALTO; o Codex bateu o limite e o Tony mandou trocar). B1–B4 juntos na branch principal.
+- **Plano:** Fable 5.1 (4 leitores → rascunho → 4 críticas → versão melhorada) em `qa/tarefas/v11-plano.md`;
+  parâmetros da transição do Gemini 4 Argon em `qa/tarefas/v11-argon.md`.
+- **Execução** (construtores Sonnet 5.5 / GPT 6.1 Sol / Gemini 3.8 Flash; revisores independentes Gemini 3.8 Flash):
+  - Fase 1 — transição loop ↔ filme PRETA, 200vh, linear: a imagem se desfaz em meio-tom, apaga no preto com poeira e
+    um ponto laranja (semente), e a cena seguinte nasce de uma fenda. Trava do loop, filme só a 100 %, reversível,
+    rede lenta segura no preto (capturas 11/11). Celular CPU 4×: 9,8 % de quadros lentos na transição (antes 29,5 %).
+  - Fase 2 — o texto corre sobre os vídeos do scroll (zonas com altura pelo texto, mínimo 4 telas por 8 s), L2 só em
+    "O problema", Módulos ligados aos cues do S4, âncoras pousam fora das faixas, S5–S9 sobre o degradê.
+  - Fase 3 — design: componentes (faixa por linha, chapter-nav sem sobrepor, realce fino no laranja, conversa sem card
+    vazio) e seções sem véus de bloco; hero com apoio local mínimo (sem ele o AA reprova).
+- **Verificação:** build sem warning; astro check 0/0; zonas-texto 61/61; regressão B1–B3 36/36; B4 17/17; responsivo
+  94/94; formulário 13/13; links 62/70 (M9 conhecido); Lighthouse mobile 88–89 / 100 / 100 / 100 (astro preview).
+  Prints em `qa/screenshots/v11-fase-1/`, relatórios em `qa/screenshots/v11-fase-2/`.
+
 ## Para o Tony amanhã
 
 ### O que ver primeiro

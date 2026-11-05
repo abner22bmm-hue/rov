@@ -323,3 +323,15 @@ Formato: data · decisão · motivo · como reverter.
   só para a sessão; nada é salvo). Sondagem: curl em localhost:4100, Chromium e prints funcionam no sandbox.
   Prompts `*-r3.md` ajustados: build servido vem de `/home/user/banca-servidor` (commit `bd5100c`).
 - **Reverter:** relançar os prompts `*-r3.md` com outro executor.
+
+## 2026-11-05 · v11 executado: transição preta, texto sobre os vídeos, design
+- **Ferramentas:** os agentes Claude (Sonnet/Opus) bateram o limite de 5 h no meio da execução; o Tony mandou seguir com
+  Gemini 3.8 Flash e GPT 6.1 Sol. Construtores: Sonnet 5.5 (1c, 2a, 2c, 3c e início da 1a), GPT 6.1 Sol (1a, 2b, 3a,
+  3b), Gemini 3.8 Flash (2d). Revisores independentes: Gemini 3.8 Flash (aprovou 2a, 2c, 1c, 3c). Revisão final: o
+  Codex bateu o limite de novo (até 19:52 UTC) e foi feita pelo Gemini 3.8 Flash.
+- **Correções do orquestrador:** cards de Módulos visíveis ao ligar reduzir movimento (regressão B3 da 2d); teste B4 de
+  `#pra-quem` sem y fixo (a página mudou de altura).
+- **Lighthouse:** medir com `astro preview` (servidor com compressão, como a Vercel e a banca): 88–89. Com
+  `python -m http.server` o mesmo site dá ~77 e o build anterior ~80 — diferença do servidor, não do site.
+- **Hero:** o véu foi reduzido a um apoio local; tirar tudo reprovou o AA (regra fixa 10).
+- **Reverter:** `git revert` dos merges das fases (1: ecb8242; 2: a0d521b, 80cc3e0, d9528af, dd93dd3; 3: 8f0c0e1, 37f0ced, 6dc3c5c).
