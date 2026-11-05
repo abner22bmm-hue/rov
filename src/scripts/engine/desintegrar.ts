@@ -39,32 +39,32 @@ export class Desintegrador {
 
   constructor() {
     // Texturas pequenas reutilizadas: nenhum gradiente, caminho ou pixel é criado/lido por quadro.
-    this.nevoa.width = this.nevoa.height = 192;
+    this.nevoa.width = this.nevoa.height = 128;
     const ctx = this.nevoa.getContext('2d')!;
-    const g = ctx.createRadialGradient(96, 96, 0, 96, 96, 96);
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, '#FDFDFE');
     g.addColorStop(0.35, '#F4FAFF');
-    g.addColorStop(0.65, 'rgba(220,238,255,0.65)');
+    g.addColorStop(0.68, 'rgba(220,238,255,0.68)');
     g.addColorStop(1, 'rgba(220,238,255,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 192, 192);
+    ctx.fillRect(0, 0, 128, 128);
 
-    // Um feixe tem queda longitudinal e transversal, sem cunha nem ponta recortada.
+    // Feixe volumétrico suave: queda longitudinal longa e borda transversal macia, sem cunha dura.
     this.raio.width = 256; this.raio.height = 32;
     const rctx = this.raio.getContext('2d')!;
     const longo = rctx.createLinearGradient(0, 0, 256, 0);
-    longo.addColorStop(0, 'rgba(253,253,254,0.95)');
-    longo.addColorStop(0.18, 'rgba(244,250,255,0.7)');
-    longo.addColorStop(0.5, 'rgba(220,238,255,0.28)');
-    longo.addColorStop(0.8, 'rgba(220,238,255,0.06)');
+    longo.addColorStop(0, 'rgba(255,255,255,0.98)');
+    longo.addColorStop(0.26, 'rgba(246,251,255,0.88)');
+    longo.addColorStop(0.58, 'rgba(226,241,255,0.54)');
+    longo.addColorStop(0.84, 'rgba(220,238,255,0.18)');
     longo.addColorStop(1, 'rgba(220,238,255,0)');
     rctx.fillStyle = longo;
     rctx.fillRect(0, 0, 256, 32);
     const borda = rctx.createLinearGradient(0, 0, 0, 32);
     borda.addColorStop(0, 'rgba(255,255,255,0)');
-    borda.addColorStop(0.25, 'rgba(255,255,255,0.25)');
+    borda.addColorStop(0.22, 'rgba(255,255,255,0.48)');
     borda.addColorStop(0.5, '#fff');
-    borda.addColorStop(0.75, 'rgba(255,255,255,0.25)');
+    borda.addColorStop(0.78, 'rgba(255,255,255,0.48)');
     borda.addColorStop(1, 'rgba(255,255,255,0)');
     rctx.globalCompositeOperation = 'destination-in';
     rctx.fillStyle = borda;
