@@ -46,7 +46,7 @@ const h = copy.hero;
     pointer-events: none;
   }
   .hero__texto {
-    /* Hero sem véu e sem sombra (pedido do Tony): texto claro direto sobre o vídeo, como no mockup 06. */
+    /* Sem sombra de texto (pedido do Tony); o véu local vem do ::before abaixo (B1): texto claro direto sobre o vídeo, como no mockup 06. */
     --fg: var(--cloud);
     --fg-shadow: none;
     --glass: rgba(253, 253, 254, 0.14);
@@ -55,6 +55,24 @@ const h = copy.hero;
     align-items: flex-start;
     gap: 0.75rem;
     max-width: 44rem;
+    position: relative;
+    isolation: isolate;
+  }
+  /* Véu local e suave (bordas esfumadas, sem caixa dura): garante contraste AA do texto
+     sobre nuvens claras em qualquer quadro do loop e no pôster estático (B1). */
+  .hero__texto::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -3.5rem -3rem -2.5rem -100vw;
+    pointer-events: none;
+    background: rgba(4, 28, 58, 0.7);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 82%, transparent),
+      linear-gradient(to right, #000 calc(100% - 5rem), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 82%, transparent),
+      linear-gradient(to right, #000 calc(100% - 5rem), transparent);
+    mask-composite: intersect;
   }
   /* Headline pequena e pesada no canto inferior esquerdo; quebra depois de "lidera," (max-width em em). */
   .hero__texto :global(.titulo--h1) {
@@ -68,8 +86,12 @@ const h = copy.hero;
   }
   /* Sem marca-texto branco no hero: "primeiro." é laranja direto sobre o fundo, como no mockup. */
   .hero__texto :global(.destaque-laranja) {
-    background: none;
-    padding: 0;
+    /* Tarja escura sob o laranja #FF6A00 (≥ 4,5:1 mesmo sobre nuvem branca). */
+    background: rgba(4, 28, 58, 0.88);
+    padding: 0 0.18em;
+    border-radius: 0.2em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     text-shadow: none;
   }
   .hero__sub {
@@ -95,6 +117,13 @@ const h = copy.hero;
     font-weight: 600;
     border: 2px solid var(--cloud);
     padding: 0.6rem 1.4rem;
+    /* Vidro escuro próprio: texto branco legível sobre qualquer nuvem. */
+    background: rgba(4, 28, 58, 0.78);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+  }
+  .hero__botoes :global(.botao--contorno:hover) {
+    background: rgba(4, 28, 58, 0.9);
   }
   .hero__scroll {
     margin: 0.75rem 0 0;
