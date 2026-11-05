@@ -1,0 +1,53 @@
+---
+// Pílula de contorno: link redondo, só com a linha azul (fundo quase branco: o texto passa de 4,5:1 até quando a pílula cruza a andorinha escura).
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'a'> {
+  href: string;
+  class?: string;
+}
+
+const { href, class: classe, ...rest } = Astro.props;
+---
+
+<a {href} class:list={['pilula', classe]} {...rest}><slot /></a>
+
+<style>
+  .pilula {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.4rem 1.2rem;
+    border: 2px solid var(--sky-deep);
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.9);
+    /* Mistura do azul da marca com o ink: 5,7:1 sobre branco (o --sky-deep puro dá 4,5:1). */
+    color: color-mix(in srgb, var(--sky-deep) 80%, var(--ink));
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    text-shadow: none;
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease,
+      transform var(--dur-fast) ease;
+  }
+  .pilula:hover {
+    background: var(--sky-deep);
+    color: var(--cloud);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .pilula:hover {
+      transform: translateY(-1px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pilula {
+      transition: none;
+    }
+  }
+</style>
