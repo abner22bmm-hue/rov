@@ -1,0 +1,76 @@
+{
+  "base": "http://127.0.0.1:4401",
+  "passo": 6,
+  "perfis": {
+    "celular": {
+      "cpu": 4,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "yFinal": 11010,
+      "alturaPagina": 52194,
+      "erros": [],
+      "transicao": {
+        "quadros": 571,
+        "lentos": 121,
+        "pctLentos": 21.2,
+        "p50": 25.2,
+        "p95": 48.3,
+        "max": 102.5
+      },
+      "filme": {
+        "quadros": 1142,
+        "lentos": 56,
+        "pctLentos": 4.9,
+        "p50": 19.7,
+        "p95": 33.2,
+        "max": 166.5
+      },
+      "outro": {
+        "quadros": 121,
+        "lentos": 17,
+        "pctLentos": 14,
+        "p50": 20.1,
+        "p95": 56.9,
+        "max": 95.4
+      },
+      "razaoLentosTransicaoFilme": 4.3
+    },
+    "desktop": {
+      "cpu": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "yFinal": 11670,
+      "alturaPagina": 57009,
+      "erros": [],
+      "transicao": {
+        "quadros": 606,
+        "lentos": 9,
+        "pctLentos": 1.5,
+        "p50": 16.7,
+        "p95": 21.7,
+        "max": 71
+      },
+      "filme": {
+        "quadros": 1216,
+        "lentos": 4,
+        "pctLentos": 0.3,
+        "p50": 16.7,
+        "p95": 22,
+        "max": 37.1
+      },
+      "outro": {
+        "quadros": 122,
+        "lentos": 2,
+        "pctLentos": 1.6,
+        "p50": 17.7,
+        "p95": 24.9,
+        "max": 34.8
+      },
+      "razaoLentosTransicaoFilme": 5
+    }
+  }
+}

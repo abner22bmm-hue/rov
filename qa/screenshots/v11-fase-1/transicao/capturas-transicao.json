@@ -1,0 +1,935 @@
+{
+  "baseURL": "http://127.0.0.1:4401",
+  "date": "2026-11-05T15:34:33.002Z",
+  "passo": 6,
+  "limiarCanal": 16,
+  "perfis": {
+    "desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "faixas": [
+        {
+          "nome": "S1-saida",
+          "sentido": "saida",
+          "loop": "L0",
+          "zona": [
+            "S1",
+            "S1b",
+            "S2"
+          ],
+          "yIni": 3,
+          "yFim": 1801,
+          "capturas": [
+            {
+              "t": 0,
+              "tReal": 0.0006,
+              "y": 3,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.00.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7085,
+                "media": 0.3187
+              }
+            },
+            {
+              "t": 0.05,
+              "tReal": 0.05,
+              "y": 92,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.05.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.6836,
+                "media": 0.3137
+              }
+            },
+            {
+              "t": 0.15,
+              "tReal": 0.15,
+              "y": 272,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.15.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.5166,
+                "media": 0.2397
+              }
+            },
+            {
+              "t": 0.25,
+              "tReal": 0.25,
+              "y": 452,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.25.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.407,
+                "media": 0.1727
+              }
+            },
+            {
+              "t": 0.35,
+              "tReal": 0.35,
+              "y": 632,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.35.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.0103,
+                "media": 0.0052
+              }
+            },
+            {
+              "t": 0.42,
+              "tReal": 0.42,
+              "y": 758,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.42.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.45,
+              "tReal": 0.45,
+              "y": 812,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.45.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.55,
+              "tReal": 0.55,
+              "y": 992,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.55.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0019
+              }
+            },
+            {
+              "t": 0.62,
+              "tReal": 0.62,
+              "y": 1118,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.62.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.65,
+              "tReal": 0.65,
+              "y": 1172,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.65.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.75,
+              "tReal": 0.75,
+              "y": 1352,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.75.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.0691,
+                "media": 0.0251
+              }
+            },
+            {
+              "t": 0.85,
+              "tReal": 0.85,
+              "y": 1532,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.85.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.6787,
+                "media": 0.3351
+              }
+            },
+            {
+              "t": 0.95,
+              "tReal": 0.95,
+              "y": 1712,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.95.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.8162,
+                "media": 0.3966
+              }
+            },
+            {
+              "t": 1,
+              "tReal": 0.9994,
+              "y": 1801,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-1.00.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.8162,
+                "media": 0.3991
+              }
+            }
+          ]
+        },
+        {
+          "nome": "S1-chegada",
+          "sentido": "chegada",
+          "loop": "L2",
+          "zona": [
+            "S1",
+            "S1b",
+            "S2"
+          ],
+          "yIni": 9102,
+          "yFim": 10900,
+          "capturas": [
+            {
+              "t": 0,
+              "tReal": 0.0006,
+              "y": 9102,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.00.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7627,
+                "media": 0.3401
+              }
+            },
+            {
+              "t": 0.05,
+              "tReal": 0.05,
+              "y": 9191,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.05.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.76,
+                "media": 0.3376
+              }
+            },
+            {
+              "t": 0.15,
+              "tReal": 0.15,
+              "y": 9371,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.15.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.6072,
+                "media": 0.2613
+              }
+            },
+            {
+              "t": 0.25,
+              "tReal": 0.25,
+              "y": 9551,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.25.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.5171,
+                "media": 0.1892
+              }
+            },
+            {
+              "t": 0.35,
+              "tReal": 0.35,
+              "y": 9731,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.35.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.011,
+                "media": 0.0053
+              }
+            },
+            {
+              "t": 0.42,
+              "tReal": 0.42,
+              "y": 9857,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.42.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.45,
+              "tReal": 0.45,
+              "y": 9911,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.45.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.55,
+              "tReal": 0.55,
+              "y": 10091,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.55.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0019
+              }
+            },
+            {
+              "t": 0.62,
+              "tReal": 0.62,
+              "y": 10217,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.62.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.65,
+              "tReal": 0.65,
+              "y": 10271,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.65.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.75,
+              "tReal": 0.75,
+              "y": 10451,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.75.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.0886,
+                "media": 0.0275
+              }
+            },
+            {
+              "t": 0.85,
+              "tReal": 0.85,
+              "y": 10631,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.85.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.678,
+                "media": 0.2978
+              }
+            },
+            {
+              "t": 0.95,
+              "tReal": 0.95,
+              "y": 10811,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.95.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7627,
+                "media": 0.3396
+              }
+            },
+            {
+              "t": 1,
+              "tReal": 0.9994,
+              "y": 10900,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-1.00.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7627,
+                "media": 0.3414
+              }
+            }
+          ]
+        },
+        {
+          "nome": "S3-saida",
+          "sentido": "saida",
+          "loop": "L2",
+          "zona": [
+            "S3"
+          ],
+          "yIni": 13510,
+          "yFim": 15308,
+          "capturas": [
+            {
+              "t": 0,
+              "tReal": 0.0006,
+              "y": 13510,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.00.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7659,
+                "media": 0.3427
+              }
+            },
+            {
+              "t": 0.05,
+              "tReal": 0.05,
+              "y": 13599,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.05.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7629,
+                "media": 0.3402
+              }
+            },
+            {
+              "t": 0.15,
+              "tReal": 0.15,
+              "y": 13779,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.15.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.6121,
+                "media": 0.2618
+              }
+            },
+            {
+              "t": 0.25,
+              "tReal": 0.25,
+              "y": 13959,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.25.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.5198,
+                "media": 0.1881
+              }
+            },
+            {
+              "t": 0.35,
+              "tReal": 0.35,
+              "y": 14139,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.35.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.0112,
+                "media": 0.0053
+              }
+            },
+            {
+              "t": 0.42,
+              "tReal": 0.42,
+              "y": 14265,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.42.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.45,
+              "tReal": 0.45,
+              "y": 14319,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.45.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.55,
+              "tReal": 0.55,
+              "y": 14499,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.55.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0019
+              }
+            },
+            {
+              "t": 0.62,
+              "tReal": 0.62,
+              "y": 14625,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.62.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.65,
+              "tReal": 0.65,
+              "y": 14679,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.65.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0018
+              }
+            },
+            {
+              "t": 0.75,
+              "tReal": 0.75,
+              "y": 14859,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.75.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.0911,
+                "media": 0.0289
+              }
+            },
+            {
+              "t": 0.85,
+              "tReal": 0.85,
+              "y": 15039,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.85.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.6965,
+                "media": 0.3153
+              }
+            },
+            {
+              "t": 0.95,
+              "tReal": 0.95,
+              "y": 15219,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.95.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7817,
+                "media": 0.359
+              }
+            },
+            {
+              "t": 1,
+              "tReal": 0.9994,
+              "y": 15308,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-1.00.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7817,
+                "media": 0.3608
+              }
+            }
+          ]
+        }
+      ],
+      "errosPagina": []
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "faixas": [
+        {
+          "nome": "S1-saida",
+          "sentido": "saida",
+          "loop": "L0",
+          "zona": [
+            "S1",
+            "S1b",
+            "S2"
+          ],
+          "yIni": 3,
+          "yFim": 1689,
+          "capturas": [
+            {
+              "t": 0.15,
+              "tReal": 0.1499,
+              "y": 255,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-saida-0.15.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7012,
+                "media": 0.2905
+              }
+            },
+            {
+              "t": 0.5,
+              "tReal": 0.5,
+              "y": 846,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-saida-0.50.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0019
+              }
+            },
+            {
+              "t": 0.85,
+              "tReal": 0.8501,
+              "y": 1437,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-saida-0.85.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7732,
+                "media": 0.3866
+              }
+            }
+          ]
+        },
+        {
+          "nome": "S1-chegada",
+          "sentido": "chegada",
+          "loop": "L2",
+          "zona": [
+            "S1",
+            "S1b",
+            "S2"
+          ],
+          "yIni": 8536,
+          "yFim": 10222,
+          "capturas": [
+            {
+              "t": 0.15,
+              "tReal": 0.1499,
+              "y": 8788,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-chegada-0.15.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7141,
+                "media": 0.3324
+              }
+            },
+            {
+              "t": 0.5,
+              "tReal": 0.5,
+              "y": 9379,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-chegada-0.50.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0019
+              }
+            },
+            {
+              "t": 0.85,
+              "tReal": 0.8501,
+              "y": 9970,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-chegada-0.85.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7205,
+                "media": 0.3411
+              }
+            }
+          ]
+        },
+        {
+          "nome": "S3-saida",
+          "sentido": "saida",
+          "loop": "L2",
+          "zona": [
+            "S3"
+          ],
+          "yIni": 12379,
+          "yFim": 14066,
+          "capturas": [
+            {
+              "t": 0.15,
+              "tReal": 0.1502,
+              "y": 12632,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S3-saida-0.15.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7307,
+                "media": 0.3388
+              }
+            },
+            {
+              "t": 0.5,
+              "tReal": 0.4997,
+              "y": 13222,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S3-saida-0.50.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.002,
+                "media": 0.0019
+              }
+            },
+            {
+              "t": 0.85,
+              "tReal": 0.8499,
+              "y": 13813,
+              "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S3-saida-0.85.png",
+              "convergiu": true,
+              "luminancia": {
+                "p95": 0.7268,
+                "media": 0.3481
+              }
+            }
+          ]
+        }
+      ],
+      "errosPagina": []
+    }
+  },
+  "testes": [
+    {
+      "titulo": "(1) S1-saida: extremos coincidem e janela do preto é preta",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 47,
+      "evidencia": {
+        "diff t0,05 vs t0 (%)": 0.586,
+        "diff t0,95 vs t1 (%)": 0,
+        "p95 luminancia 0,42..0,62": {
+          "0.42": 0.002,
+          "0.45": 0.002,
+          "0.55": 0.002,
+          "0.62": 0.002
+        },
+        "difMedia": [
+          0.96,
+          0.41
+        ]
+      }
+    },
+    {
+      "titulo": "(1) S1-chegada: extremos coincidem e janela do preto é preta",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 49,
+      "evidencia": {
+        "diff t0,05 vs t0 (%)": 0.049,
+        "diff t0,95 vs t1 (%)": 0,
+        "p95 luminancia 0,42..0,62": {
+          "0.42": 0.002,
+          "0.45": 0.002,
+          "0.55": 0.002,
+          "0.62": 0.002
+        },
+        "difMedia": [
+          0.654,
+          0.532
+        ]
+      }
+    },
+    {
+      "titulo": "(1) S3-saida: extremos coincidem e janela do preto é preta",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 40,
+      "evidencia": {
+        "diff t0,05 vs t0 (%)": 0.039,
+        "diff t0,95 vs t1 (%)": 0,
+        "p95 luminancia 0,42..0,62": {
+          "0.42": 0.002,
+          "0.45": 0.002,
+          "0.55": 0.002,
+          "0.62": 0.002
+        },
+        "difMedia": [
+          0.643,
+          0.51
+        ]
+      }
+    },
+    {
+      "titulo": "(2) S1-saida: regras do loop e do filme (passo 6px)",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 5315,
+      "evidencia": {
+        "amostras": 298,
+        "videoExiste": true,
+        "videoReadyState": 4,
+        "quadrosNaFaixa": [
+          0
+        ],
+        "tempoMin": 1.775048,
+        "tempoMax": 1.775048,
+        "todosPausados": true,
+        "algumAtivo": false,
+        "tempoMaxDepoisDoPrimeiro": 1.775048,
+        "tempoMinDepoisDoPrimeiro": 1.775048
+      }
+    },
+    {
+      "titulo": "(2) S1-chegada: regras do loop e do filme (passo 6px)",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 7275,
+      "evidencia": {
+        "amostras": 291,
+        "videoExiste": true,
+        "videoReadyState": 4,
+        "quadrosNaFaixa": [],
+        "tempoMin": 0,
+        "tempoMax": 0,
+        "todosPausados": true,
+        "algumAtivo": false,
+        "tempoMaxDepoisDoPrimeiro": 0,
+        "tempoMinDepoisDoPrimeiro": 0,
+        "depoisDaFaixa": {
+          "ativo": true,
+          "paused": false,
+          "currentTime": 1.409624,
+          "readyState": 4
+        }
+      }
+    },
+    {
+      "titulo": "(2) S3-saida: regras do loop e do filme (passo 6px)",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 5940,
+      "evidencia": {
+        "amostras": 293,
+        "videoExiste": true,
+        "videoReadyState": 4,
+        "quadrosNaFaixa": [
+          0
+        ],
+        "tempoMin": 2.328625,
+        "tempoMax": 2.328625,
+        "todosPausados": true,
+        "algumAtivo": false,
+        "tempoMaxDepoisDoPrimeiro": 2.328625,
+        "tempoMinDepoisDoPrimeiro": 2.328625
+      }
+    },
+    {
+      "titulo": "(3) S1-saida: ida e volta em 6px e entrada pelo lado oposto geram o mesmo canvas",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 20621,
+      "evidencia": [
+        {
+          "t": 0.3,
+          "y": 542,
+          "A~B (%)": 0,
+          "A~C (%)": 0
+        },
+        {
+          "t": 0.7,
+          "y": 1262,
+          "A~B (%)": 0,
+          "A~C (%)": 0
+        }
+      ]
+    },
+    {
+      "titulo": "(3) S1-chegada: ida e volta em 6px e entrada pelo lado oposto geram o mesmo canvas",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 21591,
+      "evidencia": [
+        {
+          "t": 0.3,
+          "y": 9641,
+          "A~B (%)": 0,
+          "A~C (%)": 0
+        },
+        {
+          "t": 0.7,
+          "y": 10361,
+          "A~B (%)": 0,
+          "A~C (%)": 0
+        }
+      ]
+    },
+    {
+      "titulo": "(3) S3-saida: ida e volta em 6px e entrada pelo lado oposto geram o mesmo canvas",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 21553,
+      "evidencia": [
+        {
+          "t": 0.3,
+          "y": 14049,
+          "A~B (%)": 0,
+          "A~C (%)": 0
+        },
+        {
+          "t": 0.7,
+          "y": 14769,
+          "A~B (%)": 0,
+          "A~C (%)": 0
+        }
+      ]
+    },
+    {
+      "titulo": "(4) S1-saida: rede lenta (S1 bloqueado) segura o preto e o destino nasce sem salto",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 5519,
+      "evidencia": {
+        "p95 luminancia t0,5 / t0,8 (bloqueado)": [
+          0.002,
+          0.002
+        ],
+        "tReal": [
+          0.5,
+          0.8
+        ],
+        "loopAtivoBloqueado": {
+          "ativo": false,
+          "paused": true,
+          "currentTime": 1.478332
+        },
+        "diff vs final (%) nas 3 capturas": [
+          87.445,
+          87.411,
+          13.097
+        ],
+        "maior degrau entre capturas (%)": 84.359,
+        "intervaloMs": [
+          0,
+          178,
+          338
+        ]
+      }
+    },
+    {
+      "titulo": "(4) S3-saida: rede lenta (S3 bloqueado) segura o preto e o destino nasce sem salto",
+      "ok": true,
+      "inconclusivo": false,
+      "ms": 5899,
+      "evidencia": {
+        "p95 luminancia t0,5 / t0,8 (bloqueado)": [
+          0.002,
+          0.002
+        ],
+        "tReal": [
+          0.5,
+          0.8
+        ],
+        "loopAtivoBloqueado": {
+          "ativo": false,
+          "paused": true,
+          "currentTime": 0.13063
+        },
+        "diff vs final (%) nas 3 capturas": [
+          84.178,
+          84.166,
+          81.869
+        ],
+        "maior degrau entre capturas (%)": 70.378,
+        "intervaloMs": [
+          0,
+          165,
+          334
+        ]
+      }
+    }
+  ],
+  "resumo": {
+    "faixas": {
+      "desktop": [
+        "S1-saida",
+        "S1-chegada",
+        "S3-saida"
+      ],
+      "mobile": [
+        "S1-saida",
+        "S1-chegada",
+        "S3-saida"
+      ]
+    },
+    "total": 11,
+    "ok": 11,
+    "inconclusivos": 0,
+    "reprovados": []
+  }
+}

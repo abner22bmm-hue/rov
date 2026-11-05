@@ -20,6 +20,8 @@ const BORDA_FENDA = 0.14;
 /** Direção do arrasto (vetores unitários do Argon): saída L0 → S1 e chegada S2 → L2. */
 const VETOR: Record<Sentido, readonly [number, number]> = { saida: [0.95, -0.31], chegada: [0.2, 0.98] };
 const MS_RAMPA = 300;
+/** Primeira reserva de desempenho de R4: franja desligada para cumprir o orçamento, sem mudar os envelopes do Argon. */
+const FRANJA_RGB = false;
 
 /** Qual lado da transição está à vista em t: a origem (0–0,40), só o preto (0,40–0,64) ou o destino (0,64–1). */
 export function ladoVisivel(t: number): 'origem' | 'preto' | 'destino' {
@@ -431,7 +433,7 @@ export class Desintegrador {
       }
     }
     const franja = envelope(t, 0.18, 0.28, 0.38) * 0.55;
-    if (franja > 0 && tela === 'desktop') {
+    if (FRANJA_RGB && franja > 0 && tela === 'desktop') {
       cp.globalAlpha = franja * aOri;
       cp.drawImage(this.franjaO, 0, 0);
     }
@@ -475,7 +477,7 @@ export class Desintegrador {
       }
     }
     const franja = envelope(t, 0.72, 0.8, 0.88) * 0.45;
-    if (franja > 0 && tela === 'desktop') {
+    if (FRANJA_RGB && franja > 0 && tela === 'desktop') {
       cp.globalAlpha = franja;
       cp.drawImage(this.franjaD, 0, 0);
     }
@@ -534,7 +536,7 @@ export class Desintegrador {
     for (const buf of [this.origem, this.destino, this.comp, this.poeira]) {
       buf.width = lw; buf.height = lh;
     }
-    if (tela === 'desktop') {
+    if (FRANJA_RGB && tela === 'desktop') {
       this.franjaO.width = this.franjaD.width = lw;
       this.franjaO.height = this.franjaD.height = lh;
     }
@@ -590,7 +592,7 @@ export class Desintegrador {
 
   /** Franja RGB (só desktop): a própria imagem em dois canais deslocados, restrita ao foco por uma máscara macia. */
   private prepararFranja(fonte: HTMLCanvasElement, saida: CanvasRenderingContext2D): void {
-    if (this.tela === 'mobile') return;
+    if (!FRANJA_RGB || this.tela === 'mobile') return;
     const ctx = this.cctx, w = this.largura, h = this.altura;
     // Extração por composição, uma vez por captura; sem getImageData nem sincronização de leitura da GPU.
     // Reutiliza comp como área temporária: nenhum buffer permanente de canais é necessário.
