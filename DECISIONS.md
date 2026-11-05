@@ -290,3 +290,12 @@ Formato: data · decisão · motivo · como reverter.
   o mesmo `src/` da branch da banca (diff vazio), e o revisor não participou da correção. Resultado: APROVADA.
 - **Motivo:** mesmo prompt, mesmo critério ("Sonnet novo que não corrigiu"), sem perder 12 minutos de verificação.
 - **Reverter:** apagar `qa/banca/rodada-2/revisao.md` e rodar de novo o prompt `revisor-r2.md` numa worktree nova.
+
+## 2026-11-05 · v11 adiantado enquanto o Codex está no limite
+- **Decisão:** com a rodada 3 da banca parada até 06:44 UTC (limite do Codex; não trocar de modelo), juntar já a banca
+  (rodadas 1–2 aprovadas) na `claude/festive-meitner-iw03tk` e seguir o plano (Fable) e a execução do v11 em paralelo.
+  A rodada 3 continua testando o commit `bd5100c`, servido de uma worktree própria em 4100. Ao fim da banca, o
+  resultado (RESUMO.md e eventuais correções) é juntado de novo na principal.
+- **Motivo:** modo noturno ("não parar"); a espera de ~4 h deixaria a noite parada. A banca não é afetada (código e
+  servidor dela ficam congelados).
+- **Reverter:** nada a reverter na banca; na principal, os commits do v11 são separados por fase.

@@ -22,3 +22,15 @@ Itens em que o trabalho travou por mais de ~30 minutos. Formato: data · item ·
   (retomada agendada para ~03:35 UTC).
 - **Estado:** rodada 1 completa (REPROVADO → B1–B3 corrigidos → revisão APROVADA); build atual servido em
   http://localhost:4100; branch `qa/banca-2026-11-05` enviada.
+
+## 2026-11-05 · Banca rodada 3 parada: limite de uso do Codex
+- **O que travou:** os 5 testadores GPT 6.1 Sol da rodada 3 começaram às 02:24 UTC e, ~4 min depois, todos receberam
+  "You've hit your usage limit ... try again at 6:44 AM" (horário da máquina, UTC). Nenhum relatório final gerado.
+- **Decisão:** pelo pedido do Tony, NÃO trocar os testadores por outro modelo. Retomar as MESMAS sessões
+  (`codex exec resume`, ids nos logs) depois de 06:44 UTC. Retomada agendada para 06:47 UTC.
+- **Para não perder a noite:** o servidor da banca (4100) passou a rodar de uma worktree fixa no commit testado
+  (`/home/user/banca-servidor`, `bd5100c`, build idêntico) e as seções 2 e 3 do v11 seguem em paralelo na branch
+  principal (ver DECISIONS.md).
+- **Obs. de ambiente:** o classificador de permissões desta sessão recusou `codex exec --yolo` ("agente inseguro").
+  Os testadores rodam com `-s workspace-write`, rede liberada e `--add-dir /tmp/banca-<papel>` (sondagem: Chromium,
+  localhost:4100 e prints funcionam no sandbox).
