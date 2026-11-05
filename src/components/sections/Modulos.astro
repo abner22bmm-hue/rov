@@ -102,4 +102,85 @@ const m = copy.modulos;
       grid-template-columns: repeat(3, 1fr);
     }
   }
+
+  /* v11 (fase 2d): dentro da zona do S4, a seção e o conteúdo ficam position: static
+     para que os cards absolutos usem a .zona--trecho como bloco contenedor. */
+  :global(html.motor-ativo) :global(#modulos.secao),
+  :global(html.motor-ativo) :global(#modulos .secao__conteudo) {
+    position: static;
+  }
+  :global(html.motor-ativo) .modulos {
+    position: static;
+  }
+  :global(html.motor-ativo) .modulos__cards {
+    position: static;
+  }
+  :global(html.motor-ativo) :global(.modulo) {
+    position: absolute;
+    left: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
+    width: min(22rem, calc(100% - 2 * var(--gutter)));
+    margin: 0;
+  }
+  :global(html.motor-ativo) :global(.modulo:nth-child(1)),
+  :global(html.motor-ativo) :global(.modulo[data-cue='modulo-1']) {
+    top: var(--cue-modulo-1);
+  }
+  :global(html.motor-ativo) :global(.modulo:nth-child(2)),
+  :global(html.motor-ativo) :global(.modulo[data-cue='modulo-2']) {
+    top: var(--cue-modulo-2);
+  }
+  :global(html.motor-ativo) :global(.modulo:nth-child(3)),
+  :global(html.motor-ativo) :global(.modulo[data-cue='modulo-3']) {
+    top: var(--cue-modulo-3);
+  }
+  :global(html.motor-ativo) .modulos__cta {
+    position: absolute;
+    bottom: 10%;
+    left: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
+  }
 </style>
+
+<script>
+  import gsap from 'gsap';
+
+  // Sincronização e revelação dos módulos nos cues do motor (fase 2d)
+  function sincronizarModulos(): void {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#modulos li.modulo'));
+    if (!cards.length) return;
+
+    const revelar = (card: HTMLElement): void => {
+      gsap.killTweensOf(card);
+      gsap.set(card, { opacity: 1, y: 0 });
+    };
+
+    const verificar = (): void => {
+      const vh = window.innerHeight;
+      cards.forEach((card) => {
+        const r = card.getBoundingClientRect();
+        if (r.top > vh) {
+          gsap.set(card, { opacity: 0, y: 18 });
+        } else if (r.top <= 0.65 * vh) {
+          revelar(card);
+        }
+      });
+    };
+
+    window.addEventListener('scroll', verificar, { passive: true });
+    window.addEventListener('rov:cue', ((e: CustomEvent<{ nome: string; direcao: number }>) => {
+      if (e.detail?.direcao === 1) {
+        const card = cards.find((c) => c.dataset.cue === e.detail.nome);
+        if (card) revelar(card);
+      }
+    }) as EventListener);
+
+    verificar();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sincronizarModulos);
+  } else {
+    sincronizarModulos();
+  }
+</script>
