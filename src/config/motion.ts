@@ -8,6 +8,7 @@ export type SectionId =
   | 'rov-faz'
   | 'modulos'
   | 'como-funciona'
+  | 'reativacao'
   | 'solucoes'
   | 'por-que'
   | 'pra-quem'
