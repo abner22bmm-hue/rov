@@ -240,13 +240,13 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 ## Para o Tony amanhã
 
 ### v11 (05/11) — o que conferir primeiro
-- **Publicado** na Vercel em produção (deploy `rov-7pcpfr3ky…`, status Ready/Production, 05/11 ~17h45 UTC). Daqui não deu
+- **Publicado** na Vercel em produção (deploy `rov-9nj36w9bn…` com os ajustes finos do Argon, Ready/Production). Daqui não deu
   para abrir o rov-ochre.vercel.app: a rede desta sessão bloqueia `*.vercel.app`. Abra o site e confira a transição
   preta (hero → S1 e S2 → "O problema"), o texto correndo sobre os vídeos e as caixas novas.
 - **Revisão final:** Gemini 3.8 Flash (agy), por pedido do Tony no lugar do GPT 6.1 Sol: APROVADA, 0 GRAVE/ALTO (`qa/tarefas/v11-revisao-final.md`).
 - **Transição × pear.no:** o Argon comparou as capturas com a referência: "MAIS PERTO" (qa/tarefas/v11-argon-parecer.md).
-  Ele sugere 3 ajustes finos opcionais (degrau inicial mais visível, fenda um pouco antes, semente laranja mais
-  grossa com brilho) — não aplicados; diga se quer.
+  Os 3 ajustes finos dele (degrau inicial mais visível, fenda um pouco antes, semente laranja mais grossa) foram
+  aplicados por ele mesmo (passo 1e) e publicados; capturas 11/11, celular 6,2 % de quadros lentos.
 - **Hero:** ficou um apoio escuro local atrás do texto; sem ele o contraste AA do hero reprova (regra 10).
 - **Viagem do hero** sem texto usa o mesmo mínimo (4 telas por 8 s); para encurtar, baixe
   `travelVhPerSecondSemTexto` em `src/config/motion.ts`.
