@@ -1,0 +1,17 @@
+Testei no Chromium em 1440×900, 390×844 e 844×390, com mouse e toque.  
+Confirmei seis problemas; o repositório permaneceu intacto e o servidor continuou rodando.  
+**Contagem: GRAVE 0 | ALTO 1 | MÉDIO 4 | BAIXO 1.**
+
+ALTO | `http://localhost:4100/#solucoes` — `.sol__item:first-child`, `.sol__rodape`, 1440×900 | Abrir pela âncora esconde a oferta “Site”, a nota e o CTA: os contêineres permanecem com `opacity: 0` após três segundos ([print](/tmp/banca-usuario-confuso/confirm-ancora-direta.png), [medição](/tmp/banca-usuario-confuso/anchor-details.json)) | Abrir essa URL numa aba nova; comparar com clicar em “Soluções” no header | Após inicializar o layout, posicionar a âncora direta no mesmo ponto final da cena usado pelo clique.
+
+MÉDIO | `http://localhost:4100/#solucoes` — `body`, 1440×900 | Recarregar desloca a leitura para “Por que a ROV”: `scrollY` passou de 28832 para 34092, um salto de 5260 px ([antes](/tmp/banca-usuario-confuso/fresh-1440-before-reload.png), [depois](/tmp/banca-usuario-confuso/fresh-1440-after-reload.png)) | Abrir `#solucoes`, rolar 500 px e recarregar | Restaurar a posição depois de concluir as alterações de altura das cenas.
+
+MÉDIO | `http://localhost:4100/#contato` — `#contato`, 390×844 → 844×390 | Girar o celular tira o formulário da tela e leva ao rodapé; voltar para retrato também pode deixar a pessoa numa transição distante ([paisagem](/tmp/banca-usuario-confuso/paisagem-contato-rotacao-estavel.png), [retorno](/tmp/banca-usuario-confuso/mobile-contato-rotacao-retorno.png)) | Ir a Contato, girar, aguardar três segundos e girar novamente | Preservar a seção e a posição relativa durante o recálculo do layout.
+
+MÉDIO | `src/components/ui/Header.astro:134` e `src/scripts/effects/chapter-nav.ts:33` | A navegação substitui o histórico no header e deixa a URL desatualizada nos capítulos. “Voltar” pula as seções visitadas; clicar no capítulo Soluções pode manter `#contato` na barra ([registro](/tmp/banca-usuario-confuso/verify.json)) | Visitar Privacidade → página inicial → Soluções → Contato → Voltar; separadamente, abrir `#contato` e clicar no capítulo Soluções | Unificar o tratamento das âncoras, registrar destinos no histórico e tratar o retorno do navegador.
+
+MÉDIO | `src/components/ui/Botao.astro:56` — CTA secundário do hero, 390×844 e 1440×900 | “Falar com nosso agente agora” fica quase ilegível sobre as nuvens. No print mobile, amostras do fundo junto ao texto deram contraste aproximado de 1,03–1,25:1 com o branco ([print](/tmp/banca-usuario-confuso/mobile-inicio.png)) | Abrir o início e observar o botão durante o loop | Aplicar fundo com contraste estável ao botão.
+
+BAIXO | `src/components/ui/Header.astro:124` — `[data-menu]`, 390×844 | Após escolher um link, o menu fecha com `aria-expanded="false"`, mas continua anunciado como “Fechar menu” ([registro `mobile-menu-rotulo-fechado`](/tmp/banca-usuario-confuso/log.json)) | Abrir o menu e tocar em Contato | Usar a mesma rotina de fechamento para atualizar também o rótulo acessível.
+
+**Nada encontrado** na validação de campos vazios, telefone com letras, correção e reenvio; no funcionamento do acordeão; ou em travamentos permanentes após rolagens rápidas e cliques repetidos. Não existe campo de e-mail para testar. Os destinos do WhatsApp foram capturados no navegador, sem enviar conversas; não houve erro de JavaScript capturado.

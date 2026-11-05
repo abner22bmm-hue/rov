@@ -1,0 +1,18 @@
+Não encontrei segredos expostos nem XSS explorável no build testado.  
+Encontrei uma CSP permissiva e uma falha de robustez com Unicode via DevTools.  
+**Contagem: GRAVE 0 | ALTO 0 | MÉDIO 1 | BAIXO 1.**
+
+MÉDIO | [vercel.json:33](/home/user/banca-hacker/vercel.json:33) | A CSP permite scripts inline e conexões com qualquer domínio HTTPS, reduzindo a proteção diante de eventual injeção; não encontrei entrada explorável de XSS | Aplicando os cabeçalhos via Playwright, um script inline de teste executou e tentou POST para um domínio HTTPS arbitrário, sem violação de CSP; evidência: [csp-results.json](/tmp/banca-hacker/csp-results.json) | Autorizar scripts inline necessários por hashes de build e restringir `connect-src` à origem e ao host específico do webhook. Comportamento conforme a [especificação CSP](https://www.w3.org/TR/CSP3/).
+
+BAIXO | [formulario.ts:16](/home/user/banca-hacker/src/scripts/effects/formulario.ts:16), [site.ts:58](/home/user/banca-hacker/src/config/site.ts:58), `[name=nome]`, 1440px | O corte pode separar um emoji e provocar `URI malformed`; o WhatsApp não abre e o status permanece “Abrindo o WhatsApp…” | Via DevTools, atribuir `'A'.repeat(79)+'😀'` ao nome, preencher os demais campos válidos e executar `form.requestSubmit()`; não reproduzido pela digitação normal. Evidências: [resultado](/tmp/banca-hacker/edge-results.json) e [print](/tmp/banca-hacker/emoji-devtools.png) | Preservar pares Unicode ao truncar, normalizar sequências malformadas e apresentar erro recuperável.
+
+Nas demais áreas:
+
+- **Segredos — nada encontrado.** Examinei 335 arquivos textuais, configurações, o `dist/` principal e os 18 JS servidos, todos idênticos ao build. Sem `.env` versionado ou no histórico consultado com `git log --all -- '*.env*'`; sem sourcemaps publicados. [Evidência](/tmp/banca-hacker/secret-scan.json).
+- **Formulário — nada encontrado de XSS ou injeção de parâmetros.** `<script>` e `"><img onerror>` permaneceram texto codificado. Entradas de 100 mil caracteres foram limitadas a 80/160; controles foram removidos; campos vazios continuaram rejeitados após retirar as restrições HTML. Vinte submits simultâneos e duplo clique produziram uma abertura. Vinte envios sequenciais foram aceitos em aproximadamente 3,5 segundos. [Resultados](/tmp/banca-hacker/browser-results.json).
+- **Destino e dados:** abre `https://wa.me`, com parâmetro único `text` contendo nome, negócio e telefone. O webhook está vazio no bundle; a segurança do receptor remoto não pôde ser verificada. Todas as saídas de teste foram interceptadas, sem enviar mensagens.
+- **Endpoints e links — nada encontrado.** Os caminhos sensíveis e de API consultados retornaram 404; parâmetros `redirect/url` não redirecionaram. Links externos em nova aba possuem `noopener noreferrer`; a abertura pelo formulário anula `opener`. [Evidência](/tmp/banca-hacker/endpoints.json).
+- **Demais cabeçalhos — nada encontrado na configuração.** Há `nosniff`, política de referência, permissões restritas, proteção contra enquadramento e HSTS. Avaliei `vercel.json`; não considerei a ausência desses cabeçalhos no servidor local como defeito.
+- **Dependências — nada encontrado pelo `npm audit`**, completo e somente produção: zero vulnerabilidades conhecidas. Instalados: Astro 7.4.5, GSAP 3.15.1, Lenis 1.3.27, marked 18.1.3, sharp 0.35.5 e TypeScript 6.0.3. [Auditoria](/tmp/banca-hacker/npm-audit.json).
+
+[Relatório completo e referências das evidências](/tmp/banca-hacker/RELATORIO.md). Repositório sem alterações; servidor mantido ativo.
