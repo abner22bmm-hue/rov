@@ -98,9 +98,12 @@ a {
 .palavra {
   display: inline-block;
 }
-.cena .destaque-laranja {
-  display: inline-block;
-  max-width: 100%;
+
+/* v11 (D14): "O problema" é a única cena presa. As margens (fora do sticky e do `bottom bottom` do ScrollTrigger)
+   mantêm o palco 60vh fora da tela quando a faixa de transição do filme passa (antes e depois dele). */
+html.motor-ativo .cena[data-cena='problema'] {
+  margin-top: 60vh;
+  margin-bottom: 60vh;
 }
 
 /* O percurso extra fica no fluxo: padding não sustenta um filho sticky até o fim da cena. */

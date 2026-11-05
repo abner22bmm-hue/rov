@@ -19,7 +19,7 @@ import Perguntas from '../components/sections/Perguntas.astro';
 import Contato from '../components/sections/Contato.astro';
 import Rodape from '../components/sections/Rodape.astro';
 import type { Linha } from '../content/copy';
-import { zonasDeViagem, fundoEstatico } from '../lib/filme';
+import { zonasDeViagem, fundoEstatico, type ZonaDeViagem } from '../lib/filme';
 import type { SectionId } from '../config/motion';
 
 const zonas = zonasDeViagem();
@@ -27,16 +27,17 @@ const zonaAntes = (secao: SectionId) => zonas.find((z) => z.chegaEm === secao);
 
 // Ordem da página (SPEC). Cada seção vem depois da zona de viagem que chega nela.
 // `comp` = componente pronto; sem ele, bloco provisório com rótulo e título reais.
-// `fixa`: no desktop, a seção fica fixada na tela enquanto o trecho que chega nela toca por baixo (as entradas
-// sincronizadas com o vídeo acontecem à vista). No celular, fluxo normal.
+// v11: o texto corre SOBRE as zonas de viagem. Cada seção (ou par de seções com o mesmo `secao`) vai dentro da
+// `.zona--trecho` do trecho que chega nela; a zona tem altura mínima = faixas + segundos × taxa, e cresce se o texto
+// for maior (o motor mede a altura real). Só "O problema" continua cena presa (dentro do hero).
 // `prende`: a seção fica presa na tela (desktop e celular) durante a zona de viagem SEGUINTE. É o hero: a câmera
 // fica parada nele e o S1 avança ou volta conforme o scroll; quando o trecho acaba, a página volta a rolar.
-type Item = { secao: SectionId; id: string; comp?: (props: Record<string, never>) => unknown; capitulo?: string; titulo?: readonly Linha[]; fixa?: boolean; prende?: boolean };
+type Item = { secao: SectionId; id: string; comp?: (props: Record<string, never>) => unknown; capitulo?: string; titulo?: readonly Linha[]; prende?: boolean };
 const ordem: Item[] = [
   { secao: 'hero', id: 'inicio', comp: Hero, prende: true },
   { secao: 'problema', id: 'problema', comp: Problema },
   { secao: 'rov-faz', id: 'a-rov', comp: RovFaz },
-  { secao: 'modulos', id: 'modulos', comp: Modulos, fixa: true },
+  { secao: 'modulos', id: 'modulos', comp: Modulos },
   { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona },
   { secao: 'solucoes', id: 'solucoes', comp: Solucoes },
   { secao: 'por-que', id: 'por-que', comp: PorQue },
@@ -45,7 +46,29 @@ const ordem: Item[] = [
   { secao: 'pra-quem', id: 'perguntas', comp: Perguntas },
   { secao: 'contato', id: 'contato', comp: Contato },
 ];
-const vistas = new Set<SectionId>();
+
+// Agrupa itens vizinhos da mesma `secao`: eles dividem o mesmo trecho de vídeo (por-que + prova, pra-quem + perguntas).
+const grupos: { secao: SectionId; itens: Item[] }[] = [];
+for (const item of ordem) {
+  const ultimo = grupos[grupos.length - 1];
+  if (ultimo && ultimo.secao === item.secao) ultimo.itens.push(item);
+  else grupos.push({ secao: item.secao, itens: [item] });
+}
+
+/** Variáveis da zona (contrato com o CSS e com a fase 2d): alturas em vh e posição de cada cue dentro da viagem. */
+function estiloDaZona(z: ZonaDeViagem): string {
+  const cues = z.cues
+    .map((c) => `--cue-${c.nome}: calc(var(--faixa-ini) + (100% - var(--faixa-ini) - var(--faixa-fim)) * ${c.frac.toFixed(4)});`)
+    .join(' ');
+  return [
+    `--altura-min: ${z.alturaMinVh}vh;`,
+    `--faixa-ini: ${z.faixaIniVh}vh;`,
+    `--faixa-fim: ${z.faixaFimVh}vh;`,
+    `--recuo-topo: ${z.recuoTopoVh}vh;`,
+    `--recuo-base: ${z.recuoBaseVh}vh;`,
+    cues,
+  ].join(' ');
+}
 ---
 
 <Base preloadHero={{ desktop: fundoEstatico('hero', 'desktop'), mobile: fundoEstatico('hero', 'mobile') }}>
@@ -67,41 +90,37 @@ const vistas = new Set<SectionId>();
 
   <main id="conteudo">
     {
-      ordem.map((item, i) => {
-        // A zona que chega nesta seção já foi desenhada dentro da seção anterior presa (hero).
-        const presaAntes = ordem[i - 1]?.prende === true;
-        const zona = vistas.has(item.secao) || presaAntes ? undefined : zonaAntes(item.secao);
-        vistas.add(item.secao);
-        const seguinte = ordem[i + 1];
-        const zonaSeguinte = item.prende && seguinte && !vistas.has(seguinte.secao) ? zonaAntes(seguinte.secao) : undefined;
-        const rotuloId = `${item.id}-titulo`;
-        const zonaEl = zona && <div class="zona" data-zona={zona.trechos} style={`--altura: ${zona.alturaVh}vh`} aria-hidden="true" />;
-        const conteudo = item.comp ? (
-          <item.comp />
-        ) : (
-          <Secao id={item.id} secao={item.secao} rotuloId={item.titulo ? rotuloId : undefined} class={item.secao === 'transicao' ? 'secao--respiro' : undefined}>
-            {item.capitulo && <Rotulo texto={item.capitulo} />}
-            {item.titulo && <Titulo linhas={item.titulo} nivel={2} id={rotuloId} />}
-          </Secao>
-        );
-        if (zonaSeguinte) {
+      grupos.map((grupo) => {
+        const primeiro = grupo.itens[0]!;
+        const itens = grupo.itens.map((item) => {
+          const rotuloId = `${item.id}-titulo`;
+          return item.comp ? (
+            <item.comp />
+          ) : (
+            <Secao id={item.id} secao={item.secao} rotuloId={item.titulo ? rotuloId : undefined} class={item.secao === 'transicao' ? 'secao--respiro' : undefined}>
+              {item.capitulo && <Rotulo texto={item.capitulo} />}
+              {item.titulo && <Titulo linhas={item.titulo} nivel={2} id={rotuloId} />}
+            </Secao>
+          );
+        });
+        // Hero: fica preso (sticky) durante a viagem seguinte (S1→S2), que não tem texto; "O problema" vem logo depois.
+        if (primeiro.prende) {
+          const zonaSeguinte = zonaAntes('problema');
+          if (!zonaSeguinte) return itens;
           return (
             <div class="prende" style={`--altura: ${zonaSeguinte.alturaVh}vh`}>
-              <div class="prende__secao">{conteudo}</div>
+              <div class="prende__secao">{itens}</div>
               <div class="zona" data-zona={zonaSeguinte.trechos} style={`--altura: ${zonaSeguinte.alturaVh}vh`} aria-hidden="true" />
             </div>
           );
         }
-        return item.fixa && zonaEl ? (
-          <div class="fixa">
-            <div class="fixa__secao">{conteudo}</div>
-            {zonaEl}
+        // "O problema": a zona que chega nele já foi desenhada dentro do hero.
+        const zona = grupo.secao === 'problema' ? undefined : zonaAntes(grupo.secao);
+        if (!zona) return itens;
+        return (
+          <div class="zona zona--trecho" data-zona={zona.trechos} style={estiloDaZona(zona)}>
+            {itens}
           </div>
-        ) : (
-          <>
-            {zonaEl}
-            {conteudo}
-          </>
         );
       })
     }
@@ -153,27 +172,27 @@ const vistas = new Set<SectionId>();
   .zona {
     display: none;
   }
-  :global(html.motor-ativo) .zona {
+  /* Zona vazia do hero (sem texto): só ocupa altura com o motor ligado. */
+  :global(html.motor-ativo) .zona:not(.zona--trecho) {
     display: block;
     height: var(--altura);
   }
-  /* Com o motor ligado, só o hero baixa o fundo de reserva: as outras seções nunca chegam à tela antes da
-     1ª pintura do canvas, e o navegador baixaria os keyframes delas na carga (~250 KB; revisão 28, D2).
-     Se o motor falhar, motor-ativo sai e os fundos voltam. */
-  :global(html.motor-ativo:not(.motor-pintou) .fundo-estatico:not([data-section='hero'])) {
-    background-image: none;
+  /* Zona com texto (v11): o conteúdo corre dentro dela. Altura = max(mínimo, conteúdo); o recuo no topo/base (faixa
+     de transição + 60vh) mantém o texto fora da tela durante as faixas pretas. Sem motor (movimento reduzido, sem JS)
+     a zona colapsa e cada seção volta a ter 100svh com o keyframe parado. */
+  .zona--trecho {
+    display: block;
   }
-  /* Seção fixada durante a própria zona de viagem (desktop). */
-  /* A própria zona sustenta o sticky até S5: não sobra faixa parada depois do bando formado em S4. */
-  @media (min-width: 820px) {
-    :global(html.motor-ativo) .fixa__secao {
-      position: sticky;
-      top: 0;
-    }
-    :global(html.motor-ativo) .fixa .zona {
-      margin-top: -50vh;
-      height: calc(var(--altura) + 50vh);
-    }
+  :global(html.motor-ativo) .zona--trecho {
+    position: relative;
+    box-sizing: border-box;
+    min-height: var(--altura-min);
+    padding-top: var(--recuo-topo);
+    padding-bottom: var(--recuo-base);
+  }
+  :global(html:not(.motor-ativo)) .zona--trecho {
+    min-height: 0;
+    padding: 0;
   }
   /* Seção presa durante a zona SEGUINTE (hero → S1). A zona fica por cima da seção, sem ocupar altura, e começa
      2 px abaixo do topo da página: o motor faz o trecho andar de scrollY = 2 px até a altura da zona, e o bloco ::after

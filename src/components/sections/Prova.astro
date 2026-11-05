@@ -85,6 +85,8 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     display: grid;
     gap: 2.5rem;
   }
+  /* v11 (provisório, só estrutura): 60vh de respiro entre título e demonstração enquanto o texto corre sobre o filme. */
+  :global(html.motor-ativo) .prova { gap: 60vh; }
   .prova__texto {
     max-width: 60rem;
   }

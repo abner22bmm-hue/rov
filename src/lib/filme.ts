@@ -27,9 +27,26 @@ export interface ZonaDeViagem {
   trechos: string;
   /** Seção onde a zona termina. */
   chegaEm: SectionId;
-  /** Altura em vh: viagem (segundos × travelVhPerSecond) + percurso de cada transição com loop de vídeo. */
+  /** Altura mínima em vh: faixa de entrada + viagem (segundos × taxa) + faixa de saída. É o `--altura-min` da zona. */
+  alturaMinVh: number;
+  /** Mesmo valor de `alturaMinVh` (nome antigo, usado pela zona vazia do hero). */
   alturaVh: number;
+  /** Faixa de transição loop → filme no começo da zona (vh), 0 se a seção anterior não tem loop de vídeo. */
+  faixaIniVh: number;
+  /** Faixa de transição filme → loop no fim da zona (vh), 0 se a seção de chegada não tem loop de vídeo. */
+  faixaFimVh: number;
+  /** Respiro sem texto no topo: faixa + 60vh (D14), para nenhum texto aparecer durante a transição. */
+  recuoTopoVh: number;
+  /** Respiro sem texto na base: faixa + 60vh, ou 0 se não há faixa de saída. */
+  recuoBaseVh: number;
+  /** Há texto correndo por cima da viagem? Só a viagem que chega em "O problema" (hero) vai sem texto. */
+  comTexto: boolean;
+  /** Cues do trecho (por exemplo `modulo-1`) como fração da VIAGEM (sem as faixas) onde o vídeo dispara. */
+  cues: { nome: string; frac: number }[];
 }
+
+/** Folga entre a borda da faixa de transição e o primeiro/último texto (D14), em vh. */
+const FOLGA_TEXTO_VH = 60;
 
 function secaoTemLoopVideo(secao: SectionId | null | undefined): boolean {
   if (!secao) return false;
@@ -39,6 +56,24 @@ function secaoTemLoopVideo(secao: SectionId | null | undefined): boolean {
     return Boolean(idMapa && manifest.loops.some((l) => l.id === idMapa && l.source === 'video'));
   }
   return false; // Sem manifest, todos os loops do motor são placeholders: não há transição com vídeo.
+}
+
+/** Cues dos trechos da zona como fração da viagem: segundos dos trechos anteriores + posição do quadro no trecho. */
+function cuesDaZona(ids: string[], total: number): { nome: string; frac: number }[] {
+  const cues: { nome: string; frac: number }[] = [];
+  let antes = 0;
+  for (const id of ids) {
+    const seg = segundos(id);
+    const doManifest = manifest?.chapters.find((c) => c.id === id);
+    const config = chapters.find((c) => c.id === id);
+    const lista = doManifest?.cues?.length ? doManifest.cues : (config?.cues ?? []).map((c) => ({ frame: c.frame, name: c.name }));
+    const ultimo = Math.max(1, (doManifest?.frames.desktop ? doManifest.frames.desktop - 1 : Math.round(seg * motion.fps.desktop) - 1));
+    for (const cue of lista) {
+      cues.push({ nome: cue.name, frac: Math.min(1, Math.max(0, (antes + seg * (cue.frame / ultimo)) / total)) });
+    }
+    antes += seg;
+  }
+  return cues;
 }
 
 /** Zonas de viagem na ordem do filme: trechos com section null se juntam ao seguinte. */
@@ -51,10 +86,24 @@ export function zonasDeViagem(): ZonaDeViagem[] {
     pendentes.push(c.id);
     if (c.section === null) continue;
     const total = pendentes.reduce((s, id) => s + segundos(id), 0);
-    const inicioVh = secaoTemLoopVideo(secaoAnterior) ? extraVh : 0;
-    const fimVh = secaoTemLoopVideo(c.section) ? extraVh : 0;
-    const alturaVh = inicioVh + Math.round(total * motion.travelVhPerSecond) + fimVh;
-    zonas.push({ trechos: pendentes.join(','), chegaEm: c.section, alturaVh });
+    const faixaIniVh = secaoTemLoopVideo(secaoAnterior) ? extraVh : 0;
+    const faixaFimVh = secaoTemLoopVideo(c.section) ? extraVh : 0;
+    // O texto corre sobre todas as viagens, menos a que chega em "O problema" (a cena presa fica no hero).
+    const comTexto = c.section !== 'problema';
+    const taxa = comTexto ? motion.travelVhPerSecond : motion.travelVhPerSecondSemTexto;
+    const alturaMinVh = faixaIniVh + Math.round(total * taxa) + faixaFimVh;
+    zonas.push({
+      trechos: pendentes.join(','),
+      chegaEm: c.section,
+      alturaMinVh,
+      alturaVh: alturaMinVh,
+      faixaIniVh,
+      faixaFimVh,
+      recuoTopoVh: faixaIniVh > 0 ? faixaIniVh + FOLGA_TEXTO_VH : 0,
+      recuoBaseVh: faixaFimVh > 0 ? faixaFimVh + FOLGA_TEXTO_VH : 0,
+      comTexto,
+      cues: cuesDaZona(pendentes, total),
+    });
     pendentes = [];
     secaoAnterior = c.section;
   }

@@ -52,6 +52,12 @@ const claro = temaEstatico(secao) === 'dark-on-light';
     min-height: 100svh;
     padding-block: clamp(5rem, 12vh, 9rem);
   }
+  /* v11: dentro de uma zona de viagem (só com motor) a altura vem da zona, não da seção; o ritmo entre blocos vem do
+     conteúdo. Sem motor (movimento reduzido ou sem JS) a zona colapsa e a seção mantém 100svh e o padding acima. */
+  :global(html.motor-ativo) :global(.zona--trecho) .secao {
+    min-height: 0;
+    padding-block: 0;
+  }
   /* Nuvem de meio-tom na borda: acima do canvas do filme (z 0) e abaixo do conteúdo (z 2). */
   .secao__meio-tom {
     position: absolute;

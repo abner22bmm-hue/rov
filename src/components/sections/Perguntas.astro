@@ -17,6 +17,8 @@ import { copy } from '../../content/copy';
 </Secao>
 <style>
   .cabecalho { max-width: 40rem; }
+  /* v11 (provisório, só estrutura): 60vh de respiro entre o título e a lista enquanto o texto corre sobre o filme. */
+  :global(html.motor-ativo) .lista { margin-top: 60vh; }
   .cabecalho :global(.titulo) { margin-top: 1rem; }
   .lista { display: grid; gap: .75rem; max-width: 48rem; margin-top: 2.5rem; }
   details { background: var(--glass-card); color: var(--fg); border: 1px solid var(--glass-card-borda); border-radius: var(--radius); -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); }
