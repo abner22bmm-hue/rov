@@ -112,11 +112,21 @@ Gera: *"É simples e eu não perco o controle."*
   - Você não precisa entender de tecnologia.
   - Seu time continua no controle das conversas.
 
+## 4B. Reativação — Interesse
+
+Gera: *"Quem some não está perdido."*
+
+- Fundo: o vídeo S5 (o croqui da andorinha vira uma andorinha real voando sobre a cidade) termina e o **último quadro fica parado** atrás da seção: céu azul, uma andorinha voando e duas pousadas no fio. O texto ocupa o céu livre do canto superior esquerdo, com escurecimento esfumado só atrás dele.
+- Rótulo: `CAP. 04 — REATIVAÇÃO` · âncora `#reativacao`
+- H2: **Quem sumiu,** / ***volta.*** (segunda linha em laranja; mesmo estilo grande e pesado do título do hero)
+- Texto: O agente chama de volta os clientes que pararam de responder — sem você levantar um dedo.
+- Botão principal (o mesmo do hero, com a seta →): **Quero meu agente** → âncora `#contato`
+
 ## 5. Soluções — Interesse → Desejo
 
 Gera: *"Tem a opção certa pra mim."*
 
-- Rótulo: `CAP. 04 — SOLUÇÕES`
+- Rótulo: `CAP. 05 — SOLUÇÕES`
 - H2: **Escolha por onde começar.**
 - Três cards de vidro:
   - **Linha 1 · Site** — Um site premium, rápido e pensado para transformar visitante em conversa. *Para quem precisa de uma presença profissional à altura do negócio.*
@@ -129,7 +139,7 @@ Gera: *"Tem a opção certa pra mim."*
 
 Gera: *"É a escolha óbvia e o risco é baixo."*
 
-- Rótulo: `CAP. 05 — POR QUE A ROV`
+- Rótulo: `CAP. 06 — POR QUE A ROV`
 - H2: **Você testa, aprova** / ***e só depois paga o restante.***
 - Quatro diferenciais:
   - **Feito sob medida, não robô genérico.** Cada agente é construído para o seu negócio, com o seu jeito de atender.
@@ -162,7 +172,7 @@ Gera: *"Funciona, e outros já confiaram."*
 
 Gera: *"Eles são seletivos, então vale mais."*
 
-- Rótulo: `CAP. 06 — PRA QUEM É`
+- Rótulo: `CAP. 07 — PRA QUEM É`
 - H2: **Falamos não** / ***mais do que sim.***
 - Coluna **É pra você se:**
   - Seu negócio vende ou atende pelo WhatsApp.
@@ -178,7 +188,7 @@ Gera: *"Eles são seletivos, então vale mais."*
 
 Gera: *"Não tenho mais motivo pra não falar com eles."*
 
-- Rótulo: `CAP. 07 — PERGUNTAS`
+- Rótulo: `CAP. 08 — PERGUNTAS`
 - H2: **Antes de você *perguntar*.** (`perguntar` manuscrita, efeito 6)
 - Acordeão em cards de vidro com parallax (efeito 8). Um aberto por vez, acessível por teclado (`<details>`/`<summary>` ou ARIA equivalente):
   1. **Quanto custa?** Depende do que o seu negócio precisa: volume de conversas, módulos e integrações. Por isso o valor é definido no diagnóstico, numa reunião rápida e sem compromisso.
@@ -194,7 +204,7 @@ Gera: *"Não tenho mais motivo pra não falar com eles."*
 
 Gera: *"É um passo pequeno e fácil."*
 
-- Rótulo: `CAP. 08 — CONTATO` · âncora `#contato`
+- Rótulo: `CAP. 09 — CONTATO` · âncora `#contato`
 - H2: **Vamos conversar?**
 - Texto: 30 minutos, sem compromisso. Você sai da reunião com um diagnóstico do seu atendimento, mesmo que não feche com a gente.
 - Formulário-constelação (efeito 9), três campos:

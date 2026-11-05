@@ -83,8 +83,15 @@ export const copy = {
     ],
     garantias: ['O número e a conta do WhatsApp Business ficam no CNPJ da sua empresa.', 'Você não precisa entender de tecnologia.', 'Seu time continua no controle das conversas.'],
   },
+  reativacao: {
+    capitulo: 'CAP. 04 — REATIVAÇÃO',
+    titulo: [['Quem sumiu,'], [{ texto: 'volta.', destaque: 'laranja' }]],
+    texto: 'O agente chama de volta os clientes que pararam de responder — sem você levantar um dedo.',
+    /* Mesmo botão do hero (pedido do Tony): "Quero meu agente" com a seta, para #contato. */
+    botao: 'Quero meu agente',
+  },
   solucoes: {
-    capitulo: 'CAP. 04 — SOLUÇÕES', titulo: [['Escolha por onde começar.']],
+    capitulo: 'CAP. 05 — SOLUÇÕES', titulo: [['Escolha por onde começar.']],
     cards: [
       { linha: 'Linha 1', nome: 'Site', texto: 'Um site premium, rápido e pensado para transformar visitante em conversa.', para: 'Para quem precisa de uma presença profissional à altura do negócio.' },
       { linha: 'Linha 2', nome: 'Site + Agente', texto: 'O site leva o cliente para o WhatsApp e o agente atende na hora. Agente de atendimento + os módulos que você escolher.', para: 'Para quem quer captar e atender sem deixar ninguém esperando.', destaque: true, selo: 'Mais completo' },
@@ -93,7 +100,7 @@ export const copy = {
     nota: 'Os valores são definidos no diagnóstico, de acordo com o que o seu negócio precisa.', botao: 'Agendar diagnóstico',
   },
   porQue: {
-    capitulo: 'CAP. 05 — POR QUE A ROV',
+    capitulo: 'CAP. 06 — POR QUE A ROV',
     titulo: [['Você testa, aprova'], [{ texto: 'e só depois paga o restante.', destaque: 'laranja' }]],
     diferenciais: [
       { titulo: 'Feito sob medida, não robô genérico.', texto: 'Cada agente é construído para o seu negócio, com o seu jeito de atender.' },
@@ -123,12 +130,12 @@ export const copy = {
     fundador: { frase: 'Quem constrói o seu agente é quem atende você.', cargo: 'Fundador da ROV', cidade: 'Uberlândia-MG' },
   },
   praQuem: {
-    capitulo: 'CAP. 06 — PRA QUEM É', titulo: [['Falamos não'], [{ texto: 'mais do que sim.', destaque: 'laranja' }]],
+    capitulo: 'CAP. 07 — PRA QUEM É', titulo: [['Falamos não'], [{ texto: 'mais do que sim.', destaque: 'laranja' }]],
     sim: { titulo: 'É pra você se:', itens: ['Seu negócio vende ou atende pelo WhatsApp.', 'Você perde cliente por demora para responder.', 'Você tem uma base de clientes que poderia comprar de novo.', 'Você quer um atendimento que soe como a sua empresa.'] },
     nao: { titulo: 'Não é pra você se:', itens: ['Você quer um robô genérico pronto em uma hora.', 'Ainda não chegam clientes pelo seu WhatsApp.', 'Você espera resultado sem participar do diagnóstico e do teste.'] },
   },
   perguntas: {
-    capitulo: 'CAP. 07 — PERGUNTAS', titulo: [['Antes de você ', { texto: 'perguntar', destaque: 'manuscrita' }, '.']],
+    capitulo: 'CAP. 08 — PERGUNTAS', titulo: [['Antes de você ', { texto: 'perguntar', destaque: 'manuscrita' }, '.']],
     itens: [
       { pergunta: 'Quanto custa?', resposta: 'Depende do que o seu negócio precisa: volume de conversas, módulos e integrações. Por isso o valor é definido no diagnóstico, numa reunião rápida e sem compromisso.' },
       { pergunta: 'Preciso trocar o número do meu WhatsApp?', resposta: 'Na maioria dos casos, não. No diagnóstico avaliamos a melhor forma de conectar o agente ao seu número, sempre com a conta do WhatsApp Business no CNPJ da sua empresa.' },
@@ -142,7 +149,7 @@ export const copy = {
     ],
   },
   contato: {
-    capitulo: 'CAP. 08 — CONTATO', ancora: 'contato', titulo: [['Vamos conversar?']],
+    capitulo: 'CAP. 09 — CONTATO', ancora: 'contato', titulo: [['Vamos conversar?']],
     texto: '30 minutos, sem compromisso. Você sai da reunião com um diagnóstico do seu atendimento, mesmo que não feche com a gente.',
     campos: { nome: { rotulo: 'Seu nome', placeholder: 'Seu nome' }, whatsapp: { rotulo: 'Seu WhatsApp', placeholder: '(34) 99999-9999' }, negocio: { rotulo: 'O que sua empresa vende?' } },
     botao: 'Agendar diagnóstico', nota: 'Usamos seus dados só para entrar em contato sobre o diagnóstico.',
