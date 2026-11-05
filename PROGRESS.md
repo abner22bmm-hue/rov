@@ -239,6 +239,18 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 
 ## Para o Tony amanhã
 
+### v11 (05/11) — o que conferir primeiro
+- **Publicado** na Vercel em produção (deploy `rov-7pcpfr3ky…`, status Ready/Production, 05/11 ~17h45 UTC). Daqui não deu
+  para abrir o rov-ochre.vercel.app: a rede desta sessão bloqueia `*.vercel.app`. Abra o site e confira a transição
+  preta (hero → S1 e S2 → "O problema"), o texto correndo sobre os vídeos e as caixas novas.
+- **Revisão do Codex GPT 6.1 Sol:** a revisão final foi feita pelo Gemini 3.8 Flash (APROVADA) porque o Codex estava no
+  limite; a do Codex está agendada para 19:55 UTC e o resultado vai em `qa/tarefas/v11-revisao-codex.md`.
+- **Hero:** ficou um apoio escuro local atrás do texto; sem ele o contraste AA do hero reprova (regra 10).
+- **Viagem do hero** sem texto usa o mesmo mínimo (4 telas por 8 s); para encurtar, baixe
+  `travelVhPerSecondSemTexto` em `src/config/motion.ts`.
+- **Lighthouse mobile:** 88–89 medido com `astro preview` (com compressão, como a Vercel).
+
+
 ### O que ver primeiro
 1. **Rode o site** (comandos abaixo), abra `http://127.0.0.1:4329/` e role do topo ao rodapé. Primeiro devagar, depois rápido e voltando para cima. Com `?debug=1` no fim do endereço aparece um painel com o trecho e o quadro do vídeo.
 2. **Assista às gravações da avaliação final:** `qa/avaliacao-fable/rolagem-desktop.webm` e `qa/avaliacao-fable/rolagem-mobile.webm`. Leia o resumo do `qa/avaliacao-fable/RELATORIO.md`.
