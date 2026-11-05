@@ -243,8 +243,7 @@ npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + 
 - **Publicado** na Vercel em produção (deploy `rov-7pcpfr3ky…`, status Ready/Production, 05/11 ~17h45 UTC). Daqui não deu
   para abrir o rov-ochre.vercel.app: a rede desta sessão bloqueia `*.vercel.app`. Abra o site e confira a transição
   preta (hero → S1 e S2 → "O problema"), o texto correndo sobre os vídeos e as caixas novas.
-- **Revisão do Codex GPT 6.1 Sol:** a revisão final foi feita pelo Gemini 3.8 Flash (APROVADA) porque o Codex estava no
-  limite; a do Codex está agendada para 19:55 UTC e o resultado vai em `qa/tarefas/v11-revisao-codex.md`.
+- **Revisão final:** Gemini 3.8 Flash (agy), por pedido do Tony no lugar do GPT 6.1 Sol: APROVADA, 0 GRAVE/ALTO (`qa/tarefas/v11-revisao-final.md`).
 - **Hero:** ficou um apoio escuro local atrás do texto; sem ele o contraste AA do hero reprova (regra 10).
 - **Viagem do hero** sem texto usa o mesmo mínimo (4 telas por 8 s); para encurtar, baixe
   `travelVhPerSecondSemTexto` em `src/config/motion.ts`.

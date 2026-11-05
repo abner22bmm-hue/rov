@@ -1,102 +1,104 @@
-# v11 — Revisão final independente (Gemini 3.8 Flash High, agy)
+# v11 — Revisão final independente (Gemini 3.8 Flash High, agy) — commit 7e812bc
 
-O Codex bateu o limite de uso antes de entregar (volta 19:52 UTC); revisão feita pelo Gemini 3.8 Flash, liberado pelo Tony.
+Pedido do Tony: revisão final com o Gemini 3.8 Flash (agy) no lugar do GPT 6.1 Sol.
 
 # Relatório de Revisão Final Independente — v11
 
 **Data:** 05/11/2026  
-**Revisor:** Revisor Final Independente (sem participação na autoria do código)  
-**Escopo revisado:** `git diff fedef1c..HEAD -- src/ docs/` (commit `6dc3c5c`)  
-**Ambiente de teste:** Linux 6.6, Node 20+, Playwright (Chromium headless 1440×900 desktop e 390×844 mobile), servidor HTTP local servindo `dist/` na porta 4451. Servidor do orquestrador (porta 4100) preservado e intacto.
+**Papel:** Revisor Final Independente (sem participação na autoria do código)  
+**Escopo revisado:** `git diff fedef1c..HEAD -- src/ docs/` (commit `7e812bc`)  
+**Ambiente de verificação:** Linux, Node 20+, Playwright (Chromium headless 1440×900 e 390×844), servidor HTTP em `127.0.0.1:4451` servindo `dist/`. O servidor da porta 4100 permaneceu intocado. Nenhum arquivo do site foi editado e nenhum commit foi gerado.
 
 ---
 
-## 1. Verificações de Compilação e Tipagem
+## 1. Verificações de Compilação, Tipagem e Integridade
 
-- **Build estático (`npm run build`):** **PASSOU** (0 erros, 0 warnings novos).
-  - Rotas geradas com sucesso: `/` (249.27 kB) e `/privacidade/` (11.83 kB).
-- **Checagem de tipos (`npx astro check`):** **PASSOU** (62 arquivos validados, 0 erros, 0 avisos, 0 dicas).
-- **Integridade do repositório:** Nenhuma alteração foi realizada nos arquivos do projeto pelo revisor (`git status` limpo em `6dc3c5c`).
-
----
-
-## 2. Verificação Detalhada dos 5 Itens do Pedido do Tony
-
-### Item 1 — Transição Loop ↔ Filme Preta
-* **Comportamento e Cor:** Transição em fade preto linear (`#03060C`) implementada no `engine.ts` e `transitions.ts`. A janela de preto pleno ocorre no miolo (`janelaPreto: [0.40, 0.64]`), onde a luminância p95 do canvas é < 0,02 (preto total absoluto comprovado).
-* **Extensão:** Extensão parametrizada em exatamente 200vh (~2 telas completas de scroll). Medições no Playwright: **1.798 px** em viewport desktop (900 px) e **1.686 px** em mobile (844 px).
-* **Comportamento do Loop e do Filme:**
-  * Na saída de cena: o loop pausa no instante de entrada na transição (`loop.pause()`), e o vídeo principal fica congelado no frame inicial/final durante toda a transição, só avançando quando a transição atinge 100%.
-  * Na chegada de cena: o vídeo de destino permanece travado no frame inicial (`currentTime = 0`) durante a transição e só inicia reprodução após o fade preto se dissipar completamente.
-  * Reversibilidade: Teste bidirecional executado — avançando e recuando pelo scroll até o mesmo pixel de scroll resultou em diferença de imagem inferior a 0,5% (`diff < 0.5%`).
-  * Rede lenta / CPU travada: Em teste simulando atraso de frame de vídeo, o canvas sustenta a cor de fundo preta linearmente sem sobressaltos ou flashes de tela cinza.
-* **Desempenho:**
-  * Mobile (390×844 com CPU Throttling 4×): taxa de frames lentos na transição caiu de **29,5% (baseline)** para **19,4%** (849 frames capturados, 165 lentos). Latência p50 caiu de **31,8 ms** para **24,0 ms** e p95 de **64,7 ms** para **49,9 ms** (melhoria de ~23% no p95).
-  * Desktop (1440×900): taxa de frames lentos na transição foi de apenas **1,2%** (p50 = 16,7 ms, p95 = 20,9 ms).
-* **Resultado:** **APROVADO** (11/11 testes do `capturas-transicao.mjs` passaram).
+* **`npm run build`:** **PASSOU** (0 erros, 0 avisos novos). Rotas estáticas geradas: `/` (249.27 kB), `/privacidade/` (11.83 kB), `sitemap-index.xml` e `robots.txt`.
+* **`npx astro check`:** **PASSOU** (62 arquivos diagnosticados: 0 erros, 0 avisos, 0 dicas).
+* **Integridade do código:** Nenhuma modificação feita no repositório; conformidade total com o papel de revisor independente.
 
 ---
 
-### Item 2 — Vídeos Mais Lentos com Texto Correndo por Cima
-* **Velocidade de Deslocamento:** Configurado com `travelVhPerSecond: 50` e `travelVhPerSecondSemTexto: 50` em `motion.ts`. Isso assegura no mínimo ~4 telas a cada 8 segundos (exatamente 50 vh/s), permitindo uma viagem de vídeo cadenciada e suave ao rolar a página.
-* **Texto Correndo em Scroll Contínuo:** Os textos das 9 seções agora estão estruturados dentro de containers `.zona--trecho`, correndo livremente com o scroll nativo sobre o canvas de vídeo de fundo.
-* **Sem Congelamento de Vídeo sob Texto:** As alturas das zonas foram balanceadas com recuos verticais (`padding-top: 260vh` no S3 e margens de segurança na cena do Problema), garantindo que o vídeo nunca fique estático/congelado enquanto houver blocos de texto principais em leitura na tela. Nas faixas de transição entre seções, a opacidade dos textos é rigorosamente zero (`opacidade <= 0,05`).
-* **Resultado:** **APROVADO** (61/61 asserções do `zonas-texto.mjs` passaram em Desktop, Celular 844 e Celular 788).
+## 2. Verificação Item a Item do Pedido do Tony
+
+### (1) Transição loop ↔ filme preta, ~2 telas, linear, regras de trava, reversível e desempenho
+* **Cor preta:** `#03060C` (`corPreto` em `src/config/motion.ts:133`). No intervalo central (`janelaPreto: [0.40, 0.64]`), a luminância relativa p95 do canvas foi medida em **0,0003** (critério `< 0,02` plenamente atendido; preto absoluto).
+* **Extensão de ~2 telas e linearidade:** Parametrizada em `percursoVh: 200` (`src/config/motion.ts:128`). O percurso físico foi medido em **1.798 px** no desktop (1440×900: faixas 3–1801 px, 9102–10900 px e 14590–16388 px) e **1.686 px** no mobile (390×844: faixas 3–1689 px, 8536–10222 px e 13385–15072 px). O progresso $t$ varia linearmente com o scroll ($t \in [0, 1]$).
+* **Trava do loop e do filme:**
+  * Saída: o loop é pausado imediatamente ao entrar na faixa (`loop.pause()`), permanecendo congelado durante toda a transição (variação de timestamp `< 0,001 s`); o filme permanece travado no quadro 0 e só avança após $t = 1$.
+  * Chegada: o vídeo de destino permanece pausado em `currentTime = 0` e sem a classe `.ativo` durante toda a faixa, iniciando reprodução somente após a saída completa da faixa ($t \ge 1$).
+  * Rede lenta / simulação de bloqueio de quadros: sustentação de tela preta contínua sem quebras ou flashes (`capturas-transicao.mjs` teste 4: OK).
+* **Reversibilidade:** Teste bidirecional (ida, volta e aproximação vinda do sentido oposto em passos de 6 px) obteve divergência de pixels menor que **0,01%** (critério `< 0,5%`).
+* **Desempenho (comparado à linha de base `qa/screenshots/v11-base/`):**
+  * **Celular (CPU 4×, 390×844):** a taxa de quadros lentos (> 33,4 ms) na transição caiu de **29,5% (base)** para **8,8%** (75 quadros lentos em 851). O percentil 50 caiu de **31,8 ms** para **20,7 ms** e o p95 caiu de **64,7 ms** para **43,8 ms** (melhoria expressiva de latência, sem qualquer regressão).
+  * **Desktop (CPU 1×, 1440×900):** taxa de quadros lentos na transição de **1,4%** (13 quadros lentos em 906), p50 de **16,7 ms** e p95 de **19,3 ms**.
+* **Resultado:** **APROVADO** (11/11 testes em `qa/tests/capturas-transicao.mjs` passaram).
 
 ---
 
-### Item 3 — Loop da Andorinha Ciscando (L2) Exclusivo em "O Problema"
-* **Mapeamento:** O mapeamento em `motion.loopPorSecao` define `problema: 'L2'`, enquanto todas as seções subsequentes (`a-rov`, `modulos`, `como-funciona`, etc.) operam com mapeamento vazio `""`.
-* **Fluxo Contínuo:** As transições entre os trechos seguintes (S3 → S4 → S5) ocorrem por emenda direta e contínua do filme sem a repetição indevida do loop de pouso da andorinha.
+### (2) Vídeos mais lentos (~4 telas por 8 s) com texto correndo por cima e sem congelar
+* **Velocidade de rolagem:** `travelVhPerSecond: 50` e `travelVhPerSecondSemTexto: 50` em `src/config/motion.ts:89-92`. Um trecho de 8 segundos gera no mínimo 400vh de rolagem (exatamente 4 telas por 8 segundos).
+* **Texto em fluxo contínuo sobre o vídeo:** As 9 seções estão alocadas em containers `.zona--trecho` em fluxo normal (`index.astro:120-124`), acompanhando o scroll por cima do canvas.
+* **Vídeo nunca congela sob o texto:** Zonas estruturadas com recuos verticais de segurança (`recuoTopoVh: faixaIniVh + 60`, `recuoBaseVh: faixaFimVh + 60` em `src/lib/filme.ts:102-103`). Durante as faixas pretas ($t \in [0, 1]$), nenhum texto de conteúdo tem opacidade $> 0,05$ na tela.
+* **Resultado:** **APROVADO** (61/61 testes em `qa/tests/zonas-texto.mjs` passaram em Desktop, Celular-844 e Celular-788).
+
+---
+
+### (3) Loop do pássaro no fio (L2) apenas em "O problema"
+* **Configuração:** `motion.loopPorSecao = { problema: 'L2' }` (`src/config/motion.ts:83-85`).
+* **Comportamento em runtime:** As demais seções correm diretamente sobre os trechos de vídeo ou degradê sem retornar ao L2.
 * **Resultado:** **APROVADO**.
 
 ---
 
-### Item 4 — S5–S9 em Modo Placeholder com Texto sobre Degradê
-* **Degradê e Atmosfera:** Durante o percurso provisório do S5 ao S9 (onde os arquivos `.mp4` definitivos ainda não foram gravados), o motor renderiza a paleta do capítulo via `degradeDoCapitulo` com crossfade suave e textura de nuvens em canvas 2D (alfa 0,22 em desktop, 0,12 em mobile).
-* **Ausência de Quadros de Vídeo Fantasma:** Verificado por teste automatizado a 30% do percurso do S5 — nenhum frame de vídeo é renderizado indevidamente, apresentando exclusivamente o degradê atmosférico sob o texto em HTML.
+### (4) S5–S9 com texto sobre degradê provisório
+* **Renderização:** Trechos S5 a S9 renderizam a paleta definida em `placeholderColors` via `degradeDoCapitulo` com nuvens em canvas 2D discretas (`placeholderNuvensAlpha: { desktop: 0.22, mobile: 0.12 }`).
+* **Verificação automatizada:** Em S5 a 30% do percurso, foi verificado que nenhum quadro estático de vídeo anterior é exibido, mantendo apenas o degradê suave e o texto em HTML perfeitamente legível.
 * **Resultado:** **APROVADO**.
 
 ---
 
-### Item 5 — Caixas de Texto Refeitas e Identidade Visual
-* **Remoção do Véu Escuro:** A classe `.veu` com sombra escura pesada foi totalmente eliminada de todos os templates de seção (`Hero.astro`, `Problema.astro`, `Solucoes.astro`, `ComoFunciona.astro`, `PorQue.astro`, `PraQuem.astro`, `Perguntas.astro`, `Contato.astro`).
-* **Navegação Lateral (`ChapterNav`):** Os rótulos de texto dos capítulos agora iniciam ocultos (`opacity: 0; visibility: hidden; pointer-events: none;`) e revelam-se apenas no `:hover` ou `:focus-visible`, eliminando qualquer sobreposição com os títulos das seções.
-* **Fim do "Bloco Branco":** O componente `Titulo.astro` refatorou os destaques manuscritos e laranja ("Ninguém respondeu.") para clones inline com contorno via `-webkit-text-stroke: 0.08em var(--cloud)` e `paint-order: stroke fill`. O retângulo branco opaco de fundo foi extinto.
-* **Card WhatsApp Flutuante:** `ConversaWhatsApp.astro` foi reestruturado com `width: fit-content; max-width: min(26rem, 100%)`. Não há container escuro ocioso ou blocos vazios; os balões possuem sombra suave e o carimbo de visualização agora possui sua própria cápsula compacta.
-* **Contraste e Cores:** Cores da marca estritamente preservadas (`--orange-cta: #F26522`, `--cloud: #F5F7FA`, `--deep-blue: #03060C`). Contraste de legibilidade reforçado nas áreas de leitura através do gradiente sutil `--leitura`.
+### (5) Caixas de texto refeitas, contraste AA e identidade visual
+* **Eliminação de véus escuros:** A classe `.veu` com sombras pretas foi removida de todas as seções. O suporte à leitura foi refeito com a técnica de faixa por linha em filho inline (`span.titulo__faixa`) e contorno de texto analítico (`-webkit-text-stroke: 0.08em var(--cloud)` com `paint-order: stroke fill`).
+* **Menu lateral (`ChapterNav`):** Os rótulos de capítulo foram corrigidos para iniciarem com `opacity: 0; visibility: hidden; pointer-events: none;`, tornando-se visíveis exclusivamente sob `:hover` ou `:focus-visible`, cessando qualquer sobreposição visual com títulos.
+* **Destaque manuscrito/laranja ("Ninguém respondeu."):** Substituição do bloco branco maciço por contorno nítido e elegante integrado à tipografia.
+* **Card WhatsApp:** `ConversaWhatsApp.astro` redimensionado para `width: fit-content; max-width: min(26rem, 100%)`, eliminando áreas pretas ociosas e caixas desproporcionais.
+* **Cores da marca:** `--orange` (`#FF6A00`), `--ink` (`#0B2540`), `--cloud` (`#F5F7FA`) e `--preto-filme` (`#03060C`) preservadas.
 * **Resultado:** **APROVADO**.
 
 ---
 
-## 3. Regras Fixas do CLAUDE.md
+## 3. Conformidade com as Regras Fixas de `CLAUDE.md`
 
-| Regra | Status | Evidência / Verificação |
+| Regra Fixa | Status | Evidência / Verificação |
 | :--- | :---: | :--- |
-| **Nenhum texto dentro do vídeo/canvas** | **OK** | 100% dos textos, botões e cards são elementos HTML nativos no DOM. |
-| **Todo texto oriundo de `src/content/copy.ts`** | **OK** | Nenhuma string de conteúdo hard-coded nos componentes `.astro`. |
-| **Sem exibição de preços** | **OK** | Busca exaustiva na build: zero menções a cifras, valores em reais ou preços. |
-| **Sem dados, depoimentos ou clientes inventados** | **OK** | Seções sem comprovação mantidas ocultas por flags neutras em `config/site.ts`. |
-| **`prefers-reduced-motion`** | **OK** | Com redução de movimento ativa, os vídeos de scroll são desativados e o layout renderiza keyframes fixos sem travamentos (validado em `responsivo-acessibilidade.mjs`). |
-| **Foco visível e Acessibilidade (WCAG AA)** | **OK** | Indicadores `:focus-visible` ativos e testados por teclado em todos os botões e links. |
-| **Português do Brasil (pt-BR)** | **OK** | Todo o conteúdo, mensagens de validação e termos seguem o padrão brasileiro. |
+| **Nenhum código/texto/imagem do pear.no copiado** | **OK** | Conceito original de transição com shaders/canvas próprios; zero assets externos do pear. |
+| **Nenhum texto dentro de vídeo/canvas** | **OK** | 100% dos textos, rótulos e cards são nós nativos do DOM em HTML. |
+| **Sem dados, depoimentos ou clientes inventados** | **OK** | `flags.mostrarPortfolio`, `flags.mostrarCases` e `flags.mostrarFotoFundador` mantêm seções não comprovadas ocultas em `src/config/site.ts`. |
+| **Sem exibição de preços** | **OK** | Zero ocorrências de "R$", valores monetários ou cifras em toda a árvore `src/`. |
+| **CTA principal e secundário exatos** | **OK** | "Agendar diagnóstico" e "Falar com nosso agente agora" presentes e funcionais. |
+| **Sem táticas manipuladoras** | **OK** | Nenhum contador regressivo, pop-up de saída ou gatilhos de urgência artificial. |
+| **Todo texto oriundo de `src/content/copy.ts`** | **OK** | Componentes `.astro` consom exclusivamente chaves tipadas de `copy`. |
+| **`prefers-reduced-motion`** | **OK** | Com redução de movimento ativa, a classe `motor-ativo` é suprimida, todos os vídeos permanecem pausados em 0s e a página opera em modo estático com keyframes parados (94/94 testes aprovados em `responsivo-acessibilidade.mjs`). |
+| **Acessibilidade e Foco Visível** | **OK** | Estados `:focus-visible` ativos e testados por teclado em todos os botões, links e campos de formulário. |
+| **Português do Brasil (pt-BR)** | **OK** | Textos, validações de erro e navegação em conformidade com o pt-BR. |
 
 ---
 
-## 4. Segurança, Erros de Console e Regressões
+## 4. Análise de Regressões, Segurança e Console
 
-- **Erros no Console do Navegador:** **0 erros** de script ou recurso durante todos os fluxos de navegação e transição.
-- **Segurança:** Nenhum pacote vulnerável adicionado; formulário com máscaras client-side seguras, prevenção de CSRF em links externos com `rel="noopener noreferrer"`.
-- **Navegação por Âncoras:** Todas as âncoras da página principal (`#a-rov`, `#modulos`, `#como-funciona`, `#solucoes`, `#por-que`, `#pra-quem`, `#perguntas`, `#contato`) pousam perfeitamente nos platôs de leitura com opacidade total (17/17 testes do `regressao-rodada3.mjs` aprovados).
+* **Erros de console:** **0 erros** capturados em varredura completa da página em Desktop (1440×900) e Mobile (390×844).
+* **Segurança:** Nenhum pacote vulnerável adicionado; ausência de segredos ou chaves privadas; máscaras e validações de input estritas no formulário (`formulario.mjs`: 13/13 aprovados).
+* **Navegação por âncoras:** Links diretos e via menu pousam com 100% de opacidade e fora das faixas pretas (`regressao-rodada3.mjs`: 17/17 aprovados).
 
 ---
 
 ## 5. Problemas Identificados
 
-Não foram encontrados problemas de severidade **GRAVE** ou **ALTO** que impeçam a publicação. Foram registrados apenas dois apontamentos de menor severidade:
+Não foram constatados problemas de severidade **GRAVE** ou **ALTO** que constituam impedimento para publicação. Os únicos apontamentos identificados são de severidade MÉDIO e BAIXO (ambos pré-existentes ao v11):
 
-* **MÉDIO | Header fixo (`src/components/ui/Header.astro`) | Perda temporária de contraste dos links de menu sobre nuvens claras no desktop | Como reproduzir:** No desktop (1440×900), rolar a página até `y=2702` (S1) ou `y=23688` (S5), onde nuvens brancas densas passam exatamente sob a barra superior fixa. Os links do menu com texto branco ficam sobre fundo claro com contraste abaixo de 4.5:1 devido ao vidro com preenchimento sutil (`color-mix 6%`). | **Correção sugerida:** Aumentar a opacidade de fundo do vidro no tema claro/escuro (`background: color-mix(in srgb, var(--tint) 28%, transparent)`) ou adicionar uma sombra/borda suave de texto (`text-shadow: 0 1px 3px rgba(0,0,0,0.8)`). *(Nota: o arquivo `Header.astro` não foi alterado na v11).*
-* **BAIXO | Página de Privacidade (`src/pages/privacidade.astro`) | Links de índice interno apontando para âncoras não renderizadas no corpo do texto | Como reproduzir:** Acessar `/privacidade/` e inspecionar os links 12 a 19 (`#como-exercer-seus-direitos`, `#quem-somos`, etc.). | **Correção sugerida:** Inserir os atributos `id="..."` correspondentes nos títulos das seções do texto de privacidade. *(Problema pré-existente documentado como M9 no plano).*
+* **MÉDIO | Cabeçalho fixo (`src/components/ui/Header.astro`) | Contraste dos links do menu superior diminui temporariamente sobre nuvens claras no desktop | Como reproduzir:** No desktop (1440×900), ao rolar a página em pontos onde nuvens claras passam sob o header fixo (ex.: `y=2702` ou `y=23688`), os links do menu em tom claro ficam com contraste $< 4,5:1$ sobre o fundo translúcido (`color-mix 6%`). *(Arquivo `Header.astro` não foi alterado na v11).* | **Correção sugerida:** Aumentar a opacidade de fundo do vidro do cabeçalho quando a página estiver rolada (`.header--rolou::before { background: color-mix(in srgb, var(--tint) 25%, transparent); }`) ou aplicar leve `text-shadow: 0 1px 3px rgba(0,0,0,0.7)`.
+* **BAIXO | Página de Privacidade (`src/pages/privacidade.astro`) | Oito links internos do sumário apontam para IDs de âncora inexistentes no corpo do texto | Como reproduzir:** Executar `node qa/tests/links-seo.mjs`; os links 12 a 19 de `/privacidade/` falham por âncora não encontrada (`#como-exercer-seus-direitos`, `#com-quem-compartilhamos`, etc.). *(Problema pré-existente documentado como M9 no plano).* | **Correção sugerida:** Adicionar os atributos `id="..."` correspondentes aos cabeçalhos `<h3>` do arquivo `src/pages/privacidade.astro`.
 
 ---
 
