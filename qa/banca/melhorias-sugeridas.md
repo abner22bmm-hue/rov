@@ -74,3 +74,11 @@ Origem entre parênteses. IDs M (médio) e L (baixo), por rodada.
 - **L8** · Link "Política de privacidade" no formulário com alvo de ~179×21 px (pedido 44 px de altura).
   (usuário mais velho)
 
+
+### Revisão da rodada 2 (preexistentes, idênticos antes do B4)
+- **M20** · `/#modulos` em 1440 px pousa com a seção 1440 px abaixo do topo (vê-se o fim de "A ROV responde"); em
+  390/768 está certo. Nenhum link do site aponta para `#modulos` (`src/scripts/engine/motor.ts`, `irPara`, painel
+  dentro de `.fixa__secao`). Pousar no ponto do percurso em que o painel está inteiro, ou não expor a âncora. (revisor r2)
+- **L9** · Mudar só a altura da janela no celular (390×844 → 390×700) depois de `/#solucoes`, ou girar para paisagem,
+  deixa o título fora da tela (`src/scripts/effects/cenas.ts`, `aoRedimensionar`/`repousar`). Sem laço nem puxão.
+  Refazer o pouso também quando só a altura muda, ou reancorar pelo id da seção. (revisor r2)

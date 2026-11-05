@@ -282,3 +282,11 @@ Formato: data · decisão · motivo · como reverter.
 - **Motivo:** o orquestrador viu feixes opacos, barras parecendo UI e salto entre 0,60 e 0,75. No scrub de 6 px/quadro, a etapa 2 teve 110/267 quadros acima de 33 ms no desktop e 105/249 no celular com CPU 4× lenta; fora da transição, 10/259 e 1/245. A área de cada buffer recorrente cai 75%/aproximadamente 72%; o ganho real de tempo precisa de nova medição.
 - **Validação:** `npx astro check`: 62 arquivos, zero erros, avisos e sugestões; `npm run build` concluído sem avisos. Verificações com Canvas simulado passaram nos dois sentidos e tamanhos: extremos, saída sem quadro exato, reversibilidade e ausência de criação de canvas/gradientes/caminhos ou redimensionamento no scrub. Capturas, continuidade visual em passos vizinhos e tempos reais ficam com o orquestrador, pois o sandbox não abre navegador. Escopo limitado aos cinco arquivos autorizados; sem gerar frames, commit ou push.
 - **Reverter:** restaurar apenas o diff da etapa 3 nesses cinco arquivos sobre o commit `de3d896` (v10 etapa 2). Os ajustes de resolução, quantidade de barras/feixes e alpha estão em `motion.transitions`; não é necessário regenerar mídia.
+
+## 2026-11-05 · Banca rodada 2: revisão concluída pelo revisor já em andamento
+- **Decisão:** a nova sessão encontrou o revisor Sonnet da rodada 2 (lançado pela sessão anterior com
+  `qa/banca/prompts/revisor-r2.md`, worktree `/home/user/revisor-r2`) ainda rodando, perto do fim. Em vez de lançar um
+  segundo Sonnet sobre o mesmo `revisao.md` (dois agentes no mesmo arquivo), ele foi deixado terminar. A worktree tinha
+  o mesmo `src/` da branch da banca (diff vazio), e o revisor não participou da correção. Resultado: APROVADA.
+- **Motivo:** mesmo prompt, mesmo critério ("Sonnet novo que não corrigiu"), sem perder 12 minutos de verificação.
+- **Reverter:** apagar `qa/banca/rodada-2/revisao.md` e rodar de novo o prompt `revisor-r2.md` numa worktree nova.
