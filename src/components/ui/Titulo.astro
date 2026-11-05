@@ -6,20 +6,28 @@ interface Props {
   nivel: 1 | 2 | 3;
   id?: string;
   class?: string;
+  /**
+   * Faixa de leitura (tarja navy por linha) atrás do título que corre sobre o filme.
+   * - 'auto' (padrão do H2): ligada, menos sobre o loop L2 de "O problema" (céu escuro medido, p95 0,28: o H2
+   *   branco passa 3:1 de texto grande sem caixa — qa/screenshots/v11-base/luminancia.json).
+   * - 'sempre': ligada também ali. 'nunca' (padrão do H1 do hero e do H3 dentro de card): sem faixa.
+   */
+  faixa?: 'auto' | 'sempre' | 'nunca';
 }
 
-const { linhas, nivel, id, class: classe } = Astro.props;
+const { linhas, nivel, id, class: classe, faixa = nivel === 2 ? 'auto' : 'nunca' } = Astro.props;
 const Tag = `h${nivel}` as 'h1' | 'h2' | 'h3';
 
-// Pontuação logo depois de um destaque fica colada a ele (evita "perguntar" numa linha e "." sozinho na outra).
-type Parte = { t: Trecho; cola?: string };
+// Pontuação logo depois de um destaque entra no próprio destaque (com a cor e a fonte do título): não quebra
+// sozinha na linha de baixo e aparece junto com ele (sem tarja própria visível antes da palavra no scrub).
+type Parte = { t: Trecho; pontuacao?: string };
 function juntar(linha: readonly Trecho[]): Parte[] {
   const partes: Parte[] = [];
   for (let i = 0; i < linha.length; i++) {
     const t = linha[i] as Trecho;
     const prox = linha[i + 1];
     if (typeof t !== 'string' && typeof prox === 'string' && /^[.,;:!?…]+$/.test(prox)) {
-      partes.push({ t, cola: prox });
+      partes.push({ t, pontuacao: prox });
       i++;
     } else partes.push({ t });
   }
@@ -27,16 +35,15 @@ function juntar(linha: readonly Trecho[]): Parte[] {
 }
 ---
 
-<Tag {id} class:list={['titulo', `titulo--h${nivel}`, classe]}>{linhas.map((linha, i) => <>{i > 0 && ' '}<span class="titulo__linha" data-linha>{juntar(linha).map((p) => { const el = typeof p.t === 'string' ? p.t : p.t.destaque === 'laranja' ? <span class="destaque-laranja">{p.t.texto}</span> : <span class="manuscrita" data-handwrite>{p.t.texto}</span>; return p.cola ? <span class="titulo__cola">{el}{p.cola}</span> : el; })}</span></>)}</Tag>
+<Tag {id} class:list={['titulo', `titulo--h${nivel}`, { 'titulo--faixa': faixa !== 'nunca', 'titulo--faixa-sempre': faixa === 'sempre' }, classe]}>{linhas.map((linha, i) => <>{i > 0 && ' '}<span class="titulo__linha" data-linha><span class="titulo__faixa">{juntar(linha).map((p) => { const pont = p.pontuacao && <span class="titulo__pontuacao">{p.pontuacao}</span>; return typeof p.t === 'string' ? p.t : p.t.destaque === 'laranja' ? <span class="destaque-laranja">{p.t.texto}{pont}</span> : <span class="manuscrita" data-handwrite>{p.t.texto}{pont}</span>; })}</span></span></>)}</Tag>
 
 <style>
-  .titulo__cola {
-    white-space: nowrap;
-  }
   .titulo {
+    --faixa-cor: transparent;
+    --faixa-x: 0.12em;
     font-family: var(--font-sans);
     font-weight: 800;
-    line-height: var(--lh-tight);
+    line-height: var(--lh-titulo);
     letter-spacing: -0.02em;
     color: var(--fg);
     text-shadow: var(--fg-shadow);
@@ -44,39 +51,126 @@ function juntar(linha: readonly Trecho[]): Parte[] {
   }
   .titulo--h1 {
     font-size: var(--fs-h1);
+    line-height: var(--lh-tight);
   }
   .titulo--h2 {
     font-size: var(--fs-h2);
+    max-width: var(--medida-titulo);
   }
   .titulo--h3 {
     font-size: var(--fs-h3);
+    line-height: 1.2;
   }
   .titulo__linha {
     display: block;
   }
+  /* A linha interna mantém a folga da faixa mesmo enquanto as seções ainda usam entrelinhas antigas. */
+  .titulo--h2 .titulo__linha {
+    line-height: var(--lh-titulo);
+  }
+  .titulo__faixa {
+    display: inline;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .titulo--faixa {
+    --faixa-cor: var(--leitura);
+    word-spacing: 0.06em;
+  }
+  /* No L2 não há faixa. O contorno navy discreto protege também as nuvens mais claras do loop,
+     que chegaram a 2,9:1 sob "21h47." no teste sem véu (a sombra não conta para AA). */
+  :global([data-section='problema']) .titulo--faixa:not(.titulo--faixa-sempre) {
+    --faixa-cor: transparent;
+    --faixa-x: 0em;
+    word-spacing: normal;
+    -webkit-text-stroke: 0.035em var(--ink);
+    paint-order: stroke fill;
+  }
+  /* A faixa tem 1,14em de altura, com respiro entre linhas. O clone acompanha cada quebra visual. */
+  .titulo--faixa .titulo__faixa {
+    padding: 0 var(--faixa-x) 0.06em;
+    border-radius: 0.12em;
+    background: linear-gradient(var(--faixa-cor), var(--faixa-cor)) 0 0.18em / 100% 1.14em no-repeat;
+  }
+  /* SplitText: cada palavra carrega a própria faixa e opacidade, sem barras vazias antes da leitura.
+     Funciona tanto com a divisão da linha atual quanto com a divisão da faixa prevista na fase 2a. */
+  .titulo--faixa .titulo__faixa:has(:global(.palavra)) {
+    background: none;
+  }
+  .titulo--faixa .titulo__faixa :global(.palavra),
+  .titulo--faixa .titulo__faixa:has(:global(.palavra)) .destaque-laranja,
+  .titulo--faixa .titulo__faixa:has(:global(.palavra)) .manuscrita {
+    padding: 0 var(--faixa-x) 0.06em;
+    margin-inline: calc(-1 * var(--faixa-x));
+    border-radius: 0.12em;
+    background: linear-gradient(var(--faixa-cor), var(--faixa-cor)) 0 0.18em / 100% 1.14em no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  /* Contorno fino em vez do retângulo branco: contraste laranja × branco de 3,4:1 (texto grande).
+     A faixa navy protege o contorno nos trechos claros; o L2 já oferece contraste próprio. */
   .destaque-laranja,
   .manuscrita {
     color: var(--orange-cta);
+    -webkit-text-stroke: 0.08em var(--cloud);
+    paint-order: stroke fill;
     text-shadow: none;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .titulo .destaque-laranja {
+    display: inline;
+    max-width: none;
+  }
+  .titulo--h1 .destaque-laranja {
+    /* O hero conserva a superfície própria do destaque. */
+    -webkit-text-stroke: 0;
   }
   .manuscrita {
     font-family: var(--font-script);
     font-weight: 400;
     font-size: 1.25em;
     letter-spacing: 0;
+    /* O handwrite recorta o elemento; a folga preserva o traço nas extremidades. */
+    padding-inline: 0.08em;
+    margin-inline: -0.08em;
+    line-height: var(--lh-titulo);
   }
-  /* Nos dois temas: marca-texto branco para o laranja passar no contraste. */
-  .destaque-laranja,
-  .manuscrita {
-    background: var(--cloud);
-    border-radius: 0.18em;
-    padding: 0 0.14em;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  .titulo--faixa .titulo__faixa:has(:global(.palavra)) .manuscrita {
+    background-position-y: 0.107em;
+    background-size: 100% 0.912em;
   }
-  /* A caixa do marca-texto é mais alta que a linha (1,05) e cobria a base da linha de cima ("Você testa,
-     aprova"): títulos com caixa ganham entrelinha 1,2, que cabe a caixa inteira (revisão 28). */
-  .titulo:has(.destaque-laranja, .manuscrita) {
-    line-height: 1.2;
+  .titulo__pontuacao {
+    color: var(--fg);
+    -webkit-text-stroke: 0;
+    font-family: var(--font-sans);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .manuscrita .titulo__pontuacao {
+    font-size: 0.8em;
+  }
+  /* Navegadores sem paint-order usam realce por linha, nunca um bloco branco na largura do título. */
+  @supports not (paint-order: stroke fill) {
+    .titulo .destaque-laranja,
+    .titulo .manuscrita {
+      -webkit-text-stroke: 0;
+      background: var(--cloud);
+      border-radius: 0.12em;
+      padding: 0 0.12em;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    /* Mesma especificidade da faixa animada: o fallback claro prevalece também com SplitText. */
+    .titulo--faixa .titulo__faixa:has(:global(.palavra)) .destaque-laranja,
+    .titulo--faixa .titulo__faixa:has(:global(.palavra)) .manuscrita {
+      background: var(--cloud);
+    }
+    .titulo .manuscrita {
+      display: inline-block;
+    }
+    .titulo__pontuacao {
+      color: var(--ink);
+    }
   }
 </style>

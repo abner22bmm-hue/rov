@@ -13,11 +13,27 @@ const { texto, botao, href, class: classe } = Astro.props;
 
 <style>
   .cta-leve {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.1rem 0.5em;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: 0.25rem var(--space-3);
+    border: 1px solid var(--glass-card-borda);
+    border-radius: var(--radius-pill);
+    background: var(--leitura);
     color: var(--fg);
-    text-shadow: var(--fg-shadow);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    text-shadow: none;
   }
+  .cta-leve__texto { padding-block: 0.45rem; }
   .cta-leve__link {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     padding-block: 0.6rem;
     font-weight: 600;
     text-decoration: underline;
@@ -25,7 +41,8 @@ const { texto, botao, href, class: classe } = Astro.props;
     text-underline-offset: 0.25em;
     transition: text-decoration-thickness var(--dur-fast) ease;
   }
-  .cta-leve__link:hover {
-    text-decoration-thickness: 2px;
+  .cta-leve__link:hover { text-decoration-thickness: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .cta-leve__link { transition: none; }
   }
 </style>

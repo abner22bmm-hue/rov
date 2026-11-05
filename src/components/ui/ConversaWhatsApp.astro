@@ -42,20 +42,18 @@ const rotuloTiques = tiques === 'azul' ? copy.conversa.tiqueAzul : copy.conversa
       ))
     }
   </ol>
-  {vistoTexto && <p class="conversa__visto" data-entra data-cue={vistoCue}>{vistoTexto}</p>}
+  {vistoTexto && <p class="conversa__visto" data-entra data-cue={vistoCue}><span>{vistoTexto}</span></p>}
 </div>
 
 <style>
   .conversa {
-    width: 100%;
-    max-width: 24rem;
-    padding: 1rem;
-    border-radius: var(--radius);
-    background: var(--glass-card);
-    color: var(--fg);
-    border: 1px solid var(--glass-card-borda);
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    backdrop-filter: blur(var(--glass-blur));
+    position: relative;
+    width: fit-content;
+    max-width: min(26rem, 100%);
+    min-width: 0;
+    padding: 0;
+    align-self: flex-end;
+    color: var(--ink);
     font-family: var(--font-sans);
   }
   .conversa__lista {
@@ -64,17 +62,19 @@ const rotuloTiques = tiques === 'azul' ? copy.conversa.tiqueAzul : copy.conversa
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-1);
   }
   .msg {
     position: relative;
-    max-width: 82%;
-    padding: 0.5rem 0.75rem 0.4rem;
+    width: fit-content;
+    max-width: 92%;
+    padding: 0.8rem 1rem 0.55rem;
     border-radius: 1rem;
     color: var(--ink);
     font-size: 1rem;
-    line-height: 1.4;
-    box-shadow: 0 1px 6px rgba(0, 30, 70, 0.12);
+    line-height: 1.5;
+    box-shadow: var(--sombra-flutua);
+    text-shadow: none;
   }
   .msg--cliente {
     align-self: flex-end;
@@ -96,7 +96,7 @@ const rotuloTiques = tiques === 'azul' ? copy.conversa.tiqueAzul : copy.conversa
     align-items: center;
     gap: 0.3rem;
     margin-top: 0.15rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-meta);
     color: var(--ink-soft);
   }
   .msg__hora {
@@ -108,13 +108,32 @@ const rotuloTiques = tiques === 'azul' ? copy.conversa.tiqueAzul : copy.conversa
   .msg__tiques--azul {
     color: var(--sky-deep);
   }
+  /* Sem altura reservada: a etiqueta flutua abaixo do balão e aparece no mesmo cue do roteiro. */
   .conversa__visto {
-    margin: 0.75rem 0 0;
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
     text-align: right;
     font-family: var(--font-mono);
     font-size: var(--fs-label);
-    letter-spacing: 0.06em;
-    color: var(--fg-soft);
-    text-shadow: var(--fg-shadow);
+    line-height: 1.8;
+    letter-spacing: 0.02em;
+    color: var(--ink-soft);
+    text-shadow: none;
+  }
+  .conversa__visto span {
+    padding: 0.25em 0.65em;
+    border-radius: var(--radius-pill);
+    background: var(--cloud);
+    box-shadow: var(--sombra-flutua);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  /* Uma mensagem só ocupa apenas o balão, sem a coluna vazia à esquerda do card antigo. */
+  .conversa__lista > .msg:only-child {
+    max-width: 100%;
   }
 </style>

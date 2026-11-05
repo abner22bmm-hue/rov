@@ -20,15 +20,25 @@ const { as: Tag = 'div', destaque = false, class: classe, cue } = Astro.props;
     backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--glass-card-borda);
     border-radius: var(--radius);
-    padding: clamp(1.25rem, 2.5vw, 2rem);
+    padding: clamp(var(--space-3), 2.5vw, var(--space-4));
+    text-shadow: none;
     transition: transform var(--dur-med) var(--ease-out);
   }
   .card-vidro--destaque {
     border: 1.5px solid var(--orange);
   }
-  @media (hover: hover) {
+  /* O vídeo muda a cada quadro nas zonas: superfície suficiente para AA, sem custo de blur. */
+  :global(.zona--trecho) .card-vidro {
+    background: var(--glass-card-filme);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .card-vidro:hover {
       transform: translateY(-2px);
     }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-vidro { transition: none; }
   }
 </style>

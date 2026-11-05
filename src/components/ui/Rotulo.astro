@@ -7,22 +7,29 @@ interface Props {
 const { texto, class: classe } = Astro.props;
 ---
 
-<p class:list={['rotulo', classe]}><span class="rotulo__marca" aria-hidden="true">✦</span>{texto}</p>
+<p class:list={['rotulo', classe]}><span class="rotulo__faixa"><span class="rotulo__marca" aria-hidden="true">✦</span> {texto}</span></p>
 
 <style>
   .rotulo {
-    display: flex;
     width: fit-content;
-    align-items: center;
-    gap: 0.6em;
+    max-width: 100%;
     font-family: var(--font-mono);
     font-size: var(--fs-label);
-    letter-spacing: 0.12em;
-    /* Branco pleno (não --fg-soft): rótulo pequeno sobre o céu precisa de 4,5:1 (revisão 28). */
+    line-height: 1.8;
+    letter-spacing: 0.1em;
     color: var(--fg);
-    text-shadow: var(--fg-shadow);
+    text-shadow: none;
+  }
+  .rotulo__faixa {
+    display: inline;
+    padding: 0.18em 0.6em;
+    border-radius: 0.25em;
+    background: var(--leitura);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
   .rotulo__marca {
+    margin-right: 0.35em;
     font-size: 0.9em;
   }
 </style>
