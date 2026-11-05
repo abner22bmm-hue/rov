@@ -67,8 +67,10 @@ export class LinhaDoTempo {
       const loopInicio = modoRolagem && secaoAntes ? this.loopVideo(secaoAntes) : undefined;
       const loopFim = modoRolagem && secaoDepois ? this.loopVideo(secaoDepois) : undefined;
       const spanPx = Math.max(1, el.offsetHeight);
-      const faixaInicio = loopInicio ? Math.min(0.4, percursoPx / spanPx) : 0;
-      const faixaFim = loopFim ? Math.min(0.4, percursoPx / spanPx) : 0;
+      // Mede a altura real, inclusive os +50vh da .fixa: cada transição conserva seus 70vh.
+      // O restante mantém a distribuição dos trechos e dos cues, proporcional à duração do filme.
+      const faixaInicio = loopInicio ? percursoPx / spanPx : 0;
+      const faixaFim = loopFim ? percursoPx / spanPx : 0;
       this.zonas.push({
         el,
         trechos,

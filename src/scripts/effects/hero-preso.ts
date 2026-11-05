@@ -4,6 +4,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from '../../config/motion';
+import type { Estado } from '../engine/linha-do-tempo';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -30,7 +31,23 @@ export function init(root: HTMLElement): { destroy(): void } {
   linha.fromTo(texto, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.72, ease: 'power1.inOut' }, 0.06);
   linha.set({}, {}, 1);
 
-  const gatilho = ScrollTrigger.create({
+  // A mesma posição suavizada do filme controla o texto. O scroll bruto adiantava o fade nos trancos.
+  const porEstado = motion.transitions.modo === 'rolagem' && motion.transitions.percursoVh > 0;
+  const aplicarEstado = (estado: Estado): void => {
+    const noHero = estado.tipo === 'loop' && estado.secao === 'hero';
+    const saidaHero = estado.tipo === 'viagem' && estado.transicao?.sentido === 'saida' && estado.transicao.loop.id === 'L0';
+    linha.progress(noHero ? 0 : saidaHero && estado.tipo === 'viagem' ? estado.transicao!.progresso : 1);
+  };
+  const aoEstado = (evento: CustomEvent<Estado>): void => aplicarEstado(evento.detail);
+  const aoPronto = (): void => {
+    if (window.rovMotor) aplicarEstado(window.rovMotor.estadoExibido());
+  };
+  if (porEstado) {
+    window.addEventListener('rov:estado', aoEstado);
+    window.addEventListener('rov:pronto', aoPronto);
+    aoPronto();
+  }
+  const gatilho = porEstado ? null : ScrollTrigger.create({
     trigger: root,
     start: 'top top',
     end: () => `+=${distanciaFade()}`,
@@ -41,7 +58,9 @@ export function init(root: HTMLElement): { destroy(): void } {
 
   return {
     destroy() {
-      gatilho.kill();
+      gatilho?.kill();
+      window.removeEventListener('rov:estado', aoEstado);
+      window.removeEventListener('rov:pronto', aoPronto);
       linha.kill();
       gsap.set([texto, indicador].filter(Boolean), { clearProps: 'opacity,visibility' });
     },

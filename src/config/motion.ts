@@ -127,8 +127,6 @@ export const motion = {
     modo: 'rolagem' as 'rolagem' | 'nuvem',
     /** Percurso próprio de scroll (em vh) para cada transição loop ↔ filme, somado à zona sem roubar do filme. */
     percursoVh: 70,
-    /** Fração legada (usada só se percursoVh = 0). */
-    bandaDissolucao: 0.22,
     coverMs: 350,
     revealMs: 450,
     shortTotalMs: 500,

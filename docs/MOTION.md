@@ -116,7 +116,7 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
 
 - Um `<canvas>` fixo cobre a tela atrás de tudo (`position: fixed; inset: 0; z-index: 0`).
 - As seções ficam no fluxo normal da página. **Entre duas seções existe uma "zona de viagem"** (espaçador) onde o trecho de vídeo é tocado pelo scroll.
-- Altura da zona de viagem = `seconds × 33vh` (8 s → 264vh), configurável em `src/config/motion.ts`; não assumir alturas fixas para os trechos reais.
+- Altura da zona de viagem = `seconds × 33vh` + `transitions.percursoVh` (70vh) em cada ponta ligada a um loop de vídeo. Um filme de 8 s continua com 264vh exclusivos; com loops nas duas pontas, a zona soma 404vh. Não assumir alturas fixas para os trechos reais.
 - Nas seções em repouso, o loop toca livre enquanto o scroll controla as palavras e os argumentos da cena. `motion.loopPorSecao` associa `problema`, `rov-faz`, `como-funciona`, `solucoes`, `por-que`, `pra-quem` e `contato` ao `L2`. Um loop próprio de vídeo no manifest tem prioridade; depois vem o vídeo mapeado; por último, o loop próprio em placeholder (como `LF`).
 - `modulos` não recebe L2: seus cards continuam sincronizados aos cues do S4. No desktop, a zona ganha 50vh e mantém margem superior de -50vh, sem padding inferior no invólucro `.fixa`. Assim `S4.fim === S5.inicio` e não sobra repouso entre os dois trechos. No celular, a seção e as zonas continuam no fluxo normal.
 - O progresso do scroll dentro da zona de viagem → índice do quadro (`Math.round(p × (frames − 1))`). Desenhar com `drawImage` em modo `cover` com `focus`.
@@ -158,37 +158,30 @@ Assim o site inteiro é navegável e revisável hoje, e passa a usar os vídeos 
 - Loops viram o pôster parado. Efeitos 1, 2, 6, 7 e 9 mostram o estado final, sem animação.
 - Todo o texto continua presente e legível no HTML.
 
-## Transições entre loop e scroll
+## Transições entre loop e scroll (v10)
 
-### Hero → S1 ("nuvem de meio-tom")
+### Modo atual: desintegração por rolagem
 
-Problema: o loop do hero pode estar em qualquer quadro quando a pessoa rola, e o S1 começa sempre no primeiro quadro do L0. Sem disfarce a imagem "pula".
+`motion.transitions.modo: 'rolagem'` usa Canvas 2D e **70vh exclusivos por transição** (`percursoVh`), somados por `filme.ts` sem sobrepor o filme. A antiga `bandaDissolucao: 0.22` foi removida: a velocidade da viagem continua definida por `travelVhPerSecond`. A altura efetiva da zona inclui os +50vh de `.fixa` no desktop; a faixa de transição é medida em pixels sobre essa altura, mantendo 70vh, e os cues continuam usando apenas o progresso central do S4.
 
-1. No primeiro movimento de scroll a partir do topo, travar o scroll por ~0,8 s (Lenis `stop()`).
-2. Uma nuvem branca de pontos de meio-tom cresce a partir da base da tela e cobre tudo em ~350 ms (canvas por cima de tudo).
-3. Com a tela coberta: pausar e esconder o `<video>` L0, mostrar o canvas no quadro 1 do S1.
-4. A nuvem se desfaz em pontos que se espalham para cima e para os lados em ~450 ms. Liberar o scroll (`start()`).
-5. Voltando ao topo: o mesmo efeito ao contrário, e o loop volta a tocar.
+- **Saída:** assim que entra na faixa, pausa o loop no quadro atual e guarda uma cópia do quadro inteiro. Durante os 70vh, o destino é exclusivamente o quadro 0 exato do primeiro trecho. Se ele ainda não chegou, segura o loop congelado, sem usar um quadro vizinho. Só depois da faixa o filme avança de 0 a 1.
+- **Chegada:** o filme termina antes da faixa final. O último quadro exato (ou seu keyframe) é a origem; o loop fica pausado e busca `currentTime = 0`. Enquanto a busca não termina, usa seu pôster, nunca o quadro antigo. O destino também é capturado uma vez. O loop só toca fora da faixa, no repouso da seção.
+- **Reversão:** o desenho depende apenas do progresso da rolagem. Recuar e avançar dentro da faixa reutiliza o mesmo quadro congelado. Voltar ao repouso encerra a captura; uma nova saída congela o novo instante do loop. O quadro bruto é preservado num resize e o recorte do loop continua igual ao CSS `object-position`.
+- **Parada:** o loop permanece pausado e o canvas só redesenha enquanto a posição suavizada muda ou quando chegam imagens/dados. Voltar à aba não pode tocar um vídeo durante a transição; um `play()` pendente também revalida o estado antes de continuar.
+- **Hero e navegação:** texto/indicador seguem `rov:estado` e a mesma posição suavizada do filme. O texto some entre 6% e 78% da saída, quase invisível no clarão; anéis param ao sair do repouso, e o rastro só avança com os quadros reais do S1. Âncoras continuam pousando no platô da cena; `#inicio` restaura o hero e seu loop.
 
-Fallback se ficar pesado no mobile: "flash" branco (`--cloud`) de 250 ms entrando e 400 ms saindo.
+O efeito original da ROV (`desintegrar.ts`) tem quatro fases sobrepostas, apenas com inspiração de conceito da referência:
 
-### Loops no meio da página (L2 nas cenas)
+1. **0–0,48:** microfranja de 2–4 px nas bordas de alto contraste junto ao foco; trama densa de pontos e quadrados de 2–5 px, arrasto em fatias de 2–6 px com deslocamento de 8–42 px. A origem se abre da esquerda para a direita; névoa `#F4FAFF` entra pela borda inferior esquerda a partir de 0,32.
+2. **0,42–0,78 (pico 0,58):** clarão com núcleo `#FDFDFE`, bordas `#DCEEFF` e feixes radiais irregulares de 0,015–0,07 rad e 25%–75% da diagonal, centrados em `focoLoop + [0.06, -0.02]`. Pequenos resíduos colapsam até 0,90.
+3. **0,45–0,84:** barras de 24–180 × 3–14 px na faixa do sujeito; fatias da origem deslocadas ±15–55 px e blocos brancos com pontas `#FF3322`, `#00EAFF` e `#55FF88`. Só oito microbarras sobrevivem ao colapso.
+4. **0,72–1:** esquerda já limpa em 0,72; em 0,82 resta um tufo menor que 14% da largura junto ao foco. Entre 0,90 e 1, destino totalmente nítido, sem camadas residuais.
 
-No modo atual `motion.transitions.modo: 'rolagem'`, o loop se desfaz e se forma numa grade de pontos de meio-tom durante os 22% iniciais/finais do trecho vizinho (`bandaDissolucao: 0.22`). A dissolução também é aplicada aos placeholders S5–S9. Em repouso, tema e tint vêm do loop de vídeo; na primeira metade da viagem, o tema anterior considera o loop de saída. O vídeo continua tocando por tempo, inclusive durante a dissolução.
+Textura, gradientes e feixes são preparados fora do desenho recorrente; a captura e a amostragem de contornos ocorrem uma vez por entrada. Os buffers trabalham em pixels CSS; no celular (<820px), resolução 0,75×, grade mais espaçada, 20 barras e 12 feixes (desktop: 44 e 30), sem a amostragem de contornos. Alvos de custo: <4 ms no desktop e <2,5 ms no celular, a confirmar no navegador com `?debug=1`. Movimento reduzido segue sem motor, com keyframes estáticos.
 
-O modo alternativo `'nuvem'` mantém o comportamento abaixo:
+### Modo alternativo: nuvem por tempo
 
-O L2 também pode estar em qualquer quadro, então a entrada e a saída usam a **nuvem de meio-tom curta** (~500 ms no total, **sem travar o scroll**):
-
-1. **Entrada** (fim do S2 → seção 2): quando a zona de viagem S1b+S2 termina, a nuvem curta cobre a tela; por baixo, o canvas para no último quadro do S2, o `<video>` L2 aparece no quadro 1 e começa a tocar; a nuvem se desfaz.
-2. **Na seção:** o L2 toca em loop; o canvas fica escondido atrás dele.
-3. **Saída** (seção 2 → S3): ao entrar na zona de viagem do S3, a nuvem curta cobre a tela; por baixo, o L2 pausa e some e o canvas mostra o quadro 1 do S3; a nuvem se desfaz.
-4. **Rolando para cima:** o mesmo, ao contrário (S3 → L2 e L2 → fim do S2).
-5. Com movimento reduzido ou sem JS: o pôster do L2 parado, sem nuvem.
-
-### S9 → rodapé (LF)
-
-Mesma nuvem, versão curta (~500 ms no total) e **sem travar o scroll**.
+`modo: 'nuvem'` preserva o legado: cobertura de meio-tom branca, troca sob a cobertura e revelação. Hero: 350 + 450 ms, com trava do Lenis apenas na saída para baixo; loops intermediários e rodapé: 250 + 250 ms sem trava. Nesse modo não há faixa extra de rolagem. `percursoVh: 0` apenas desliga as faixas no modo `rolagem`, sem restaurar a antiga sobreposição.
 
 ## Efeitos (um arquivo por efeito em `src/scripts/effects/`)
 

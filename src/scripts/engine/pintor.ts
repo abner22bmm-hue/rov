@@ -53,14 +53,19 @@ export class Pintor {
 
   /** Desintegra o loop congelado no filme (`saida`) ou o último quadro do filme no loop (`chegada`). */
   desintegrar(
-    imgLoop: Imagem,
+    imgLoop: Imagem | null,
     posicao: [number, number],
     progresso: number,
     sentido: 'saida' | 'chegada',
     tela: 'desktop' | 'mobile',
     chave: string,
-  ): void {
-    this.desintegrador.desenhar(this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave);
+    filmePronto = true,
+  ): boolean {
+    return this.desintegrador.desenhar(this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave, filmePronto);
+  }
+
+  prepararTransicao(tela: 'desktop' | 'mobile', posicao: [number, number]): void {
+    this.desintegrador.preparar(tela, posicao);
   }
 
   limparTransicao(): void {

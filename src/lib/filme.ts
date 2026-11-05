@@ -27,7 +27,7 @@ export interface ZonaDeViagem {
   trechos: string;
   /** Seção onde a zona termina. */
   chegaEm: SectionId;
-  /** Altura em vh (segundos × motion.travelVhPerSecond). */
+  /** Altura em vh: viagem (segundos × travelVhPerSecond) + percurso de cada transição com loop de vídeo. */
   alturaVh: number;
 }
 
