@@ -1,4 +1,4 @@
-// Hero preso durante S1 + S1b + S2 (index.astro, .prende): a câmera fica parada enquanto o filme anda com o
+// Hero preso durante o S1 (v12: viagem única; antes S1 + S1b + S2) (index.astro, .prende): a câmera fica parada enquanto o filme anda com o
 // scroll. Com a faixa de transição loop ↔ filme na frente do S1, o texto do hero some DURANTE a transição
 // (e volta ao rolar para cima). Movimento reduzido: o hero não fica preso e nada é animado aqui.
 import { gsap } from 'gsap';
@@ -28,6 +28,14 @@ export function init(root: HTMLElement): { destroy(): void } {
   // Progresso 0 → 1 = faixa da transição inicial (L0 → S1). O texto some entre
   // 0,04 e 0,30, antes de a tela ficar toda preta (0,40–0,64).
   linha.fromTo(texto, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.26, ease: 'power1.inOut' }, 0.04);
+  // v12: o véu azul-escuro da base (`.secao.hero::after`, Hero.astro) só serve ao texto. O hero fica preso durante toda a
+  // viagem da cidade, e o véu escurecia o filme inteiro: some junto com o texto (variável CSS `--veu-hero`, lida por
+  // uma regra injetada aqui, para não mexer no componente).
+  const raiz = document.documentElement;
+  const estiloVeu = document.createElement('style');
+  estiloVeu.textContent = 'html.motor-ativo:not(.sem-veu-hero) .secao.hero::after{opacity:var(--veu-hero,1)}';
+  document.head.append(estiloVeu);
+  linha.fromTo(raiz, { '--veu-hero': 1 }, { '--veu-hero': 0, duration: 0.26, ease: 'power1.inOut' }, 0.04);
   linha.set({}, {}, 1);
 
   // A mesma posição suavizada do filme controla o texto. O scroll bruto adiantava o fade nos trancos.
@@ -68,6 +76,8 @@ export function init(root: HTMLElement): { destroy(): void } {
       window.removeEventListener('rov:pronto', aoPronto);
       linha.kill();
       gsap.set(texto, { clearProps: 'opacity,visibility' });
+      raiz.style.removeProperty('--veu-hero');
+      estiloVeu.remove();
     },
   };
   return api;

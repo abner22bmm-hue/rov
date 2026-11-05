@@ -5,15 +5,15 @@
 O fundo é um filme único: uma andorinha voando do hero até o rodapé. Ele é feito de **loops** (no hero, no rodapé e, quando a história pede, no meio da página) e de **trechos** controlados pelo scroll. O último quadro de um trecho é igual ao primeiro do próximo, então a emenda é invisível.
 
 ```
-[L0] → S1 + S1b + S2 → [L2] → S3 → [L2] → S4 → S5 → [L2] → S6 → [L2] … S9 → [L2] → [LF]
+[L0] → S1 → [L2] → S3 → [L2] → S4 → S5 → [L2] → S6 → [L2] … S9 → [L2] → [LF]
 hero   viagem única   problema   a ROV     módulos     como funciona    soluções      contato    rodapé
 ```
 
 ### Nomes e sufixos
 
-- **Trechos** (`S…`): tocados pelo scroll. Podem ter sufixo de letra quando um trecho foi dividido ou inserido depois: `S1`, `S1b`, `S2`… A ordem é a da tabela de capítulos em `src/config/motion.ts`, não a ordem alfabética.
+- **Trechos** (`S…`): tocados pelo scroll. Podem ter sufixo de letra quando um trecho foi dividido ou inserido depois (ex.: `S1b`; na v11 a viagem do hero era `S1` + `S1b` + `S2`). A ordem é a da tabela de capítulos em `src/config/motion.ts`, não a ordem alfabética.
 - **Loops** (`L…`): `<video>` em loop, independente do scroll. `L0` é o hero, `LF` o rodapé, e `L2` acompanha as sete cenas de leitura (inclusive Prova e Perguntas, que compartilham o fundo do capítulo anterior).
-- Dois ou mais trechos seguidos sem seção entre eles formam **uma zona de viagem só** (a altura é a soma das durações). É o caso de `S1` + `S1b` + `S2`, sob o hero preso, sem uma seção de transição intermediária.
+- Dois ou mais trechos seguidos sem seção entre eles formam **uma zona de viagem só** (a altura é a soma das durações). Na v11 era o caso de `S1` + `S1b` + `S2`; desde a v12 a viagem do hero é um vídeo só (`S1`), sob o hero preso.
 
 ### A verdade são os vídeos
 
@@ -24,14 +24,12 @@ O **keyframe de cada seção é o último quadro do trecho que chega nela**, ext
 | Ordem | Id | Arquivo | Chega em | Situação |
 | --- | --- | --- | --- | --- |
 | 1 | L0 | `L0-hero-loop.mp4` | 1. Hero | vídeo |
-| 2 | S1 | `S1.mp4` | (zona de viagem, sem seção) | vídeo |
-| 3 | S1b | `S1b.mp4` | (zona de viagem, sem seção) | vídeo |
-| 4 | S2 | `S2.mp4` | 2. O problema | vídeo |
-| 5 | L2 | `L2-fio-loop.mp4` | 2. O problema (loop enquanto a seção está na tela) | vídeo |
-| 6 | S3 | `S3.mp4` | 3A. O que a ROV faz | vídeo |
-| 7 | S4 | `S4.mp4` | 3B. Módulos (o bando se forma) | vídeo |
-| 8–12 | S5–S9 | — | 4, 5, 6+7, 8+9, 10 | placeholder |
-| 13 | LF | — | Rodapé | placeholder |
+| 2 | S1 | `S1.mp4` (v12: nuvens → cidade → rua → pouso na placa da loja; 60 fps, 15,1 s) | 2. O problema | vídeo |
+| 3 | L2 | `L2-fio-loop.mp4` | 2. O problema (loop enquanto a seção está na tela) | vídeo |
+| 4 | S3 | `S3.mp4` | 3A. O que a ROV faz | vídeo |
+| 5 | S4 | `S4.mp4` | 3B. Módulos (o bando se forma) | vídeo |
+| 6–10 | S5–S9 | — | 4, 5, 6+7, 8+9, 10 | placeholder |
+| 11 | LF | — | Rodapé | placeholder |
 
 Emenda conhecida: **S3 → S4** tem nota de semelhança 0,61 (o resto fica acima de 0,92). A cena é a mesma, mas a batida de asa pula 1–2 quadros; o pipeline aplica fusão de emenda nela (ver abaixo).
 
@@ -43,12 +41,24 @@ Visual: **claro e vibrante** (céu azul forte e saturado, nuvens brancas brilhan
 | --- | --- | --- |
 | `L0-hero-loop.mp4` | `assets/videos/` | Loop do hero; o loop perfeito é feito pelo script (crossfade) |
 | `L2-fio-loop.mp4` | `assets/videos/` | Loop do meio da página (seção 2); mesmo tratamento do L0 |
-| `S1.mp4`, `S1b.mp4`, `S2.mp4` … `S9.mp4` | `assets/videos/` | Trechos; qualquer formato (ver normalização) |
+| `S1.mp4`, `S3.mp4` … `S9.mp4` | `assets/videos/` | Trechos; qualquer formato (ver normalização) |
 | `LF-footer-loop.mp4` | `assets/videos/` | Mesmo tratamento do L0 |
 | `K0.png`, `K1.png` | `assets/keyframes/` | Referência antiga; só usados se faltar o vídeo |
 | `from-video/*.png` | `assets/keyframes/` | Gerados pelo pipeline a partir dos vídeos; não editar à mão |
 
 Nenhum arquivo é obrigatório para o site funcionar: o que faltar cai no **modo placeholder**.
+
+### Viagem do hero (v12): `S1` única, 60 fps
+
+`assets/videos/S1.mp4` (original `2 (3) editado.mp4`, 1920×1080, **60 fps**, 15,1 s) substitui a viagem inteira da v11 (`S1` + `S1b` + `S2`, guardados em `assets/videos/versao-anterior/v11/`). Vai das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e termina com a andorinha pousando na placa de uma loja de portas fechadas. Chega em "2. O problema" (`section: 'problema'`) e é seguida pela transição para o loop L2.
+
+Três campos novos em `ChapterConfig` (`src/config/motion.ts`), todos opcionais e lidos pelo pipeline e por `filme.ts`:
+
+- `fps`: quadros por segundo extraídos **por tela** (`{ desktop, mobile }`, número ou `'nativo'`; o que faltar usa `motion.fps`). O S1 usa **60 no desktop (907 quadros, ~56 MB) e 30 no celular (454 quadros, ~11 MB)**: a 60 fps o celular passaria de 21 MB (limite de trabalho: ~12 MB). O manifest grava `chapters[].fps`; `seconds = quadros / fps`. O normalizado fica no maior dos dois fps. Os cues (`frame`) contam quadros do conjunto **desktop**; o celular converte por fração (`progresso × (quadrosDesktop − 1)`).
+- `pularInicio`: quadros iniciais descartados na normalização (contados no fps do normalizado). O S1 tem 2 quadros pretos (luminância média 16/255; do terceiro em diante ~175), então `pularInicio: 2`; sem isso a transição liquida do hero terminaria numa tela preta. O pipeline avisa (`AVISO … primeiro quadro está quase preto`) se o primeiro quadro gerado tiver luminância média < 25.
+- `vhPorSegundo`: ritmo do trecho em vh de scroll por segundo de vídeo (sobrepõe `travelVhPerSecond[SemTexto]`). O S1 usa **85**: 15,12 s → ~1285 vh; com as duas faixas de transição (2 × 200 vh) a zona tem **1685 vh** (~11 550 px de filme a 900 px de altura = 12,9 px por quadro). Memória do motor inalterada (3 trechos comprimidos, 24 quadros decodificados no desktop, 48 no celular).
+
+Cue `pouso-no-fio` (acende o "visto há 14 h" da conversa): quadro **844** do conjunto desktop (= quadro 846 do vídeo), em que as garras tocam a placa; o antigo S2 usava o quadro 94. O rastro laranja (`orange-trail.ts`) está **desligado** (`src/config/trilha-s1.ts` vazio): a trilha medida era do S1 antigo; para religar é preciso medir a andorinha no vídeo novo.
 
 ### Normalização (o pipeline nunca rejeita um vídeo por formato)
 
@@ -65,7 +75,7 @@ O resultado intermediário fica em `.cache/normalized/` (fora do git) e é a bas
 Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O script deve ser idempotente e só reprocessar o que mudou (comparar mtime ou hash).
 
 0. **Normalização** de cada vídeo (ver acima).
-1. **Trechos** (`S1`, `S1b`, `S2`…) → sequências `.webp`:
+1. **Trechos** (`S1`, `S3`…) → sequências `.webp`:
    - Desktop: `fps=24`, largura 1440, qualidade 80 → `public/frames/desktop/S1/0001.webp`…
    - Mobile: `fps=12`, largura 720, qualidade 70 → `public/frames/mobile/S1/0001.webp`…
    - **Fusão de emenda:** se a semelhança (SSIM) entre o último quadro de um trecho e o primeiro do seguinte ficar abaixo de 0,85, os 3 primeiros quadros do trecho seguinte são fundidos a partir do último quadro do anterior. A lista de emendas e notas vai para o manifest (`seams`).
@@ -87,16 +97,17 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
   },
   "chapters": [
     {
-      "id": "S1", "order": 2, "section": "transicao",
+      "id": "S1", "order": 2, "section": "problema",
       "source": "video",
       "keyframe": "/keyframes/S1-fim.webp",
-      "frames": { "desktop": 145, "mobile": 73 },
-      "seconds": 6.04,
+      "frames": { "desktop": 907, "mobile": 454 },
+      "fps": { "desktop": 60, "mobile": 30 },
+      "seconds": 15.12,
       "theme": "light-on-dark",
       "tint": "#BFE3FF",
       "focus": [0.62, 0.45]
     },
-    { "id": "S1b", "order": 3, "section": null, "source": "video", "…": "…" },
+    { "id": "S3", "order": 4, "section": "rov-faz", "source": "video", "fps": { "desktop": 24, "mobile": 12 }, "…": "…" },
     { "id": "S5", "order": 8, "section": "como-funciona", "source": "placeholder" }
   ],
   "seams": [

@@ -1,7 +1,7 @@
 // Leitura do filme em tempo de build: zonas de viagem (com altura pela duração real), fundos estáticos por
 // seção (movimento reduzido / sem JS). Usa o manifest gerado por `npm run frames`; sem ele, cai no placeholder.
 import { existsSync, readFileSync } from 'node:fs';
-import { chapters, motion, type SectionId } from '../config/motion';
+import { chapters, fpsDoTrecho, motion, type SectionId } from '../config/motion';
 import type { Manifest } from '../scripts/engine/types';
 
 function lerManifest(): Manifest | null {
@@ -67,7 +67,9 @@ function cuesDaZona(ids: string[], total: number): { nome: string; frac: number 
     const doManifest = manifest?.chapters.find((c) => c.id === id);
     const config = chapters.find((c) => c.id === id);
     const lista = doManifest?.cues?.length ? doManifest.cues : (config?.cues ?? []).map((c) => ({ frame: c.frame, name: c.name }));
-    const ultimo = Math.max(1, (doManifest?.frames.desktop ? doManifest.frames.desktop - 1 : Math.round(seg * motion.fps.desktop) - 1));
+    const fpsCfg = config ? fpsDoTrecho(config, 'desktop') : motion.fps.desktop;
+    const fps = doManifest?.fps?.desktop ?? (typeof fpsCfg === 'number' ? fpsCfg : motion.fps.desktop);
+    const ultimo = Math.max(1, (doManifest?.frames.desktop ? doManifest.frames.desktop - 1 : Math.round(seg * fps) - 1));
     for (const cue of lista) {
       cues.push({ nome: cue.name, frac: Math.min(1, Math.max(0, (antes + seg * (cue.frame / ultimo)) / total)) });
     }
@@ -90,8 +92,10 @@ export function zonasDeViagem(): ZonaDeViagem[] {
     const faixaFimVh = secaoTemLoopVideo(c.section) ? extraVh : 0;
     // O texto corre sobre todas as viagens, menos a que chega em "O problema" (a cena presa fica no hero).
     const comTexto = c.section !== 'problema';
-    const taxa = comTexto ? motion.travelVhPerSecond : motion.travelVhPerSecondSemTexto;
-    const alturaMinVh = faixaIniVh + Math.round(total * taxa) + faixaFimVh;
+    const taxaBase = comTexto ? motion.travelVhPerSecond : motion.travelVhPerSecondSemTexto;
+    // v12: cada trecho pode ter o seu ritmo (`vhPorSegundo`); a zona soma o percurso de cada um.
+    const viagemVh = pendentes.reduce((s, id) => s + segundos(id) * (chapters.find((x) => x.id === id)?.vhPorSegundo ?? taxaBase), 0);
+    const alturaMinVh = faixaIniVh + Math.round(viagemVh) + faixaFimVh;
     zonas.push({
       trechos: pendentes.join(','),
       chegaEm: c.section,

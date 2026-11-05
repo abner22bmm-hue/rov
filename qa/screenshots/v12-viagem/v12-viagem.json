@@ -1,0 +1,134 @@
+{
+  "base": "http://127.0.0.1:43120",
+  "passo": 6,
+  "capturas": {
+    "desktop": {
+      "yFilmeIni": 1810,
+      "yFilmeFim": 13360,
+      "faixaIni": 10,
+      "faixaFim": 15160,
+      "max": 47428,
+      "vh": 900,
+      "pontos": [
+        {
+          "p": 0.0006917423259835703,
+          "y": 1810
+        },
+        {
+          "p": 0.20043233895373974,
+          "y": 4120
+        },
+        {
+          "p": 0.4001729355814959,
+          "y": 6430
+        },
+        {
+          "p": 0.599913532209252,
+          "y": 8740
+        },
+        {
+          "p": 0.7996541288370083,
+          "y": 11050
+        },
+        {
+          "p": 0.9993947254647644,
+          "y": 13360
+        }
+      ]
+    },
+    "mobile": {
+      "yFilmeIni": 1690,
+      "yFilmeFim": 12530,
+      "faixaIni": 10,
+      "faixaFim": 14220,
+      "max": 46031,
+      "vh": 844,
+      "pontos": [
+        {
+          "p": 0,
+          "y": 1690
+        },
+        {
+          "p": 0.20009220839096356,
+          "y": 3860
+        },
+        {
+          "p": 0.40018441678192723,
+          "y": 6030
+        },
+        {
+          "p": 0.6002766251728907,
+          "y": 8200
+        },
+        {
+          "p": 0.8003688335638542,
+          "y": 10370
+        },
+        {
+          "p": 0.9995389580451821,
+          "y": 12530
+        }
+      ]
+    }
+  },
+  "suavidade": {
+    "desktop": {
+      "baixado": "baixado 894/907",
+      "janelaPx": 2400,
+      "ida": {
+        "passos": 401,
+        "quadros": "269..456",
+        "saltoMax": 1,
+        "saltoMedio": 0.47,
+        "regressoes": 0,
+        "parados": 213,
+        "dtP50": 16.9,
+        "dtP95": 23,
+        "dtMax": 36.8,
+        "lentos33": 2
+      },
+      "volta": {
+        "passos": 401,
+        "quadros": "456..276",
+        "saltoMax": 2,
+        "saltoMedio": 0.46,
+        "regressoes": 1,
+        "parados": 219,
+        "dtP50": 16.7,
+        "dtP95": 20.4,
+        "dtMax": 69.8,
+        "lentos33": 3
+      },
+      "quadroFinal": 271
+    },
+    "mobile": {
+      "baixado": "baixado 445/454",
+      "janelaPx": 2400,
+      "ida": {
+        "passos": 401,
+        "quadros": "136..235",
+        "saltoMax": 1,
+        "saltoMedio": 0.25,
+        "regressoes": 0,
+        "parados": 301,
+        "dtP50": 35.6,
+        "dtP95": 52.9,
+        "dtMax": 169.4,
+        "lentos33": 269
+      },
+      "volta": {
+        "passos": 401,
+        "quadros": "235..138",
+        "saltoMax": 1,
+        "saltoMedio": 0.24,
+        "regressoes": 0,
+        "parados": 303,
+        "dtP50": 34.5,
+        "dtP95": 48,
+        "dtMax": 114.1,
+        "lentos33": 230
+      },
+      "quadroFinal": 136
+    }
+  }
+}

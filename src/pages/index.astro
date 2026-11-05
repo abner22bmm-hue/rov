@@ -103,7 +103,7 @@ function estiloDaZona(z: ZonaDeViagem): string {
             </Secao>
           );
         });
-        // Hero: fica preso (sticky) durante a viagem seguinte (S1→S2), que não tem texto; "O problema" vem logo depois.
+        // Hero: fica preso (sticky) durante a viagem seguinte (S1, v12: viagem única das nuvens à loja), que não tem texto; "O problema" vem logo depois.
         if (primeiro.prende) {
           const zonaSeguinte = zonaAntes('problema');
           if (!zonaSeguinte) return itens;

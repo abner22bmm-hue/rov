@@ -11,7 +11,7 @@
 //
 // Uso: node scripts/contraste.mjs [--reduzido] [--passo 450] [--ys 0,150,450] [--preset zonas]
 //        [--amostras N] [--detalhe] [--css "..."] [--sem-leitura] [--url http://...] [--out pasta]
-//   --preset zonas  posições por viewport: S2 ~30 %, S3 ~60 %, S4 ~10 % e ~50 %, S5 ~30 % (fração do trecho dentro da
+//   --preset zonas  posições por viewport: S1 ~30 % e ~70 %, S3 ~60 %, S4 ~10 % e ~50 %, S5 ~30 % (fração do trecho dentro da
 //                   zona de viagem), as 5 primeiras telas de cada zona e a cena do "O problema" (título e "visto").
 //                   Os números vêm de qa/screenshots/v11-base/luminancia.json (fundos mais claros do filme).
 //   --amostras N    repete cada posição N vezes, 800 ms entre elas (loops animados: hero, L2).
@@ -103,8 +103,8 @@ const posicoesDasZonas = (page) =>
     const maximo = document.documentElement.scrollHeight - vh;
     const caps = window.rovMotor?.manifest?.chapters ?? [];
     const dur = new Map(caps.map((c) => [c.id, c.seconds ?? 1]));
-    // [trecho, fração dentro do trecho] -> luminancia.json: S2 ~30 %, S3 ~60 %, S4 ~10 % e ~50 %, S5 ~30 %.
-    const alvos = [['S2', 0.3], ['S3', 0.6], ['S4', 0.1], ['S4', 0.5], ['S5', 0.3]];
+    // [trecho, fração dentro do trecho] -> luminancia.json: S1 ~30 % e ~70 %, S3 ~60 %, S4 ~10 % e ~50 %, S5 ~30 %.
+    const alvos = [['S1', 0.3], ['S1', 0.7], ['S3', 0.6], ['S4', 0.1], ['S4', 0.5], ['S5', 0.3]];
     const ys = new Set();
     for (const el of document.querySelectorAll('[data-zona]')) {
       const ids = (el.dataset.zona ?? '').split(',').map((i) => i.trim()).filter(Boolean);

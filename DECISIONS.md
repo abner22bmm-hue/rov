@@ -360,3 +360,29 @@ Formato: data · decisão · motivo · como reverter.
   grupos de links do header (desktop) ganharam um vidro escuro sutil em pílula, sem faixa de ponta a ponta. `text-shadow` não
   conta no `contraste.mjs`, por isso a pílula. Contraste medido: laranja "primeiro." 4,4:1, subtítulo 6,3:1, links 5,8:1.
   Reverter: voltar os `::before/::after` e o bloco `.header__nav ul` de `Hero.astro` ao commit e2b598c.
+
+## 2026-11-05 · v12 fase 1: viagem nova do hero (S1 única, 60 fps, scroll mais lento)
+- **Decisão 1, um vídeo só:** `assets/videos/S1.mp4` (original `2 (3) editado.mp4`, 1920×1080, 60 fps, 15,1 s) substitui S1 + S1b + S2
+  (movidos com `git mv` para `assets/videos/versao-anterior/v11/`). `S1` agora tem `section: 'problema'`; S1b e S2 saíram de
+  `chapters`. Os keyframes `S1b-fim`/`S2-fim` ficam em `assets/keyframes/from-video/`, sem uso; `S1-fim.png` foi regravado.
+- **Decisão 2, fps por trecho:** campo `fps` em `ChapterConfig` (`{ desktop, mobile }`, número ou `'nativo'`), lido por
+  `scripts/extract-frames.mjs` (`planoDoTrecho`) e por `filme.ts`; o manifest grava `chapters[].fps`. S1: 60 fps no desktop
+  (907 quadros, 56 MB) e **30 fps no celular** (454 quadros, 11 MB): a 60 fps o celular dava 21 MB, acima do limite de ~12 MB.
+  O scrub no celular com CPU 4× ficou igual ao das outras zonas (p50 ~25 ms em S1, S3 e S4, ver PROGRESS), então 30 fps é
+  por tamanho, não por engasgo. Qualidade e formato dos quadros (WebP q80/q70) não mudaram.
+- **Decisão 3, quadros pretos:** `pularInicio: 2` (quadros 0 e 1: luminância 16; o 2 já tem 175). O pipeline avisa se o primeiro
+  quadro gerado tiver luminância média < 25. Sobra 907 quadros (o vídeo tem 909).
+- **Decisão 4, ritmo:** `vhPorSegundo: 85` por trecho (zona de 1685 vh: 200 de transição + 1285 de filme + 200 de transição).
+  Teste de passos de 6 px (ida e volta, 2400 px no meio do filme): salto máximo de 1 quadro entre passos na ida e de 2 na volta,
+  nenhuma regressão de quadro. Para mais lento/rápido, mude só esse número. Reverter para o ritmo antigo: `vhPorSegundo: 50`.
+- **Decisão 5, cue:** `pouso-no-fio` foi para o quadro 844 (pouso na placa); acende o "visto há 14 h" pouco antes da transição para o L2.
+- **Decisão 6, rastro laranja desligado:** `src/config/trilha-s1.ts` ficou vazio (a trilha era do mergulho do S1 antigo; com a
+  lista vazia o efeito não monta). Religar: medir a andorinha no vídeo novo. A trilha antiga está no commit 2f642c9.
+- **Decisão 7, véu do hero:** o véu azul-escuro da base (`.secao.hero::after`) escurecia a cidade inteira, porque o hero fica
+  preso durante a viagem. `effects/hero-preso.ts` agora o apaga junto com o texto (variável `--veu-hero` + regra CSS injetada),
+  sem mexer em `Hero.astro`. Reverter: remover o bloco "v12" de `hero-preso.ts`.
+- **Outros ajustes:** painel `?debug=1` mostra `entregue N` (quadro realmente desenhado) e tem `id="rov-debug"`;
+  `scripts/contraste.mjs` amostra S1 (30 % e 70 %) em vez de S2; `qa/tests/v12-viagem.mjs` (capturas + suavidade).
+- **Atenção (peso):** o S1 desktop tem 56 MB de quadros e baixa inteiro 5 s após o load ou na primeira interação. A otimização
+  (qualidade/formato) é de outro agente, como combinado.
+- **Reverter:** `git revert` do commit da fase 1 e `npm run frames`.

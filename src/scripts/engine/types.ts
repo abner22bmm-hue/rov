@@ -49,6 +49,8 @@ export interface ChapterEntry {
   keyframe?: PorTela;
   theme: Theme;
   tint: string;
+  /** v12: quadros por segundo extraídos deste trecho (podem diferir do padrão global em `Manifest.fps`). */
+  fps?: PorTela<number>;
   focus: [number, number];
   cues: Cue[];
 }

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ffmpegPath from 'ffmpeg-static';
 import sharp from 'sharp';
-import { chapters, loops, motion } from '../src/config/motion.ts';
+import { chapters, loops, motion, fpsDoTrecho } from '../src/config/motion.ts';
 
 const VERSAO = '1.0.0'; // mude ao alterar a lógica: invalida o cache
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -80,13 +80,37 @@ async function contarQuadros(arq) {
 
 // ---------- normalização ----------
 
-/** Qualquer entrada → 1920×1080, 24 fps, sem áudio, H.264 (.cache/normalized/<id>.mp4). */
-async function normalizar(id, entrada) {
+/** fps da origem, lido do cabeçalho (ffprobe não vem no pacote). */
+async function fpsDaOrigem(entrada) {
+  const err = await new Promise((resolve) => {
+    const p = spawn(ffmpegPath, ['-hide_banner', '-nostdin', '-i', entrada], { stdio: ['ignore', 'ignore', 'pipe'] });
+    let e = '';
+    p.stderr.on('data', (d) => (e += d));
+    p.on('close', () => resolve(e));
+  });
+  const m = err.match(/Video:.*?,\s*([\d.]+)\s*fps/);
+  if (!m) throw new Error(`não consegui ler o fps de ${entrada}`);
+  return Number(m[1]);
+}
+
+/** fps por tela e do normalizado de um trecho (override `fps` e `pularInicio` do item em motion.ts). 'nativo' = fps da origem.
+ *  O normalizado fica no maior dos dois; `pularInicio` conta quadros desse fps (quadros pretos sobrando da edição). */
+async function planoDoTrecho(cfg, entrada) {
+  const pedido = { desktop: fpsDoTrecho(cfg, 'desktop'), mobile: fpsDoTrecho(cfg, 'mobile') };
+  const nativo = Object.values(pedido).includes('nativo') ? await fpsDaOrigem(entrada) : 0;
+  const desk = pedido.desktop === 'nativo' ? nativo : pedido.desktop;
+  const mob = pedido.mobile === 'nativo' ? nativo : pedido.mobile;
+  return { desk, mob, norm: Math.max(desk, mob), pular: cfg.pularInicio ?? 0 };
+}
+
+/** Qualquer entrada → 1920×1080, fps do normalizado (24 por padrão), sem áudio, H.264 (.cache/normalized/<id>.mp4). */
+async function normalizar(id, entrada, opc = {}) {
   const saida = path.join(P.norm, `${id}.mp4`);
   await mkdir(P.norm, { recursive: true });
+  const pula = opc.pular ? `,trim=start_frame=${opc.pular},setpts=PTS-STARTPTS` : '';
   await ffmpeg([
     '-i', entrada, '-map', '0:v:0', '-an',
-    '-vf', 'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,fps=24',
+    '-vf', `scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,fps=${opc.fps ?? 24}${pula}`,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', saida,
   ]);
   return saida;
@@ -110,14 +134,15 @@ async function trocar(origem, destino) {
 const jaNormalizados = new Set(); // com --force, normaliza cada vídeo uma só vez por execução
 
 /** Reaproveita o normalizado se foi feito a partir do mesmo vídeo. */
-async function garantirNormalizado(id, entrada, hashVideo, estado) {
+async function garantirNormalizado(id, entrada, hashVideo, estado, opc = {}) {
   const arq = path.join(P.norm, `${id}.mp4`);
   const reg = estado.norm[id];
-  if ((!FORCE || jaNormalizados.has(id)) && reg?.hash === hashVideo + VERSAO && existsSync(arq)) return { arq, quadros: reg.quadros };
+  const chave = hashVideo + VERSAO + (opc.fps && (opc.fps !== 24 || opc.pular) ? `|${opc.fps}|${opc.pular ?? 0}` : '');
+  if ((!FORCE || jaNormalizados.has(id)) && reg?.hash === chave && existsSync(arq)) return { arq, quadros: reg.quadros };
   jaNormalizados.add(id);
-  await normalizar(id, entrada);
+  await normalizar(id, entrada, opc);
   const quadros = await contarQuadros(arq);
-  estado.norm[id] = { hash: hashVideo + VERSAO, quadros };
+  estado.norm[id] = { hash: chave, quadros };
   return { arq, quadros };
 }
 
@@ -215,7 +240,10 @@ async function ssim(pngA, pngB) {
 
 /** Processa um trecho com vídeo. `anterior` = { id, ultimoPng } do trecho de vídeo imediatamente anterior, se houver. */
 async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
-  const { arq: norm } = await garantirNormalizado(cfg.id, video, hashVideo, estado);
+  const plano = await planoDoTrecho(cfg, video);
+  const desk = { ...DESK, fps: plano.desk };
+  const mob = { ...MOB, fps: plano.mob };
+  const { arq: norm } = await garantirNormalizado(cfg.id, video, hashVideo, estado, { fps: plano.norm, pular: plano.pular });
   const tmp = path.join(P.tmp, cfg.id);
   await rm(tmp, { recursive: true, force: true });
   await mkdir(tmp, { recursive: true });
@@ -224,7 +252,14 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
   const dirD = path.join(P.tmp, `${cfg.id}-desktop`);
   const dirM = path.join(P.tmp, `${cfg.id}-mobile`);
 
-  const [nD, nM] = await todos([gerarSequencia(norm, dirD, DESK), gerarSequencia(norm, dirM, MOB)]);
+  const [nD, nM] = await todos([gerarSequencia(norm, dirD, desk), gerarSequencia(norm, dirM, mob)]);
+
+  // v12: aviso se o primeiro quadro ainda é quase preto (sobra da edição): a transição do hero terminaria numa tela
+  // preta. Corrige-se com `pularInicio` no trecho (quadros do fps normalizado).
+  {
+    const m = (await sharp(path.join(dirD, '0001.webp')).removeAlpha().greyscale().stats()).channels[0].mean;
+    if (m < 25) console.warn(`[frames] AVISO ${cfg.id}: o primeiro quadro está quase preto (luminância média ${m.toFixed(0)}/255); use \`pularInicio\` em src/config/motion.ts`);
+  }
 
   // Emenda com o trecho anterior
   let seam = null;
@@ -234,8 +269,8 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
     const nota = await ssim(anterior.ultimoPng, primeiro);
     let fundidos = 0;
     if (nota < motion.seamBlend.threshold) {
-      fundidos = await fundirEmenda(dirD, DESK, anterior.ultimoPng, motion.seamBlend.frames);
-      await fundirEmenda(dirM, MOB, anterior.ultimoPng, motion.seamBlend.frames);
+      fundidos = await fundirEmenda(dirD, desk, anterior.ultimoPng, motion.seamBlend.frames);
+      await fundirEmenda(dirM, mob, anterior.ultimoPng, motion.seamBlend.frames);
     }
     seam = { from: anterior.id, to: cfg.id, ssim: arredonda(nota, 3), blended: fundidos };
   }
@@ -257,7 +292,8 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
   return {
     tipo: 'trecho', video: true,
     frames: { desktop: nD, mobile: nM },
-    seconds: arredonda(nD / DESK.fps),
+    seconds: arredonda(nD / desk.fps),
+    fps: { desktop: desk.fps, mobile: mob.fps }, pularInicio: plano.pular,
     theme: temaDe(cor.luminancia), tint: cor.tint, seam,
   };
 }
@@ -433,7 +469,8 @@ async function main() {
         continue;
       }
       const hashVideo = await hashArquivo(arqVideo);
-      const hashItem = hashTexto([hashVideo, VERSAO, params, tipo === 'trecho' ? (anterior ? anterior.hashVideo : '-') : ''].join('|'));
+      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio) ? JSON.stringify({ f: cfg.fps ?? null, p: cfg.pularInicio ?? 0 }) : '';
+      const hashItem = hashTexto([hashVideo, VERSAO, params, tipo === 'trecho' ? (anterior ? anterior.hashVideo : '-') : '', extra].join('|'));
       const selecionado = !ONLY || ONLY.has(id);
       const reg0 = estado.itens[id];
       let reg;
@@ -458,10 +495,14 @@ async function main() {
         // Último quadro normalizado serve de referência para a emenda seguinte
         const norm = path.join(P.norm, `${id}.mp4`);
         const ultimoPng = path.join(P.tmp, `${id}-ultimo.png`);
-        const { arq } = await garantirNormalizado(id, arqVideo, hashVideo, estado);
+        const plano = await planoDoTrecho(cfg, arqVideo);
+        const { arq } = await garantirNormalizado(id, arqVideo, hashVideo, estado, { fps: plano.norm, pular: plano.pular });
         await mkdir(P.tmp, { recursive: true });
         await ultimoQuadro(arq ?? norm, ultimoPng);
         anterior = { id, ultimoPng, hashVideo };
+        // Se um loop de vídeo da seção fica entre este trecho e o próximo (ex.: L2 em "O problema"), o próximo
+        // não parte do último quadro deste: não há emenda a fundir.
+        if (cfg.section && loopsPorSecao(cfg.section).some((l) => existsSync(path.join(P.videos, `${l.file}.mp4`)))) anterior = null;
       }
     } catch (e) {
       falhas.push(`${id}: ${e.message}`);
@@ -529,6 +570,7 @@ async function main() {
       return {
         ...comum, ext: 'webp',
         theme: c.theme ?? r.theme, tint: r.tint,
+        fps: r.video && r.fps ? r.fps : { desktop: DESK.fps, mobile: MOB.fps },
         focus: c.focus ?? FOCUS_PADRAO, cues: c.cues ?? [],
       };
     }),

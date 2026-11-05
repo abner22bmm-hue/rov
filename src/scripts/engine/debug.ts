@@ -13,6 +13,7 @@ export class PainelDebug {
     this.el = document.createElement('pre');
     this.el.setAttribute('aria-hidden', 'true');
     this.el.dataset.debug = '';
+    this.el.id = 'rov-debug';
     Object.assign(this.el.style, {
       position: 'fixed',
       right: '12px',
@@ -53,6 +54,7 @@ export class PainelDebug {
         `trecho  ${t.id} (${t.source})`,
         `quadro  ${quadro}`,
         `baixado ${quadros.baixados(t.id)}/${total}`,
+        `entregue ${quadros.indiceEntregue}`,
       );
     }
     linhas.push(`tela    ${this.tela}`, `loop    ${loop ?? '—'}`, `fps     ${this.fps}`, `pior    ${this.piorMs.toFixed(1)} ms`);

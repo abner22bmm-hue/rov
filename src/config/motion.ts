@@ -17,7 +17,7 @@ export type SectionId =
 export type Theme = 'light-on-dark' | 'dark-on-light';
 
 export interface ChapterConfig {
-  /** Nome do arquivo em assets/videos/ sem extensão (S1, S1b, S2…). */
+  /** Nome do arquivo em assets/videos/ sem extensão (S1, S2…). */
   id: string;
   /** Seção onde o trecho pousa; null = continua a zona de viagem com o trecho seguinte. */
   section: SectionId | null;
@@ -29,6 +29,20 @@ export interface ChapterConfig {
   focus?: [number, number];
   /** Marcações por quadro (índice desktop, base 0) que disparam animações sincronizadas com o vídeo. */
   cues?: { frame: number; name: string }[];
+  /** v12: quadros por segundo extraídos deste trecho, por tela; o que faltar usa `motion.fps`. `'nativo'` = todos os
+   *  quadros do vídeo de origem, nas duas telas. O cue (`frame`) conta quadros do conjunto desktop já com esse fps. */
+  fps?: { desktop?: number | 'nativo'; mobile?: number | 'nativo' } | 'nativo';
+  /** v12: quadros iniciais a descartar na normalização (sobra preta da edição; só os de luminância média < 25).
+   *  Conta quadros do fps normalizado (o maior entre desktop e mobile). */
+  pularInicio?: number;
+  /** v12: ritmo deste trecho, em vh de scroll por segundo de vídeo (sobrepõe `travelVhPerSecond[SemTexto]`). */
+  vhPorSegundo?: number;
+}
+
+/** fps com que o pipeline extrai os quadros do trecho na tela dada (número ou 'nativo'). */
+export function fpsDoTrecho(c: Pick<ChapterConfig, 'fps'>, tela: 'desktop' | 'mobile'): number | 'nativo' {
+  if (c.fps === 'nativo') return 'nativo';
+  return c.fps?.[tela] ?? motion.fps[tela];
 }
 
 export interface LoopConfig {
@@ -39,10 +53,23 @@ export interface LoopConfig {
 
 /** Ordem do filme. A ordem desta lista é a verdade (não a ordem alfabética dos arquivos). */
 export const chapters: ChapterConfig[] = [
-  { id: 'S1', section: null, placeholderSeconds: 6, focus: [0.62, 0.45] },
-  { id: 'S1b', section: null, placeholderSeconds: 6 },
-  // S2 (versão editada pelo Tony, nov/2026): a andorinha assenta no fio no quadro 94 (conferido por comparação de imagem).
-  { id: 'S2', section: 'problema', placeholderSeconds: 6, focus: [0.6, 0.45], cues: [{ frame: 94, name: 'pouso-no-fio' }] },
+  // v12 (05/11/2026): UM vídeo substitui a viagem inteira do hero (antigos S1 + S1b + S2, em assets/videos/versao-anterior/v11/):
+  // nuvens → cidade ao pôr do sol → rua → a andorinha pousa na placa de uma loja de portas fechadas. 1920×1080, 60 fps,
+  // 909 quadros. Os 2 primeiros são pretos (luminância média 16): descartados (`pularInicio`). Todos os outros entram
+  // (907 quadros): 60 fps no desktop e 30 fps no celular (a 60 fps o celular passaria de 21 MB; a 30 fica em ~11 MB).
+  // O scroll anda devagar (85 vh por segundo de vídeo ≈ 13 telas), ver DECISIONS.md.
+  // Cue `pouso-no-fio` (acende o "visto" da conversa em "O problema"): quadro 844 do conjunto extraído = quadro 846 do
+  // vídeo, em que as garras tocam a placa (conferido em contact sheet; o antigo S2 usava o quadro 94).
+  {
+    id: 'S1',
+    section: 'problema',
+    placeholderSeconds: 15,
+    focus: [0.58, 0.38],
+    fps: { desktop: 60, mobile: 30 },
+    pularInicio: 2,
+    vhPorSegundo: 85,
+    cues: [{ frame: 844, name: 'pouso-no-fio' }],
+  },
   { id: 'S3', section: 'rov-faz', placeholderSeconds: 8 },
   // S4 (versão editada): a 2ª, a 3ª e a 4ª andorinhas entram no bando nos quadros 49, 95 e 145 → um card de módulo cada.
   {
