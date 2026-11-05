@@ -38,6 +38,7 @@ export function filmeVisivel(t: number, sentido: Sentido, tela: Tela): boolean {
 
 export class Desintegrador {
   private readonly loop = document.createElement('canvas');
+  private readonly saidaCover = document.createElement('canvas');
   private readonly loopChegada = document.createElement('canvas');
   private readonly origem = document.createElement('canvas');
   private readonly destino = document.createElement('canvas');
@@ -49,6 +50,7 @@ export class Desintegrador {
   private readonly vinheta = document.createElement('canvas');
   private readonly nevoa = document.createElement('canvas');
   private readonly lctx = this.loop.getContext('2d')!;
+  private readonly scctx = this.saidaCover.getContext('2d', { alpha: false })!;
   private readonly lcctx = this.loopChegada.getContext('2d')!;
   private readonly octx = this.origem.getContext('2d')!;
   private readonly dctx = this.destino.getContext('2d')!;
@@ -65,6 +67,9 @@ export class Desintegrador {
   private fatias = new Float32Array(0);
   private chave = '';
   private chaveSaida = '';
+  private chaveCover = '';
+  private coverFocoX = -1;
+  private coverFocoY = -1;
   private chaveChegada = '';
   private chegadaVideo = false;
   private origemPronta = false;
@@ -122,6 +127,7 @@ export class Desintegrador {
   limparCongelamento(): void {
     this.chave = '';
     this.chaveSaida = '';
+    this.chaveCover = '';
     this.chaveChegada = '';
     this.chegadaVideo = false;
     this.origemPronta = false;
@@ -163,7 +169,21 @@ export class Desintegrador {
     this.loop.width = w; this.loop.height = h;
     this.lctx.drawImage(fonte, 0, 0, w, h);
     this.chaveSaida = chave;
+    this.chaveCover = '';
     return true;
+  }
+
+  /** Recorta o loop nítido uma vez por captura/resize; na fase A cada quadro só copia pixels no tamanho final. */
+  private cobrirSaida(ctx: CanvasRenderingContext2D, w: number, h: number, foco: [number, number]): void {
+    if (this.chaveCover !== this.chaveSaida || this.saidaCover.width !== w || this.saidaCover.height !== h
+      || this.coverFocoX !== foco[0] || this.coverFocoY !== foco[1]) {
+      if (this.saidaCover.width !== w) this.saidaCover.width = w;
+      if (this.saidaCover.height !== h) this.saidaCover.height = h;
+      desenharCoverCss(this.scctx, this.loop, w, h, foco);
+      this.chaveCover = this.chaveSaida;
+      this.coverFocoX = foco[0]; this.coverFocoY = foco[1];
+    }
+    ctx.drawImage(this.saidaCover, 0, 0);
   }
 
   /**
@@ -261,7 +281,7 @@ export class Desintegrador {
     // A captura começa em 0,5, depois da folga para seeked; nunca devolve pixels da pintura anterior.
     else t = this.segurar(t, t < 0.5 || this.capturarChegada(fonteLoop, chaveTransicao, cw, ch, focoLoop));
     if (t <= 0) {
-      if (saida) desenharCoverCss(ctx, this.loop, cw, ch, focoLoop);
+      if (saida) this.cobrirSaida(ctx, cw, ch, focoLoop);
       return true; // Na chegada o motor já pintou o último quadro do filme.
     }
     if (t >= LIMIAR_FINAL) {
@@ -300,7 +320,7 @@ export class Desintegrador {
     ctx.globalCompositeOperation = 'source-over';
     // Fase A: o loop (ou o filme, na chegada) continua nítido; só a vinheta e o degrau seco mexem nele.
     if (t < 0.1) {
-      if (saida) desenharCoverCss(ctx, this.loop, cw, ch, focoLoop);
+      if (saida) this.cobrirSaida(ctx, cw, ch, focoLoop);
       const cp = this.cctx;
       cp.globalCompositeOperation = 'source-over';
       cp.clearRect(0, 0, lw, lh);
