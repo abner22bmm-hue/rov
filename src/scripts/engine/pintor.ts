@@ -9,6 +9,8 @@ export class Pintor {
   private readonly desintegrador = new Desintegrador();
   private largura = 0;
   private altura = 0;
+  private larguraCss = 0;
+  private alturaCss = 0;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -24,8 +26,10 @@ export class Pintor {
   redimensionar(): boolean {
     const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
     // Área sem a barra de rolagem (igual ao <video> e à máscara, que ocupam 100% do palco fixo).
-    const w = Math.round(document.documentElement.clientWidth * dpr);
-    const h = Math.round(document.documentElement.clientHeight * dpr);
+    this.larguraCss = document.documentElement.clientWidth;
+    this.alturaCss = document.documentElement.clientHeight;
+    const w = Math.round(this.larguraCss * dpr);
+    const h = Math.round(this.alturaCss * dpr);
     if (w === this.largura && h === this.altura) return false;
     this.largura = this.canvas.width = w;
     this.altura = this.canvas.height = h;
@@ -47,8 +51,12 @@ export class Pintor {
 
   /** Cover com a mesma conta do CSS `object-position: x% y%` (para casar com o <video> e a máscara dos loops). */
   cobrirComoCss(img: Imagem, posicao: [number, number]): void {
-    const r = retanguloCss(img, this.largura, this.altura, posicao);
-    this.ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    // As medidas reais do vídeo evitam usar o tamanho do elemento; a conta não aloca por desenho.
+    const iw = img instanceof HTMLVideoElement ? img.videoWidth || img.width : img.width;
+    const ih = img instanceof HTMLVideoElement ? img.videoHeight || img.height : img.height;
+    const escala = Math.max(this.largura / iw, this.altura / ih);
+    const w = iw * escala, h = ih * escala;
+    this.ctx.drawImage(img, (this.largura - w) * posicao[0], (this.altura - h) * posicao[1], w, h);
   }
 
   /** Desintegra o loop congelado no filme (`saida`) ou o último quadro do filme no loop (`chegada`). */
@@ -61,11 +69,14 @@ export class Pintor {
     chave: string,
     filmePronto = true,
   ): boolean {
-    return this.desintegrador.desenhar(this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave, filmePronto);
+    return this.desintegrador.desenhar(
+      this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave, filmePronto,
+      this.larguraCss, this.alturaCss,
+    );
   }
 
   prepararTransicao(tela: 'desktop' | 'mobile', posicao: [number, number]): void {
-    this.desintegrador.preparar(tela, posicao);
+    this.desintegrador.preparar(tela, posicao, this.larguraCss, this.alturaCss);
   }
 
   congelarSaida(imgLoop: Imagem | null, chave: string, usarReserva: boolean): boolean {
@@ -113,17 +124,6 @@ export class Pintor {
     ctx.drawImage(folha, 0, limitar(desloc, 0, 1) * meia, folha.width, meia, 0, 0, cw, ch);
     ctx.restore();
   }
-}
-
-/** Retângulo de "cover" na semântica do CSS `object-position: x% y%`. */
-function retanguloCss(img: Imagem, cw: number, ch: number, posicao: [number, number]): { x: number; y: number; w: number; h: number } {
-  // <video>: o tamanho real do quadro está em videoWidth/videoHeight (width/height são o tamanho do elemento).
-  const iw = img instanceof HTMLVideoElement ? img.videoWidth || img.width : img.width;
-  const ih = img instanceof HTMLVideoElement ? img.videoHeight || img.height : img.height;
-  const escala = Math.max(cw / iw, ch / ih);
-  const w = iw * escala;
-  const h = ih * escala;
-  return { x: (cw - w) * posicao[0], y: (ch - h) * posicao[1], w, h };
 }
 
 function limitar(v: number, min: number, max: number): number {

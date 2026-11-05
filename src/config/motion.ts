@@ -127,6 +127,12 @@ export const motion = {
     modo: 'rolagem' as 'rolagem' | 'nuvem',
     /** Percurso próprio de scroll (em vh) para cada transição loop ↔ filme, somado à zona sem roubar do filme. */
     percursoVh: 70,
+    /** Resolução das camadas do efeito em relação aos pixels CSS; o fundo final continua nítido. */
+    resolucaoEfeito: { desktop: 0.5, mobile: 0.4 },
+    barrasGlitch: { desktop: 28, mobile: 12 },
+    feixesLuz: { desktop: 20, mobile: 10 },
+    /** Limite de alpha da textura que reúne névoa focal e feixes, inclusive no núcleo. */
+    alphaLuz: 0.44,
     coverMs: 350,
     revealMs: 450,
     shortTotalMs: 500,

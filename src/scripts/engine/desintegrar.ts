@@ -1,4 +1,6 @@
 // Transição reversível em quatro fases. Toda a variação depende do scroll, nunca do relógio.
+import { motion } from '../../config/motion';
+
 type Imagem = CanvasImageSource & { width: number; height: number };
 type Tela = 'desktop' | 'mobile';
 
@@ -7,21 +9,20 @@ export class Desintegrador {
   private readonly loopChegada = document.createElement('canvas');
   private readonly origem = document.createElement('canvas');
   private readonly comp = document.createElement('canvas');
-  private readonly mascara = document.createElement('canvas');
   private readonly feixes = document.createElement('canvas');
   private readonly franja = document.createElement('canvas');
-  private readonly amostra = document.createElement('canvas');
+  private readonly canais = document.createElement('canvas');
+  private readonly rampa = document.createElement('canvas');
+  private readonly raio = document.createElement('canvas');
   private readonly nevoa = document.createElement('canvas');
   private readonly lctx = this.loop.getContext('2d')!;
   private readonly lcctx = this.loopChegada.getContext('2d')!;
   private readonly octx = this.origem.getContext('2d')!;
   private readonly cctx = this.comp.getContext('2d')!;
-  private readonly mctx = this.mascara.getContext('2d')!;
   private readonly fctx = this.feixes.getContext('2d')!;
   private readonly rgb = this.franja.getContext('2d')!;
-  private readonly actx = this.amostra.getContext('2d', { willReadFrequently: true })!;
+  private readonly canaisCtx = this.canais.getContext('2d')!;
   private textura: CanvasPattern | null = null;
-  private erosao: CanvasGradient[] = [];
   /** [x, y, largura, altura, deslocamento, semente] em pixels do buffer. */
   private barras = new Float32Array(0);
   /** [y, altura, deslocamento] em pixels do buffer. */
@@ -30,7 +31,6 @@ export class Desintegrador {
   private chaveSaida = '';
   private chaveChegada = '';
   private origemPronta = false;
-  private franjaPronta = false;
   private largura = 0;
   private altura = 0;
   private focoX = -1;
@@ -38,7 +38,7 @@ export class Desintegrador {
   private tela: Tela = 'desktop';
 
   constructor() {
-    // A névoa é uma textura pequena reutilizada; nenhum gradiente ou ponto é alocado no desenho.
+    // Texturas pequenas reutilizadas: nenhum gradiente, caminho ou pixel é criado/lido por quadro.
     this.nevoa.width = this.nevoa.height = 192;
     const ctx = this.nevoa.getContext('2d')!;
     const g = ctx.createRadialGradient(96, 96, 0, 96, 96, 96);
@@ -48,8 +48,39 @@ export class Desintegrador {
     g.addColorStop(1, 'rgba(220,238,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 192, 192);
-    this.amostra.width = 160;
-    this.amostra.height = 100;
+
+    // Um feixe tem queda longitudinal e transversal, sem cunha nem ponta recortada.
+    this.raio.width = 256; this.raio.height = 32;
+    const rctx = this.raio.getContext('2d')!;
+    const longo = rctx.createLinearGradient(0, 0, 256, 0);
+    longo.addColorStop(0, 'rgba(253,253,254,0.95)');
+    longo.addColorStop(0.18, 'rgba(244,250,255,0.7)');
+    longo.addColorStop(0.5, 'rgba(220,238,255,0.28)');
+    longo.addColorStop(0.8, 'rgba(220,238,255,0.06)');
+    longo.addColorStop(1, 'rgba(220,238,255,0)');
+    rctx.fillStyle = longo;
+    rctx.fillRect(0, 0, 256, 32);
+    const borda = rctx.createLinearGradient(0, 0, 0, 32);
+    borda.addColorStop(0, 'rgba(255,255,255,0)');
+    borda.addColorStop(0.25, 'rgba(255,255,255,0.25)');
+    borda.addColorStop(0.5, '#fff');
+    borda.addColorStop(0.75, 'rgba(255,255,255,0.25)');
+    borda.addColorStop(1, 'rgba(255,255,255,0)');
+    rctx.globalCompositeOperation = 'destination-in';
+    rctx.fillStyle = borda;
+    rctx.fillRect(0, 0, 256, 32);
+
+    // Rampa de alpha suave no domínio [-10, 10]. Recortes fracionários substituem os 91 degraus antigos.
+    this.rampa.width = 2048; this.rampa.height = 1;
+    const mctx = this.rampa.getContext('2d')!;
+    const rampa = mctx.createLinearGradient(0, 0, 2048, 0);
+    rampa.addColorStop(0, 'rgba(255,255,255,0)');
+    for (let i = 0; i <= 32; i++) {
+      rampa.addColorStop(0.5 + i / 640, `rgba(255,255,255,${suave(0, 1, i / 32)})`);
+    }
+    rampa.addColorStop(1, '#fff');
+    mctx.fillStyle = rampa;
+    mctx.fillRect(0, 0, 2048, 1);
   }
 
   limparCongelamento(): void {
@@ -84,12 +115,12 @@ export class Desintegrador {
     return true;
   }
 
-  /** Prepara texturas no tempo ocioso, antes de o usuário entrar na transição. */
-  preparar(tela: Tela, foco: [number, number]): void {
-    const escala = tela === 'mobile' ? 0.75 : 1;
+  /** Prepara texturas no tempo ocioso; o pintor informa as medidas CSS guardadas no resize. */
+  preparar(tela: Tela, foco: [number, number], larguraCss: number, alturaCss: number): void {
+    const escala = motion.transitions.resolucaoEfeito[tela];
     this.garantirBuffers(
-      Math.max(1, Math.round(document.documentElement.clientWidth * escala)),
-      Math.max(1, Math.round(document.documentElement.clientHeight * escala)),
+      Math.max(1, Math.round(larguraCss * escala)),
+      Math.max(1, Math.round(alturaCss * escala)),
       tela, foco,
     );
   }
@@ -105,6 +136,8 @@ export class Desintegrador {
     tela: Tela,
     chaveTransicao: string,
     filmePronto: boolean,
+    larguraCss: number,
+    alturaCss: number,
   ): boolean {
     const cw = canvasDestino.width, ch = canvasDestino.height;
     if (cw <= 0 || ch <= 0) return false;
@@ -121,99 +154,114 @@ export class Desintegrador {
       if (sentido === 'saida') desenharCoverCss(ctx, loop, cw, ch, focoLoop);
       return true;
     }
-    if (t >= 0.9) {
+    if (t >= 0.95) {
       if (sentido === 'chegada') desenharCoverCss(ctx, loop, cw, ch, focoLoop);
-      return true; // Últimos 10% nítidos, sem preparar ou compor camadas invisíveis.
+      return true; // O resíduo chega continuamente a zero; os últimos 5% usam só o destino nítido.
     }
-    this.preparar(tela, focoLoop);
-    const lw = this.largura, lh = this.altura;
+    this.preparar(tela, focoLoop, larguraCss, alturaCss);
+    const lw = this.largura, lh = this.altura, comp = this.cctx;
     if (!this.origemPronta) {
       if (sentido === 'saida') desenharCoverCss(this.octx, loop, lw, lh, focoLoop);
       else this.octx.drawImage(canvasDestino, 0, 0, lw, lh);
+      this.prepararCanais();
       this.origemPronta = true;
-      this.franjaPronta = false;
     }
-    if (sentido === 'chegada') desenharCoverCss(ctx, loop, cw, ch, focoLoop);
+    if (t < 0.1) {
+      // A redução de resolução também entra suavemente; no começo a origem ainda é nítida.
+      if (sentido === 'saida') desenharCoverCss(ctx, loop, cw, ch, focoLoop);
+    } else if (sentido === 'chegada') desenharCoverCss(ctx, loop, cw, ch, focoLoop);
 
-    // Depois de 72%, a máscara já é transparente: só o pequeno resíduo focal ainda precisa desenhar.
+    // Todas as camadas são compostas no buffer reduzido e ampliadas numa única chamada no fim.
+    comp.globalCompositeOperation = 'source-over';
+    comp.globalAlpha = 1;
+    comp.clearRect(0, 0, lw, lh);
     if (t < 0.72) {
-      this.cctx.globalCompositeOperation = 'source-over';
-      this.cctx.clearRect(0, 0, lw, lh);
-      this.cctx.drawImage(this.origem, 0, 0);
+      comp.drawImage(this.origem, 0, 0);
       const arrasto = envelope(t, 0.12, 0.32, 0.52);
       if (arrasto > 0) {
         for (let i = 0; i < this.fatias.length; i += 3) {
           const y = this.fatias[i]!, h = this.fatias[i + 1]!;
           const dx = this.fatias[i + 2]! * arrasto;
-          // A base é contínua; fatias de 2–6 px não deixam as lacunas da implementação inicial.
-          this.cctx.drawImage(this.origem, 0, y, lw, h, dx, y, lw, h);
+          comp.drawImage(this.origem, 0, y, lw, h, dx, y, lw, h);
         }
       }
-      this.mctx.globalCompositeOperation = 'source-over';
-      this.mctx.globalAlpha = 1;
-      this.mctx.fillStyle = '#fff';
-      this.mctx.fillRect(0, 0, lw, lh);
-      this.mctx.globalCompositeOperation = 'destination-out';
-      this.mctx.globalAlpha = suave(0.1, 0.3, t);
-      this.mctx.fillStyle = this.textura!;
-      this.mctx.fillRect(0, 0, lw, lh);
-      this.mctx.globalAlpha = 1;
-      this.mctx.globalCompositeOperation = 'destination-in';
-      this.mctx.fillStyle = this.erosao[Math.min(90, Math.round(t * 100))]!;
-      this.mctx.fillRect(0, 0, lw, lh);
-      this.cctx.globalCompositeOperation = 'destination-in';
-      this.cctx.drawImage(this.mascara, 0, 0);
-      this.cctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(this.comp, 0, 0, cw, ch);
+      // Mesma trama e erosão da fase granular, sem o canvas intermediário de máscara.
+      comp.globalCompositeOperation = 'destination-out';
+      comp.globalAlpha = suave(0.1, 0.3, t);
+      comp.fillStyle = this.textura!;
+      comp.fillRect(0, 0, lw, lh);
+      comp.globalAlpha = 1;
+      this.aplicarRampa((t - 0.46) / 0.26, 0.28 / 0.26);
     }
 
-    ctx.save();
-    // Microfranja só nas bordas de alto contraste junto ao foco (2–4 px CSS).
+    // A separação dos canais da imagem real só difere nas bordas; a máscara suave limita a região focal.
     const franja = envelope(t, 0, 0.07, 0.2);
     if (franja > 0 && tela === 'desktop') {
-      if (!this.franjaPronta) { this.prepararFranja(); this.franjaPronta = true; }
-      ctx.globalAlpha = franja * 0.6;
-      ctx.drawImage(this.franja, 0, 0, cw, ch);
+      comp.globalAlpha = franja * 0.6;
+      comp.drawImage(this.franja, 0, 0);
     }
-    // A névoa abre a borda inferior esquerda; some antes da recomposição limpa desse lado.
-    const nevoa = envelope(t, 0.32, 0.51, 0.72);
+    const nevoa = envelope(t, 0.32, 0.51, 0.78);
     if (nevoa > 0) {
-      ctx.globalAlpha = nevoa * 0.92;
-      ctx.drawImage(this.nevoa, -cw * 0.45, ch * 0.08, cw * 1.35, ch * 1.55);
+      comp.globalAlpha = nevoa * 0.65;
+      comp.drawImage(this.nevoa, -lw * 0.45, lh * 0.08, lw * 1.35, lh * 1.55);
     }
     const fx = limitar(focoLoop[0] + 0.06, 0, 1), fy = limitar(focoLoop[1] - 0.02, 0, 1);
-    // Aos 72%, o efeito já cabe à direita; aos 82%, resta um tufo menor que 14% da largura.
-    const colapso = t < 0.72 ? 1 - 0.88 * suave(0.62, 0.72, t) : 0.12 * (1 - suave(0.72, 0.9, t));
-    const clarao = envelope(t, 0.42, 0.58, 0.9);
+    const restante = 1 - suave(0.65, 0.95, t);
+    const colapso = restante * restante;
+    const clarao = envelope(t, 0.42, 0.6, 0.95);
     if (clarao > 0) {
-      ctx.globalAlpha = clarao;
-      ctx.drawImage(this.feixes, fx * cw * (1 - colapso), fy * ch * (1 - colapso), cw * colapso, ch * colapso);
+      comp.globalAlpha = clarao * motion.transitions.alphaLuz;
+      comp.drawImage(this.feixes, fx * lw * (1 - colapso), fy * lh * (1 - colapso), lw * colapso, lh * colapso);
     }
-    const glitch = envelope(t, 0.45, 0.61, 0.88);
-    const escalaX = cw / lw, escalaY = ch / lh;
+    const glitch = envelope(t, 0.45, 0.6, 0.95);
+    const escala = motion.transitions.resolucaoEfeito[tela];
     if (glitch > 0) {
       for (let i = 0; i < this.barras.length; i += 6) {
         const s = this.barras[i + 5]!;
-        // Só as oito últimas microbarras sobrevivem ao colapso.
-        if (t > 0.76 && i < this.barras.length - 48) continue;
+        // Cada fatia desaparece suavemente; não há corte de quantidade de barras em um dado quadro.
+        const sobrevida = 1 - suave(0.66 + s * 0.12, 0.8 + s * 0.15, t);
+        const alpha = glitch * sobrevida * (0.35 + s * 0.3);
+        if (alpha <= 0) continue;
         const x = this.barras[i]!, y = this.barras[i + 1]!;
         const w = this.barras[i + 2]!, h = this.barras[i + 3]!;
         const dx = this.barras[i + 4]! * glitch;
-        const bx = (fx * lw + (x - fx * lw) * colapso + dx * colapso) * escalaX;
-        const by = (fy * lh + (y - fy * lh) * colapso) * escalaY;
-        const bw = w * escalaX * colapso, bh = Math.max(escalaY, h * escalaY * colapso);
-        ctx.globalAlpha = glitch * (0.45 + s * 0.35);
-        if (s < 0.5) ctx.drawImage(this.origem, x, y, w, h, bx, by, bw, bh);
-        else { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(bx, by, bw, bh); }
-        const fr = (2 + s * 2) * escalaX;
-        ctx.fillStyle = '#FF3322';
-        ctx.fillRect(bx - fr, by, fr, bh);
-        ctx.fillStyle = s > 0.5 ? '#00EAFF' : '#55FF88';
-        ctx.fillRect(bx + bw, by, fr, bh);
+        const bx = fx * lw + (x - fx * lw + dx) * colapso;
+        const by = fy * lh + (y - fy * lh) * colapso;
+        const bw = w * colapso, bh = h * colapso;
+        comp.globalAlpha = alpha;
+        comp.drawImage(this.origem, x, y, w, h, bx, by, bw, bh);
+        // Franja sutil feita dos próprios canais deslocados, em poucas fatias, sem pontas coloridas sólidas.
+        if (s > 0.7) {
+          const fr = (1.5 + s * 0.5) * escala * colapso;
+          comp.globalCompositeOperation = 'screen';
+          comp.globalAlpha = alpha * 0.12;
+          comp.drawImage(this.canais, x, y, w, h, bx - fr, by, bw, bh);
+          comp.drawImage(this.canais, lw + x, y, w, h, bx + fr, by, bw, bh);
+          comp.globalCompositeOperation = 'source-over';
+        }
+        if (s > 0.94) {
+          comp.globalAlpha = alpha * 0.14;
+          comp.fillStyle = '#FFFFFF';
+          comp.fillRect(bx, by, bw, bh);
+        }
       }
     }
-    ctx.restore();
+    comp.globalAlpha = 1;
+    // A esquerda abre antes. O restante contrai ao foco até 95%, sem a antiga queda brusca aos 72%.
+    if (t > 0.65) this.aplicarRampa(-0.1 + fx * suave(0.65, 0.78, t), 0.1);
+    ctx.globalAlpha = suave(0, 0.1, t);
+    ctx.drawImage(this.comp, 0, 0, cw, ch);
+    ctx.globalAlpha = 1;
     return true;
+  }
+
+  /** Alpha contínuo: 0 à esquerda de inicio e 1 após inicio + largura, em frações da tela. */
+  private aplicarRampa(inicio: number, largura: number): void {
+    const sx = (10 - inicio / largura) / 20 * this.rampa.width;
+    const sw = this.rampa.width / (20 * largura);
+    this.cctx.globalCompositeOperation = 'destination-in';
+    this.cctx.drawImage(this.rampa, sx, 0, sw, 1, 0, 0, this.largura, this.altura);
+    this.cctx.globalCompositeOperation = 'source-over';
   }
 
   private garantirBuffers(lw: number, lh: number, tela: Tela, foco: [number, number]): void {
@@ -221,50 +269,54 @@ export class Desintegrador {
       if (foco[0] === this.focoX && foco[1] === this.focoY) return;
       this.focoX = foco[0]; this.focoY = foco[1];
       this.origemPronta = false;
-      this.fctx.clearRect(0, 0, lw, lh);
       this.prepararFeixes(foco, tela);
       return;
     }
     this.largura = lw; this.altura = lh; this.tela = tela;
     this.focoX = foco[0]; this.focoY = foco[1];
     this.origemPronta = false; // Mantém o loop bruto congelado mesmo no resize.
-    for (const buf of [this.origem, this.comp, this.mascara, this.feixes, this.franja]) {
+    for (const buf of [this.origem, this.comp, this.feixes, this.franja]) {
       buf.width = lw; buf.height = lh;
     }
-    const escala = tela === 'mobile' ? 0.75 : 1;
+    this.canais.width = lw * 2; this.canais.height = lh;
+    const escala = motion.transitions.resolucaoEfeito[tela];
+    const escalaDaTrama = escala / (tela === 'mobile' ? 0.75 : 1);
     const tile = document.createElement('canvas');
-    tile.width = tile.height = 72;
+    tile.width = tile.height = Math.max(1, Math.round(72 * escalaDaTrama));
     const ctx = tile.getContext('2d')!;
-    ctx.fillRect(0, 0, 72, 72);
+    ctx.fillRect(0, 0, tile.width, tile.height);
     ctx.globalCompositeOperation = 'destination-out';
+    // Conserva o tamanho dos grãos e o espaçamento da trama anterior, inclusive no celular.
     const passo = tela === 'mobile' ? 9 : 6;
     for (let x = 0; x < 72; x += passo) {
       for (let y = 0; y < 72; y += passo) {
         const s = hash(x * 11 + y * 7);
         const lado = (2 + 3 * s) * escala;
-        if (s > 0.5) ctx.fillRect(x + 1, y + 1, lado, lado);
-        else { ctx.beginPath(); ctx.arc(x + passo / 2, y + passo / 2, lado / 2, 0, Math.PI * 2); ctx.fill(); }
+        if (s > 0.5) ctx.fillRect((x + 1) * escalaDaTrama, (y + 1) * escalaDaTrama, lado, lado);
+        else {
+          ctx.beginPath();
+          ctx.arc((x + passo / 2) * escalaDaTrama, (y + passo / 2) * escalaDaTrama, lado / 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
-    this.textura = this.mctx.createPattern(tile, 'repeat');
-    this.erosao = [];
-    for (let q = 0; q <= 90; q++) {
-      const g = this.mctx.createLinearGradient(0, 0, lw, 0);
-      for (let x = 0; x <= 8; x++) {
-        const alpha = 1 - suave(0.18 + 0.26 * x / 8, 0.46 + 0.26 * x / 8, q / 100);
-        g.addColorStop(x / 8, `rgba(255,255,255,${alpha})`);
-      }
-      this.erosao.push(g);
-    }
-    const n = tela === 'mobile' ? 20 : 44;
+    this.textura = this.cctx.createPattern(tile, 'repeat');
+    const n = motion.transitions.barrasGlitch[tela];
     this.barras = new Float32Array(n * 6);
-    this.fatias = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const a = hash(i * 13 + 7), b = hash(i * 29 + 3), c = hash(i * 47 + 11);
       const w = Math.min(lw * 0.2, (24 + a * 156) * escala);
-      const h = (3 + b * 11) * escala;
-      this.barras.set([Math.min(lw - w, lw * (0.38 + c * 0.5)), lh * (0.12 + a * 0.8), w, h, (b > 0.5 ? 1 : -1) * (15 + c * 40) * escala, b], i * 6);
-      this.fatias.set([lh * (i + 0.2) / n, (2 + a * 4) * escala, (b > 0.5 ? 1 : -1) * (8 + c * 34) * escala], i * 3);
+      const h = Math.min(lh * 0.08, (3 + b * 11) * escala);
+      this.barras.set([
+        Math.min(lw - w, lw * (0.38 + c * 0.5)), Math.min(lh - h, lh * (0.12 + a * 0.8)),
+        w, h, (b > 0.5 ? 1 : -1) * (15 + c * 40) * escala, b,
+      ], i * 6);
+    }
+    const nf = tela === 'mobile' ? 20 : 44;
+    this.fatias = new Float32Array(nf * 3);
+    for (let i = 0; i < nf; i++) {
+      const a = hash(i * 13 + 7), b = hash(i * 29 + 3), c = hash(i * 47 + 11);
+      this.fatias.set([lh * (i + 0.2) / nf, (2 + a * 4) * escala, (b > 0.5 ? 1 : -1) * (8 + c * 34) * escala], i * 3);
     }
     this.prepararFeixes(foco, tela);
   }
@@ -272,63 +324,53 @@ export class Desintegrador {
   private prepararFeixes(foco: [number, number], tela: Tela): void {
     const ctx = this.fctx, w = this.largura, h = this.altura;
     const fx = limitar(foco[0] + 0.06, 0, 1) * w, fy = limitar(foco[1] - 0.02, 0, 1) * h;
-    const diagonal = Math.hypot(w, h);
-    const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, diagonal * 0.75);
-    g.addColorStop(0, '#FDFDFE');
-    g.addColorStop(0.2, 'rgba(253,253,254,0.92)');
-    g.addColorStop(0.65, 'rgba(220,238,255,0.48)');
-    g.addColorStop(1, 'rgba(220,238,255,0)');
-    ctx.fillStyle = g;
-    const n = tela === 'mobile' ? 12 : 30;
-    ctx.beginPath();
+    const diagonal = Math.hypot(w, h), escala = motion.transitions.resolucaoEfeito[tela];
+    ctx.clearRect(0, 0, w, h);
+    // Névoa e feixes ficam no mesmo sprite: o alpha final do conjunto nunca ultrapassa alphaLuz.
+    ctx.globalAlpha = 0.42;
+    ctx.drawImage(this.nevoa, fx - w * 0.45, fy - h * 0.6, w * 0.9, h * 1.2);
+    const n = motion.transitions.feixesLuz[tela];
     for (let i = 0; i < n; i++) {
       const s = hash(i * 19 + 5), b = hash(i * 37 + 17);
-      const ang = i / n * Math.PI * 2 + (s - 0.5) * 0.1;
-      const abertura = (0.015 + b * 0.055) / 2;
-      const comprimento = diagonal * (0.25 + s * 0.5);
-      const ux = Math.cos(ang), uy = Math.sin(ang);
-      ctx.moveTo(fx, fy);
-      // Pontas irregulares com entalhes; toda a geometria nasce uma vez, fora do desenho.
-      for (let j = 0; j < 7; j++) {
-        const lateral = (j / 6 * 2 - 1) * abertura * comprimento;
-        const longo = comprimento * (j % 2 ? 0.86 : 1);
-        ctx.lineTo(fx + ux * longo - uy * lateral, fy + uy * longo + ux * lateral);
-      }
-      ctx.closePath();
+      const ang = i / n * Math.PI * 2 + (s - 0.5) * 0.35;
+      const comprimento = diagonal * (0.18 + s * 0.42);
+      const largura = (4 + b * 16) * escala;
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(ang);
+      ctx.globalAlpha = 0.22 + b * 0.32;
+      ctx.drawImage(this.raio, 0, -largura / 2, comprimento, largura);
+      ctx.restore();
     }
-    ctx.fill();
     const nucleo = Math.min(w, h) * 0.2;
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = 0.65;
     ctx.drawImage(this.nevoa, fx - nucleo, fy - nucleo, nucleo * 2, nucleo * 2);
     ctx.globalAlpha = 1;
-    // Pigmento nas extremidades dos feixes, sem ruído aleatório por quadro.
-    ctx.fillStyle = 'rgba(244,250,255,0.55)';
-    for (let i = 0; i < n * 5; i++) {
-      const ang = hash(i * 31) * Math.PI * 2;
-      const r = diagonal * (0.12 + 0.3 * hash(i * 17));
-      ctx.fillRect(fx + Math.cos(ang) * r, fy + Math.sin(ang) * r, 1.5, 1.5);
-    }
   }
 
-  private prepararFranja(): void {
-    const ctx = this.rgb, w = this.largura, h = this.altura;
-    ctx.clearRect(0, 0, w, h);
-    if (this.tela === 'mobile') return; // No celular, a franja fica apenas nas barras.
-    this.actx.drawImage(this.origem, 0, 0, 160, 100);
-    const pixels = this.actx.getImageData(0, 0, 160, 100).data;
-    for (let y = 1; y < 99; y++) {
-      for (let x = 1; x < 159; x++) {
-        const dx = (x / 160 - this.focoX) / 0.24, dy = (y / 100 - this.focoY) / 0.35;
-        if (dx * dx + dy * dy > 1) continue;
-        const i = (y * 160 + x) * 4;
-        const contraste = Math.abs(pixels[i]! - pixels[i - 4]!) + Math.abs(pixels[i + 1]! - pixels[i - 3]!) + Math.abs(pixels[i + 2]! - pixels[i - 2]!);
-        if (contraste < 95) continue;
-        const px = x / 160 * w, py = y / 100 * h;
-        ctx.fillStyle = '#FF3B30'; ctx.fillRect(px - 3, py, 2, 2);
-        ctx.fillStyle = '#00E5FF'; ctx.fillRect(px + 1, py, 2, 2);
-        ctx.fillStyle = '#38F2B2'; ctx.fillRect(px + 3, py + 1, 1, 1);
-      }
-    }
+  private prepararCanais(): void {
+    const ctx = this.canaisCtx, w = this.largura, h = this.altura;
+    // Extração por composição, uma vez por captura; sem getImageData nem sincronização de leitura da GPU.
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(this.origem, 0, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = '#FF0000'; ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(this.origem, w, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = '#00FFFF'; ctx.fillRect(w, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    if (this.tela === 'mobile') return;
+
+    const rgb = this.rgb, deslocamento = 2 * motion.transitions.resolucaoEfeito.desktop;
+    rgb.clearRect(0, 0, w, h);
+    rgb.globalCompositeOperation = 'source-over';
+    rgb.drawImage(this.canais, 0, 0, w, h, -deslocamento, 0, w, h);
+    rgb.globalCompositeOperation = 'lighter';
+    rgb.drawImage(this.canais, w, 0, w, h, deslocamento, 0, w, h);
+    rgb.globalCompositeOperation = 'destination-in';
+    rgb.drawImage(this.nevoa, (this.focoX - 0.24) * w, (this.focoY - 0.35) * h, w * 0.48, h * 0.7);
+    rgb.globalCompositeOperation = 'source-over';
   }
 }
 
