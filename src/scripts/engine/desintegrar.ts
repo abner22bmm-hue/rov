@@ -341,7 +341,7 @@ export class Desintegrador {
       const u = t - 0.36;
       cp.globalAlpha = poeira;
       cp.drawImage(this.poeira, u * lw * 0.06, -u * lh * 0.03);
-      cp.globalAlpha = poeira * 0.7;
+      cp.globalAlpha = poeira;
       cp.drawImage(this.poeira, -u * lw * 0.04, u * lh * 0.05);
       cp.globalAlpha = 1;
       temComp = true;
@@ -358,7 +358,7 @@ export class Desintegrador {
       if (a > 0.004) {
         const dpr = cw / Math.max(1, larguraCss);
         const w = Math.max(2 * dpr, 0.14 * cw * suave(0.51, 0.64, t));
-        const h = (2 - 0.5 * suave(0.5, 0.52, t)) * dpr;
+        const h = (t < 0.51 ? 2 : 1.5) * dpr;
         ctx.globalAlpha = a;
         ctx.fillStyle = this.laranja;
         ctx.fillRect(fx * cw - w / 2, fy * ch - h / 2, w, h);
