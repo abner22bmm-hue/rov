@@ -13,6 +13,8 @@
   --cloud: #fdfdfe;
   --orange: #ff6a00;
   --orange-hover: #e85f00;
+  /* v11: o preto da transição loop ↔ filme (o mesmo de motion.transitions.corPreto). */
+  --preto-filme: #03060c;
   /* Contraste AA (DECISIONS.md): #FF6A00 com texto branco dá só 2,9:1.
      Botão laranja: fundo --orange-cta com texto branco em 800 e ≥ 1.1875rem (texto grande, 3,5:1).
      Texto laranja pequeno sobre fundo claro: --orange-text (5,3:1). */

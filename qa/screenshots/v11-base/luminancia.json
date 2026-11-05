@@ -1,0 +1,12 @@
+{
+  "fonte": "qa/tarefas/v11-plano.md, seção 2e (p95 da luminância relativa do fundo, medido pelo Fable 5.1 nos quadros de /tmp/v11-plano/ em 05/11/2026)",
+  "uso": "3a/3b/3c: onde o texto corre sobre fundo claro e precisa de superfície (faixa por linha) para AA",
+  "regioes": [
+    { "fundo": "L2", "regiao": "título, x 0–45%, y 20–45%", "p95": 0.28, "consequencia": "H2 branco passa 3:1 sem caixa" },
+    { "fundo": "L2", "regiao": "'visto', x 62–87%, y 50–57% (peito da andorinha)", "p95": [0.74, 0.78], "consequencia": "branco ≈1,3:1 — precisa de superfície" },
+    { "fundo": "S2 ~30%", "regiao": "coluna esquerda", "p95": [0.59, 0.66], "consequencia": "nenhum alpha translúcido passa texto pequeno" },
+    { "fundo": "S3 ~60%", "regiao": "coluna esquerda", "p95": [0.66, 0.91], "consequencia": "idem" },
+    { "fundo": "S4 ~10% / ~50%", "regiao": "coluna esquerda", "p95": [0.8, 0.96], "consequencia": "idem" },
+    { "fundo": "Placeholder (#0077D9 + nuvem 0,22)", "regiao": "qualquer", "p95": 0.3, "consequencia": "branco 3,2:1 sem superfície" }
+  ]
+}

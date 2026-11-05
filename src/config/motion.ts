@@ -72,27 +72,26 @@ export const loops: LoopConfig[] = [
  *  Chave = id HTML da seção (o `secao` se repete: prova e perguntas dividem o fundo de por-que e pra-quem).
  *  borda = onde a nuvem encosta; altura em vh; densidade 0–1 (discreta, para não competir com o texto). */
 export const divisoresMeioTom: Record<string, { borda: 'topo' | 'base'; alturaVh: number; densidade: number }> = {
-  solucoes: { borda: 'topo', alturaVh: 26, densidade: 0.42 },
-  'por-que': { borda: 'topo', alturaVh: 22, densidade: 0.4 },
-  'pra-quem': { borda: 'topo', alturaVh: 22, densidade: 0.4 },
-  contato: { borda: 'topo', alturaVh: 26, densidade: 0.42 },
+  // v11 (D8): vazio — o texto agora corre sobre as zonas de viagem e as nuvens de meio-tom ficariam atrás dele.
+  // O código dos divisores continua em Secao.astro; para voltar, repor as entradas (solucoes, por-que, pra-quem, contato).
 };
 
 export const motion = {
   /** Loop exibido enquanto a seção está parada, quando o manifest não define um vídeo próprio. */
+  // v11 (pedido do Tony): o loop do pássaro se coçando (L2) aparece UMA vez, em "O problema", onde ele pousa no fio.
+  // As outras seções correm sobre os vídeos do scroll (ou o degradê provisório de S5–S9).
   loopPorSecao: {
     problema: 'L2',
-    'rov-faz': 'L2',
-    'como-funciona': 'L2',
-    solucoes: 'L2',
-    'por-que': 'L2',
-    'pra-quem': 'L2',
-    contato: 'L2',
   } as Partial<Record<SectionId, 'L0' | 'L2' | 'LF'>>,
-  /** Altura da zona de viagem por segundo de vídeo (8 s → 264vh). Era 18 (8 s → 144vh): o Tony achou que os
-   *  vídeos passavam rápido demais. 33 deixa cada trecho de 8 s com ~2,6 telas de rolagem (1,8× mais lento),
-   *  ainda curto o bastante para a página não ficar arrastada. Valores entre 30 e 36 são razoáveis. */
-  travelVhPerSecond: 33,
+  /** Altura mínima da zona de viagem por segundo de vídeo, quando há texto correndo por cima (v11: 8 s → 400vh = 4 telas,
+   *  o mínimo pedido pelo Tony). A zona cresce além disso se o texto que passa por cima for mais longo (src/lib/filme.ts).
+   *  Histórico: 18 (8 s → 144vh) → 33 (264vh) → 50. */
+  travelVhPerSecond: 50,
+  /** v11: zonas sem texto por cima (a viagem do hero, S1→S2). Fica igual ao mínimo do Tony (4 telas por 8 s); o plano
+   *  sugeria 40 para encurtar a página — ver DECISIONS.md (05/11, v11 fase 0). */
+  travelVhPerSecondSemTexto: 50,
+  /** v11 (D10): alpha máximo das nuvens de meio-tom do degradê provisório (S5–S9), para o texto correr por cima. */
+  placeholderNuvensAlpha: { desktop: 0.22, mobile: 0.12 },
   /** Suavização do filme: o quadro exibido persegue a posição real do scroll com amortecimento exponencial
    *  (independe da taxa de quadros). `tauMs` = tempo para cobrir ~63% da distância; maior = mais macio e mais
    *  atrasado. O celular tem só 12 fps nos quadros e toque nativo (sem inércia do Lenis), então amortece mais.
@@ -126,7 +125,18 @@ export const motion = {
      *  (faixa própria de scroll, reversível); 'nuvem' = cobertura branca de meio-tom por tempo (legado). */
     modo: 'rolagem' as 'rolagem' | 'nuvem',
     /** Percurso próprio de scroll (em vh) para cada transição loop ↔ filme, somado à zona sem roubar do filme. */
-    percursoVh: 70,
+    percursoVh: 200,
+    /** v11: transição PRETA (números do Gemini 4 Argon, qa/tarefas/v11-argon.md). Cor do preto, janela de t em que a
+     *  tela fica só preta, semente laranja da cena nova, poeira de meio-tom (pontos), arrasto máximo (px CSS a 1440 de
+     *  largura; o efeito escala pela largura e pela resolução) e a partir de que t o motor volta a pintar o quadro
+     *  extremo em resolução integral (saída) / até que t ele ainda aparece (chegada). */
+    corPreto: '#03060C',
+    janelaPreto: [0.4, 0.64] as [number, number],
+    sementeLaranja: true,
+    poeira: { desktop: 150, mobile: 50 },
+    arrastoMaxPx: { saida: 68, chegada: 52 },
+    integralSaida: { desktop: 0.78, mobile: 0.7 },
+    integralChegada: 0.1,
     /** Resolução das camadas do efeito em relação aos pixels CSS; o fundo final continua nítido. */
     resolucaoEfeito: { desktop: 0.5, mobile: 0.34 },
     barrasGlitch: { desktop: 28, mobile: 9 },

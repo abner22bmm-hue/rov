@@ -299,3 +299,17 @@ Formato: data · decisão · motivo · como reverter.
 - **Motivo:** modo noturno ("não parar"); a espera de ~4 h deixaria a noite parada. A banca não é afetada (código e
   servidor dela ficam congelados).
 - **Reverter:** nada a reverter na banca; na principal, os commits do v11 são separados por fase.
+
+## 2026-11-05 · v11 fase 0: plano do Fable, parâmetros do Argon e valores de motion.ts
+- **Decisão:** plano de execução em `qa/tarefas/v11-plano.md` (Fable 5.1: 4 leitores → rascunho → 4 críticas → versão
+  melhorada; segue sem aprovação, como pediu o Tony). Parâmetros da transição preta do Gemini 4 Argon em
+  `qa/tarefas/v11-argon.md`. Valores aplicados em `src/config/motion.ts`: `percursoVh` 70 → 200; `loopPorSecao` só
+  `problema: 'L2'`; `divisoresMeioTom` vazio; `travelVhPerSecond` 33 → 50; `travelVhPerSecondSemTexto: 50`;
+  `placeholderNuvensAlpha` 0,22/0,12; chaves novas em `transitions` (`corPreto`, `janelaPreto`, `sementeLaranja`,
+  `poeira`, `arrastoMaxPx`, `integralSaida`, `integralChegada`). Token `--preto-filme: #03060c`.
+- **Desvio do plano (D6):** o plano sugeria 40vh/s na viagem do hero (sem texto) para encurtar a página, abaixo do
+  mínimo do Tony (~4 telas por 8 s = 50vh/s). Como as decisões do Tony não se discutem e ele disse que a página mais
+  longa está ok, ficou 50 também no hero. Se a viagem do hero parecer longa demais, baixar `travelVhPerSecondSemTexto`.
+- **Notas do orquestrador no plano:** revisão final no Gemini 3.8 Flash High (agy), não no Codex (pedido do Tony);
+  construtores como agentes de workflow (Sonnet 5.5 / Opus 5.5).
+- **Reverter:** `git revert` do commit da fase 0 (os valores antigos voltam).
