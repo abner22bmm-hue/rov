@@ -1,0 +1,42 @@
+{
+  "url": "http://127.0.0.1:4400",
+  "data": "2026-11-05T02:34:07.483Z",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "screenshots": [
+    "qa/screenshots/v11-base/desktop/00-pagina-inteira.png",
+    "qa/screenshots/v11-base/desktop/01-hero.png",
+    "qa/screenshots/v11-base/desktop/02-problema.png",
+    "qa/screenshots/v11-base/desktop/03-rov-faz.png",
+    "qa/screenshots/v11-base/desktop/04-modulos.png",
+    "qa/screenshots/v11-base/desktop/05-como-funciona.png",
+    "qa/screenshots/v11-base/desktop/06-solucoes.png",
+    "qa/screenshots/v11-base/desktop/07-por-que.png",
+    "qa/screenshots/v11-base/desktop/08-por-que.png",
+    "qa/screenshots/v11-base/desktop/09-pra-quem.png",
+    "qa/screenshots/v11-base/desktop/10-pra-quem.png",
+    "qa/screenshots/v11-base/desktop/11-contato.png",
+    "qa/screenshots/v11-base/desktop/12-rodape.png",
+    "qa/screenshots/v11-base/mobile/00-pagina-inteira.png",
+    "qa/screenshots/v11-base/mobile/01-hero.png",
+    "qa/screenshots/v11-base/mobile/02-problema.png",
+    "qa/screenshots/v11-base/mobile/03-rov-faz.png",
+    "qa/screenshots/v11-base/mobile/04-modulos.png",
+    "qa/screenshots/v11-base/mobile/05-como-funciona.png",
+    "qa/screenshots/v11-base/mobile/06-solucoes.png",
+    "qa/screenshots/v11-base/mobile/07-por-que.png",
+    "qa/screenshots/v11-base/mobile/08-por-que.png",
+    "qa/screenshots/v11-base/mobile/09-pra-quem.png",
+    "qa/screenshots/v11-base/mobile/10-pra-quem.png",
+    "qa/screenshots/v11-base/mobile/11-contato.png",
+    "qa/screenshots/v11-base/mobile/12-rodape.png"
+  ],
+  "errosConsole": [],
+  "avisosConsole": [],
+  "errosPagina": [],
+  "respostasComErro": [],
+  "requisicoesFalhas": [],
+  "ok": true
+}
