@@ -349,9 +349,14 @@ Formato: data · decisão · motivo · como reverter.
   do header já abre o WhatsApp); `ctaSecundario` removida de `copy.ts` por não ter outro uso. Reverter: voltar
   `copy.hero.ctaPrincipal` para `'Agendar diagnóstico'` em `copy.ts`.
 - **Decisão 3, indicador de scroll** ("role para ver como") removido do hero; `hero-preso.ts` e `copy.indicadorScroll` ajustados.
-- **Contraste (regra 10):** sem a faixa/contorno, o branco e o laranja sobre as nuvens não passam; por isso há um véu azul-escuro
+- **Contraste (regra 10; ajustado depois, ver o fim desta entrada):** sem a faixa/contorno, o branco e o laranja sobre as nuvens não passam; por isso há um véu azul-escuro
   só na base do hero e um véu fino no topo (links do header sobre as letras brancas). Medido com `scripts/contraste.mjs`: 0 abaixo
   da meta (laranja "primeiro." 4,3:1). Com véu mais leve o laranja caiu para 2,5:1. Os véus são `::before/::after` da seção.
 - **Pendência:** `npm run frames` regravou `assets/keyframes/from-video/L0-inicio.png` (saída do script, agora do vídeo novo;
   a versão antiga está no git). A tabela de `assets/videos/README.md` precisa citar o novo original `hf_20261105_213701_d684e51b-….mp4`.
 - **Reverter:** `git revert` do commit v12 e restaurar `assets/videos/versao-anterior/L0-hero-loop.mp4`, depois `npm run frames`.
+- **Ajuste fino do hero (mesmo dia):** o degradê de largura total deixou o céu "noturno". Agora o escurecimento é uma elipse
+  radial só no canto inferior esquerdo, atrás do texto (no celular, degradê só na base); o topo tem um véu curto e leve e os
+  grupos de links do header (desktop) ganharam um vidro escuro sutil em pílula, sem faixa de ponta a ponta. `text-shadow` não
+  conta no `contraste.mjs`, por isso a pílula. Contraste medido: laranja "primeiro." 4,4:1, subtítulo 6,3:1, links 5,8:1.
+  Reverter: voltar os `::before/::after` e o bloco `.header__nav ul` de `Hero.astro` ao commit e2b598c.

@@ -322,3 +322,4 @@ Lista completa na entrada da volta 07 acima e em `qa/banca/rodada-2/chefe.md`. A
 - Hero refeito conforme o print do Tony: título 2 linhas enorme (branco + "primeiro." laranja), subtítulo numa linha, um botão "Quero meu agente →", sem indicador de scroll nem segundo botão; véus azul-escuros para o contraste AA.
 - Verificação: build e `astro check` sem erro; `npm run qa` OK; `scripts/contraste.mjs` 0 abaixo da meta. Screenshots em `qa/screenshots/v12-hero/`.
 - Para testar: `npm run build && npm run preview`.
+- Ajuste fino: escurecimento só atrás do texto (elipse no canto inferior esquerdo), nuvens da direita claras; header com pílulas de vidro escuro atrás dos links (desktop).
