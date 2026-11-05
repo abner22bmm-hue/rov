@@ -104,13 +104,19 @@ await suite('responsivo-acessibilidade', async ({ browser, test }) => {
       await test(`${prefix} layout #${id}`, async () => {
         const ys = await page.evaluate(id => {
           const el = document.getElementById(id);
+          // Na fase 2 só "O problema" mantém cena presa; as demais seções correm em fluxo sobre `.zona--trecho`.
+          // O ramo `.fixa` (desktop) só existe no build de F0 e fica inerte na fase 2; permite rodar os dois builds.
           const scene = el.closest('.cena--ativa') || (innerWidth >= 820 && document.documentElement.classList.contains('motor-ativo') ? el.closest('.fixa') : null);
           if (scene) {
             const start = scene.getBoundingClientRect().top + scrollY;
             return [start + Math.max(0, scene.offsetHeight - innerHeight) * (scene.classList.contains('fixa') ? 1 : 0.92)];
           }
           const r = el.getBoundingClientRect(); const top = r.top + scrollY;
-          return [...new Set([Math.max(0, top - 96), Math.max(0, top + r.height - innerHeight + 30)])];
+          const pontos = [Math.max(0, top - 96), Math.max(0, top + r.height - innerHeight + 30)];
+          // Dentro de uma zona de viagem: também o fim da zona (aí os três módulos já precisam estar visíveis).
+          const zona = el.closest('.zona--trecho');
+          if (zona) pontos.push(Math.max(0, zona.getBoundingClientRect().bottom + scrollY - innerHeight));
+          return [...new Set(pontos)].sort((a, b) => a - b);
         }, id);
         const samples = [];
         for (const [i, y] of ys.entries()) {
@@ -155,7 +161,21 @@ await suite('responsivo-acessibilidade', async ({ browser, test }) => {
     });
     if (motion === 'reduce') await test(`${prefix} movimento reduzido e fundo estático`, async () => {
       check.equal(await page.evaluate(() => document.documentElement.classList.contains('motor-ativo')), false);
-      check.equal(await page.locator('.zona:visible').count(), 0);
+      // A zona vazia do hero continua oculta; `.zona--trecho` colapsa (sem altura mínima nem recuos) e as seções voltam a
+      // ter pelo menos 100svh, sem `--batida` escrita pelo motor (plano v11, seção 2f).
+      check.equal(await page.locator('.zona:not(.zona--trecho):visible').count(), 0);
+      const reduzido = await page.evaluate(() => ({
+        zonas: [...document.querySelectorAll('.zona--trecho')].map(z => {
+          const cs = getComputedStyle(z);
+          return { zona: z.dataset.zona, minHeight: cs.minHeight, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom };
+        }).filter(z => z.minHeight !== '0px' || z.paddingTop !== '0px' || z.paddingBottom !== '0px'),
+        baixas: [...document.querySelectorAll('.zona--trecho .secao')]
+          .filter(s => s.offsetHeight < innerHeight - 1).map(s => ({ id: s.id, altura: s.offsetHeight, tela: innerHeight })),
+        batidas: [...document.querySelectorAll('[style*="--batida"]')].map(e => e.id || e.className).slice(0, 5),
+      }));
+      check.deepEqual(reduzido.zonas, [], '.zona--trecho precisa colapsar com movimento reduzido');
+      check.deepEqual(reduzido.baixas, [], 'seção dentro de zona com menos de 100svh em movimento reduzido');
+      check.deepEqual(reduzido.batidas, [], '--batida não pode existir com movimento reduzido');
       check.ok(await page.locator('#inicio').evaluate(el => getComputedStyle(el).backgroundImage !== 'none'));
       return 'motor inativo, zonas ocultas, keyframe do hero presente';
     });
