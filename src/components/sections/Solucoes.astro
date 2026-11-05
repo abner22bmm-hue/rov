@@ -11,7 +11,7 @@ const c = copy.solucoes;
 
 <Secao id="solucoes" secao="solucoes" rotuloId="solucoes-titulo">
   <div class="sol">
-    <div class="sol__texto veu">
+    <div class="sol__texto">
       <Rotulo texto={c.capitulo} />
       <Titulo linhas={c.titulo} nivel={2} id="solucoes-titulo" />
     </div>
@@ -35,8 +35,8 @@ const c = copy.solucoes;
       }
     </ul>
 
-    <div class="sol__rodape veu">
-      <p class="sol__nota">{c.nota}</p>
+    <div class="sol__rodape">
+      <p class="sol__nota"><span>{c.nota}</span></p>
       <Botao href="#contato" variante="principal">{c.botao}</Botao>
     </div>
   </div>
@@ -47,14 +47,14 @@ const c = copy.solucoes;
     display: grid;
     gap: 2rem;
   }
-  /* v11 (provisório, só estrutura): texto correndo sobre o filme, 60vh de respiro entre os blocos. */
+  /* O título, a oferta e a ação têm seu próprio respiro durante o filme. */
   :global(html.motor-ativo) .sol {
-    gap: 60vh;
+    gap: var(--ritmo);
   }
   .sol__texto {
     display: grid;
     gap: 1rem;
-    max-width: 40rem;
+    max-width: var(--medida-texto);
   }
   .sol__cards {
     list-style: none;
@@ -76,9 +76,9 @@ const c = copy.solucoes;
   }
   .sol__selo {
     position: absolute;
-    top: 0;
+    top: var(--space-3);
     right: 1.25rem;
-    transform: translateY(-50%);
+    transform: none;
     background: var(--cloud);
     color: var(--ink);
     box-shadow: 0 1px 8px rgba(4, 30, 62, 0.25);
@@ -117,7 +117,7 @@ const c = copy.solucoes;
   }
   .sol__nota {
     margin: 0;
-    max-width: 40rem;
+    max-width: var(--medida-texto);
     font-size: var(--fs-body);
     color: var(--fg);
     text-shadow: var(--fg-shadow);
@@ -131,11 +131,22 @@ const c = copy.solucoes;
       padding-top: 1rem;
     }
     .sol__item--destaque {
-      transform: scale(1.05);
+      transform: none;
       z-index: 1;
     }
     .sol__item--destaque :global(.sol__card) {
-      padding-block: clamp(1.75rem, 3vw, 2.5rem);
+      padding-block: clamp(var(--space-3), 2.5vw, var(--space-4));
     }
   }
+
+  .sol__nota { max-width: var(--medida-texto); line-height: 1.85; text-shadow: none; }
+  .sol__nota > span {
+    padding: 0.15em 0.4em;
+    border-radius: 0.15em;
+    background: var(--leitura);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .sol__para { border-top: 1px solid var(--hairline); margin-top: auto; padding-top: var(--space-3); }
 </style>

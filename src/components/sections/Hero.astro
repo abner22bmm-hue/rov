@@ -28,6 +28,7 @@ const h = copy.hero;
   /* O <section> é renderizado pelo Secao: seletores globais (o escopo do Astro não chega lá).
      Texto ancorado embaixo (sobre as nuvens) e o ROV gigante livre na metade de cima, como no mockup escolhido. */
   :global(.secao.hero) {
+    overflow: clip;
     padding-block: clamp(6rem, 14vh, 9rem) clamp(1.5rem, 4vh, 3rem);
   }
   :global(.secao.hero) :global(.secao__conteudo) {
@@ -46,32 +47,31 @@ const h = copy.hero;
     pointer-events: none;
   }
   .hero__texto {
-    /* Sem sombra de texto (pedido do Tony); o véu local vem do ::before abaixo (B1): texto claro direto sobre o vídeo, como no mockup 06. */
+    /* Apoio restrito ao texto: o B1 mede o fundo real, sem contar sombras ou contornos. */
     --fg: var(--cloud);
     --fg-shadow: none;
     --glass: rgba(253, 253, 254, 0.14);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.75rem;
-    max-width: 44rem;
+    gap: var(--space-2);
+    max-width: 34rem;
+    margin-left: max(0px, calc((100vw - var(--max-w)) / 2));
     position: relative;
     isolation: isolate;
   }
-  /* Véu local e suave (bordas esfumadas, sem caixa dura): garante contraste AA do texto
-     sobre nuvens claras em qualquer quadro do loop e no pôster estático (B1). */
+  /* O apoio do hero termina depois da linha mais larga e começa abaixo da marca ROV.
+     As bordas ficam fora dos glifos: o contraste não depende da área esfumada. */
   .hero__texto::before {
     content: '';
     position: absolute;
     z-index: -1;
-    inset: -3.5rem calc(-1 * var(--gutter)) -2.5rem -100vw;
+    inset: -1.25rem -4rem -1.25rem calc(-1 * var(--gutter));
     pointer-events: none;
-    background: rgba(4, 28, 58, 0.7);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 82%, transparent),
-      linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    background: var(--leitura-forte);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent), linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - 4rem), transparent);
     -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 82%, transparent),
-      linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent), linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - 4rem), transparent);
     mask-composite: intersect;
   }
   /* Headline pequena e pesada no canto inferior esquerdo; quebra depois de "lidera," (max-width em em). */
@@ -84,14 +84,12 @@ const h = copy.hero;
     max-width: 8.4em;
     text-shadow: none;
   }
-  /* Sem marca-texto branco no hero: "primeiro." é laranja direto sobre o fundo, como no mockup. */
+  /* Realce fino: o laranja usa contorno navy, sem caixa própria. */
   .hero__texto :global(.destaque-laranja) {
-    /* Tarja escura sob o laranja #FF6A00 (≥ 4,5:1 mesmo sobre nuvem branca). */
-    background: rgba(4, 28, 58, 0.88);
-    padding: 0 0.18em;
-    border-radius: 0.2em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    background: none;
+    padding: 0;
+    -webkit-text-stroke: 0.06em var(--ink);
+    paint-order: stroke fill;
     text-shadow: none;
   }
   .hero__sub {
@@ -140,7 +138,7 @@ const h = copy.hero;
     backdrop-filter: blur(var(--glass-blur));
     color: var(--ink);
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: var(--fs-meta);
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
@@ -174,7 +172,7 @@ const h = copy.hero;
   }
   @media (max-width: 819px) {
     .hero__texto :global(.titulo--h1) {
-      font-size: clamp(1.75rem, 8.2vw, 2.4rem);
+      font-size: clamp(2rem, 8.5vw, 2.6rem);
     }
     .hero__sub {
       font-size: 1rem;
@@ -193,7 +191,7 @@ const h = copy.hero;
       max-width: 36rem;
     }
     .hero__texto :global(.titulo--h1) {
-      font-size: clamp(1.5rem, 5.5vh, 2.1rem);
+      font-size: clamp(1.875rem, 5.5vh, 2.1rem);
       line-height: 1.12;
     }
     .hero__sub {
@@ -205,7 +203,7 @@ const h = copy.hero;
       gap: 0.5rem;
     }
     .hero__botoes :global(.botao--principal) {
-      font-size: 1rem;
+      font-size: 1.1875rem;
       padding: 0.6rem 1.5rem;
     }
     .hero__botoes :global(.botao--contorno) {

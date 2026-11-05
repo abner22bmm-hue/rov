@@ -14,9 +14,9 @@ const p = copy.problema;
   <div class="problema">
     <div class="problema__cena-mobile">
     <div class="problema__topo" data-cena-mobile-palco>
-      <div class="problema__texto veu">
+      <div class="problema__texto">
         <Rotulo texto={p.capitulo} />
-        <Titulo linhas={p.titulo} nivel={2} id="problema-titulo" />
+        <Titulo linhas={p.titulo} nivel={2} faixa="sempre" id="problema-titulo" />
       </div>
       <ConversaWhatsApp
         vistoCue="pouso-no-fio"
@@ -45,10 +45,18 @@ const p = copy.problema;
 </div></div>
 
 <style>
+  /* Realce junto ao glifo: deixa o filme livre entre as linhas do título. */
+  .problema__texto :global(.titulo--h2) {
+    --faixa-cor: transparent;
+    -webkit-text-stroke: 0.04em var(--ink);
+    paint-order: stroke fill;
+    line-height: var(--lh-titulo);
+  }
+
   .problema {
     display: flex;
     flex-direction: column;
-    gap: 3rem;
+    gap: var(--space-4);
   }
   .problema__topo {
     display: flex;
@@ -58,11 +66,11 @@ const p = copy.problema;
   .problema__texto {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    max-width: 38rem;
+    gap: var(--space-3);
+    max-width: var(--medida-texto);
   }
   .problema__texto :global(.titulo) {
-    line-height: 1.14;
+    line-height: var(--lh-titulo);
   }
   .problema__dores {
     list-style: none;
@@ -86,11 +94,51 @@ const p = copy.problema;
   @media (min-width: 820px) {
     .problema__topo {
       flex-direction: row;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
     }
     .problema__dores {
       grid-template-columns: repeat(3, 1fr);
     }
   }
+
+  /* A linha de destaque anima pelo próprio span: o apoio precisa sumir com ele, sem barra vazia no palco. */
+  .problema__texto :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
+  .problema__texto :global(.destaque-laranja) {
+    background: var(--faixa-cor);
+    border-radius: 0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Durante a entrada pelo horizonte, a faixa acompanha as palavras. No céu do palco, fica só o contorno. */
+  .problema__texto--apoio :global(.titulo--h2) {
+    --faixa-cor: var(--leitura);
+    -webkit-text-stroke-width: 0;
+  }
 </style>
+
+<script>
+  // O loop tem céu escuro no palco e horizonte claro na entrada. A proteção acompanha a posição do título,
+  // inclusive na volta do scroll; com movimento reduzido o keyframe mantém o tratamento estático.
+  const bloco = document.querySelector<HTMLElement>('.problema__texto');
+  const titulo = bloco?.querySelector<HTMLElement>('h2');
+  if (bloco && titulo && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let pendente = false;
+    const atualizarApoio = (): void => {
+      pendente = false;
+      const topo = titulo.getBoundingClientRect().top;
+      const header = document.querySelector<HTMLElement>('[data-header]')?.offsetHeight ?? 72;
+      bloco.classList.toggle('problema__texto--apoio', topo < header + 16 || topo > innerHeight * 0.42);
+    };
+    const agendarApoio = (): void => {
+      if (pendente) return;
+      pendente = true;
+      requestAnimationFrame(atualizarApoio);
+    };
+    window.addEventListener('scroll', agendarApoio, { passive: true });
+    window.addEventListener('resize', agendarApoio, { passive: true });
+    window.addEventListener('rov:estado', agendarApoio);
+    atualizarApoio();
+  }
+</script>

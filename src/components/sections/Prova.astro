@@ -12,7 +12,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
 
 <Secao id="prova" secao="por-que" rotuloId="prova-titulo">
   <div class="prova">
-    <div class="prova__texto veu">
+    <div class="prova__texto">
       <Titulo linhas={c.titulo} nivel={2} id="prova-titulo" />
     </div>
 
@@ -27,7 +27,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     {
       flags.mostrarPortfolio && (
         <div class="bloco">
-          <h3 class="bloco__titulo veu">{c.projetos.titulo}</h3>
+          <h3 class="bloco__titulo">{c.projetos.titulo}</h3>
           <ul class="grade">
             {site.portfolio.map((p, i) => (
               <li data-entra data-entra-ordem={i + 1}>
@@ -46,7 +46,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     {
       flags.mostrarCases && (
         <div class="bloco">
-          <h3 class="bloco__titulo veu">{c.cases.titulo}</h3>
+          <h3 class="bloco__titulo">{c.cases.titulo}</h3>
           <ul class="grade">
             {site.cases.map((k, i) => (
               <li data-entra data-entra-ordem={i + 1}>
@@ -69,7 +69,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
       )
     }
 
-    <div class="fundador veu" data-entra>
+    <div class="fundador" data-entra>
       {flags.mostrarFotoFundador && <img class="fundador__foto" src={site.founder.photo} alt={site.founder.name} loading="lazy" width="96" height="96" />}
       <div>
         <p class="fundador__frase">{c.fundador.frase}</p>
@@ -83,12 +83,12 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
 <style>
   .prova {
     display: grid;
-    gap: 2.5rem;
+    gap: var(--space-4);
   }
-  /* v11 (provisório, só estrutura): 60vh de respiro entre título e demonstração enquanto o texto corre sobre o filme. */
-  :global(html.motor-ativo) .prova { gap: 60vh; }
+  /* A demonstração ganha uma batida própria no filme. */
+  :global(html.motor-ativo) .prova { gap: var(--ritmo); }
   .prova__texto {
-    max-width: 60rem;
+    max-width: var(--medida-texto);
   }
   .demo :global(.demo__card) {
     display: grid;
@@ -174,7 +174,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     display: flex;
     align-items: center;
     gap: 1.25rem;
-    max-width: 40rem;
+    max-width: var(--medida-texto);
   }
   .fundador__foto {
     flex: none;
@@ -200,8 +200,20 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
   .fundador__meta {
     margin: 0;
     font-size: 1rem;
-    /* Branco pleno: linha pequena no pé do bloco, onde o véu de leitura já está fraco (4,5:1; revisão 28). */
+    /* Metadados com cor plena sobre a superfície do fundador. */
     color: var(--fg);
     text-shadow: var(--fg-shadow);
+  }
+
+  .fundador { padding: var(--space-4); background: var(--glass-card-filme); border: 1px solid var(--glass-card-borda); border-radius: var(--radius); }
+  .bloco__titulo { width: fit-content; padding: 0.2em 0.4em; background: var(--leitura); border-radius: 0.15em; }
+
+  /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
+  .prova__texto :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
+  .prova__texto :global(.destaque-laranja) {
+    background: var(--faixa-cor);
+    border-radius: 0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 </style>

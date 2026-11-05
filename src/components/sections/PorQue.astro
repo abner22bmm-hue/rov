@@ -21,7 +21,7 @@ function celula(valor: string) {
 <Secao id="por-que" secao="por-que" rotuloId="por-que-titulo">
   <div class="pq">
     <div class="pq__abertura">
-    <div class="pq__texto veu">
+    <div class="pq__texto">
       <Rotulo texto={c.capitulo} />
       <Titulo linhas={c.titulo} nivel={2} id="por-que-titulo" />
     </div>
@@ -110,7 +110,7 @@ function celula(valor: string) {
       </div>
     </div>
   </div>
-  <div class="cta-leve-wrap veu"><CtaLeve botao={copy.ctaLeve.texto} href="#contato" /></div>
+  <div class="cta-leve-wrap"><CtaLeve botao={copy.ctaLeve.texto} href="#contato" /></div>
 </Secao>
 
 <style>
@@ -126,9 +126,9 @@ function celula(valor: string) {
     display: grid;
     gap: 2rem;
   }
-  /* v11 (provisório, só estrutura): texto correndo sobre o filme, 60vh de respiro entre abertura, tabela e CTA. */
-  :global(html.motor-ativo) .pq { gap: 60vh; }
-  :global(html.motor-ativo) .cta-leve-wrap { margin-top: 60vh; }
+  /* A comparação e o CTA entram depois da abertura, com espaço para o filme. */
+  :global(html.motor-ativo) .pq { gap: var(--ritmo); }
+  :global(html.motor-ativo) .cta-leve-wrap { margin-top: var(--ritmo); }
   .pq__texto {
     display: grid;
     gap: 1rem;
@@ -215,8 +215,8 @@ function celula(valor: string) {
       border-spacing: 0;
       background: var(--glass-card);
       border: 1px solid var(--glass-card-borda);
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
       border-radius: var(--radius);
       overflow: hidden;
       color: var(--fg);
@@ -243,7 +243,7 @@ function celula(valor: string) {
       color: var(--fg-soft);
     }
     .tab__rov {
-      background: var(--glass);
+      background: var(--leitura);
       border-inline: 1.5px solid var(--orange);
       color: var(--fg);
       font-weight: 700;
@@ -256,5 +256,16 @@ function celula(valor: string) {
     tbody tr:last-child .tab__rov {
       border-bottom: 1.5px solid var(--orange);
     }
+  }
+
+  :global(html.motor-ativo) .pq__abertura { gap: var(--ritmo); }
+
+  /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
+  .pq__texto :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
+  .pq__texto :global(.destaque-laranja) {
+    background: var(--faixa-cor);
+    border-radius: 0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 </style>

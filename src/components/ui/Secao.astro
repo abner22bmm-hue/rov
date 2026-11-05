@@ -49,12 +49,14 @@ const claro = temaEstatico(secao) === 'dark-on-light';
 <style>
   .secao {
     position: relative;
+    scroll-margin-top: calc(var(--header-h) + var(--space-2));
     min-height: 100svh;
     padding-block: clamp(5rem, 12vh, 9rem);
   }
   /* v11: dentro de uma zona de viagem (só com motor) a altura vem da zona, não da seção; o ritmo entre blocos vem do
      conteúdo. Sem motor (movimento reduzido ou sem JS) a zona colapsa e a seção mantém 100svh e o padding acima. */
   :global(html.motor-ativo) :global(.zona--trecho) .secao {
+    --ritmo: 52svh;
     min-height: 0;
     padding-block: 0;
   }
@@ -75,4 +77,7 @@ const claro = temaEstatico(secao) === 'dark-on-light';
     margin-inline: auto;
     padding-inline: var(--gutter);
   }
+
+  /* Seções que compartilham a mesma viagem continuam separadas por uma batida. */
+  :global(html.motor-ativo) :global(.zona--trecho) .secao + .secao { margin-top: 65svh; }
 </style>

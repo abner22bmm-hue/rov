@@ -10,27 +10,30 @@ import { site, linkWhatsApp } from '../../config/site';
 
 <Secao id="contato" secao="contato" rotuloId="contato-titulo">
   <div class="contato">
-    <div class="contato__intro veu">
+    <div class="contato__intro">
       <Rotulo texto={copy.contato.capitulo} />
       <Titulo linhas={copy.contato.titulo} nivel={2} id="contato-titulo" />
-      <p>{copy.contato.texto}</p>
+      <p><span>{copy.contato.texto}</span></p>
     </div>
     <div>
       <CardVidro><Formulario /></CardVidro>
-      <p class="contato__alternativa veu">{copy.contato.alternativa.texto} <a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)}>{copy.contato.alternativa.link}</a></p>
+      <p class="contato__alternativa"><span>{copy.contato.alternativa.texto} <a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)}>{copy.contato.alternativa.link}</a></span></p>
     </div>
   </div>
 </Secao>
 
 <style>
-  .contato { display: grid; gap: 2rem; max-width: 40rem; }
-  /* v11 (provisório, só estrutura): o título corre sobre o filme e o formulário fica no fim da zona, onde o último
-     quadro assenta; 60vh de respiro entre os dois. */
-  :global(html.motor-ativo) .contato { gap: 60vh; }
+  .contato { display: grid; gap: 2rem; max-width: var(--medida-texto); }
+  /* A abertura e o formulário ganham batidas próprias apenas durante o filme. */
+  :global(html.motor-ativo) .contato { gap: var(--ritmo); }
   :global(html.motor-ativo) :global(.zona--trecho:has(> #contato)) { display: flex; flex-direction: column; justify-content: flex-end; }
   .contato__intro { display: grid; gap: 1rem; }
   /* Branco pleno: texto pequeno sobre o céu (4,5:1; revisão 28). */
   .contato__intro p { color: var(--fg); }
   .contato__alternativa { margin-top: 1.5rem; color: var(--fg); }
   .contato__alternativa a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; }
+
+  .contato__intro p { line-height: 1.85; }
+  .contato__intro p > span, .contato__alternativa > span { padding: 0.15em 0.4em; background: var(--leitura); border-radius: 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .contato__alternativa { line-height: 1.85; }
 </style>
