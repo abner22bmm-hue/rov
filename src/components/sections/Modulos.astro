@@ -155,7 +155,21 @@ const m = copy.modulos;
       gsap.set(card, { opacity: 1, y: 0 });
     };
 
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Sem motor (movimento reduzido ligado no meio da visita): devolve os cards ao fluxo normal, visíveis (B3).
+    const semMotor = (): boolean => reduzido.matches || !document.documentElement.classList.contains('motor-ativo');
+    const soltar = (): void => {
+      cards.forEach((card) => {
+        gsap.killTweensOf(card);
+        gsap.set(card, { clearProps: 'opacity,transform' });
+      });
+    };
+
     const verificar = (): void => {
+      if (semMotor()) {
+        soltar();
+        return;
+      }
       const vh = window.innerHeight;
       cards.forEach((card) => {
         const r = card.getBoundingClientRect();
@@ -169,12 +183,13 @@ const m = copy.modulos;
 
     window.addEventListener('scroll', verificar, { passive: true });
     window.addEventListener('rov:cue', ((e: CustomEvent<{ nome: string; direcao: number }>) => {
-      if (e.detail?.direcao === 1) {
+      if (e.detail?.direcao === 1 && !semMotor()) {
         const card = cards.find((c) => c.dataset.cue === e.detail.nome);
         if (card) revelar(card);
       }
     }) as EventListener);
 
+    reduzido.addEventListener('change', verificar);
     verificar();
   }
 
