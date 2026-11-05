@@ -1,196 +1,424 @@
 ---
-import Secao from '../ui/Secao.astro';
-import Rotulo from '../ui/Rotulo.astro';
-import Titulo from '../ui/Titulo.astro';
-import CroquiAndorinha from '../ui/CroquiAndorinha.astro';
+// Seção 4 — Como funciona. O fundo é o croqui a lápis de uma andorinha, pintado pelo motor no canvas fixo
+// (cover, centralizado). Esta seção só põe as anotações por cima: a seção fica presa (sticky) durante a coreografia
+// e o scroll conduz tudo (efeitos 6 e 7, src/scripts/effects/croqui-anotacoes.ts). A lista ordenada com as cinco
+// etapas é o conteúdo real; o SVG de linhas, as cotas e as anotações à mão são decoração (aria-hidden).
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/600.css';
+import CroquiAnotacoes from '../ui/CroquiAnotacoes.astro';
+import { geo } from '../ui/croqui-geometria';
 import { copy } from '../../content/copy';
 
 const c = copy.comoFunciona;
+
+// O título vem de copy.ts: "Feito sob " + palavra manuscrita + pontuação (que fica colada na palavra).
+const linha = c.titulo[0] ?? [];
+const partes: { texto: string; manuscrita?: boolean; pontuacao?: string }[] = [];
+for (let i = 0; i < linha.length; i++) {
+  const t = linha[i]!;
+  if (typeof t === 'string') {
+    if (t.trim()) partes.push({ texto: t.trim() });
+  } else {
+    const prox = linha[i + 1];
+    const pontuacao = typeof prox === 'string' && /^[.,;:!?…]+$/.test(prox) ? prox : undefined;
+    if (pontuacao) i++;
+    partes.push({ texto: t.texto, manuscrita: t.destaque === 'manuscrita', pontuacao });
+  }
+}
 ---
 
-<Secao id="como-funciona" secao="como-funciona" rotuloId="como-funciona-titulo">
-  <div class="como">
-    <div class="como__texto">
-      <Rotulo texto={c.capitulo} />
-      <Titulo linhas={c.titulo} nivel={2} id="como-funciona-titulo" />
+<section
+  id="como-funciona"
+  data-section="como-funciona"
+  data-croqui-anotacoes
+  aria-labelledby="como-funciona-titulo"
+  class="como"
+>
+  <div class="como__palco" data-palco>
+    <div class="como__camada" data-camada>
+    <CroquiAnotacoes numeros={c.etapas.map((e) => e.numero)} cotas={c.cotas} anotacoes={c.anotacoes} />
+
+    <div class="como__bloco" data-bloco>
+      <p class="como__rotulo" data-rotulo><span class="como__marca" aria-hidden="true">✦</span> {c.capitulo}</p>
+      <h2 id="como-funciona-titulo" class="como__titulo">
+        {
+          partes.map((p) =>
+            p.manuscrita ? (
+              <span class="como__medida" data-medida>
+                <span class="como__medida-texto" data-medida-texto>{p.texto}{p.pontuacao}</span>
+                <svg class="como__traco" viewBox="0 0 120 12" aria-hidden="true" focusable="false">
+                  <path d="M3 8Q34 2 62 6T117 4" pathLength="1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                </svg>
+              </span>
+            ) : (
+              <span class="como__linha" data-linha-titulo>{p.texto}</span>
+            ),
+          )
+        }
+      </h2>
     </div>
 
-    <div class="como__croqui" data-croqui><CroquiAndorinha rotulo={c.croquiRotulo} /></div>
-
-    <ol class="como__etapas">
+    <p id="como-croqui-desc" class="sr-only">{c.croquiRotulo}</p>
+    <ol class="como__etapas" role="list" aria-describedby="como-croqui-desc">
       {
-        c.etapas.map((e, i) => (
-          <li class="etapa" data-entra data-entra-ordem={i + 1}>
-            <span class="etapa__numero">{e.numero}</span>
-            <div class="etapa__corpo">
-              <h3 class="etapa__titulo">{e.titulo}</h3>
-              <p class="etapa__texto">{e.texto}</p>
-            </div>
-          </li>
-        ))
+        c.etapas.map((e, i) => {
+          const g = geo[i]!;
+          return (
+            <li class="etapa" data-etapa={i + 1} data-lado={g.lado} style={`--x: ${g.rotulo[0]}; --y: ${g.rotulo[1]}; --w: ${g.largura};`}>
+              <span class="etapa__numero" data-parte>{e.numero}</span>
+              <h3 class="etapa__titulo" data-parte>{e.titulo}</h3>
+              <p class="etapa__texto" data-parte>{e.texto}</p>
+            </li>
+          );
+        })
       }
     </ol>
 
-    <ul class="como__garantias">
+    <ul class="como__garantias" role="list" data-garantias>
       {
-        c.garantias.map((g, i) => (
-          <li class="garantia" data-entra data-entra-ordem={i + 1}>
+        c.garantias.map((g) => (
+          <li class="garantia" data-garantia>
             <span class="garantia__icone" aria-hidden="true">✓</span>
             <span>{g}</span>
           </li>
         ))
       }
     </ul>
+    </div>
   </div>
-</Secao>
+
+  <!-- Ganchos para o motor (ver o topo de croqui-anotacoes.ts): marcam, em posição de rolagem, o início da
+         seção presa, o começo da saída das anotações e o fim da coreografia (a camada se solta). -->
+  <span class="como__marco" data-croqui-ini aria-hidden="true"></span>
+  <span class="como__marco" data-croqui-saida aria-hidden="true"></span>
+  <span class="como__marco" data-croqui-fim aria-hidden="true"></span>
+</section>
 
 <style>
-  /* A etapa ativa acompanha o croqui pela borda; o texto permanece opaco para preservar AA. */
-  :global(html.entradas-ativas) .como__etapas .etapa:not([data-cena-controlado]) {
-    opacity: 1;
-    transition: border-color var(--dur-med) var(--ease-out);
-  }
-  :global(html.entradas-ativas) .como__etapas .etapa.ativa {
-    border-color: var(--cloud);
-  }
   .como {
-    display: grid;
-    gap: 2rem;
-    grid-template-columns: minmax(0, 1fr);
+    /* Tokens de cor vêm de tokens.css (--papel, --croqui-linha, --croqui-texto); o laranja é só o "medida.". */
+    --como-altura: 480svh;
+    --borda: color-mix(in srgb, var(--croqui-linha) 38%, transparent);
+    position: relative;
+    color: var(--croqui-texto);
+    font-family: var(--font-sans);
+    text-shadow: none;
   }
-  .como__texto {
-    display: grid;
-    gap: 1rem;
-    max-width: var(--medida-texto);
+  /* Com o motor, a seção é alta e o palco fica preso: o scroll conduz a coreografia. Sem motor (movimento reduzido ou
+     sem JS) ou se o efeito falhar (.como--estatico), é só o palco, com tudo já desenhado. */
+  :global(html.motor-ativo) .como:not(.como--estatico) {
+    height: var(--como-altura);
   }
-  .como__croqui {
-    aspect-ratio: 4 / 3;
+  :global(html.motor-ativo) .como:not(.como--estatico) .como__palco {
+    position: sticky;
+    top: 0;
+  }
+
+  /* O palco tem o tamanho da tela e é um contêiner de tamanho: --u é "1 pixel do croqui" em unidades de tela, no
+     mesmo recorte cover/centralizado do fundo. Todo rótulo posicionado em coordenadas do croqui usa --u. */
+  .como__palco {
+    --u: calc(max(100cqw, 100cqh * 1.77778) / 1920);
+    --t: clamp(13px, calc(var(--u) * 19.3), 17px);
+    position: relative;
     width: 100%;
-    max-width: 32rem;
-    border: 1px dashed var(--hairline);
-    border-radius: var(--radius);
-    /* A superfície do croqui mantém seus números legíveis sobre o filme. */
-    background: var(--leitura);
+    height: 100svh;
+    container-type: size;
+    overflow: clip;
   }
+
+  /* Camada única das anotações: é ela que sai (fade e subida) no fim da coreografia. */
+  .como__camada {
+    position: absolute;
+    inset: 0;
+  }
+  /* Marcos de rolagem para o motor: em coordenadas da seção alta (não do palco preso). */
+  .como__marco {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    height: 0;
+    pointer-events: none;
+  }
+  /* início = topo da seção; fim = quando o palco se solta (rodapé da seção chega ao rodapé da tela); a saída das
+     anotações ocupa os últimos 12 % do percurso (SAIDA_EM em croqui-anotacoes.ts). */
+  .como__marco[data-croqui-ini] { top: 0; }
+  .como__marco[data-croqui-saida] { top: calc((100% - 100svh) * 0.88); }
+  .como__marco[data-croqui-fim] { top: calc(100% - 100svh); }
+
+  /* ---------- Rótulos das etapas (layout largo) ---------- */
   .como__etapas {
     list-style: none;
-    padding: 0;
     margin: 0;
-    display: grid;
-    gap: 0.75rem;
-    max-width: var(--medida-texto);
+    padding: 0;
   }
   .etapa {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
-    background: var(--glass-card);
-    border: 1px solid var(--glass-card-borda);
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    backdrop-filter: blur(var(--glass-blur));
-    border-radius: var(--radius);
-    padding: 1rem 1.25rem;
-    color: var(--fg);
+    position: absolute;
+    left: calc(50cqw + (var(--x) - 960) * var(--u));
+    top: calc(50cqh + (var(--y) - 540) * var(--u));
+    width: clamp(9.5rem, calc(var(--u) * var(--w)), 18rem);
+    margin: 0;
+    color: var(--croqui-texto);
   }
   .etapa__numero {
-    font-family: var(--font-mono);
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--fg);
-    min-width: 2.2ch;
-    line-height: 1.4;
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: calc(var(--t) * 1.75);
+    line-height: 1;
   }
   .etapa__titulo {
-    font-size: var(--fs-h3);
-    font-weight: 800;
-    line-height: 1.2;
-    margin: 0 0 0.25rem;
+    margin: 0.12em 0 0.4em;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: calc(var(--t) * 1.8);
+    line-height: 1.1;
+    letter-spacing: 0;
+    color: var(--croqui-texto);
   }
   .etapa__texto {
     margin: 0;
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-    color: var(--fg);
+    font-size: var(--t);
+    line-height: 1.45;
+    color: var(--croqui-texto);
   }
-  .como__garantias {
-    list-style: none;
-    padding: var(--space-3);
-    border: 1px solid var(--glass-card-borda);
-    border-radius: var(--radius);
-    background: var(--glass-card-filme);
+
+  /* ---------- Título "Feito sob medida." ---------- */
+  .como__bloco {
+    position: absolute;
+    right: 3.4cqw;
+    top: max(5.5rem, calc(50cqh + (144 - 540) * var(--u)));
+    width: clamp(15rem, calc(var(--u) * 437), 28rem);
+  }
+  .como__rotulo {
+    margin: 0 0 0.9em;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.1em;
+    line-height: 1.5;
+    color: var(--croqui-texto);
+  }
+  .como__marca {
+    margin-right: 0.35em;
+    font-size: 0.9em;
+  }
+  .como__titulo {
     margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2.75rem, calc(var(--u) * 81), 6rem);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--croqui-texto);
+  }
+  .como__linha {
+    display: block;
+  }
+  .como__medida {
+    position: relative;
+    display: block;
+    width: fit-content;
+    margin-top: -0.04em;
+    padding: 0 0.1em 0.14em 0.04em;
+    color: var(--orange-cta);
+  }
+  .como__medida-texto {
+    display: block;
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: 1.5em;
+    line-height: 1.12;
+    letter-spacing: 0;
+    /* O recorte da escrita deixa folga para as alças e o rabinho do "a." */
+    padding-inline: 0.04em 0.12em;
+  }
+  .como__traco {
+    position: absolute;
+    left: 5%;
+    bottom: 0.04em;
+    width: 80%;
+    height: auto;
+    aspect-ratio: 10 / 1;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* ---------- Garantias ---------- */
+  .como__garantias {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.75rem;
+    width: min(calc(100% - 2 * var(--gutter)), 76rem);
+    margin: 0 auto;
+    padding: 0.7rem 1.1rem;
+    list-style: none;
     display: grid;
-    gap: 0.75rem;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 1.75rem;
+    background: var(--papel-leitura);
+    border-top: 1px solid var(--borda);
+    border-bottom: 1px solid var(--borda);
   }
   .garantia {
     display: flex;
-    gap: 0.7rem;
+    gap: 0.6rem;
     align-items: flex-start;
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-    color: var(--fg);
-    text-shadow: var(--fg-shadow);
+    font-size: calc(var(--t) * 0.96);
+    line-height: 1.4;
+    color: var(--croqui-texto);
   }
   .garantia__icone {
     flex: none;
     display: grid;
     place-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: 0.05rem;
+    border: 1.5px solid var(--croqui-linha);
     border-radius: 50%;
-    border: 1.5px solid currentColor;
-    font-size: 0.85rem;
-    margin-top: 0.15rem;
+    font-size: 0.75rem;
+    line-height: 1;
   }
 
-  @media (min-width: 820px) {
-    .como {
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-      column-gap: clamp(2rem, 5vw, 5rem);
-      align-items: start;
-    }
-    .como__texto {
-      grid-column: 1;
-    }
+  /* ---------- Layout compacto: celular, tablet em pé e janelas baixas ----------
+     Mesma condição do efeito (COMPACTO em croqui-anotacoes.ts). O recorte cover em retrato corta o pássaro: ficam só
+     marcadores numerados nos pontos visíveis e um cartão por vez (as cinco etapas continuam na lista, no DOM). */
+  @media (max-width: 1079px), (max-aspect-ratio: 149/100) {
     .como__etapas {
-      grid-column: 1;
+      position: absolute;
+      inset: calc(var(--header-h) + 0.75rem) var(--gutter) auto;
     }
-    .como__croqui {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      align-self: center;
-      justify-self: end;
+    .etapa,
+    .como__bloco {
+      background: var(--papel-leitura);
+      border: 1px solid var(--borda);
+      border-radius: 14px;
+      padding: 0.8rem 1rem 0.9rem;
     }
-    .como__garantias {
+    .etapa {
+      left: 0;
+      right: 0;
+      top: 0;
+      width: auto;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 0.7rem;
+      align-items: baseline;
+    }
+    .etapa__numero {
+      grid-row: 1;
+      font-size: 1.6rem;
+    }
+    .etapa__titulo {
+      grid-row: 1;
+      margin: 0;
+      font-size: 1.65rem;
+    }
+    .etapa__texto {
       grid-column: 1 / -1;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.5rem;
-      margin-top: 1.5rem;
+      margin-top: 0.35rem;
+      font-size: 0.9375rem;
     }
-  }
-  @media (max-width: 819px) {
-    .como__texto {
-      order: 1;
+    .como__bloco {
+      right: var(--gutter);
+      left: var(--gutter);
+      top: calc(var(--header-h) + 0.75rem);
+      width: auto;
+      padding-top: 0.7rem;
     }
-    .como__croqui {
-      order: 2;
+    .como__rotulo {
+      margin-bottom: 0.5em;
+      font-size: var(--fs-meta);
     }
-    .como__etapas {
-      order: 3;
+    .como__titulo {
+      font-size: clamp(2.25rem, 10vw, 3.25rem);
+    }
+    .como__medida {
+      display: inline-block;
+      margin-left: 0.15em;
+      margin-top: 0;
+    }
+    .como__linha {
+      display: inline;
     }
     .como__garantias {
-      order: 4;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+      width: auto;
+      left: var(--gutter);
+      right: var(--gutter);
+      bottom: 0.75rem;
+      padding: 0.65rem 0.9rem;
+      border: 1px solid var(--borda);
+      border-radius: 14px;
+    }
+    .garantia {
+      font-size: 0.8125rem;
+    }
+    /* Com o motor (e o efeito vivo) os cartões se empilham no mesmo lugar e entram um por vez. */
+    :global(html.motor-ativo) .como:not(.como--estatico) .etapa {
+      opacity: 0;
+    }
+    /* Sem motor, o palco vira conteúdo comum: título, cartões em lista e garantias. */
+    :global(html:not(.motor-ativo)) .como__palco,
+    .como--estatico .como__palco {
+      height: auto;
+      container-type: normal;
+      display: grid;
+      gap: 0.75rem;
+      padding: calc(var(--header-h) + 1.5rem) var(--gutter) 2.5rem;
+    }
+    :global(html:not(.motor-ativo)) :is(.como__bloco, .como__etapas, .como__garantias),
+    .como--estatico :is(.como__bloco, .como__etapas, .como__garantias) {
+      position: static;
+      inset: auto;
+    }
+    :global(html:not(.motor-ativo)) .como__camada,
+    .como--estatico .como__camada {
+      position: static;
+      display: contents;
+    }
+    :global(html:not(.motor-ativo)) .como__etapas,
+    .como--estatico .como__etapas {
+      display: grid;
+      gap: 0.75rem;
+    }
+    :global(html:not(.motor-ativo)) .etapa,
+    .como--estatico .etapa {
+      position: static;
+      opacity: 1;
     }
   }
 
-  :global(html.motor-ativo) .como { row-gap: var(--ritmo); }
-  :global(html.motor-ativo) .como__croqui { grid-row: 2; align-self: start; }
-  :global(.zona--trecho) .etapa { backdrop-filter: none; -webkit-backdrop-filter: none; }
-  @media (max-width: 819px) {
-    :global(html.motor-ativo) .como { row-gap: var(--space-4); }
-    :global(html.motor-ativo) .como__texto { margin-bottom: var(--ritmo); }
-    :global(html.motor-ativo) .como__garantias { margin-top: var(--space-4); }
+  /* Celular deitado: cartão na coluna da esquerda; título (numa linha) e garantias na da direita, longe do pássaro. */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .como__etapas {
+      inset: calc(var(--header-h) + 0.4rem) auto auto var(--gutter);
+      width: min(16rem, 34vw);
+    }
+    .como__bloco {
+      left: auto;
+      right: var(--gutter);
+      top: calc(var(--header-h) + 0.4rem);
+      width: min(19rem, 36vw);
+      padding: 0.45rem 0.8rem 0.55rem;
+    }
+    .como__rotulo {
+      margin-bottom: 0.15em;
+    }
+    .como__titulo {
+      font-size: clamp(1.6rem, 4.6vw, 2.2rem);
+    }
+    .como__garantias {
+      left: auto;
+      width: min(19rem, 36vw);
+      bottom: 0.5rem;
+      gap: 0.35rem;
+      padding: 0.45rem 0.7rem;
+    }
+    .garantia {
+      font-size: 0.75rem;
+      line-height: 1.3;
+    }
   }
 </style>

@@ -1,0 +1,208 @@
+---
+// Camada de anotações do croqui (seção "Como funciona"): pontos, linhas-guia, cotas, círculos tracejados,
+// estrelas e anotações à mão, tudo em linha fina e por cima do fundo pintado pelo motor. É só decoração
+// (aria-hidden): o conteúdo está na lista ordenada da seção. Coordenadas em pixels do quadro (1920 × 1080);
+// o SVG usa preserveAspectRatio "slice", como o fundo em modo cover, e por isso as coordenadas caem no pássaro.
+import { geo, caminhoGuia, inicioEstimado, IMG_L, IMG_A } from './croqui-geometria';
+
+interface Props {
+  numeros: readonly string[];
+  cotas: Record<'asa' | 'corpo' | 'envergadura' | 'cabecaLargura' | 'cabecaAltura' | 'angulo', string>;
+  anotacoes: Record<'contexto' | 'arquitetura' | 'agilidade', string>;
+}
+const { numeros, cotas, anotacoes } = Astro.props;
+
+/** Anotação à mão em duas linhas: a primeira palavra em cima, o resto embaixo. */
+function duasLinhas(texto: string): [string, string] {
+  const i = texto.indexOf(' ');
+  return i < 0 ? [texto, ''] : [texto.slice(0, i), texto.slice(i + 1)];
+}
+const nota = {
+  contexto: duasLinhas(anotacoes.contexto),
+  arquitetura: duasLinhas(anotacoes.arquitetura),
+  agilidade: duasLinhas(anotacoes.agilidade),
+};
+const ESTRELA = 'M0 -14Q1.8 -1.8 14 0Q1.8 1.8 0 14Q-1.8 1.8 -14 0Q-1.8 -1.8 0 -14Z';
+---
+
+<svg
+  class="croqui-notas"
+  viewBox={`0 0 ${IMG_L} ${IMG_A}`}
+  preserveAspectRatio="xMidYMid slice"
+  aria-hidden="true"
+  focusable="false"
+  fill="none"
+  stroke="currentColor"
+  stroke-linecap="butt"
+  stroke-linejoin="round"
+>
+  {/* Etapas: ponto, anel e linha-guia (a linha sai do pássaro e termina no título do rótulo). */}
+  {
+    geo.map((g, i) => (
+      <g class="g-etapa" data-etapa={i + 1}>
+        <path class="guia" pathLength="1" d={caminhoGuia(g, inicioEstimado(g))} />
+        <circle class="anel" cx={g.ancora[0]} cy={g.ancora[1]} r="19" />
+        <circle class="ponto" cx={g.ancora[0]} cy={g.ancora[1]} r="6.5" />
+      </g>
+    ))
+  }
+
+  {/* Layout compacto: marcadores numerados nos pontos do pássaro que aparecem no recorte em pé. */}
+  {
+    geo.map((g, i) => (
+      <g class="g-marcador" data-etapa={i + 1} transform={`translate(${g.compacta[0]} ${g.compacta[1]})`}>
+        <g class="marcador">
+          <circle class="m-disco" r="23" />
+          <text class="m-num" y="8" text-anchor="middle">{numeros[i]}</text>
+        </g>
+      </g>
+    ))
+  }
+
+  {/* Os desenhos técnicos foram compostos em 2000 × 1116 e entram escalados (0,96) para o quadro de 1920 × 1080. */}
+  <g transform="scale(0.96)">
+  {/* Detalhe 1 (junto da etapa 01): esquema de asa, círculo e anotação. */}
+  <g class="g-detalhe" data-detalhe="1">
+    <path class="traco" pathLength="1" d="M392 500C420 470 480 440 540 424C520 452 470 484 420 508C408 509 398 506 392 500Z" />
+    <path class="traco fino" pathLength="1" d="M436 476L424 500M466 459L450 486M494 446L476 472M520 434L502 458" />
+    <circle class="tracejado" data-dash="5 6" stroke-dasharray="5 6" cx="368" cy="516" r="19" />
+    <path class="traco fino" pathLength="1" d="M358 516H378M368 506V526" />
+    <text class="nota" transform="rotate(-18 436 556)" x="436" y="556">
+      <tspan x="436">{nota.contexto[0]}</tspan><tspan x="448" dy="34">{nota.contexto[1]}</tspan>
+    </text>
+    <g transform="translate(338 570)"><g class="estrela"><path d={ESTRELA} /></g></g>
+  </g>
+
+  {/* Detalhe 2 (etapa 02): esquema da cabeça com cotas. */}
+  <g class="g-detalhe" data-detalhe="2">
+    <g transform="translate(-55 0)">
+    <path class="traco" pathLength="1" d="M1623 580C1619 538 1653 508 1697 508C1733 508 1755 528 1767 548L1805 556L1769 566C1757 594 1727 614 1685 612C1649 610 1625 600 1623 580Z" />
+    <path class="traco fino" pathLength="1" d="M1655 530C1685 520 1715 524 1745 540" />
+    <circle class="traco" pathLength="1" cx="1723" cy="546" r="6.5" />
+    <path class="traco fino" pathLength="1" d="M1623 478H1805M1623 468V488M1805 468V488" />
+    <text class="cota" x="1714" y="462" text-anchor="middle">{cotas.cabecaLargura}</text>
+    <path class="traco fino" pathLength="1" d="M1832 508V612M1822 508H1842M1822 612H1842" />
+    <text class="cota" x="1852" y="566">{cotas.cabecaAltura}</text>
+    <text class="nota" transform="rotate(-8 1660 666)" x="1660" y="666">
+      <tspan x="1660">{nota.arquitetura[0]}</tspan><tspan x="1676" dy="34">{nota.arquitetura[1]}</tspan>
+    </text>
+    </g>
+  </g>
+
+  {/* Detalhe 3 (etapa 03): círculo tracejado no bico, estrelas, ângulo. */}
+  <g class="g-detalhe" data-detalhe="3">
+    <circle class="tracejado" data-dash="5 6" stroke-dasharray="5 6" cx={geo[2]!.ancora[0]} cy={geo[2]!.ancora[1]} r="46" />
+    <path class="traco fino" pathLength="1" d="M1292 1004A58 58 0 0 1 1320 958M1270 1004H1350" />
+    <text class="cota" x="1366" y="998">{cotas.angulo}</text>
+    <g transform="translate(1537 728)"><g class="estrela"><path d={ESTRELA} /></g></g>
+  </g>
+
+  {/* Detalhe 4 (etapa 04): asa em planta com cota. */}
+  <g class="g-detalhe" data-detalhe="4">
+    <g transform="translate(80 206) scale(0.8)">
+    <path class="traco" pathLength="1" d="M312 985C350 960 430 925 520 912C490 940 420 972 350 992Z" />
+    <path class="traco fino" pathLength="1" d="M372 968L362 988M410 950L398 976M450 934L436 962M488 921L474 948" />
+    <path class="traco fino" pathLength="1" d="M312 892H520M312 882V902M520 882V902" />
+    <text class="cota" x="416" y="876" text-anchor="middle">{cotas.asa}</text>
+    <text class="nota" transform="rotate(-12 560 956)" x="560" y="956">
+      <tspan x="560">{nota.agilidade[0]}</tspan><tspan x="572" dy="34">{nota.agilidade[1]}</tspan>
+    </text>
+    </g>
+  </g>
+
+  {/* Detalhe 5 (etapa 05): andorinha pequena em planta, com duas cotas. */}
+  <g class="g-detalhe" data-detalhe="5">
+    <g transform="translate(-35 -45)">
+    <path class="traco" pathLength="1" d="M1650 928C1686 916 1714 922 1730 940C1746 922 1774 916 1810 928C1792 948 1764 958 1740 960L1738 984L1730 1000L1722 984L1720 960C1696 958 1668 948 1650 928Z" />
+    <path class="traco fino" pathLength="1" d="M1730 940V984" />
+    <path class="traco fino" pathLength="1" d="M1650 1018H1810M1650 1008V1028M1810 1008V1028" />
+    <text class="cota" x="1730" y="1048" text-anchor="middle">{cotas.envergadura}</text>
+    <path class="traco fino" pathLength="1" d="M1832 916V1000M1822 916H1842M1822 1000H1842" />
+    <text class="cota" x="1848" y="964">{cotas.corpo}</text>
+    </g>
+  </g>
+  </g>
+</svg>
+
+<style>
+  .croqui-notas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--croqui-linha);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .croqui-notas :is(.traco, .guia, .tracejado, .anel, .m-disco) {
+    stroke-width: 2;
+  }
+  .croqui-notas .fino {
+    stroke-width: 1.5;
+  }
+  .croqui-notas .guia {
+    stroke-width: 2.2;
+  }
+  .croqui-notas .anel {
+    stroke-width: 1.6;
+    opacity: 0.55;
+  }
+  .croqui-notas .ponto {
+    fill: var(--papel);
+    stroke-width: 2.8;
+  }
+  .croqui-notas .estrela path {
+    fill: currentColor;
+    stroke: none;
+  }
+  .croqui-notas .cota {
+    fill: var(--croqui-texto);
+    stroke: none;
+    font-family: var(--font-mono);
+    font-size: 21px;
+    letter-spacing: 0.04em;
+  }
+  .croqui-notas .nota {
+    fill: var(--croqui-linha);
+    stroke: none;
+    font-family: var(--font-script);
+    font-size: 38px;
+  }
+  /* Marcadores do layout compacto: escondidos no layout largo. */
+  .croqui-notas .g-marcador {
+    display: none;
+  }
+  .croqui-notas .m-disco {
+    fill: var(--papel);
+    stroke-width: 2.4;
+  }
+  .croqui-notas .m-num {
+    fill: var(--croqui-texto);
+    stroke: none;
+    font-family: var(--font-mono);
+    font-size: 23px;
+    font-weight: 400;
+  }
+  .croqui-notas .ativo .m-disco {
+    fill: var(--croqui-linha);
+  }
+  .croqui-notas .ativo .m-num {
+    fill: var(--papel);
+  }
+
+  /* Layout compacto (mesma condição de ComoFunciona.astro e do efeito): saem as linhas e os desenhos técnicos, ficam
+     os marcadores numerados. Sem motor, ou com o efeito falho, a seção vira lista comum e o SVG some. */
+  @media (max-width: 1079px), (max-aspect-ratio: 149/100) {
+    .croqui-notas .g-etapa,
+    .croqui-notas .g-detalhe {
+      display: none;
+    }
+    .croqui-notas .g-marcador {
+      display: block;
+    }
+    :global(html:not(.motor-ativo)) .croqui-notas,
+    :global(.como--estatico) .croqui-notas {
+      display: none;
+    }
+  }
+</style>

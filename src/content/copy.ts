@@ -74,6 +74,9 @@ export const copy = {
     capitulo: 'CAP. 03 — COMO FUNCIONA',
     croquiRotulo: 'Croqui de uma andorinha em voo com cinco chamadas numeradas, uma para cada etapa.',
     titulo: [['Feito sob ', { texto: 'medida', destaque: 'manuscrita' }, '.']],
+    /* Decoração do croqui (aria-hidden): cotas de desenho técnico e anotações à mão. Não são dados nem promessas. */
+    cotas: { asa: '34.2', corpo: '28.6', envergadura: '42.3', cabecaLargura: '12.4', cabecaAltura: '8.7', angulo: '45°' },
+    anotacoes: { contexto: 'análise de contexto', arquitetura: 'arquitetura do agente', agilidade: 'agilidade e precisão' },
     etapas: [
       { numero: '01', titulo: 'Diagnóstico', texto: 'Uma reunião para entender como seu cliente chega, o que ele pergunta e onde você perde vendas.' },
       { numero: '02', titulo: 'Construção', texto: 'Montamos o agente com as informações, o jeito de falar e as regras do seu negócio.' },
