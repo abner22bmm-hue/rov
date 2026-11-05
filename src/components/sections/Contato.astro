@@ -8,7 +8,6 @@ import { copy } from '../../content/copy';
 import { site, linkWhatsApp } from '../../config/site';
 ---
 
-<div class="cena" data-cena="contato"><div class="cena__palco">
 <Secao id="contato" secao="contato" rotuloId="contato-titulo">
   <div class="contato">
     <div class="contato__intro veu">
@@ -22,10 +21,13 @@ import { site, linkWhatsApp } from '../../config/site';
     </div>
   </div>
 </Secao>
-</div></div>
 
 <style>
   .contato { display: grid; gap: 2rem; max-width: 40rem; }
+  /* v11 (provisório, só estrutura): o título corre sobre o filme e o formulário fica no fim da zona, onde o último
+     quadro assenta; 60vh de respiro entre os dois. */
+  :global(html.motor-ativo) .contato { gap: 60vh; }
+  :global(html.motor-ativo) :global(.zona--trecho:has(> #contato)) { display: flex; flex-direction: column; justify-content: flex-end; }
   .contato__intro { display: grid; gap: 1rem; }
   /* Branco pleno: texto pequeno sobre o céu (4,5:1; revisão 28). */
   .contato__intro p { color: var(--fg); }

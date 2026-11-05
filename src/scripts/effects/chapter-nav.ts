@@ -4,7 +4,14 @@ export function init(root: HTMLElement): { destroy(): void } {
   const pares = links.flatMap((link) => {
     const id = link.getAttribute('href')?.slice(1);
     const secao = id ? document.getElementById(id) : null;
-    return secao ? [{ link, caixa: secao.closest<HTMLElement>('.cena') ?? secao }] : [];
+    if (!secao) return [];
+    // Cena presa ("O problema"): o capítulo vale a cena inteira. Seção em zona de viagem: só a PRIMEIRA seção da zona
+    // usa a zona inteira como caixa (o capítulo muda quando a zona cruza o meio da tela); as demais (prova, perguntas)
+    // usam a própria seção, senão acenderiam junto com a primeira.
+    const zona = secao.closest<HTMLElement>('.zona--trecho');
+    const primeiraDaZona = zona?.querySelector<HTMLElement>('[data-section]') === secao;
+    const caixa = secao.closest<HTMLElement>('.cena') ?? (zona && primeiraDaZona ? zona : secao);
+    return [{ link, caixa }];
   });
   const marcar = (link: HTMLAnchorElement): void => {
     for (const item of links) {

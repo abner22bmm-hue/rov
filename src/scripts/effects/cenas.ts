@@ -1,5 +1,7 @@
-// Cenas de leitura: o CSS segura o palco, o loop toca livre e só os argumentos seguem o scroll.
-// As marcas de controle são postas antes de entradas.ts; no celular, só os dois diálogos podem ficar presos.
+// Leitura guiada pelo scroll. v11: só "O problema" é cena presa (o CSS segura o palco, o loop L2 toca livre e só os
+// argumentos seguem o scroll). Nas outras seções o texto corre em fluxo sobre as zonas de viagem do filme, e cada
+// título de seção (`main h2.titulo` fora da cena) ganha a revelação palavra a palavra por scrub.
+// As marcas de controle são postas antes de entradas.ts; no celular, "O problema" prende só o topo.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
@@ -8,12 +10,6 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const PASSOS: Record<string, number> = {
   problema: 4,
-  'rov-faz': 5,
-  'como-funciona': 5,
-  solucoes: 4,
-  'por-que': 4,
-  'pra-quem': 4,
-  contato: 1,
 };
 const PROPRIEDADES = ['opacity', 'transform', 'translate'] as const;
 type Estilo = { el: HTMLElement; valores: (readonly [string, string, string])[] };
@@ -90,7 +86,8 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     controlar(titulo);
     const palavras = dividir(titulo).words as HTMLElement[];
     animar(linha, palavras, inicio, fim, 0, 0.22);
-    animar(linha, [...titulo.querySelectorAll<HTMLElement>('.destaque-laranja, .manuscrita')], destaqueInicio, fim, 10);
+    // Só opacidade (y = 0): na fase de design o destaque/manuscrita viram inline com contorno e não podem deslocar.
+    animar(linha, [...titulo.querySelectorAll<HTMLElement>('.destaque-laranja, .manuscrita')], destaqueInicio, fim, 0);
   };
   const emFluxo = (titulo: HTMLElement): void => {
     const linha = novaLinha();
@@ -116,47 +113,13 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
       controlar(titulo);
       animar(linha, dividir(titulo).words as HTMLElement[], 0.05, 0.25, 0, 0.22);
       animar(linha, lista('.msg--cliente'), 0.05, 0.25, 16);
-      animar(linha, lista('.destaque-laranja'), 0.25, 0.45, 10);
+      animar(linha, lista('.destaque-laranja'), 0.25, 0.45, 0);
       animar(linha, lista('.conversa__visto'), 0.25, 0.45, 0);
       if (!mobile) {
         const dores = lista('.problema__dor');
         animar(linha, dores.slice(0, 2), 0.45, 0.68);
         animar(linha, dores.slice(2), 0.68, 0.86);
       }
-    } else if (nome === 'rov-faz') {
-      tituloNaLinha(linha, titulo, 0.05, 0.20);
-      animar(linha, lista('.rovfaz__intro'), 0.05, 0.20, 12);
-      const mensagens = lista('.msg');
-      for (let par = 0; par < 3; par++) {
-        const inicio = 0.20 + par * (mobile ? 0.22 : 0.16);
-        animar(linha, mensagens.slice(par * 2, par * 2 + 2), inicio, inicio + (mobile ? 0.22 : 0.16), 16);
-      }
-      if (!mobile) animar(linha, lista('.rovfaz__funcoes > li, .rovfaz__rodape'), 0.68, 0.86, 18);
-    } else if (nome === 'como-funciona') {
-      tituloNaLinha(linha, titulo, 0.05, 0.20);
-      const etapas = lista('.como__etapas > .etapa');
-      const intervalo = 0.62 / Math.max(1, etapas.length);
-      etapas.forEach((etapa, i) => animar(linha, [etapa], 0.20 + i * intervalo, 0.20 + (i + 1) * intervalo, 16));
-      animar(linha, lista('.como__garantias > .garantia'), 0.76, 0.86, 12);
-    } else if (nome === 'solucoes') {
-      tituloNaLinha(linha, titulo, 0.05, 0.25);
-      animar(linha, lista('.sol__item'), 0.25, 0.75, 22);
-      animar(linha, lista('.sol__rodape'), 0.75, 0.86, 12);
-    } else if (nome === 'por-que') {
-      tituloNaLinha(linha, titulo, 0.05, 0.28, 0.16);
-      animar(linha, lista('.pq__difs > li'), 0.28, 0.86);
-    } else if (nome === 'pra-quem') {
-      tituloNaLinha(linha, titulo, 0.05, 0.25);
-      const colunas = lista('.colunas ul').map((coluna) => [...coluna.querySelectorAll<HTMLElement>('li')]);
-      const alternados: HTMLElement[] = [];
-      const total = Math.max(0, ...colunas.map((coluna) => coluna.length));
-      for (let i = 0; i < total; i++) for (const coluna of colunas) if (coluna[i]) alternados.push(coluna[i]!);
-      animar(linha, alternados, 0.25, 0.78, 16);
-      animar(linha, lista('.cta-leve-wrap'), 0.78, 0.86, 12);
-    } else if (nome === 'contato') {
-      tituloNaLinha(linha, titulo, 0.05, 0.75);
-      animar(linha, lista('.contato__intro p'), 0.05, 0.75, 0, 0.22);
-      // Formulário e alternativa não entram na timeline: ficam clicáveis e visíveis desde o início.
     }
     return linha;
   };
@@ -193,12 +156,12 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
         }
         cena.classList.remove('cena--ativa');
         cena.style.removeProperty('--passos');
-      } else if (nome === 'problema' || nome === 'rov-faz') {
+      } else if (nome === 'problema') {
         const topo = palco.querySelector<HTMLElement>('[data-cena-mobile-palco]');
         const caixa = topo?.parentElement;
         if (topo && caixa) {
           caixa.classList.add('cena--mobile-topo');
-          caixa.style.setProperty('--passos-mobile', nome === 'problema' ? '3' : '4');
+          caixa.style.setProperty('--passos-mobile', '3');
           if (topo.scrollHeight <= window.innerHeight - 80) {
             controlar(topo);
             montagens.push(() => {
@@ -221,8 +184,10 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
       montagens.push(() => emFluxo(titulo));
     }
     for (const montarCena of montagens) montarCena();
-    const perguntas = root.querySelector<HTMLElement>('#perguntas h2.titulo');
-    if (perguntas) emFluxo(perguntas);
+    // Todo título de seção fora das cenas presas (as seções que correm sobre as zonas de viagem) vai em fluxo.
+    for (const titulo of root.querySelectorAll<HTMLElement>('main h2.titulo')) {
+      if (!titulo.closest('.cena[data-cena]')) emFluxo(titulo);
+    }
     ScrollTrigger.refresh();
   };
   const limpar = (): void => {
@@ -279,13 +244,11 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
   // Enquanto a pessoa não rolar, o pouso é refeito depois de cada reconstrução de layout (alturas finais).
   let ancoraViva = false;
   let timerAncora = 0;
-  const temCena = (alvo: HTMLElement): boolean => !!(
-    alvo.closest('.cena.cena--ativa, .cena--mobile-topo') ?? alvo.querySelector('.cena.cena--ativa, .cena--mobile-topo')
-  );
+  const dentroDoMain = (alvo: HTMLElement): boolean => !!alvo.closest('main');
   const pousar = (): void => {
     const id = decodeURIComponent(location.hash.slice(1));
     const alvo = id ? document.getElementById(id) : null;
-    if (!alvo || !window.rovMotor || !temCena(alvo)) return;
+    if (!alvo || !window.rovMotor || !dentroDoMain(alvo)) return;
     window.rovMotor.irPara(alvo, true);
     ScrollTrigger.update();
   };
