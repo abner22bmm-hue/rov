@@ -140,9 +140,6 @@ export const motion = {
     /** Resolução das camadas do efeito em relação aos pixels CSS; o fundo final continua nítido. */
     resolucaoEfeito: { desktop: 0.5, mobile: 0.34 },
     barrasGlitch: { desktop: 28, mobile: 9 },
-    feixesLuz: { desktop: 22, mobile: 12 },
-    /** Limite de alpha da textura que reúne névoa focal e feixes, mantendo a imagem visível através do clarão. */
-    alphaLuz: 0.72,
     coverMs: 350,
     revealMs: 450,
     shortTotalMs: 500,

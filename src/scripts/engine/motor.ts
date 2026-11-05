@@ -11,6 +11,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { motion } from '../../config/motion';
 import { PainelDebug } from './debug';
+import { filmeVisivel } from './desintegrar';
 import { FrameStore } from './frames';
 import { LinhaDoTempo, type Estado } from './linha-do-tempo';
 import { carregarManifest } from './manifest';
@@ -327,7 +328,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   }
 
   /** Por cima do quadro da viagem: desintegra o loop congelado no começo ('saida') ou recompõe o loop no fim ('chegada'). */
-  function dissolverLoops(estado: Estado, filmePronto = true): boolean {
+  function dissolverLoops(estado: Estado, bmpFilme: (CanvasImageSource & { width: number; height: number }) | null = null): boolean {
     if (!modoRolagem || estado.tipo !== 'viagem' || !estado.transicao) {
       return false;
     }
@@ -335,7 +336,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     const fonte = fonteDoLoop(loop, sentido === 'chegada');
     const chave = `${estado.trecho.id}:${sentido}:${loop.id}`;
     // A captura já existente continua válida se o vídeo perder dados ou estiver buscando o início.
-    return pintor.desintegrar(fonte, motion.loopFocus[loop.id], progresso, sentido, telaDoEfeito(), chave, filmePronto);
+    const ok = pintor.desintegrar(fonte, motion.loopFocus[loop.id], progresso, sentido, telaDoEfeito(), chave, bmpFilme, estado.trecho.focus);
+    if (pintor.transicaoAnimando()) sujo = true; // rampa de 300 ms ao liberar o quadro 0 do filme (rede lenta)
+    return ok;
   }
 
   /** Quais loops estão tocando em repouso (`tocando`) e quais precisam estar carregados/pausados para a transição. */
@@ -445,21 +448,33 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   }
 
   /** Desenha o estado; devolve true se desenhou imagem real (não só degradê de espera). */
+  // Verdadeiro só se a última pintura do canvas foi um cover de loop: só então o canvas serve de reserva para a
+  // origem da saída. Dentro da faixa o canvas pode estar preto ou meio desintegrado e nunca é fonte de captura (D3).
+  let ultimaPinturaFoiLoop = false;
   function pintarEstado(estado: Estado): boolean {
+    const eraLoop = ultimaPinturaFoiLoop;
+    ultimaPinturaFoiLoop = false;
     if (retomandoSaida && congelamentoSaida && estado.tipo !== 'viagem' && estado.loop) {
-      if (pintor.mostrarSaidaCongelada(congelamentoSaida.chave, motion.loopFocus[estado.loop.id])) return true;
+      if (pintor.mostrarSaidaCongelada(congelamentoSaida.chave, motion.loopFocus[estado.loop.id])) {
+        ultimaPinturaFoiLoop = true;
+        return true;
+      }
     }
     if (modoRolagem && estado.tipo === 'viagem' && estado.transicao?.sentido === 'saida') {
       const { loop } = estado.transicao;
       const chave = `${estado.trecho.id}:saida:${loop.id}`;
       // Nunca exponha o quadro 0 antes de existir uma origem congelada, mesmo na primeira carga.
-      if (!pintor.congelarSaida(fonteDoLoop(loop), chave, pintou)) return false;
+      if (!pintor.congelarSaida(fonteDoLoop(loop), chave, eraLoop)) {
+        pintor.segurarPreto();
+        return false;
+      }
     }
     // Em repouso, o canvas sustenta o pôster; o <video> visível toca por cima sem repintura contínua.
     if (modoRolagem && (estado.tipo === 'loop' || estado.tipo === 'parado') && estado.loop?.source === 'video') {
       const fonte = fonteDoLoop(estado.loop);
       if (fonte) {
         pintor.cobrirComoCss(fonte, motion.loopFocus[estado.loop.id]);
+        ultimaPinturaFoiLoop = true;
         return true;
       }
     }
@@ -467,6 +482,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       const img = quadros.imagem(estado.loop.poster?.[tela]);
       if (img) {
         pintor.cobrirComoCss(img, motion.loopFocus[estado.loop.id]);
+        ultimaPinturaFoiLoop = true;
         return true;
       }
       if (estado.loop.source === 'placeholder' && estado.secao === 'rodape') {
@@ -486,12 +502,14 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         const bmp = quadros.decodificado(trecho, indice)
           ?? (estado.transicao.sentido === 'chegada' ? quadros.imagem(trecho.keyframe?.[tela]) : null);
         if (bmp) {
-          pintor.cobrir(bmp, trecho.focus);
+          // O quadro extremo integral só aparece quando a transição o expõe (filmeVisivel); antes disso ele existe
+          // apenas no buffer reduzido do desintegrador, e o canvas é pintado por inteiro por ele (D3).
+          if (filmeVisivel(estado.transicao.progresso, estado.transicao.sentido, telaDoEfeito())) pintor.cobrir(bmp, trecho.focus);
           quadros.fixar(bmp);
-        } else continuidade() || degradeDoCapitulo(trecho, false);
+        } else pintor.segurarPreto();
         // Zera o rastro também quando o quadro 0 ainda está na rede: o filme segue parado nesse extremo.
         if (bmp || estado.transicao.sentido === 'saida') avisarQuadro(trecho, indice, total);
-        const pintouTransicao = dissolverLoops(estado, Boolean(bmp));
+        const pintouTransicao = dissolverLoops(estado, bmp);
         return Boolean(bmp) || pintouTransicao;
       }
       const base = Math.floor(posicao);
@@ -615,7 +633,10 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
           : estado.trecho;
     // Na viagem, o tema troca na metade do trecho (o texto que entra é o da próxima seção).
     const anteriorTema = estado.tipo === 'viagem' && estado.progresso < 0.5 ? temaAnterior(estado) : undefined;
-    const tema: Theme = anteriorTema ?? fonte.theme;
+    // Na faixa da transição preta (t de 0,2 a 0,8) o fundo é quase todo preto: o texto fica claro (D13).
+    const naFaixaPreta = estado.tipo === 'viagem' && estado.transicao !== undefined
+      && estado.transicao.progresso >= 0.2 && estado.transicao.progresso <= 0.8;
+    const tema: Theme = naFaixaPreta ? 'light-on-dark' : (anteriorTema ?? fonte.theme);
     if (tema !== ultimoTema) {
       raiz.dataset.theme = tema;
       ultimoTema = tema;

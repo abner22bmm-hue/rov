@@ -59,7 +59,11 @@ export class Pintor {
     this.ctx.drawImage(img, (this.largura - w) * posicao[0], (this.altura - h) * posicao[1], w, h);
   }
 
-  /** Desintegra o loop congelado no filme (`saida`) ou o último quadro do filme no loop (`chegada`). */
+  /**
+   * Transição preta: o loop congelado desaparece no preto e o filme nasce dele (`saida`), ou o último quadro do filme
+   * desaparece e o loop nasce (`chegada`). `bmpFilme` é o quadro extremo do filme (única fonte de captura do lado
+   * do filme, nunca o canvas); `focoFilme` é o foco do trecho. Sem `bmpFilme` na saída o preto segura em t = 0,5.
+   */
   desintegrar(
     imgLoop: Imagem | null,
     posicao: [number, number],
@@ -67,12 +71,22 @@ export class Pintor {
     sentido: 'saida' | 'chegada',
     tela: 'desktop' | 'mobile',
     chave: string,
-    filmePronto = true,
+    bmpFilme: Imagem | null,
+    focoFilme: [number, number],
   ): boolean {
     return this.desintegrador.desenhar(
-      this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave, filmePronto,
+      this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave, bmpFilme, focoFilme,
       this.larguraCss, this.alturaCss,
     );
+  }
+
+  /** A rampa de 300 ms (quadro 0 do filme chegou atrasado) pede redesenho mesmo sem rolagem. */
+  transicaoAnimando(): boolean {
+    return this.desintegrador.animando();
+  }
+
+  segurarPreto(): void {
+    this.desintegrador.segurarPreto(this.ctx, this.largura, this.altura);
   }
 
   prepararTransicao(tela: 'desktop' | 'mobile', posicao: [number, number]): void {

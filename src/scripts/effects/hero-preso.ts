@@ -26,9 +26,10 @@ export function init(root: HTMLElement): { destroy(): void } {
   };
 
   const linha = gsap.timeline({ paused: true });
-  // Progresso 0 → 1 = faixa da transição inicial (L0 → S1). Indicador some cedo; texto some até ~78% (no pico do clarão).
-  if (indicador) linha.fromTo(indicador, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.22, ease: 'none' }, 0);
-  linha.fromTo(texto, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.72, ease: 'power1.inOut' }, 0.06);
+  // Progresso 0 → 1 = faixa da transição inicial (L0 → S1). O indicador some na fase A (0–0,10); o texto some entre
+  // 0,04 e 0,30, antes de a tela ficar toda preta (0,40–0,64).
+  if (indicador) linha.fromTo(indicador, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.1, ease: 'none' }, 0);
+  linha.fromTo(texto, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.26, ease: 'power1.inOut' }, 0.04);
   linha.set({}, {}, 1);
 
   // A mesma posição suavizada do filme controla o texto. O scroll bruto adiantava o fade nos trancos.
