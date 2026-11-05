@@ -35,6 +35,9 @@ export interface ZonaDeViagem {
   faixaIniVh: number;
   /** Faixa de transição filme → loop no fim da zona (vh), 0 se a seção de chegada não tem loop de vídeo. */
   faixaFimVh: number;
+  /** Altura da parte em que o filme anda (segundos × ritmo), em vh: é o espaçador `.zona__filme` das zonas com seção presa
+   *  antes do filme (v12 fase 3: "Como funciona" segura o quadro 0 do S5). */
+  filmeVh: number;
   /** Respiro sem texto no topo: faixa + 60vh (D14), para nenhum texto aparecer durante a transição. */
   recuoTopoVh: number;
   /** Respiro sem texto na base: faixa + 60vh, ou 0 se não há faixa de saída. */
@@ -88,7 +91,9 @@ export function zonasDeViagem(): ZonaDeViagem[] {
     pendentes.push(c.id);
     if (c.section === null) continue;
     const total = pendentes.reduce((s, id) => s + segundos(id), 0);
-    const faixaIniVh = secaoTemLoopVideo(secaoAnterior) ? extraVh : 0;
+    // v12 fase 3: o S5 sai do L3 mesmo que a seção anterior no manifest (o S1, "O problema") não tenha loop.
+    const loopInicioCfg = chapters.find((x) => x.id === pendentes[0])?.loopInicio;
+    const faixaIniVh = loopInicioCfg ? (manifest?.loops.some((l) => l.id === loopInicioCfg && l.source === 'video') ? extraVh : 0) : secaoTemLoopVideo(secaoAnterior) ? extraVh : 0;
     const faixaFimVh = secaoTemLoopVideo(c.section) ? extraVh : 0;
     // O texto corre sobre todas as viagens, menos a que chega em "O problema" (a cena presa fica no hero).
     const comTexto = c.section !== 'problema';
@@ -101,6 +106,7 @@ export function zonasDeViagem(): ZonaDeViagem[] {
       chegaEm: c.section,
       alturaMinVh,
       alturaVh: alturaMinVh,
+      filmeVh: Math.round(viagemVh),
       faixaIniVh,
       faixaFimVh,
       recuoTopoVh: faixaIniVh > 0 ? faixaIniVh + FOLGA_TEXTO_VH : 0,
@@ -114,9 +120,22 @@ export function zonasDeViagem(): ZonaDeViagem[] {
   return zonas;
 }
 
+/** O loop de vídeo que toca atrás da seção: o do manifest para ela ou o mapeado em `motion.loopPorSecao`. */
+function loopDaSecao(secao: SectionId) {
+  const direto = manifest?.loops.find((l) => l.section === secao && l.source === 'video');
+  if (direto) return direto;
+  const id = motion.loopPorSecao[secao];
+  return id ? manifest?.loops.find((l) => l.id === id && l.source === 'video') : undefined;
+}
+
+/** URL do primeiro quadro de um trecho (só os que têm `keyframeInicio`): o fundo estático de "Como funciona". */
+export function fundoEstaticoInicio(trecho: string, tela: 'desktop' | 'mobile' = 'desktop'): string | null {
+  return manifest?.chapters.find((c) => c.id === trecho)?.keyframeInicio?.[tela] ?? null;
+}
+
 /** URL do fundo estático de uma seção: pôster do loop da seção, se houver; senão o keyframe de chegada. */
 export function fundoEstatico(secao: SectionId, tela: 'desktop' | 'mobile' = 'desktop'): string | null {
-  const loop = manifest?.loops.find((l) => l.section === secao && l.source === 'video');
+  const loop = loopDaSecao(secao);
   if (loop?.poster) return loop.poster[tela];
   const trecho = manifest?.chapters.find((c) => c.section === secao);
   return trecho?.keyframe?.[tela] ?? null;
@@ -124,8 +143,8 @@ export function fundoEstatico(secao: SectionId, tela: 'desktop' | 'mobile' = 'de
 
 /** Tema do texto de uma seção na página estática (o mesmo que o motor aplicaria ao pousar nela). */
 export function temaEstatico(secao: SectionId): 'light-on-dark' | 'dark-on-light' {
-  const loop = manifest?.loops.find((l) => l.section === secao && l.source === 'video');
-  if (loop) return loop.theme;
+  const loop = loopDaSecao(secao);
+  if (loop) return motion.temaDoLoop[loop.id] ?? loop.theme;
   return manifest?.chapters.find((c) => c.section === secao)?.theme ?? 'light-on-dark';
 }
 

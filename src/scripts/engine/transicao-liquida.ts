@@ -16,8 +16,9 @@
 //   cor de cobertura (não há destino: o que vem depois é assunto de quem pediu a transição).
 // Origem e destino são texturas com a mesma conta de "cover" do pintor (loop = CSS object-position; filme = foco),
 // então as pontas casam pixel a pixel com o que o motor pinta antes e depois da faixa.
-import { motion, type EstiloLiquido } from '../../config/motion';
+import { motion, type EstiloLiquido, type LoopId } from '../../config/motion';
 import { estiloForcado } from './debug';
+import type { Theme } from './types';
 
 type Imagem = CanvasImageSource & { width: number; height: number };
 type Tela = 'desktop' | 'mobile';
@@ -35,6 +36,8 @@ interface Resolvido {
   anel1: Rgb;
   anel2: Rgb;
   intensidade: number;
+  /** Parte do anel que vira a 2ª cor (0–1). */
+  laranja: number;
   /** Cobertura escura: o texto vira claro-sobre-escuro no meio da faixa. */
   escura: boolean;
 }
@@ -53,10 +56,16 @@ export function filmeVisivelLiquida(t: number, sentido: Sentido, estilo: EstiloL
   return estilo.forma === 'abrir' && t >= 1 - L.extremo; // na saída 'fechar' o filme nem aparece
 }
 
-/** A cobertura domina a tela neste t e é escura (o texto precisa ficar claro)? Cobertura clara nunca pede texto claro. */
-export function faixaEscuraLiquida(t: number, estilo: EstiloLiquido): boolean {
-  if (estilo.forma !== 'abrir') return false;
-  return resolver(estilo).escura && t >= L.janelaTema[0] && t <= L.janelaTema[1];
+/**
+ * Tema do texto que a cobertura impõe neste t, ou null (vale o do trecho). Cobertura escura ('abrir'): claro-sobre-escuro
+ * na janela `janelaTema`. Cobertura clara: escuro-sobre-claro na janela ('abrir') ou a partir de t = 0,25 ('fechar': a
+ * frente vem das bordas, onde ficam o header e a navegação, e a tela termina inteira na cor).
+ */
+export function temaDaFaixaLiquida(t: number, estilo: EstiloLiquido): Theme | null {
+  const escura = resolver(estilo).escura;
+  if (estilo.forma === 'fechar') return !escura && t >= 0.25 ? 'dark-on-light' : null;
+  if (t < L.janelaTema[0] || t > L.janelaTema[1]) return null;
+  return escura ? 'light-on-dark' : 'dark-on-light';
 }
 
 function resolver(e: EstiloLiquido): Resolvido {
@@ -69,6 +78,7 @@ function resolver(e: EstiloLiquido): Resolvido {
     anel1: cor(e.anel[0]),
     anel2: cor(e.anel[1]),
     intensidade: e.intensidadeAnel ?? 1,
+    laranja: e.laranja ?? 1,
     escura: 0.2126 * cobertura[0] + 0.7152 * cobertura[1] + 0.0722 * cobertura[2] < 0.5,
   };
   resolvidos.set(e, r);
@@ -116,6 +126,7 @@ uniform vec2 u_center;      // a andorinha, em uv de tela
 uniform float u_maxR;       // distância (no espaço com aspecto) até o canto mais longe
 uniform float u_fechar;     // 0 = abrir, 1 = fechar
 uniform float u_glow;       // intensidade do anel
+uniform float u_laranja;    // parte do anel que vira a 2ª cor
 uniform vec3 u_ink;         // cor de cobertura
 uniform vec3 u_c1;
 uniform vec3 u_c2;
@@ -182,7 +193,7 @@ void main() {
     float nucleo = (smoothstep(f - 0.035, f, dd) - smoothstep(f, f + 0.07, dd)) * cover;
     float halo = (smoothstep(f - 0.06, f, dd) - smoothstep(f, f + 0.3, dd)) * cover;
     if (halo > 0.002) {
-      vec3 brilho = mix(u_c1, u_c2, 0.5 + 0.5 * (dir.y * cos(fasePar) + dir.x * sin(fasePar)));
+      vec3 brilho = mix(u_c1, u_c2, (0.5 + 0.5 * (dir.y * cos(fasePar) + dir.x * sin(fasePar))) * u_laranja);
       col = mix(col, brilho, clamp(halo * 0.2 * u_glow, 0.0, 1.0));
       col = mix(col, brilho, clamp(nucleo * 0.92 * u_glow, 0.0, 1.0));
     }
@@ -222,7 +233,7 @@ void main() {
     float nucleo = max(c1r * entra, c2r) * cover;
     float halo = max(h1r * entra, h2r) * cover;
     if (halo > 0.002) {
-      vec3 brilho = mix(u_c1, u_c2, 0.5 + 0.5 * (dir.y * cos(fasePar) + dir.x * sin(fasePar)));
+      vec3 brilho = mix(u_c1, u_c2, (0.5 + 0.5 * (dir.y * cos(fasePar) + dir.x * sin(fasePar))) * u_laranja);
       col = mix(col, brilho, clamp(halo * 0.2 * u_glow, 0.0, 1.0));
       col = mix(col, brilho, clamp(nucleo * 0.92 * u_glow, 0.0, 1.0));
     }
@@ -271,7 +282,7 @@ export class TransicaoLiquida {
     try {
       this.prog = this.montar(gl);
       for (const n of ['u_a', 'u_b', 'u_ra', 'u_rb', 'u_progress', 'u_time', 'u_aspect', 'u_aberration', 'u_center',
-        'u_maxR', 'u_fechar', 'u_glow', 'u_ink', 'u_c1', 'u_c2', 'u_par', 'u_fase']) this.u[n] = gl.getUniformLocation(this.prog, n);
+        'u_maxR', 'u_fechar', 'u_glow', 'u_laranja', 'u_ink', 'u_c1', 'u_c2', 'u_par', 'u_fase']) this.u[n] = gl.getUniformLocation(this.prog, n);
       const buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -354,7 +365,7 @@ export class TransicaoLiquida {
     canvasDestino: HTMLCanvasElement,
     loopSaida: HTMLCanvasElement | null,
     fonteLoop: Imagem | null,
-    idLoop: 'L0' | 'L2' | 'LF',
+    idLoop: LoopId,
     posicao: [number, number],
     progresso: number,
     sentido: Sentido,
@@ -448,6 +459,7 @@ export class TransicaoLiquida {
     gl.uniform1f(U.u_maxR!, maxR);
     gl.uniform1f(U.u_fechar!, abrir ? 0 : 1);
     gl.uniform1f(U.u_glow!, E.intensidade);
+    gl.uniform1f(U.u_laranja!, E.laranja);
     gl.uniform3f(U.u_ink!, E.cobertura[0], E.cobertura[1], E.cobertura[2]);
     gl.uniform3f(U.u_c1!, E.anel1[0], E.anel1[1], E.anel1[2]);
     gl.uniform3f(U.u_c2!, E.anel2[0], E.anel2[1], E.anel2[2]);

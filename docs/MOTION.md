@@ -5,33 +5,36 @@
 O fundo é um filme único: uma andorinha voando do hero até o rodapé. Ele é feito de **loops** (no hero, no rodapé e, quando a história pede, no meio da página) e de **trechos** controlados pelo scroll. O último quadro de um trecho é igual ao primeiro do próximo, então a emenda é invisível.
 
 ```
-[L0] → S1 → [L2] → S3 → [L2] → S4 → S5 → [L2] → S6 → [L2] … S9 → [L2] → [LF]
-hero   viagem única   problema   a ROV     módulos     como funciona    soluções      contato    rodapé
+[L0] → S1 ─┬ (parado: "O problema") → fechar-branco → BRANCO → [L3] ─ papel → S5 (croqui parado → toca) → (parado: "Reativação") → S6 … S9 → [LF]
+hero  viagem  loja fechada             S1 fecha         título    mesa: "A ROV responde"      "Como funciona"                   soluções …   rodapé
+                                                                  + "Módulos"
 ```
+
+Fluxo da v12 (fase 3): o fundo passa por estados amarrados ao DOM (ver "Fluxo da página" abaixo). Saíram do filme (os arquivos continuam em `assets/videos/`): `L2` (fio), `S3` e `S4`.
 
 ### Nomes e sufixos
 
 - **Trechos** (`S…`): tocados pelo scroll. Podem ter sufixo de letra quando um trecho foi dividido ou inserido depois (ex.: `S1b`; na v11 a viagem do hero era `S1` + `S1b` + `S2`). A ordem é a da tabela de capítulos em `src/config/motion.ts`, não a ordem alfabética.
-- **Loops** (`L…`): `<video>` em loop, independente do scroll. `L0` é o hero, `LF` o rodapé, e `L2` acompanha as sete cenas de leitura (inclusive Prova e Perguntas, que compartilham o fundo do capítulo anterior).
+- **Loops** (`L…`): `<video>` em loop, independente do scroll. `L0` é o hero, `L3` (a mesa, v12 fase 3) acompanha "A ROV responde" e "Módulos" e `LF` é o rodapé. O `L2` (fio) saiu do fluxo.
 - Dois ou mais trechos seguidos sem seção entre eles formam **uma zona de viagem só** (a altura é a soma das durações). Na v11 era o caso de `S1` + `S1b` + `S2`; desde a v12 a viagem do hero é um vídeo só (`S1`), sob o hero preso.
 
 ### A verdade são os vídeos
 
-O **keyframe de cada seção é o último quadro do trecho que chega nela**, extraído do vídeo pelo pipeline. Os quadros extraídos ficam em `assets/keyframes/from-video/` (`S1-fim.png`, `S2-fim.png`…, e `L0-inicio.png` / `L2-inicio.png` para os loops). `K0.png` e `K1.png` ficam guardados como referência e só são usados se não houver vídeo.
+O **keyframe de cada seção é o último quadro do trecho que chega nela**, extraído do vídeo pelo pipeline. Os quadros extraídos ficam em `assets/keyframes/from-video/` (`S1-fim.png`, `S5-fim.png`…, `L0-inicio.png` / `L3-inicio.png` para os loops e `S5-inicio.png`, o croqui, que é o quadro 0 do S5). `K0.png` e `K1.png` ficam guardados como referência e só são usados se não houver vídeo.
 
 ### Situação atual dos vídeos
 
 | Ordem | Id | Arquivo | Chega em | Situação |
 | --- | --- | --- | --- | --- |
 | 1 | L0 | `L0-hero-loop.mp4` | 1. Hero | vídeo |
-| 2 | S1 | `S1.mp4` (v12: nuvens → cidade → rua → pouso na placa da loja; 60 fps, 15,1 s) | 2. O problema | vídeo |
-| 3 | L2 | `L2-fio-loop.mp4` | 2. O problema (loop enquanto a seção está na tela) | vídeo |
-| 4 | S3 | `S3.mp4` | 3A. O que a ROV faz | vídeo |
-| 5 | S4 | `S4.mp4` | 3B. Módulos (o bando se forma) | vídeo |
-| 6–10 | S5–S9 | — | 4, 5, 6+7, 8+9, 10 | placeholder |
-| 11 | LF | — | Rodapé | placeholder |
+| 2 | S1 | `S1.mp4` (nuvens → cidade → rua → pouso na placa da loja; 60 fps) | 2. O problema (o último quadro fica parado sob o texto) | vídeo |
+| 3 | L3 | `L3-mesa-loop.mp4` (a andorinha na mesa ao lado do celular; fundo claro) | 3. A ROV responde + Módulos | vídeo |
+| 4 | S5 | `S5.mp4` (croqui → o papel rasga → a andorinha real sobre a cidade; 24 fps, 143 quadros) | 4. Como funciona (quadro 0 parado) e 5. Reativação (último quadro parado) | vídeo |
+| 5–8 | S6–S9 | — | Soluções, Por que + Prova, Pra quem + Perguntas, CTA | placeholder |
+| 9 | LF | — | Rodapé | placeholder |
+| — | L2, S3, S4 | `L2-fio-loop.mp4`, `S3.mp4`, `S4.mp4` | fora do fluxo (v12 fase 3) | arquivos guardados, sem uso |
 
-Emenda conhecida: **S3 → S4** tem nota de semelhança 0,61 (o resto fica acima de 0,92). A cena é a mesma, mas a batida de asa pula 1–2 quadros; o pipeline aplica fusão de emenda nela (ver abaixo).
+Sem emendas a fundir no filme novo: L0 → S1 e S1 → L3/S5 são cobertas pelas transições líquidas; o S5 tem `semEmenda` (o 1º quadro é o papel puro).
 
 Visual: **claro e vibrante** (céu azul forte e saturado, nuvens brancas brilhantes). Cada trecho pode ter um clima de cor diferente; o texto se adapta pelo campo `theme` do manifest.
 
@@ -40,7 +43,7 @@ Visual: **claro e vibrante** (céu azul forte e saturado, nuvens brancas brilhan
 | Arquivo | Pasta | Observação |
 | --- | --- | --- |
 | `L0-hero-loop.mp4` | `assets/videos/` | Loop do hero; o loop perfeito é feito pelo script (crossfade) |
-| `L2-fio-loop.mp4` | `assets/videos/` | Loop do meio da página (seção 2); mesmo tratamento do L0 |
+| `L3-mesa-loop.mp4` | `assets/videos/` | Loop da mesa ("A ROV responde" e "Módulos"); mesmo tratamento do L0 |
 | `S1.mp4`, `S3.mp4` … `S9.mp4` | `assets/videos/` | Trechos; qualquer formato (ver normalização) |
 | `LF-footer-loop.mp4` | `assets/videos/` | Mesmo tratamento do L0 |
 | `K0.png`, `K1.png` | `assets/keyframes/` | Referência antiga; só usados se faltar o vídeo |
@@ -50,7 +53,7 @@ Nenhum arquivo é obrigatório para o site funcionar: o que faltar cai no **modo
 
 ### Viagem do hero (v12): `S1` única, 60 fps
 
-`assets/videos/S1.mp4` (original `2 (3) editado.mp4`, 1920×1080, **60 fps**, 15,1 s) substitui a viagem inteira da v11 (`S1` + `S1b` + `S2`, guardados em `assets/videos/versao-anterior/v11/`). Vai das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e termina com a andorinha pousando na placa de uma loja de portas fechadas. Chega em "2. O problema" (`section: 'problema'`) e é seguida pela transição para o loop L2.
+`assets/videos/S1.mp4` (original `2 (3) editado.mp4`, 1920×1080, **60 fps**, 15,1 s) substitui a viagem inteira da v11 (`S1` + `S1b` + `S2`, guardados em `assets/videos/versao-anterior/v11/`). Vai das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e termina com a andorinha pousando na placa de uma loja de portas fechadas. Chega em "2. O problema" (`section: 'problema'`) e o último quadro fica parado sob o texto de "O problema"; depois ele fecha em branco (fluxo, abaixo).
 
 Três campos novos em `ChapterConfig` (`src/config/motion.ts`), todos opcionais e lidos pelo pipeline e por `filme.ts`:
 
@@ -79,7 +82,7 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
    - Desktop: `fps=24`, largura 1440, qualidade 80 → `public/frames/desktop/S1/0001.webp`…
    - Mobile: `fps=12`, largura 720, qualidade 70 → `public/frames/mobile/S1/0001.webp`…
    - **Fusão de emenda:** se a semelhança (SSIM) entre o último quadro de um trecho e o primeiro do seguinte ficar abaixo de 0,85, os 3 primeiros quadros do trecho seguinte são fundidos a partir do último quadro do anterior. A lista de emendas e notas vai para o manifest (`seams`).
-2. **Loops** (`L0`, `L2`, `LF`) → loop sem emenda:
+2. **Loops** (`L0`, `L3`, `LF`) → loop sem emenda:
    - Crossfade de 1 s do fim para o começo (o vídeo final fica 1 s mais curto e o último segundo funde no primeiro).
    - Saída em `public/video/L0.mp4` (H.264, sem áudio, `+faststart`) e `public/video/L0.webm` (VP9), mais versões mobile com 720 px.
    - Pôster: primeiro quadro do loop final em `.webp`.
@@ -92,7 +95,7 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
   "fps": { "desktop": 24, "mobile": 12 },
   "loops": {
     "L0": { "section": "hero", "mp4": "/video/L0.mp4", "webm": "/video/L0.webm", "poster": "/video/L0.webp" },
-    "L2": { "section": "problema", "mp4": "/video/L2.mp4", "webm": "/video/L2.webm", "poster": "/video/L2.webp" },
+    "L3": { "section": "rov-faz", "mp4": "/video/L3.mp4", "webm": "/video/L3.webm", "poster": "/video/L3.webp" },
     "LF": { "section": "rodape", "placeholder": true }
   },
   "chapters": [
@@ -128,18 +131,18 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
 - Um `<canvas>` fixo cobre a tela atrás de tudo (`position: fixed; inset: 0; z-index: 0`).
 - As seções ficam no fluxo normal da página. **Entre duas seções existe uma "zona de viagem"** (espaçador) onde o trecho de vídeo é tocado pelo scroll.
 - **v11: o texto corre sobre as zonas de viagem.** Cada seção (ou par: por-que + prova, pra-quem + perguntas) fica DENTRO de uma `.zona.zona--trecho[data-zona]`, em fluxo normal. O motor continua medindo `offsetHeight` real, então a zona cresce se o texto for maior que o mínimo. Contrato de DOM (variáveis CSS na zona): `--altura-min`, `--faixa-ini`, `--faixa-fim`, `--recuo-topo`, `--recuo-base` e `--cue-<nome>` (por exemplo `--cue-modulo-1`, posição do cue em `top` da zona, já descontadas as faixas).
-- Altura mínima da zona = `faixaIni + seconds × taxa + faixaFim` (em vh), com `taxa = travelVhPerSecond` (50: 8 s = 4 telas) quando há texto e `travelVhPerSecondSemTexto` na viagem do hero. `faixaIni`/`faixaFim` = `transitions.percursoVh` (200) nas pontas ligadas a um loop de vídeo; hoje só a entrada da zona do S3 (saída de "O problema") e a chegada em "O problema" têm faixa. Cálculo em `src/lib/filme.ts`; um `S5.mp4` novo muda a altura sem mexer em código.
-- Recuo de texto (D14): `padding-top = faixaIni + 60vh` e `padding-bottom = faixaFim + 60vh` (só onde há faixa). Nenhum texto fica na tela durante uma faixa de transição, e como as zonas S3→S9 são adjacentes o vídeo nunca congela com texto na tela. "O problema" ganha `margin-top`/`margin-bottom` de 60vh pelo mesmo motivo.
+- Altura mínima da zona = `faixaIni + seconds × taxa + faixaFim` (em vh), com `taxa = travelVhPerSecond` (50: 8 s = 4 telas) quando há texto e `travelVhPerSecondSemTexto` na viagem do hero. `faixaIni`/`faixaFim` = `transitions.percursoVh` (200) nas pontas ligadas a um loop de vídeo; hoje só a entrada da zona do S1 (saída do L0) e a da zona do S5 (saída do L3, `loopInicio`) têm faixa. Cálculo em `src/lib/filme.ts`; um `S5.mp4` novo muda a altura sem mexer em código.
+- Recuo de texto (D14): `padding-top = faixaIni + 60vh` e `padding-bottom = faixaFim + 60vh` (só onde há faixa). Nenhum texto fica na tela durante uma faixa de transição, e como as zonas S6→S9 são adjacentes o vídeo nunca congela com texto na tela. "O problema" ganha `margin-top`/`margin-bottom` de 60vh pelo mesmo motivo.
 - Com movimento reduzido ou sem JS (sem `motor-ativo`) a zona colapsa (`min-height: 0`, sem padding) e cada seção volta a ter `min-height: 100svh`, o keyframe parado e o véu estático.
-- `motion.loopPorSecao` só tem `problema: 'L2'`: o pássaro no fio (L2) existe apenas em "O problema". Um loop próprio de vídeo no manifest tem prioridade; depois vem o vídeo mapeado; por último, o loop próprio em placeholder (como `LF`). As emendas S3→S4→…→S9 são diretas (sem faixa e sem loop).
-- `modulos`: sem L2 nem cena presa; os cards ficam em posição absoluta pela posição do cue na zona (`--cue-modulo-k`), e o `rov:cue` continua acendendo cada card (fase 2d).
+- `motion.loopPorSecao` mapeia `rov-faz` e `modulos` para o `L3` (a mesa). Um loop próprio de vídeo no manifest tem prioridade; depois vem o vídeo mapeado; por último, o loop próprio em placeholder (como `LF`). As emendas S5→S6→…→S9 são diretas (sem faixa e sem loop).
+- `modulos` (v12 fase 3): fora de qualquer zona, em fluxo normal sobre o L3; os cards entram por scroll (sem cues: o S4 saiu).
 - O progresso do scroll dentro da zona de viagem → índice do quadro (`Math.round(p × (frames − 1))`). Desenhar com `drawImage` em modo `cover` com `focus`.
 - Lenis para scroll suave; ScrollTrigger lê o scroll do Lenis.
 
 ### Leitura guiada pelo scroll (v11)
 
 - Só "O problema" é cena presa: um `.cena[data-cena="problema"]` com `.cena__palco`. No desktop (a partir de 820px), `cenas.ts` aplica a compactação e só mantém `.cena--ativa` se o palco couber em `innerHeight + 4px`. O CSS usa `position: sticky; top: 0`, sem `pin` do GSAP, e um `::after` no fluxo cria o percurso extra (4 passos de 35svh). No celular, prende só o topo (título e conversa) com 3 passos de 30svh. A timeline dura 1: estabilização em 0–0,05, revelações até 0,86 e leitura final em 0,86–1, com `scrub: 0.5`.
-- Todos os outros títulos de seção (`main h2.titulo` fora da cena) entram em fluxo (`emFluxo`): `SplitText` por palavra (`span.palavra`, `aria: 'none'`) revelado por scrub enquanto o título sobe pela tela. Destaques laranja e palavras manuscritas animam só a opacidade. O resto do conteúdo usa as entradas por fade de `entradas.ts` (alvos sem `data-cena-controlado`), inclusive os cues do S4.
+- Todos os outros títulos de seção (`main h2.titulo` fora da cena) entram em fluxo (`emFluxo`): `SplitText` por palavra (`span.palavra`, `aria: 'none'`) revelado por scrub enquanto o título sobe pela tela. Destaques laranja e palavras manuscritas animam só a opacidade. O resto do conteúdo usa as entradas por fade de `entradas.ts` (alvos sem `data-cena-controlado`).
 - Nada mais é preso: o texto corre em fluxo sobre as zonas de viagem (ver "Layout do scroll"). O croqui da andorinha (Como funciona) usa a própria seção como gatilho (`top bottom` → `60% center`).
 - No resize (debounce de 180ms) e após a carga das fontes, o cabimento é medido novamente. Eventos internos `rov:cenas-desmontar` / `rov:cenas` liberam e remontam entradas e croqui. `ScrollTrigger.refresh()` roda ao montar e ao concluir essa troca.
 - Âncoras: qualquer `#id` dentro de `main` é refeito (`irPara`) depois de reconstruções de layout enquanto a pessoa não rolar. A âncora do hero volta a 0. Foco de teclado dentro da cena do problema ainda incompleta leva ao platô final.
@@ -157,8 +160,8 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
 
 ### Modo placeholder (trechos que ainda não têm vídeo)
 
-Hoje: S5–S9 e LF. Para cada trecho com `source: "placeholder"`:
-- Se existirem o keyframe de chegada do trecho anterior e o do próximo em `public/keyframes/`, fazer crossfade entre eles no canvas conforme o scroll, com um leve zoom (1.0 → 1.06). O primeiro placeholder (S5) parte do `S4-fim`.
+Hoje: S6–S9 e LF. Para cada trecho com `source: "placeholder"`:
+- Se existirem o keyframe de chegada do trecho anterior e o do próximo em `public/keyframes/`, fazer crossfade entre eles no canvas conforme o scroll, com um leve zoom (1.0 → 1.06). O primeiro placeholder (S6) parte do `S5-fim`.
 - Se só existir um, ou nenhum, desenhar um degradê de céu gerado no canvas usando a lista de cores de `src/config/motion.ts` (padrão vibrante: `#0099FF`, `#36ADFF`, `#E9F5FF`, `#6CC4FF`, `#0089E6`, `#FFFFFF`, `#4FB6FF`, `#BFE3FF`, `#0077D9`, `#A8D8FF`), com nuvens de meio-tom (efeito 3) animadas pelo scroll.
 - Para um loop sem vídeo (hoje só o LF): o pôster parado com leve "respiração" (escala 1.00 ↔ 1.015 em 8 s); sem pôster, o degradê.
 
@@ -170,6 +173,38 @@ Assim o site inteiro é navegável e revisável hoje, e passa a usar os vídeos 
 - Loops viram o pôster parado. Efeitos 1, 2, 6, 7 e 9 mostram o estado final, sem animação.
 - Todo o texto continua presente e legível no HTML.
 
+## Fluxo da página (v12, fase 3)
+
+O fundo é uma sequência de estados amarrados ao DOM. Tudo vem do scroll e é reversível (rolar para cima desfaz cada passo).
+
+| # | Estado do fundo | O que está por cima | Como é decidido |
+| --- | --- | --- | --- |
+| 1 | `L0` em repouso | Hero | topo da página |
+| 2 | Líquida `padrao` (abrir, `--ink`) L0 → S1 (faixa de 200 vh) | — | zona do S1 (`faixaIni`) |
+| 3 | S1 toca (1285 vh a 85 vh/s) | — (hero preso) | zona do S1 |
+| 4 | **Último quadro do S1 parado** | "O problema" (cena presa) | `parado` depois da zona |
+| 5 | Líquida `fechar-branco` (o S1 fecha 100 % em branco) | — | espaçador `[data-faixa="fechar"]` (200 vh, `index.astro`): `viagem` S1 com `transicao` chegada → L3 |
+| 6 | **Branco parado** (nenhum vídeo visível; o L3 já carrega e toca por baixo) | título de "A ROV responde" entra | `loop` L3 com `aparecer: 0` (respiro de 50 vh depois do espaçador) |
+| 7 | O L3 aparece do branco (a opacidade do `<video>` = `aparecer`, pelo scroll) | título sobe; balões chegam | `loop` L3 com `aparecer` 0..1, ligado à posição de `[data-rovfaz-titulo]` (`fluxo.aparecer`: t = 0 com o topo a 42 vh, t = 1 a 12 vh (um pouco abaixo do header: a âncora #a-rov já pousa com o loop inteiro)) |
+| 8 | **L3 toca em loop** | resto de "A ROV responde" e "Módulos" | `loop` L3 em repouso |
+| 9 | Líquida `papel` (abrir; cobertura `#F4F4F0`, anel `--croqui-linha` + laranja sutil; centro na andorinha do L3) L3 → quadro 0 do S5 | — (respiro de 60 vh antes) | zona do S5 (`faixaIni`; `loopInicio: 'L3'`) |
+| 10 | **Quadro 0 do S5 parado** (o croqui) | "Como funciona" (presa, 480 svh) | `viagem` S5 com progresso 0, de `faixaIni` até `[data-croqui-fim]` (`iniciaEm`) |
+| 11 | **S5 toca** (143 quadros, 24 fps nativo, 85 vh/s ≈ 507 vh) | — | zona do S5 depois do marco |
+| 12 | **Último quadro do S5 parado** | "Reativação" | `parado` S5 |
+| 13 | S6…S9 placeholders, LF | como antes | zonas S6–S9 |
+
+Peças do motor:
+- `motion.ts`: `fluxo` (`depoisDe: 'S1'`, `loop: 'L3'`, `fechar`, `aparecer`), `chapters[].iniciaEm`/`loopInicio`/`temaAte`/`semEmenda`/`keyframeInicio`, `loopPorSecao`, `temaDoLoop`, `transitions.liquida.porFaixa` e `centros.L3`.
+- `linha-do-tempo.ts`: `Zona.inicioFilme` (fração em que o filme começa; antes disso o quadro 0 fica parado) e `noFluxo()`, que devolve os estados 5–8 depois do fim do S1. O `Estado` `loop` ganhou `aparecer?` (0 = branco, 0–1 = fade, ausente = loop inteiro).
+- `motor.ts`: pinta o branco (`pintor.preencher`), conduz a opacidade do `<video>` (`style.opacity`), põe o tema (`temaDaFaixa`, `temaAte`, `temaDoLoop`) e a âncora de "Como funciona" pousa com a coreografia completa (82 % do percurso do croqui).
+- `index.astro`: a zona do S5 envolve "Como funciona" (a seção presa) e o espaçador `.zona__filme` (altura do filme); "A ROV responde" e "Módulos" ficam fora de qualquer zona (o fundo vem do estado do fluxo).
+
+**Tema do texto/header** (`<html data-theme>`): `dark-on-light` do `fechar-branco` (a partir de t = 0,25, porque a frente vem das bordas) até o papel rasgar no S5 (progresso 0,45; `temaAte`); `light-on-dark` sobre o céu azul do fim do S5 e na "Reativação". Sem motor (movimento reduzido) o header acompanha a seção sob ele (`tema-estatico.ts`).
+
+**Movimento reduzido:** "O problema" mostra o último quadro do S1; "A ROV responde" e "Módulos", o pôster do L3; "Como funciona", o quadro 0 do S5 (`keyframeInicio`; as anotações já aparecem desenhadas); "Reativação", o último quadro do S5.
+
+**Pipeline:** `npm run frames` agora também apaga o que gerou antes e já não está no filme (`public/frames/<tela>/<id>`, `public/video/<id>*`, `public/keyframes/<id>-(fim|inicio)-*`), para não ir ao deploy.
+
 ## Transição líquida (v12, WebGL), reutilizável e controlada por scroll
 
 Substitui a transição PRETA da v11 como padrão (`motion.transitions.estilo: 'liquida'`). Arquivo: `src/scripts/engine/transicao-liquida.ts`. Baseada no componente `PageTransitionShader` do Great UI (MIT, Saurabh Sharma, crédito no topo do arquivo), modo "ripple" (`sin(π·t)`, onda `sin(dist·28 − time·8)·0,04`, anel em `smoothstep`) com a borda fluida (fbm) do modo "liquid". Origem e destino são as **imagens reais** como texturas (mesma conta de cover do pintor: o loop pelo `object-position`, o filme pelo `focus`), deformadas pela onda, com aberração cromática real (R/G/B deslocados, proporcional a `sin(π·t)`). Vale para todas as faixas loop ↔ filme, nos dois sentidos.
@@ -178,13 +213,13 @@ Substitui a transição PRETA da v11 como padrão (`motion.transitions.estilo: '
 
 ### Como pedir uma transição (a API)
 
-Cada faixa tem uma chave `<trecho>:<saida|chegada>:<loop>` (hoje `S1:saida:L0`, `S1:chegada:L2`, `S3:saida:L2`). Em `src/config/motion.ts`, `transitions.liquida`:
+Cada faixa tem uma chave `<trecho>:<saida|chegada>:<loop>` (hoje `S1:saida:L0`, `S1:chegada:L3` e `S5:saida:L3`). Em `src/config/motion.ts`, `transitions.liquida`:
 
 1. **Estilos nomeados** em `estilos` (tipo `EstiloLiquido`): `forma` (`'abrir'` | `'fechar'`), `cobertura` (cor da cobertura), `anel` (`[azul, laranja]`), `intensidadeAnel` (0–1) e `centro` (opcional). Cores = `'#rrggbb'` ou token do `tokens.css` (`'--ink'`, `'--cloud'`…).
-2. **Qual faixa usa qual estilo:** `porFaixa: { 'S1:chegada:L2': 'fechar-branco' }`. Faixa que não está lá usa `padrao`.
+2. **Qual faixa usa qual estilo:** `porFaixa: { 'S1:chegada:L3': 'fechar-branco' }`. Faixa que não está lá usa `padrao`.
 3. **`forma: 'abrir'`** é a transição normal: a cobertura nasce no centro e engole a origem (0 → 0,44), tela toda na cor (0,44 → 0,56) e o mesmo anel revela o destino (0,56 → 1). **`forma: 'fechar'`**: a frente vem das bordas para o centro, fecha sobre a origem e **termina com a tela inteira na cor de cobertura** (t = 0: 100 % origem; t = 1: 100 % cor); não há destino e o filme extremo nem é pintado na saída. Reversível nas duas.
-4. **Centro:** `centro` (fração da imagem do loop, ex.: `[0.44, 0.38]`) ou, sem ele, `liquida.centros[loop]` (L0 = `guideBird`, L2 = a andorinha no fio, LF no meio). A conversão para a tela usa a mesma conta de cover do loop e fica presa a 6–94 % da tela.
-5. **Estilos prontos:** `padrao` (abrir; cobertura `--ink` `#0b2540`; anel `--sky` → `--orange`), `fechar-ink` e **`fechar-branco`** (fechar; cobertura `--cloud` `#fdfdfe`; anel azul-claro `#6CC4FF` e laranja a 45 %: sutil), este último pronto e testado, ainda não ligado a nenhuma faixa (fase 3).
+4. **Centro:** `centro` (fração da imagem do loop, ex.: `[0.44, 0.38]`) ou, sem ele, `liquida.centros[loop]` (L0 = `guideBird`, L3 = a andorinha na mesa, LF no meio). A conversão para a tela usa a mesma conta de cover do loop e fica presa a 6–94 % da tela.
+5. **Estilos prontos:** `padrao` (abrir; cobertura `--ink` `#0b2540`; anel `--sky` → `--orange`), `fechar-ink` e **`fechar-branco`** (fechar; cobertura `--cloud` `#fdfdfe`; anel azul-claro `#6CC4FF` e laranja a 45 %: sutil), e **`papel`** (abrir; cobertura `#F4F4F0`, o papel do quadro 0 do S5; anel `--croqui-linha` com laranja a 28 %). Ligados na fase 3: `S1:chegada:L3` → `fechar-branco` e `S5:saida:L3` → `papel`. `EstiloLiquido.laranja` (0–1) controla quanto do anel vira a 2ª cor.
 
 Tema do texto: cobertura escura em 'abrir' põe o texto claro-sobre-escuro entre `janelaTema` (0,34–0,66); cobertura clara nunca pede texto claro (`faixaEscuraLiquida`). A fase 3 deve decidir o tema perto de t = 1 de um 'fechar' branco (hoje não há regra: vale o tema normal do trecho).
 
@@ -202,7 +237,7 @@ Testes: `qa/tests/transicao-liquida.mjs` (capturas por t, `QA_FECHAR=1`, `QA_FAL
 
 - **Saída:** assim que entra na faixa, pausa o loop no quadro atual e guarda uma cópia do quadro inteiro. Durante os 70vh, o destino é exclusivamente o quadro 0 exato do primeiro trecho. Se ele ainda não chegou, segura o loop congelado, sem usar um quadro vizinho. Só depois da faixa o filme avança de 0 a 1.
 - **Chegada:** o filme termina antes da faixa final. O último quadro exato (ou seu keyframe) é a origem; o loop fica pausado e busca `currentTime = 0`. Enquanto a busca não termina, usa seu pôster, nunca o quadro antigo. O destino também é capturado uma vez. O loop só toca fora da faixa, no repouso da seção.
-- **Reversão:** o desenho depende apenas do progresso da rolagem. As duas pontas guardam capturas independentes, inclusive ao atravessar o centro e voltar: rebobinar o mesmo L2 na chegada não apaga a saída. Ao voltar à seção de origem, restaura o instante congelado do vídeo e mantém a captura visível até o `seeked`, antes de retomar. Voltar ao repouso encerra as capturas; uma nova saída congela o novo instante do loop. O quadro bruto é preservado num resize e o recorte do loop continua igual ao CSS `object-position`. O ponto exato de início (`t = 0`) pertence ao repouso anterior; a junção S4 → S5 permanece contínua.
+- **Reversão:** o desenho depende apenas do progresso da rolagem. As duas pontas guardam capturas independentes, inclusive ao atravessar o centro e voltar: rebobinar o mesmo loop na chegada não apaga a saída. Ao voltar à seção de origem, restaura o instante congelado do vídeo e mantém a captura visível até o `seeked`, antes de retomar. Voltar ao repouso encerra as capturas; uma nova saída congela o novo instante do loop. O quadro bruto é preservado num resize e o recorte do loop continua igual ao CSS `object-position`. O ponto exato de início (`t = 0`) pertence ao repouso anterior; a junção S4 → S5 permanece contínua.
 - **Parada:** o loop permanece pausado e o canvas só redesenha enquanto a posição suavizada muda ou quando chegam imagens/dados. Voltar à aba não pode tocar um vídeo durante a transição; um `play()` pendente também revalida o estado antes de continuar.
 - **Hero e navegação:** texto/indicador seguem `rov:estado` e a mesma posição suavizada do filme. O texto some entre 6% e 78% da saída, quase invisível no clarão; anéis param ao sair do repouso, e o rastro só avança com os quadros reais do S1. Âncoras continuam pousando no platô da cena; `#inicio` restaura o hero e seu loop.
 

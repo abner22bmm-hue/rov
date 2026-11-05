@@ -45,11 +45,12 @@ const p = copy.problema;
 </div></div>
 
 <style>
-  /* Realce junto ao glifo: deixa o filme livre entre as linhas do título. */
+  /* v12 fase 3: o título corre sobre o último quadro do S1 (a loja), não mais sobre o céu do L2. Quadro claro e escuro ao
+     mesmo tempo (nuvens, placa azul-marinho): o contorno fino não garante 1,5:1 contra o fundo, então a faixa navy (60 %,
+     a mesma ideia dos outros títulos) volta e o contorno sai. */
   .problema__texto :global(.titulo--h2) {
-    --faixa-cor: transparent;
-    -webkit-text-stroke: 0.04em var(--ink);
-    paint-order: stroke fill;
+    --faixa-cor: rgba(4, 30, 62, 0.6);
+    -webkit-text-stroke: 0;
     line-height: var(--lh-titulo);
   }
 

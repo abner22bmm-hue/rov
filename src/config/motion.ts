@@ -38,6 +38,17 @@ export interface ChapterConfig {
   pularInicio?: number;
   /** v12: ritmo deste trecho, em vh de scroll por segundo de vídeo (sobrepõe `travelVhPerSecond[SemTexto]`). */
   vhPorSegundo?: number;
+  /** v12 fase 3: não funde o começo deste trecho com o fim do anterior (o 1º quadro precisa ser o do vídeo, puro). */
+  semEmenda?: boolean;
+  /** v12 fase 3: gera também o 1º quadro como keyframe (`<id>-inicio-*.webp`), para o fundo estático da seção que o usa. */
+  keyframeInicio?: boolean;
+  /** v12 fase 3: seletor (dentro da zona) de um elemento; o filme só começa quando ele chega ao topo da tela. Até lá o
+   *  quadro 0 fica parado (a seção presa "Como funciona", cujo croqui é o quadro 0). */
+  iniciaEm?: string;
+  /** v12 fase 3: loop de onde a zona sai (a faixa de saída), quando não é o da seção anterior no manifest. */
+  loopInicio?: LoopId;
+  /** v12 fase 3: no começo do trecho (progresso < `ate`) o fundo é claro e o texto fica escuro (o papel do croqui). */
+  temaAte?: { tema: Theme; ate: number };
 }
 
 /** fps com que o pipeline extrai os quadros do trecho na tela dada (número ou 'nativo'). */
@@ -58,13 +69,17 @@ export interface EstiloLiquido {
   anel: [string, string];
   /** Força do anel e do brilho (0 = sem anel, 1 = cheio). Cobertura clara pede ~0,4 (anel sutil). */
   intensidadeAnel?: number;
+  /** Quanto do anel vira a 2ª cor (0 = só a 1ª, 1 = metade/metade ao longo da onda; padrão 1). Laranja sutil = ~0,3. */
+  laranja?: number;
   /** Centro do anel: fração da IMAGEM do loop (a andorinha); a conversão para a tela usa a mesma conta de cover do loop.
    *  Sem ele, vale `liquida.centros[loop]`. */
   centro?: [number, number];
 }
 
+export type LoopId = 'L0' | 'L3' | 'LF';
+
 export interface LoopConfig {
-  id: 'L0' | 'L2' | 'LF';
+  id: LoopId;
   file: string;
   section: SectionId;
 }
@@ -88,19 +103,25 @@ export const chapters: ChapterConfig[] = [
     vhPorSegundo: 85,
     cues: [{ frame: 844, name: 'pouso-no-fio' }],
   },
-  { id: 'S3', section: 'rov-faz', placeholderSeconds: 8 },
-  // S4 (versão editada): a 2ª, a 3ª e a 4ª andorinhas entram no bando nos quadros 49, 95 e 145 → um card de módulo cada.
+  // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
+  // loop L3 (a mesa); depois dele vem o S5.
+  // S5 (croqui → o papel rasga → a andorinha real voando sobre a cidade; 1920×1080, 24 fps, 143 quadros): o quadro 0 é o
+  // fundo de "Como funciona" (o motor o segura enquanto a seção está presa: `iniciaEm`) e o último, o de "Reativação".
+  // 24 fps nativo nas duas telas (é curto); ritmo de 85 vh por segundo, como o S1. Sem emenda: o 1º quadro é o papel puro.
+  // Foco 50 % / 50 %: é o contrato do croqui (cover centralizado). O papel domina até o quadro ~60 (progresso 0,42).
   {
-    id: 'S4',
-    section: 'modulos',
-    placeholderSeconds: 8,
-    cues: [
-      { frame: 49, name: 'modulo-1' },
-      { frame: 95, name: 'modulo-2' },
-      { frame: 145, name: 'modulo-3' },
-    ],
+    id: 'S5',
+    section: 'reativacao',
+    placeholderSeconds: 6,
+    focus: [0.5, 0.5],
+    fps: 'nativo',
+    vhPorSegundo: 85,
+    semEmenda: true,
+    keyframeInicio: true,
+    iniciaEm: '[data-croqui-fim]',
+    loopInicio: 'L3',
+    temaAte: { tema: 'dark-on-light', ate: 0.45 },
   },
-  { id: 'S5', section: 'como-funciona', placeholderSeconds: 8 },
   { id: 'S6', section: 'solucoes', placeholderSeconds: 8 },
   { id: 'S7', section: 'por-que', placeholderSeconds: 8 },
   { id: 'S8', section: 'pra-quem', placeholderSeconds: 8 },
@@ -109,7 +130,8 @@ export const chapters: ChapterConfig[] = [
 
 export const loops: LoopConfig[] = [
   { id: 'L0', file: 'L0-hero-loop', section: 'hero' },
-  { id: 'L2', file: 'L2-fio-loop', section: 'problema' },
+  // v12 fase 3: o L2 (fio) saiu do fluxo (o arquivo continua em assets/videos). O L3 (a mesa) toca atrás de "A ROV responde" e de "Módulos".
+  { id: 'L3', file: 'L3-mesa-loop', section: 'rov-faz' },
   { id: 'LF', file: 'LF-footer-loop', section: 'rodape' },
 ];
 
@@ -121,13 +143,33 @@ export const divisoresMeioTom: Record<string, { borda: 'topo' | 'base'; alturaVh
   // O código dos divisores continua em Secao.astro; para voltar, repor as entradas (solucoes, por-que, pra-quem, contato).
 };
 
+/**
+ * v12 fase 3: o fundo entre o fim do S1 (a loja fechada, parada sob "O problema") e o S5, amarrado ao DOM:
+ *   fim do S1 → faixa `fechar` (líquida 'fechar-branco', o S1 fecha em branco) → branco parado (o título de "A ROV
+ *   responde" entra) → o L3 aparece do branco (`aparecer`, pelo scroll) → o L3 toca em loop → faixa de saída do L3 (a
+ *   zona do S5, estilo 'papel') → croqui (quadro 0 do S5 parado) → o S5 toca.
+ */
+export const fluxo = {
+  /** Trecho cujo último quadro fica parado sob "O problema" e depois fecha em branco. */
+  depoisDe: 'S1',
+  /** Loop que aparece do branco. */
+  loop: 'L3' as LoopId,
+  /** Espaçador (index.astro) que é a faixa de `fechar`: t vai de 0 a 1 enquanto ele passa pela tela. */
+  fechar: '[data-faixa="fechar"]',
+  /** O L3 aparece enquanto o título de "A ROV responde" sobe na tela: t = 0 com o topo dele a `deVh` do topo da tela e t = 1
+   *  com o topo a `ateVh`. Antes disso o branco fica parado. */
+  aparecer: { alvo: '[data-rovfaz-titulo]', deVh: 42, ateVh: 12 },
+} as const;
+
 export const motion = {
-  /** Loop exibido enquanto a seção está parada, quando o manifest não define um vídeo próprio. */
-  // v11 (pedido do Tony): o loop do pássaro se coçando (L2) aparece UMA vez, em "O problema", onde ele pousa no fio.
-  // As outras seções correm sobre os vídeos do scroll (ou o degradê provisório de S5–S9).
+  /** Loop exibido enquanto a seção está parada, quando o manifest não define um vídeo próprio. v12 fase 3: o L3 (a mesa)
+   *  serve "A ROV responde" e "Módulos"; "O problema" corre sobre o último quadro do S1 (nenhum loop). */
   loopPorSecao: {
-    problema: 'L2',
-  } as Partial<Record<SectionId, 'L0' | 'L2' | 'LF'>>,
+    'rov-faz': 'L3',
+    modulos: 'L3',
+  } as Partial<Record<SectionId, LoopId>>,
+  /** Tema do texto sobre cada loop quando difere do calculado pelo manifest (a mesa é clara). */
+  temaDoLoop: { L3: 'dark-on-light' } as Partial<Record<LoopId, Theme>>,
   /** Altura mínima da zona de viagem por segundo de vídeo, quando há texto correndo por cima (v11: 8 s → 400vh = 4 telas,
    *  o mínimo pedido pelo Tony). A zona cresce além disso se o texto que passa por cima for mais longo (src/lib/filme.ts).
    *  Histórico: 18 (8 s → 144vh) → 33 (264vh) → 50. */
@@ -162,7 +204,7 @@ export const motion = {
   guideBird: { x: 0.44, y: 0.38 },
   /** Posição de cada loop no recorte "cover", na semântica do CSS `object-position` (no celular corta as laterais):
    *  vídeo, pôster no canvas, máscara do ROV e anéis usam a mesma conta. */
-  loopFocus: { L0: [0.6, 0.5], L2: [0.66, 0.5], LF: [0.5, 0.5] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
+  loopFocus: { L0: [0.6, 0.5], L3: [0.5, 0.5], LF: [0.5, 0.5] } as Record<LoopId, [number, number]>,
   transitions: {
     /** Troca loop de vídeo ↔ filme do scroll:
      *  'rolagem' = o loop é desenhado no próprio canvas e se desintegra no filme conforme a rolagem
@@ -193,14 +235,21 @@ export const motion = {
       estilos: {
         padrao: { forma: 'abrir', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
         // Pronto para a fase 3 (fluxo branco até o vídeo da mesa): fecha em branco, anel azul-claro e laranja sutil.
-        'fechar-branco': { forma: 'fechar', cobertura: '--cloud', anel: ['#6CC4FF', '--orange'], intensidadeAnel: 0.45 },
+        // v12 fase 3: ligado em 'S1:chegada:L3' (o fim da loja fechada fecha em branco).
+        'fechar-branco': { forma: 'fechar', cobertura: '--cloud', anel: ['#6CC4FF', '--orange'], intensidadeAnel: 0.45, laranja: 0.45 },
         'fechar-ink': { forma: 'fechar', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
+        // v12 fase 3: do L3 (a mesa) para o croqui. Cobertura = o papel do quadro 0 do S5 (medido: #F4F4F0; o token --papel,
+        // #F8F6F7, é um pouco mais claro e deixaria uma emenda), anel = o azul do croqui com laranja bem sutil.
+        papel: { forma: 'abrir', cobertura: '#F4F4F0', anel: ['--croqui-linha', '--orange'], intensidadeAnel: 0.6, laranja: 0.28 },
       } as Record<string, EstiloLiquido>,
       /** Estilo por faixa; a chave é `<trecho>:<saida|chegada>:<loop>` (ex.: 'S1:saida:L0', 'S1:chegada:L2', 'S3:saida:L2').
        *  Faixa que não está aqui usa 'padrao'. Em ?debug=1, `?liquida=<estilo>` força um estilo em todas as faixas. */
-      porFaixa: {} as Record<string, string>,
-      /** Centro do anel por loop: a andorinha, em fração da imagem do loop (L0 = `guideBird`; L2 = a andorinha no fio). */
-      centros: { L0: [0.44, 0.38], L2: [0.66, 0.38], LF: [0.5, 0.45] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
+      porFaixa: {
+        'S1:chegada:L3': 'fechar-branco',
+        'S5:saida:L3': 'papel',
+      } as Record<string, string>,
+      /** Centro do anel por loop: a andorinha, em fração da imagem do loop (L0 = `guideBird`; L3 = a andorinha na mesa). */
+      centros: { L0: [0.44, 0.38], L3: [0.43, 0.5], LF: [0.5, 0.45] } as Record<LoopId, [number, number]>,
       /** Janela de t em que a tela fica toda na cor de cobertura ('abrir'): a frente da cobertura chega ao canto em
        *  janela[0] e a do destino parte em janela[1]. */
       janelaCobertura: [0.44, 0.56] as [number, number],

@@ -8,8 +8,13 @@ import '@fontsource/cormorant-garamond/600.css';
 import CroquiAnotacoes from '../ui/CroquiAnotacoes.astro';
 import { geo } from '../ui/croqui-geometria';
 import { copy } from '../../content/copy';
+import { fundoEstaticoInicio } from '../../lib/filme';
 
 const c = copy.comoFunciona;
+// Fundo de reserva (movimento reduzido, sem JS, ou até o motor pintar): o quadro 0 do S5, o mesmo que o motor segura.
+const fundoD = fundoEstaticoInicio('S5', 'desktop');
+const fundoM = fundoEstaticoInicio('S5', 'mobile');
+const estiloFundo = [fundoD ? `--fundo-d: url(${fundoD});` : '', fundoM ? `--fundo-m: url(${fundoM});` : ''].join(' ').trim();
 
 // O título vem de copy.ts: "Feito sob " + palavra manuscrita + pontuação (que fica colada na palavra).
 const linha = c.titulo[0] ?? [];
@@ -32,7 +37,8 @@ for (let i = 0; i < linha.length; i++) {
   data-section="como-funciona"
   data-croqui-anotacoes
   aria-labelledby="como-funciona-titulo"
-  class="como"
+  class="como fundo-estatico tema-claro"
+  style={estiloFundo || undefined}
 >
   <div class="como__palco" data-palco>
     <div class="como__camada" data-camada>

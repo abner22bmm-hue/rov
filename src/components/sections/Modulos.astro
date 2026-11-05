@@ -16,9 +16,9 @@ const m = copy.modulos;
     </div>
     <ul class="modulos__cards">
       {
-        m.cards.map((c, i) => (
-          <CardVidro as="li" class="modulo" cue={`modulo-${i + 1}`}>
-            <div class="modulo__interno" data-entra data-entra-ordem={i + 1}>
+        m.cards.map((c) => (
+          <CardVidro as="li" class="modulo">
+            <div class="modulo__interno">
               <h3 class="modulo__nome">{c.nome}</h3>
               <p class="modulo__texto">{c.texto}</p>
               <p class="modulo__para"><span class="modulo__para-rotulo">{m.paraRotulo}</span> {c.para}</p>
@@ -94,41 +94,9 @@ const m = copy.modulos;
     }
   }
 
-  /* v11 (fase 2d): dentro da zona do S4, a seção e o conteúdo ficam position: static
-     para que os cards absolutos usem a .zona--trecho como bloco contenedor. */
-  :global(html.motor-ativo) :global(#modulos.secao),
-  :global(html.motor-ativo) :global(#modulos .secao__conteudo) {
-    position: static;
-  }
-  :global(html.motor-ativo) .modulos {
-    position: static;
-  }
-  :global(html.motor-ativo) .modulos__cards {
-    position: static;
-  }
-  :global(html.motor-ativo) :global(.modulo) {
-    position: absolute;
-    left: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
-    width: min(22rem, calc(100% - 2 * var(--gutter)));
-    margin: 0;
-  }
-  :global(html.motor-ativo) :global(.modulo:nth-child(1)),
-  :global(html.motor-ativo) :global(.modulo[data-cue='modulo-1']) {
-    top: var(--cue-modulo-1);
-  }
-  :global(html.motor-ativo) :global(.modulo:nth-child(2)),
-  :global(html.motor-ativo) :global(.modulo[data-cue='modulo-2']) {
-    top: var(--cue-modulo-2);
-  }
-  :global(html.motor-ativo) :global(.modulo:nth-child(3)),
-  :global(html.motor-ativo) :global(.modulo[data-cue='modulo-3']) {
-    top: var(--cue-modulo-3);
-  }
-  :global(html.motor-ativo) .modulos__cta {
-    position: absolute;
-    bottom: 10%;
-    left: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
-  }
+  /* v12 fase 3: "Módulos" corre em fluxo normal sobre o loop L3 (a mesa, clara); o S4 e os cues dele saíram do filme.
+     Os cards entram por scroll (script abaixo). */
+  .modulo { height: 100%; }
 
   .modulos__intro { max-width: var(--medida-texto); line-height: 1.85; text-shadow: none; }
   .modulos__intro > span {
@@ -143,7 +111,7 @@ const m = copy.modulos;
 <script>
   import gsap from 'gsap';
 
-  // Sincronização e revelação dos módulos nos cues do motor (fase 2d)
+  // Revelação dos cards por scroll (v12 fase 3: sem cues do S4)
   function sincronizarModulos(): void {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -182,13 +150,6 @@ const m = copy.modulos;
     };
 
     window.addEventListener('scroll', verificar, { passive: true });
-    window.addEventListener('rov:cue', ((e: CustomEvent<{ nome: string; direcao: number }>) => {
-      if (e.detail?.direcao === 1 && !semMotor()) {
-        const card = cards.find((c) => c.dataset.cue === e.detail.nome);
-        if (card) revelar(card);
-      }
-    }) as EventListener);
-
     reduzido.addEventListener('change', verificar);
     verificar();
   }

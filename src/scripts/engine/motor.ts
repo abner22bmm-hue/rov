@@ -9,13 +9,14 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { motion } from '../../config/motion';
+import { chapters as configTrechos, fluxo, motion } from '../../config/motion';
 import { PainelDebug } from './debug';
 import { FrameStore } from './frames';
 import { LinhaDoTempo, type Estado } from './linha-do-tempo';
 import { carregarManifest } from './manifest';
 import { NuvensMeioTom } from './nuvens';
 import { Pintor } from './pintor';
+import { iniciarTemaEstatico } from './tema-estatico';
 import { Transicao } from './transicao';
 import type { ChapterEntry, LoopEntry, Manifest, Theme } from './types';
 
@@ -62,6 +63,7 @@ const consultaReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
 function pararMotor(): void {
   raiz.classList.remove('motor-ativo', 'motor-pintou');
   raiz.classList.add('motor-parado');
+  iniciarTemaEstatico();
 }
 
 export async function iniciarMotor(): Promise<Motor | null> {
@@ -269,7 +271,12 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const posicaoCue = new Map<string, number>();
   function atualizarCues(estado: Estado): void {
     const atualId = estado.tipo === 'loop' ? null : estado.trecho.id;
-    const iAtual = atualId ? manifest.chapters.findIndex((c) => c.id === atualId) : estado.tipo === 'loop' && estado.secao === 'rodape' ? manifest.chapters.length : -1;
+    // Loop em repouso: hero = nada passou; rodapé = tudo passou; L3 (v12 fase 3) = o S1 já ficou para trás.
+    const iLoop = estado.tipo !== 'loop' ? -1
+      : estado.secao === 'rodape' ? manifest.chapters.length
+        : estado.secao === 'hero' ? -1
+          : manifest.chapters.findIndex((c) => c.id === fluxo.depoisDe);
+    const iAtual = atualId ? manifest.chapters.findIndex((c) => c.id === atualId) : iLoop;
     manifest.chapters.forEach((c, i) => {
       if (c.cues.length === 0) return;
       const total = c.frames.desktop || 1;
@@ -352,6 +359,8 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     const preparar = new Set<string>();
     if (estado.tipo === 'loop' || estado.tipo === 'parado') {
       if (estado.loop?.source === 'video') tocandoSet.add(estado.loop.id);
+      // Sob "O problema" (fim do S1 parado) o L3 já vai sendo carregado: ele aparece do branco logo depois.
+      if (estado.tipo === 'parado' && estado.trecho.id === fluxo.depoisDe) preparar.add(fluxo.loop);
     } else {
       const { inicio, fim } = loopsDaViagem(estado.trecho, estado.anterior);
       if (estado.transicao) {
@@ -385,7 +394,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       const v = videos.get(id);
       v?.pause(); // O tempo registrado e o bitmap capturado pertencem ao mesmo quadro pausado.
       if (congelamentoSaida?.chave !== chave) {
-        congelamentoSaida = { chave, secao: estado.anterior?.section ?? 'hero', loop: id, tempo: v?.currentTime ?? 0 };
+        congelamentoSaida = { chave, secao: estado.transicao.loop.section, loop: id, tempo: v?.currentTime ?? 0 };
       } else if (v) restaurarInstante(v, congelamentoSaida.tempo);
     } else if (estado.tipo !== 'viagem' && congelamentoSaida) {
       // A chegada pode ter rebobinado o mesmo L2. Voltar à origem retoma o instante congelado, sem salto.
@@ -402,6 +411,11 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
           : null
         : null;
     for (const [id, v] of videos) v.classList.toggle('ativo', id === inteiro && !retomandoSaida && !v.seeking && v.readyState >= 2);
+    // v12 fase 3: o loop que emerge do branco (L3) tem a opacidade conduzida pelo scroll (o canvas fica branco por baixo).
+    for (const [id, v] of videos) {
+      const alvo = estado.tipo === 'loop' && estado.loop.id === id && estado.aparecer !== undefined ? estado.aparecer.toFixed(3) : '';
+      if (v.style.opacity !== alvo) v.style.opacity = alvo;
+    }
     for (const id of [...paraTocar, ...congelados, ...preparar]) {
       const loop = manifest.loops.find((l) => l.id === id);
       const v = videos.get(id);
@@ -451,6 +465,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     return v.seeking || v.readyState < 2 || Math.abs(v.currentTime - tempo) > 0.01;
   }
 
+  /** O branco da faixa 'fechar' e do começo do L3 (--cloud). */
+  const corBranco = getComputedStyle(raiz).getPropertyValue('--cloud').trim() || '#FDFDFE';
+
   /** Desenha o estado; devolve true se desenhou imagem real (não só degradê de espera). */
   // Verdadeiro só se a última pintura do canvas foi um cover de loop: só então o canvas serve de reserva para a
   // origem da saída. Dentro da faixa o canvas pode estar preto ou meio desintegrado e nunca é fonte de captura (D3).
@@ -472,6 +489,18 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         pintor.segurarPreto();
         return false;
       }
+    }
+    // v12 fase 3: o loop emergindo do branco. O canvas fica branco; o <video> (já tocando) sobe de opacidade por cima. Se o
+    // vídeo ainda não tem dados, o pôster sobe no canvas com a mesma opacidade.
+    if (estado.tipo === 'loop' && estado.aparecer !== undefined && estado.loop.source === 'video') {
+      pintor.preencher(corBranco);
+      const v = videos.get(estado.loop.id);
+      if (estado.aparecer > 0 && !v?.classList.contains('ativo')) {
+        const poster = quadros.imagem(estado.loop.poster?.[tela]);
+        if (poster) pintor.cobrirComoCss(poster, motion.loopFocus[estado.loop.id], estado.aparecer);
+      }
+      ultimaPinturaFoiLoop = false;
+      return true;
     }
     // Em repouso, o canvas sustenta o pôster; o <video> visível toca por cima sem repintura contínua.
     if (modoRolagem && (estado.tipo === 'loop' || estado.tipo === 'parado') && estado.loop?.source === 'video') {
@@ -642,18 +671,19 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   }
 
   function aplicarTema(estado: Estado): void {
-    const fonte: ChapterEntry | LoopEntry =
-      estado.tipo === 'loop'
-        ? estado.loop
-        : estado.tipo === 'parado' && estado.loop?.source === 'video'
-          ? estado.loop
-          : estado.trecho;
+    const loopDoEstado = estado.tipo === 'loop' ? estado.loop : estado.tipo === 'parado' && estado.loop?.source === 'video' ? estado.loop : undefined;
+    const fonte: ChapterEntry | LoopEntry = loopDoEstado ?? (estado as Exclude<Estado, { tipo: 'loop' }>).trecho;
     // Na viagem, o tema troca na metade do trecho (o texto que entra é o da próxima seção).
     const anteriorTema = estado.tipo === 'viagem' && estado.progresso < 0.5 ? temaAnterior(estado) : undefined;
-    // Na faixa da transição preta (t de 0,2 a 0,8) o fundo é quase todo preto: o texto fica claro (D13).
-    const naFaixaPreta = estado.tipo === 'viagem' && estado.transicao !== undefined
-      && pintor.faixaEscura(estado.transicao.progresso, chaveDaFaixa(estado));
-    const tema: Theme = naFaixaPreta ? 'light-on-dark' : (anteriorTema ?? fonte.theme);
+    // A cobertura da faixa de transição manda no tema: escura (preta/azul-marinho) = texto claro; clara (branco, papel) = texto escuro.
+    const daFaixa = estado.tipo === 'viagem' && estado.transicao !== undefined
+      ? pintor.temaDaFaixa(estado.transicao.progresso, chaveDaFaixa(estado))
+      : null;
+    // v12 fase 3: o começo de um trecho pode ser claro (o papel do croqui, no S5) e o fim escuro (o céu).
+    const cfg = estado.tipo === 'loop' ? undefined : configTrechos.find((c) => c.id === estado.trecho.id);
+    const doComeco = estado.tipo === 'viagem' && cfg?.temaAte && estado.progresso < cfg.temaAte.ate ? cfg.temaAte.tema : null;
+    const doLoop = loopDoEstado ? motion.temaDoLoop[loopDoEstado.id] : undefined;
+    const tema: Theme = daFaixa ?? doComeco ?? doLoop ?? anteriorTema ?? fonte.theme;
     if (tema !== ultimoTema) {
       raiz.dataset.theme = tema;
       ultimoTema = tema;
@@ -783,8 +813,15 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       const rem = parseFloat(getComputedStyle(raiz).fontSize);
       const header = document.querySelector<HTMLElement>('[data-header]');
       const recuo = (header?.offsetHeight ?? 0) + rem;
+      // v12 fase 3: "Como funciona" é uma seção presa conduzida pelo scroll; a âncora pousa com a coreografia completa
+      // (título "Feito sob medida" e anotações já desenhados), em 82 % do percurso de [data-croqui-ini] a [data-croqui-fim].
+      const croquiIni = el?.matches('[data-croqui-anotacoes]') ? el.querySelector<HTMLElement>('[data-croqui-ini]') : null;
+      const croquiFim = croquiIni ? el?.querySelector<HTMLElement>('[data-croqui-fim]') : null;
       const posicao = el?.id === 'inicio' || el?.closest('.prende')
         ? 0
+        : croquiIni && croquiFim
+          ? Math.round(croquiIni.getBoundingClientRect().top + window.scrollY
+            + 0.82 * (croquiFim.getBoundingClientRect().top - croquiIni.getBoundingClientRect().top))
         : cena
           ? Math.max(0, cena.getBoundingClientRect().top + window.scrollY + cena.offsetHeight - window.innerHeight)
           : caixa && palcoTopo
@@ -873,7 +910,7 @@ function luminancia(hex: string): number {
 
 function mudou(a: Estado, b: Estado | null): boolean {
   if (!b || a.tipo !== b.tipo) return true;
-  if (a.tipo === 'loop' && b.tipo === 'loop') return a.loop.id !== b.loop.id;
+  if (a.tipo === 'loop' && b.tipo === 'loop') return a.loop.id !== b.loop.id || a.aparecer !== b.aparecer;
   if (a.tipo === 'parado' && b.tipo === 'parado') return a.trecho.id !== b.trecho.id;
   if (a.tipo === 'viagem' && b.tipo === 'viagem') {
     return (

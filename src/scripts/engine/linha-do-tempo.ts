@@ -1,6 +1,6 @@
 // Liga a posição do scroll ao filme. Lê do DOM as seções ([data-section]) e as zonas de viagem
 // ([data-zona="S1b,S2"]), e responde: em que trecho e quadro estamos, ou em que seção paramos.
-import { motion, type SectionId } from '../../config/motion';
+import { chapters as configTrechos, fluxo, motion, type SectionId } from '../../config/motion';
 import type { Pedido } from './frames';
 import type { ChapterEntry, LoopEntry, Manifest } from './types';
 
@@ -14,6 +14,20 @@ export interface Zona {
   /** Fração (0..1) do percurso da zona reservada à transição inicial e final. */
   faixaInicio: number;
   faixaFim: number;
+  /** Fração (0..1) em que o filme começa a andar (≥ faixaInicio). Entre as duas o quadro 0 fica parado (v12: a seção presa
+   *  "Como funciona", que usa o quadro 0 do S5 como fundo e marca o fim com `iniciaEm`). */
+  inicioFilme: number;
+}
+
+/** Posições (em scroll) do fundo depois do fim do trecho `fluxo.depoisDe` (v12 fase 3, ver `fluxo` em motion.ts). */
+interface FluxoMedido {
+  zona: Zona;
+  trecho: ChapterEntry;
+  loop: LoopEntry;
+  fecharIni: number;
+  fecharFim: number;
+  aparecerIni: number;
+  aparecerFim: number;
 }
 
 export interface TransicaoViagem {
@@ -25,7 +39,9 @@ export interface TransicaoViagem {
 }
 
 export type Estado =
-  | { tipo: 'loop'; loop: LoopEntry; secao: string }
+  /** Loop em repouso. `aparecer` (v12 fase 3, só no L3): o loop emerge do branco, 0 = tela toda branca (e o vídeo já tocando,
+   *  invisível), entre 0 e 1 = fade pelo scroll; ausente = loop inteiro. */
+  | { tipo: 'loop'; loop: LoopEntry; secao: string; aparecer?: number }
   | { tipo: 'parado'; trecho: ChapterEntry; secao: string; loop?: LoopEntry }
   | {
       tipo: 'viagem';
@@ -43,6 +59,7 @@ export class LinhaDoTempo {
   /** A partir daqui vale o loop do rodapé (LF). */
   private inicioRodape = Number.POSITIVE_INFINITY;
   private sondaVh?: HTMLElement;
+  private fluxo: FluxoMedido | null = null;
 
   constructor(private readonly manifest: Manifest) {}
 
@@ -72,13 +89,22 @@ export class LinhaDoTempo {
       const indice = this.zonas.length;
       const secaoAntes = indice === 0 ? 'hero' : this.secaoApos[indice - 1];
       const secaoDepois = trechos[trechos.length - 1]?.section ?? null;
-      const loopInicio = modoRolagem && secaoAntes ? this.loopVideo(secaoAntes) : undefined;
+      const cfg = configTrechos.find((c) => c.id === trechos[0]?.id);
+      const loopInicio = modoRolagem
+        ? (cfg?.loopInicio ? this.manifest.loops.find((l) => l.id === cfg.loopInicio && l.source === 'video') : undefined)
+          ?? (secaoAntes ? this.loopVideo(secaoAntes) : undefined)
+        : undefined;
       const loopFim = modoRolagem && secaoDepois ? this.loopVideo(secaoDepois) : undefined;
       const spanPx = Math.max(1, el.offsetHeight);
       // Mede a altura real da zona: cada transição conserva seu percurso em vh CSS.
       // O restante mantém a distribuição dos trechos e dos cues, proporcional à duração do filme.
       const faixaInicio = loopInicio ? percursoPx / spanPx : 0;
       const faixaFim = loopFim ? percursoPx / spanPx : 0;
+      // O filme só começa quando o elemento de `iniciaEm` chega ao topo da tela (antes, o quadro 0 fica parado).
+      const marco = cfg?.iniciaEm ? el.querySelector<HTMLElement>(cfg.iniciaEm) : null;
+      const topoZona = el.getBoundingClientRect().top + window.scrollY;
+      const inicioMarco = marco ? (marco.getBoundingClientRect().top + window.scrollY - (topoZona - vh * 0.5)) / spanPx : 0;
+      const inicioFilme = Math.min(1 - faixaFim - 0.0001, Math.max(faixaInicio, inicioMarco));
       this.zonas.push({
         el,
         trechos,
@@ -87,19 +113,59 @@ export class LinhaDoTempo {
         loopFim,
         faixaInicio,
         faixaFim,
+        inicioFilme,
       });
       const topo = el.getBoundingClientRect().top + window.scrollY;
       // O vídeo anda do momento em que a seção anterior está meio fora até a próxima estar meio dentro.
       this.limites.push({ inicio: topo - vh * 0.5, fim: topo + el.offsetHeight - vh * 0.5 });
       this.secaoApos.push(secaoDepois);
     }
+    this.fluxo = this.medirFluxo(vh);
     const rodape = document.querySelector<HTMLElement>('[data-section="rodape"]');
     this.inicioRodape = rodape ? rodape.getBoundingClientRect().top + window.scrollY - vh * 0.5 : Number.POSITIVE_INFINITY;
+  }
+
+  /** Mede as faixas do `fluxo` no DOM. Sem o L3 em vídeo, sem o espaçador ou sem o título: null (tudo parado no S1). */
+  private medirFluxo(vh: number): FluxoMedido | null {
+    const loop = this.manifest.loops.find((l) => l.id === fluxo.loop && l.source === 'video');
+    const zona = this.zonas.find((z) => z.trechos[z.trechos.length - 1]?.id === fluxo.depoisDe);
+    const trecho = zona?.trechos[zona.trechos.length - 1];
+    const espaco = document.querySelector<HTMLElement>(fluxo.fechar);
+    const alvo = document.querySelector<HTMLElement>(fluxo.aparecer.alvo);
+    if (!loop || !zona || !trecho || !espaco || !alvo) return null;
+    const topoEspaco = espaco.getBoundingClientRect().top + window.scrollY;
+    const fecharIni = topoEspaco - vh * 0.5;
+    const fecharFim = topoEspaco + espaco.offsetHeight - vh * 0.5;
+    const topoAlvo = alvo.getBoundingClientRect().top + window.scrollY;
+    const aparecerIni = Math.max(fecharFim, topoAlvo - (fluxo.aparecer.deVh / 100) * vh);
+    const aparecerFim = Math.max(aparecerIni + 1, topoAlvo - (fluxo.aparecer.ateVh / 100) * vh);
+    return { zona, trecho, loop, fecharIni, fecharFim, aparecerIni, aparecerFim };
+  }
+
+  /** O fundo depois do fim do S1: parado → fecha em branco → branco → L3 aparece → L3 em repouso. null = ainda parado. */
+  private noFluxo(scrollY: number): Estado | null {
+    const f = this.fluxo;
+    if (!f || scrollY < f.fecharIni) return null;
+    if (scrollY < f.fecharFim) {
+      return {
+        tipo: 'viagem',
+        trecho: f.trecho,
+        progresso: 1,
+        zona: f.zona,
+        transicao: { sentido: 'chegada', loop: f.loop, progresso: Math.min(1, Math.max(0, (scrollY - f.fecharIni) / (f.fecharFim - f.fecharIni))) },
+      };
+    }
+    const secao = f.loop.section;
+    if (scrollY < f.aparecerIni) return { tipo: 'loop', loop: f.loop, secao, aparecer: 0 };
+    if (scrollY < f.aparecerFim) return { tipo: 'loop', loop: f.loop, secao, aparecer: (scrollY - f.aparecerIni) / (f.aparecerFim - f.aparecerIni) };
+    return { tipo: 'loop', loop: f.loop, secao };
   }
 
   /** Avança até depois da faixa, inclusive se a borda já pertencer à transição da próxima zona. */
   foraDaFaixa(scrollY: number): number {
     let destino = scrollY;
+    // A faixa 'fechar' do fluxo (S1 → branco) não é uma faixa de zona: o destino é o fim do espaçador.
+    if (this.fluxo && destino >= this.fluxo.fecharIni && destino < this.fluxo.fecharFim) destino = this.fluxo.fecharFim + 1;
     for (let i = 0; i < this.zonas.length * 2; i++) {
       const estado = this.estado(destino);
       if (estado.tipo !== 'viagem' || !estado.transicao) return destino;
@@ -136,6 +202,8 @@ export class LinhaDoTempo {
       if (!proximo || scrollY < proximo.inicio || (scrollY === proximo.inicio && this.zonas[i + 1]!.faixaInicio > 0)) {
         const ultimo = zona.trechos[zona.trechos.length - 1];
         if (!ultimo) continue;
+        const noFluxo = ultimo.id === fluxo.depoisDe ? this.noFluxo(scrollY) : null;
+        if (noFluxo) return noFluxo;
         const secao = ultimo.section ?? '';
         return { tipo: 'parado', trecho: ultimo, secao, loop: this.loop(secao) };
       }
@@ -143,6 +211,8 @@ export class LinhaDoTempo {
     const ultimaZona = this.zonas[this.zonas.length - 1];
     const ultimo = ultimaZona?.trechos[ultimaZona.trechos.length - 1];
     if (!ultimo) throw new Error('Manifest sem trechos');
+    const noFluxo = ultimo.id === fluxo.depoisDe ? this.noFluxo(scrollY) : null;
+    if (noFluxo) return noFluxo;
     const secao = ultimo.section ?? '';
     return { tipo: 'parado', trecho: ultimo, secao, loop: this.loop(secao) };
   }
@@ -157,7 +227,13 @@ export class LinhaDoTempo {
   prioridade(estado: Estado, direcao: 1 | -1): Pedido[] {
     const lista = this.manifest.chapters;
     const pedido = (trecho: ChapterEntry | undefined, completo: boolean): Pedido[] => (trecho ? [{ trecho, completo }] : []);
-    if (estado.tipo === 'loop') return pedido(estado.secao === 'hero' ? lista[0] : lista[lista.length - 1], false);
+    if (estado.tipo === 'loop') {
+      if (estado.secao === 'hero') return pedido(lista[0], false);
+      if (estado.secao === 'rodape') return pedido(lista[lista.length - 1], false);
+      // L3 (v12 fase 3): o S5 (a transição 'papel' parte do loop e termina no quadro 0 dele) e o S1 (para voltar) esparsos.
+      const i3 = lista.findIndex((c) => c.id === fluxo.depoisDe);
+      return [...pedido(lista[i3 + 1], false), ...pedido(lista[i3], false)];
+    }
     const i = lista.findIndex((c) => c.id === estado.trecho.id);
     const atual = lista[i];
     const proximo = lista[i + 1];
@@ -171,7 +247,7 @@ export class LinhaDoTempo {
   }
 
   private naZona(zona: Zona, p: number, indiceZona: number): Estado {
-    const { faixaInicio, faixaFim, loopInicio, loopFim, trechos } = zona;
+    const { faixaInicio, faixaFim, inicioFilme, loopInicio, loopFim, trechos } = zona;
     const anteriorZona = this.ultimoDaZona(indiceZona - 1);
     if (loopInicio && faixaInicio > 0 && p < faixaInicio) {
       const primeiro = trechos[0];
@@ -202,8 +278,8 @@ export class LinhaDoTempo {
         },
       };
     }
-    const spanViagem = Math.max(0.0001, 1 - faixaInicio - faixaFim);
-    const pViagem = Math.min(1, Math.max(0, (p - faixaInicio) / spanViagem));
+    const spanViagem = Math.max(0.0001, 1 - inicioFilme - faixaFim);
+    const pViagem = Math.min(1, Math.max(0, (p - inicioFilme) / spanViagem));
     let acumulado = 0;
     for (let k = 0; k < trechos.length; k++) {
       const peso = zona.pesos[k] ?? 0;

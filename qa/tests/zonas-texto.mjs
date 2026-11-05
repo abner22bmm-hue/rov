@@ -18,7 +18,8 @@ const CSS_EXTRA = process.env.QA_CSS || '';
 // recalibrar com o build da fase 2 se as nuvens animadas passarem de 25.
 const LIMITE_S5 = Number(process.env.QA_S5_LIMITE || 25);
 const ANCORAS = ['a-rov', 'modulos', 'como-funciona', 'solucoes', 'por-que', 'pra-quem', 'perguntas', 'contato'];
-const NOMES_FAIXA = { 'saida-L0': 'hero-saída', 'chegada-L2': 'hero-chegada', 'saida-L2': 'S3-saída' };
+// v12 fase 3: o S1 fecha em branco (chegada-L3) e o L3 sai no papel do S5 (saida-L3); o L2 saiu do fluxo.
+const NOMES_FAIXA = { 'saida-L0': 'hero-saída', 'chegada-L3': 'S1-fecha-em-branco', 'saida-L3': 'S5-papel' };
 
 // Percorre a página sem esperar (scroll síncrono) e devolve os trechos de scroll em que o motor muda de estado:
 // cada faixa de transição (chave "sentido-loop") e cada trecho de viagem sem transição (chave "filme-Sx").
@@ -107,7 +108,7 @@ await suite('zonas-texto', async ({ browser, test }) => {
     let mapa = null;
     const obterMapa = async () => (mapa ??= await mapear(page));
 
-    if (grupos.includes('alturas')) await test(`${nome} zonas: .zona--trecho com altura mínima e as 9 seções dentro`, async () => {
+    if (grupos.includes('alturas')) await test(`${nome} zonas: .zona--trecho com altura mínima e as 7 seções dentro`, async () => {
       const r = await page.evaluate(() => {
         const zonas = [...document.querySelectorAll('.zona--trecho')];
         return {
@@ -118,8 +119,8 @@ await suite('zonas-texto', async ({ browser, test }) => {
             .filter(z => !(z.altura >= z.minimo - 1)),
         };
       });
-      check.ok(r.n >= 7, `esperadas ≥ 7 zonas com texto (S3..S9), há ${r.n} .zona--trecho`);
-      check.equal(r.secoes, 9, `esperadas 9 [data-section] dentro das zonas (a-rov..contato), há ${r.secoes}`);
+      check.ok(r.n >= 5, `esperadas ≥ 5 zonas com texto (S5..S9), há ${r.n} .zona--trecho`);
+      check.equal(r.secoes, 7, `esperadas 7 [data-section] dentro das zonas (como-funciona, solucoes..contato), há ${r.secoes}`);
       check.equal(r.ariaHidden, 0, 'zona com texto não pode ficar em aria-hidden');
       check.deepEqual(r.curtas, [], 'zona mais baixa que --altura-min');
       return r;
@@ -148,68 +149,57 @@ await suite('zonas-texto', async ({ browser, test }) => {
       return medidas;
     });
 
-    if (grupos.includes('cues') && width >= 820) await test(`${nome} cues do S4: card k no meio da tela e posição = fração do cue`, async () => {
-      const { faixas } = await obterMapa();
-      const s4 = faixas.find(f => f.chave === 'filme-S4');
-      check.ok(s4, 'trecho S4 não encontrado no motor');
-      const cues = await page.evaluate(() => {
-        const c = window.rovMotor.manifest.chapters.find(c => c.id === 'S4');
-        return c.cues.map(q => ({ nome: q.name, frac: q.frame / (c.frames.desktop - 1) }));
+    if (grupos.includes('cues')) await test(`${nome} fluxo: título de "A ROV responde" sobre o branco, o L3 aparece e toca; "Módulos" legível`, async () => {
+      const r = await page.evaluate(async () => {
+        const m = window.rovMotor, vh = innerHeight;
+        const topo = (sel) => { const e = document.querySelector(sel); return e.getBoundingClientRect().top + scrollY; };
+        const rAF = () => new Promise(r => requestAnimationFrame(() => r()));
+        const ir = async (y) => { m.lenis.scrollTo(y, { immediate: true, force: true }); for (let i = 0; i < 40; i++) await rAF(); await new Promise(r => setTimeout(r, 300)); };
+        const op = (sel) => { let e = document.querySelector(sel), o = 1; while (e) { o *= parseFloat(getComputedStyle(e).opacity); e = e.parentElement; } return o; };
+        const pixel = () => { const c = document.querySelector('[data-motor-canvas]'); const p = document.createElement('canvas'); p.width = 4; p.height = 4; const x = p.getContext('2d'); x.drawImage(c, 0, 0, 4, 4); return [...x.getImageData(1, 1, 1, 1).data].slice(0, 3); };
+        const yT = topo('[data-rovfaz-titulo]');
+        const saida = {};
+        await ir(Math.round(yT - 0.5 * vh));
+        saida.branco = { tipo: m.estadoExibido().tipo, aparecer: m.estadoExibido().aparecer, titulo: op('[data-rovfaz-titulo]'), canvas: pixel(), tema: document.documentElement.dataset.theme };
+        await ir(Math.round(yT - 0.2 * vh));
+        const v = document.querySelector('video[data-loop="L3"]');
+        saida.fade = { aparecer: m.estadoExibido().aparecer, opacidadeVideo: parseFloat(v.style.opacity || '1'), tocando: !v.paused };
+        await ir(Math.round(yT + 0.5 * vh));
+        saida.l3 = { tipo: m.estadoExibido().tipo, aparecer: m.estadoExibido().aparecer, loop: m.estadoExibido().loop?.id, ativo: v.classList.contains('ativo'), opacidadeVideo: v.style.opacity, tocando: !v.paused, tema: document.documentElement.dataset.theme };
+        const yM = topo('#modulos');
+        await ir(Math.round(yM + 0.2 * vh));
+        saida.modulos = { tipo: m.estadoExibido().tipo, loop: m.estadoExibido().loop?.id, titulo: op('#modulos-titulo'), tema: document.documentElement.dataset.theme };
+        await ir(0);
+        return saida;
       });
-      check.equal(cues.length, 3);
-      const medidas = [], violacoes = [];
-      for (const [k, cue] of cues.entries()) {
-        const y = Math.round(s4.y0 + cue.frac * (s4.y1 - s4.y0));
-        await scrollToY(page, y);
-        await page.waitForTimeout(900); // animação de entrada do card
-        const m = await page.evaluate(k => {
-          const li = document.querySelectorAll('#modulos li.modulo')[k];
-          const zona = li?.closest('.zona--trecho');
-          if (!li) return { erro: 'li.modulo ausente' };
-          const r = li.getBoundingClientRect();
-          let opacidade = 1;
-          for (let a = li.querySelector('h3') || li; a; a = a.parentElement) opacidade *= Number(getComputedStyle(a).opacity);
-          return {
-            topoVh: r.top / innerHeight, opacidade,
-            fracNaZona: zona ? (r.top - zona.getBoundingClientRect().top) / zona.offsetHeight : null,
-          };
-        }, k);
-        medidas.push({ ...cue, y, ...m });
-        if (m.erro) { violacoes.push(`${cue.nome}: ${m.erro}`); continue; }
-        if (!(m.topoVh >= 0.35 && m.topoVh <= 0.65)) violacoes.push(`${cue.nome}: topo do card em ${(m.topoVh * 100).toFixed(1)}% da tela (esperado 35–65%)`);
-        if (m.fracNaZona === null) violacoes.push(`${cue.nome}: card fora de .zona--trecho`);
-        else if (Math.abs(m.fracNaZona - cue.frac) > 0.01) violacoes.push(`${cue.nome}: posição ${m.fracNaZona.toFixed(3)} da zona, esperado ${cue.frac.toFixed(3)} ±0,01`);
-        if (m.opacidade < 0.9) violacoes.push(`${cue.nome}: card ainda transparente (${m.opacidade.toFixed(2)}) no cue`);
-      }
-      await scrollToY(page, 0);
-      check.deepEqual(violacoes, [], violacoes.join('; '));
-      return medidas;
+      check.equal(r.branco.tipo, 'loop'); check.equal(r.branco.aparecer, 0, 'antes do fade o L3 ainda não apareceu');
+      check.ok(r.branco.titulo >= 0.95, `título sobre o branco com opacidade ${r.branco.titulo}`);
+      check.ok(r.branco.canvas.every(c => c >= 235), `canvas não está branco: ${r.branco.canvas}`);
+      check.equal(r.branco.tema, 'dark-on-light');
+      check.ok(r.fade.aparecer > 0 && r.fade.aparecer <= 1, `fade fora de (0,1]: ${r.fade.aparecer}`);
+      check.ok(r.fade.tocando, 'o L3 deve tocar durante o fade');
+      check.equal(r.l3.loop, 'L3'); check.ok(r.l3.aparecer === undefined && r.l3.ativo && r.l3.tocando, `L3 em repouso: ${JSON.stringify(r.l3)}`);
+      check.equal(r.modulos.loop, 'L3'); check.equal(r.modulos.tema, 'dark-on-light');
+      check.ok(r.modulos.titulo >= 0.95, `título de Módulos com opacidade ${r.modulos.titulo}`);
+      return r;
     });
 
-    if (grupos.includes('s5')) await test(`${nome} S5 em 30%: placeholder sem quadro de vídeo (só degradê e nuvens)`, async () => {
-      const { faixas } = await obterMapa();
-      const s5 = faixas.find(f => f.chave === 'filme-S5');
-      check.ok(s5, 'trecho S5 não encontrado no motor');
-      const origem = await page.evaluate(() => window.rovMotor.manifest.chapters.find(c => c.id === 'S5').source);
-      if (origem !== 'placeholder') return `S5 tem ${origem}: verificação de placeholder não se aplica`;
-      // Reduz o canvas do filme a 24×14 células e compara a cena em 30% com a de 60% (já sem o quadro de S4 por cima).
-      const amostra = async t => {
-        await scrollToY(page, Math.round(s5.y0 + t * (s5.y1 - s5.y0)));
-        return page.evaluate(() => {
-          const c = document.querySelector('[data-motor-canvas]');
-          const p = document.createElement('canvas'); p.width = 24; p.height = 14;
-          const x = p.getContext('2d'); x.drawImage(c, 0, 0, 24, 14);
-          return { progresso: window.rovMotor.estadoExibido().progresso, pixels: [...x.getImageData(0, 0, 24, 14).data] };
-        });
-      };
-      const a = await amostra(0.3), b = await amostra(0.6);
-      check.ok(a.progresso > 0.2, `progresso exibido ${a.progresso} ≤ 0,2`);
-      let soma = 0, n = 0;
-      for (let i = 0; i < a.pixels.length; i += 4) for (let c = 0; c < 3; c++) { soma += Math.abs(a.pixels[i + c] - b.pixels[i + c]); n++; }
-      const diferenca = soma / n;
-      await scrollToY(page, 0);
-      check.ok(diferenca < LIMITE_S5, `canvas em 30% difere ${diferenca.toFixed(1)}/255 do de 60%: ainda há quadro de vídeo por cima do degradê`);
-      return { progresso30: a.progresso, diferenca };
+    if (grupos.includes('s5')) await test(`${nome} S5: o quadro 0 fica parado na seção presa e o filme anda depois dela`, async () => {
+      const r = await page.evaluate(async () => {
+        const m = window.rovMotor, vh = innerHeight;
+        const topo = (sel) => { const e = document.querySelector(sel); return e.getBoundingClientRect().top + scrollY; };
+        const rAF = () => new Promise(r => requestAnimationFrame(() => r()));
+        const ir = async (y) => { m.lenis.scrollTo(y, { immediate: true, force: true }); for (let i = 0; i < 30; i++) await rAF(); await new Promise(r => setTimeout(r, 250)); };
+        const ini = topo('[data-croqui-ini]'), fim = topo('[data-croqui-fim]');
+        const p = () => { const e = m.estadoExibido(); return { tipo: e.tipo, trecho: e.trecho?.id, prog: e.progresso, trans: e.transicao?.progresso ?? null }; };
+        const saida = {};
+        for (const [k, y] of [['ini', ini + 10], ['meio', (ini + fim) / 2], ['quaseFim', fim - 10], ['depois', fim + 2 * vh], ['bemDepois', fim + 4 * vh]]) { await ir(Math.round(y)); saida[k] = p(); }
+        await ir(0);
+        return saida;
+      });
+      for (const k of ['ini', 'meio', 'quaseFim']) { check.equal(r[k].trecho, 'S5'); check.equal(r[k].prog, 0, `S5 deveria estar no quadro 0 em ${k}: ${JSON.stringify(r[k])}`); }
+      check.ok(r.depois.prog > 0 && r.bemDepois.prog > r.depois.prog, `o S5 deveria andar depois de [data-croqui-fim]: ${JSON.stringify([r.depois, r.bemDepois])}`);
+      return r;
     });
 
     if (grupos.includes('ancoras')) {

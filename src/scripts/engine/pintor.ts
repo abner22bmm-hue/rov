@@ -1,9 +1,10 @@
 // Desenho no canvas fixo: imagem em modo "cover" respeitando o ponto de interesse (focus),
 // transição loop ↔ filme (líquida em WebGL, ou a preta em Canvas 2D como fallback) e degradê de céu do modo placeholder.
-import { motion } from '../../config/motion';
+import { motion, type LoopId } from '../../config/motion';
 import { semWebglForcado } from './debug';
 import { Desintegrador, filmeVisivel } from './desintegrar';
-import { TransicaoLiquida, estiloDaFaixa, faixaEscuraLiquida, filmeVisivelLiquida } from './transicao-liquida';
+import { TransicaoLiquida, estiloDaFaixa, filmeVisivelLiquida, temaDaFaixaLiquida } from './transicao-liquida';
+import type { Theme } from './types';
 
 type Imagem = CanvasImageSource & { width: number; height: number };
 
@@ -57,13 +58,23 @@ export class Pintor {
   }
 
   /** Cover com a mesma conta do CSS `object-position: x% y%` (para casar com o <video> e a máscara dos loops). */
-  cobrirComoCss(img: Imagem, posicao: [number, number]): void {
+  cobrirComoCss(img: Imagem, posicao: [number, number], alpha = 1): void {
     // As medidas reais do vídeo evitam usar o tamanho do elemento; a conta não aloca por desenho.
     const iw = img instanceof HTMLVideoElement ? img.videoWidth || img.width : img.width;
     const ih = img instanceof HTMLVideoElement ? img.videoHeight || img.height : img.height;
     const escala = Math.max(this.largura / iw, this.altura / ih);
     const w = iw * escala, h = ih * escala;
+    this.ctx.globalAlpha = alpha;
     this.ctx.drawImage(img, (this.largura - w) * posicao[0], (this.altura - h) * posicao[1], w, h);
+    this.ctx.globalAlpha = 1;
+  }
+
+  /** Preenche o canvas inteiro com uma cor (o branco do fluxo, v12 fase 3). */
+  preencher(cor: string): void {
+    this.ctx.globalAlpha = 1;
+    this.ctx.globalCompositeOperation = 'source-over';
+    this.ctx.fillStyle = cor;
+    this.ctx.fillRect(0, 0, this.largura, this.altura);
   }
 
   /**
@@ -74,7 +85,7 @@ export class Pintor {
    */
   desintegrar(
     imgLoop: Imagem | null,
-    idLoop: 'L0' | 'L2' | 'LF',
+    idLoop: LoopId,
     posicao: [number, number],
     progresso: number,
     sentido: 'saida' | 'chegada',
@@ -111,10 +122,11 @@ export class Pintor {
     return this.liquidaAtiva() ? filmeVisivelLiquida(t, sentido, estiloDaFaixa(chave)) : filmeVisivel(t, sentido, tela);
   }
 
-  /** O texto deve estar claro-sobre-escuro neste t da faixa? (a cobertura preta ou azul-marinho domina a tela) */
-  faixaEscura(t: number, chave: string): boolean {
-    if (this.liquidaAtiva()) return faixaEscuraLiquida(t, estiloDaFaixa(chave));
-    return t >= 0.2 && t <= 0.8;
+  /** Tema do texto imposto pela cobertura neste t da faixa (escura: claro-sobre-escuro; clara: escuro-sobre-claro), ou
+   *  null quando vale o tema normal do trecho. */
+  temaDaFaixa(t: number, chave: string): Theme | null {
+    if (this.liquidaAtiva()) return temaDaFaixaLiquida(t, estiloDaFaixa(chave));
+    return t >= 0.2 && t <= 0.8 ? 'light-on-dark' : null;
   }
 
   /** A rampa de 300 ms (quadro 0 do filme chegou atrasado) pede redesenho mesmo sem rolagem. */

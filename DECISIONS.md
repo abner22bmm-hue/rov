@@ -412,3 +412,41 @@ Formato: data · decisão · motivo · como reverter.
   Mudanças em `pintor.ts`: instancia a líquida, decide entre ela e o Desintegrador e expõe `liquidaAtiva`, `filmeVisivel`,
   `faixaEscura`. `debug.ts`: `semWebglForcado`, `estiloForcado` e a linha `faixa`.
 - **Pendências:** ligar `fechar-branco` (fase 3, com o tema do texto perto de t = 1); medir o custo com GPU real.
+
+## 2026-11-05 · v12 fase 3: o fluxo inteiro no scroll (branco, L3 da mesa, papel, croqui, S5)
+- **Decisão 1, o fluxo (docs/MOTION.md, "Fluxo da página"):** hero (L0) → líquida `padrao` → S1 → o último quadro do S1 fica parado
+  sob "O problema" → líquida `fechar-branco` (o S1 fecha 100 % em branco) → branco parado (título de "A ROV responde") → o L3 (a
+  mesa) aparece do branco pelo scroll e toca em loop sob o resto de "A ROV responde" e "Módulos" → líquida `papel` → quadro 0 do
+  S5 parado sob "Como funciona" (seção presa) → o S5 toca → o último quadro do S5 fica parado sob "Reativação" → S6–S9 e LF como antes.
+  Saíram do `motion.ts` (arquivos guardados): L2, S3 e S4.
+- **Decisão 2, modelo no motor:** em vez de transformar tudo em zonas de viagem, o que vem depois do fim do S1 é uma sequência
+  amarrada ao DOM (`fluxo` em `motion.ts`, `noFluxo()` em `linha-do-tempo.ts`): (a) o espaçador `[data-faixa="fechar"]` (200 vh,
+  `index.astro`) vira uma faixa `viagem` S1 com `transicao` chegada → L3 (a chave `S1:chegada:L3` escolhe `fechar-branco`); (b) um
+  novo `Estado` `loop` com `aparecer` (0 = branco, 0–1 = fade, ausente = loop inteiro), ligado à posição do título
+  `[data-rovfaz-titulo]` na tela (42 vh → 12 vh): o canvas fica branco e o `<video>` do L3, já tocando, sobe de opacidade (o
+  crossfade é do próprio navegador; sem vídeo pronto, o pôster sobe no canvas); (c) o L3 em repouso. Reverter: tirar `fluxo`
+  e voltar a pôr um loop em `loopPorSecao`/`chapters`.
+- **Decisão 3, S5 parado e depois tocando:** `ChapterConfig.iniciaEm: '[data-croqui-fim]'` (o filme só começa quando o marco chega ao
+  topo; antes, quadro 0 parado) e `loopInicio: 'L3'` (a faixa de saída parte do L3 mesmo que a seção anterior não tenha loop).
+  `Zona.inicioFilme` é a fração do percurso em que o filme começa. O S5 tem `focus [0.5, 0.5]` (contrato do croqui: cover
+  centralizado), `fps: 'nativo'` nas duas telas (24 fps, 143 quadros, ~9 MB no desktop), `vhPorSegundo: 85`, `semEmenda`
+  (o pipeline não funde o 1º quadro com o fim do S1) e `keyframeInicio` (o quadro 0 vira `S5-inicio-*.webp`, fundo estático de
+  "Como funciona" sem JS/movimento reduzido).
+- **Decisão 4, estilo `papel`:** cobertura `#F4F4F0`, medida no quadro 0 do S5 (o token `--papel`, `#F8F6F7`, é um pouco mais claro
+  e deixaria uma emenda visível ao fim da líquida), anel `--croqui-linha` com laranja a 28 % (`EstiloLiquido.laranja`, novo), centro
+  `centros.L3 = [0.43, 0.5]` (corpo da andorinha da mesa). `fechar-branco` agora também tem laranja a 45 %.
+- **Decisão 5, tema:** `data-theme="dark-on-light"` do `fechar-branco` (a partir de t = 0,25: a frente vem das bordas, onde ficam
+  header e navegação) até o papel rasgar no S5 (`temaAte` 0,45 do progresso); `light-on-dark` sobre o céu do fim do S5 e na
+  "Reativação". `motion.temaDoLoop.L3 = dark-on-light`. Sem motor (movimento reduzido), `tema-estatico.ts` põe o tema do header
+  conforme a seção sob ele, e as seções `.tema-claro` levam vidro e faixa de leitura claros.
+- **Decisão 6, seções (mínimo):** "Módulos" perdeu os cues do S4 (cards em fluxo normal, entram por scroll) e ganhou 60 vh de respiro
+  depois (o texto sai da tela antes da faixa `papel`, regra D14). "O problema": o título voltou a ter faixa navy a 60 % (antes:
+  só contorno, pensado para o céu do L2; sobre a loja o contorno não chega a 1,5:1 contra o fundo). "Como funciona": âncora
+  `#como-funciona` pousa a 82 % do percurso (coreografia completa) e a seção ganhou o fundo estático do quadro 0. ChapterNav
+  legível em `dark-on-light`. O override `:global` do header em `RovFaz.astro` ficou onde está (vale para qualquer seção clara).
+- **Decisão 7, pipeline:** `npm run frames` apaga o que gerou antes e já não está no filme (frames, vídeos de loop, keyframes
+  órfãos), nunca `assets/` nem arquivos que ele não gera. `public/frames` caiu de 107 MB para 79 MB. O `test-pipeline` cobre isso.
+- **Testes:** `qa/tests/v12-fluxo.mjs` (percurso com screenshots, ida e volta, movimento reduzido); `zonas-texto.mjs` e
+  `test-pipeline.mjs` adaptados ao fluxo novo (faixas `saida-L0`, `chegada-L3`, `saida-L3`; grupo `cues` virou o teste do fluxo
+  do L3; grupo `s5` virou "quadro 0 parado e depois anda").
+- **Reverter:** `git revert` dos commits da fase 3 e `npm run frames`.

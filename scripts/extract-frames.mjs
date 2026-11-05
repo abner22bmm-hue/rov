@@ -263,7 +263,7 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
 
   // Emenda com o trecho anterior
   let seam = null;
-  if (anterior && motion.seamBlend.enabled) {
+  if (anterior && motion.seamBlend.enabled && !cfg.semEmenda) {
     const primeiro = path.join(tmp, 'primeiro.png');
     await primeiroQuadro(norm, primeiro);
     const nota = await ssim(anterior.ultimoPng, primeiro);
@@ -281,12 +281,22 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
   const cor = await analisarCor(fim);
   const kfTmp = path.join(tmp, 'kf');
   await publicarKeyframe(fim, `${cfg.id}-fim`, kfTmp);
+  // v12: 1º quadro como keyframe (fundo estático de "Como funciona": o croqui é o quadro 0 do S5).
+  const inicio = path.join(tmp, `${cfg.id}-inicio.png`);
+  if (cfg.keyframeInicio) {
+    await primeiroQuadro(norm, inicio);
+    await publicarKeyframe(inicio, `${cfg.id}-inicio`, kfTmp);
+  }
 
   // Publicação: só agora as saídas antigas são trocadas
   await trocar(dirD, path.join(P.frames, 'desktop', cfg.id));
   await trocar(dirM, path.join(P.frames, 'mobile', cfg.id));
   for (const w of [1920, 960]) await trocar(path.join(kfTmp, `${cfg.id}-fim-${w}.webp`), path.join(P.kfPublic, `${cfg.id}-fim-${w}.webp`));
   await trocar(fim, path.join(P.kfVideo, `${cfg.id}-fim.png`));
+  if (cfg.keyframeInicio) {
+    for (const w of [1920, 960]) await trocar(path.join(kfTmp, `${cfg.id}-inicio-${w}.webp`), path.join(P.kfPublic, `${cfg.id}-inicio-${w}.webp`));
+    await trocar(inicio, path.join(P.kfVideo, `${cfg.id}-inicio.png`));
+  }
   await rm(tmp, { recursive: true, force: true });
 
   return {
@@ -294,7 +304,7 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
     frames: { desktop: nD, mobile: nM },
     seconds: arredonda(nD / desk.fps),
     fps: { desktop: desk.fps, mobile: mob.fps }, pularInicio: plano.pular,
-    theme: temaDe(cor.luminancia), tint: cor.tint, seam,
+    theme: temaDe(cor.luminancia), tint: cor.tint, seam, keyframeInicio: Boolean(cfg.keyframeInicio),
   };
 }
 
@@ -410,6 +420,7 @@ async function saidasExistem(id, reg) {
     return ok(
       path.join(P.kfVideo, `${id}-fim.png`),
       path.join(P.kfPublic, `${id}-fim-1920.webp`), path.join(P.kfPublic, `${id}-fim-960.webp`),
+      ...(reg.keyframeInicio ? [path.join(P.kfPublic, `${id}-inicio-1920.webp`), path.join(P.kfPublic, `${id}-inicio-960.webp`)] : []),
     );
   }
   return ok(
@@ -417,6 +428,52 @@ async function saidasExistem(id, reg) {
     path.join(P.kfVideo, `${id}-inicio.png`),
     path.join(P.kfPublic, `${id}-inicio-1920.webp`), path.join(P.kfPublic, `${id}-inicio-960.webp`),
   );
+}
+
+// ---------- limpeza ----------
+
+/**
+ * v12: apaga o que o pipeline gerou em execuções anteriores e que já não está no filme (trecho ou loop que saiu de
+ * `src/config/motion.ts`): `public/frames/<tela>/<id>`, `public/video/<id>[-m].*` e `public/keyframes/<id>-(fim|inicio)-*`.
+ * Sem isso, quadros órfãos iam para o deploy à toa. Nunca toca em `assets/` nem em arquivos que o script não gera
+ * (`K0`, `K1`, máscaras, og). Não roda com `--only`.
+ */
+async function limparGerados(registros) {
+  const trechosComVideo = new Set(chapters.filter((c) => registros[c.id]?.video).map((c) => c.id));
+  const loopsComVideo = new Set(loops.filter((l) => registros[l.id]?.video).map((l) => l.id));
+  const removidos = [];
+  for (const tela of ['desktop', 'mobile']) {
+    const base = path.join(P.frames, tela);
+    if (!existsSync(base)) continue;
+    for (const nome of await readdir(base)) {
+      if (trechosComVideo.has(nome)) continue;
+      await rm(path.join(base, nome), { recursive: true, force: true });
+      removidos.push(`frames/${tela}/${nome}`);
+    }
+  }
+  if (existsSync(P.video)) {
+    for (const nome of await readdir(P.video)) {
+      const m = /^(.+?)(-m)?\.(mp4|webm|webp)$/.exec(nome);
+      if (!m || loopsComVideo.has(m[1])) continue;
+      await rm(path.join(P.video, nome), { force: true });
+      removidos.push(`video/${nome}`);
+    }
+  }
+  if (existsSync(P.kfPublic)) {
+    for (const nome of await readdir(P.kfPublic)) {
+      const m = /^(.+)-(fim|inicio)-(1920|960)\.webp$/.exec(nome);
+      if (!m) continue;
+      const vivo = m[2] === 'fim'
+        ? trechosComVideo.has(m[1])
+        : loopsComVideo.has(m[1]) || (trechosComVideo.has(m[1]) && chapters.find((c) => c.id === m[1])?.keyframeInicio);
+      // Um keyframe de reserva (K0, K1…) de trecho/loop em placeholder também é gerado por este script: fica se o id existe.
+      const existe = m[2] === 'fim' ? chapters.some((c) => c.id === m[1]) : loops.some((l) => l.id === m[1]);
+      if (vivo || (existe && !registros[m[1]]?.video)) continue;
+      await rm(path.join(P.kfPublic, nome), { force: true });
+      removidos.push(`keyframes/${nome}`);
+    }
+  }
+  if (removidos.length) console.log(`[frames] limpeza: ${removidos.length} item(ns) órfão(s) removido(s) de public/ (${removidos.slice(0, 12).join(', ')}${removidos.length > 12 ? ', …' : ''})`);
 }
 
 // ---------- orquestração ----------
@@ -469,7 +526,7 @@ async function main() {
         continue;
       }
       const hashVideo = await hashArquivo(arqVideo);
-      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio) ? JSON.stringify({ f: cfg.fps ?? null, p: cfg.pularInicio ?? 0 }) : '';
+      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio || cfg.semEmenda || cfg.keyframeInicio) ? JSON.stringify({ f: cfg.fps ?? null, p: cfg.pularInicio ?? 0, s: cfg.semEmenda ?? false, k: cfg.keyframeInicio ?? false }) : '';
       const hashItem = hashTexto([hashVideo, VERSAO, params, tipo === 'trecho' ? (anterior ? anterior.hashVideo : '-') : '', extra].join('|'));
       const selecionado = !ONLY || ONLY.has(id);
       const reg0 = estado.itens[id];
@@ -566,6 +623,7 @@ async function main() {
         comum.path = { desktop: `/frames/desktop/${c.id}/`, mobile: `/frames/mobile/${c.id}/` };
         comum.keyframe = porTelaV(kfPorTela(`${c.id}-fim`), c.id);
         if (rev(c.id)) comum.rev = rev(c.id);
+        if (r.keyframeInicio) comum.keyframeInicio = porTelaV(kfPorTela(`${c.id}-inicio`), c.id);
       }
       return {
         ...comum, ext: 'webp',
@@ -576,6 +634,7 @@ async function main() {
     }),
     seams: chapters.map((c) => registros[c.id]?.seam).filter(Boolean),
   };
+  if (!ONLY) await limparGerados(registros);
   await mkdir(P.frames, { recursive: true });
   await writeFile(path.join(P.frames, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log(`[frames] manifest.json gravado (${manifest.chapters.length} trechos, ${manifest.loops.length} loops, ${manifest.seams.length} emendas)`);

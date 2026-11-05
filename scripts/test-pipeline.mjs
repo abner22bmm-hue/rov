@@ -38,6 +38,16 @@ try {
   confere(gera.status === 0, 'vídeo de teste S5.mp4 gerado (8 s, 1080p, 30 fps, com áudio)');
   if (gera.status !== 0) throw new Error(gera.stderr);
 
+  // v12 fase 3: diretórios gerados que já não estão no manifest (trecho/loop que saiu do filme) são removidos.
+  await mkdir(path.join(tmp, 'public/frames/desktop/S3'), { recursive: true });
+  await mkdir(path.join(tmp, 'public/video'), { recursive: true });
+  await mkdir(path.join(tmp, 'public/keyframes'), { recursive: true });
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(path.join(tmp, 'public/frames/desktop/S3/0001.webp'), 'x');
+  await writeFile(path.join(tmp, 'public/video/L2.mp4'), 'x');
+  await writeFile(path.join(tmp, 'public/keyframes/S3-fim-1920.webp'), 'x');
+  await writeFile(path.join(tmp, 'public/keyframes/K0-1920.webp'), 'x'); // não é gerado por trecho/loop: fica
+
   const roda = () => spawnSync(process.execPath, ['scripts/extract-frames.mjs'], { cwd: tmp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const t1 = Date.now();
   const r1 = roda();
@@ -53,13 +63,17 @@ try {
     const outros = man.chapters.filter((c) => c.id !== 'S5');
     confere(s5?.source === 'video', 'S5 passou de placeholder para vídeo no manifest');
     confere(outros.every((c) => c.source === 'placeholder'), 'os demais trechos continuam placeholder');
-    confere(s5?.frames?.desktop === 192, `quadros desktop = 8x24 = 192 (manifest: ${s5?.frames?.desktop})`);
-    confere(s5?.frames?.mobile === 96, `quadros mobile = 8x12 = 96 (manifest: ${s5?.frames?.mobile})`);
+    // v12 fase 3: o S5 usa fps 'nativo' nas duas telas (motion.ts): o vídeo de teste tem 30 fps, 8 s → 240 quadros.
+    confere(s5?.frames?.desktop === 240, `quadros desktop = 8x30 (nativo) = 240 (manifest: ${s5?.frames?.desktop})`);
+    confere(s5?.frames?.mobile === 240, `quadros mobile = 8x30 (nativo) = 240 (manifest: ${s5?.frames?.mobile})`);
     const conta = async (d) => (existsSync(d) ? (await readdir(d)).filter((f) => f.endsWith('.webp')).length : 0);
     const nd = await conta(path.join(tmp, 'public/frames/desktop/S5'));
     const nm = await conta(path.join(tmp, 'public/frames/mobile/S5'));
-    confere(nd === 192, `arquivos .webp desktop em disco = ${nd}`);
-    confere(nm === 96, `arquivos .webp mobile em disco = ${nm}`);
+    confere(nd === 240, `arquivos .webp desktop em disco = ${nd}`);
+    confere(nm === 240, `arquivos .webp mobile em disco = ${nm}`);
+    confere(existsSync(path.join(tmp, 'public/keyframes/S5-inicio-1920.webp')) && Boolean(s5?.keyframeInicio), 'keyframe S5-inicio gerado e no manifest (keyframeInicio)');
+    confere(!existsSync(path.join(tmp, 'public/frames/desktop/S3')) && !existsSync(path.join(tmp, 'public/video/L2.mp4')) && !existsSync(path.join(tmp, 'public/keyframes/S3-fim-1920.webp')), 'limpeza: frames, vídeo e keyframe órfãos (S3, L2) removidos');
+    confere(existsSync(path.join(tmp, 'public/keyframes/K0-1920.webp')), 'limpeza: keyframe de reserva K0 preservado');
     confere(existsSync(path.join(tmp, 'public/keyframes/S5-fim-1920.webp')) && existsSync(path.join(tmp, 'public/keyframes/S5-fim-960.webp')), 'keyframe S5-fim gerado (1920 e 960)');
   }
 

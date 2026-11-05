@@ -9,16 +9,14 @@ Vídeos originais do fundo do site. **Só o Tony coloca arquivos aqui.** Nunca a
 | 1 | `L0-hero-loop.mp4` | loop | 3 andorinhas paradas no quadro, batendo as asas, nuvens embaixo | 1. Hero | ✅ |
 | 2 | `S1.mp4` | trecho | **v12:** das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e a andorinha pousa na placa de uma loja de portas fechadas (substitui a viagem inteira S1 + S1b + S2) | 2. O problema | ✅ |
 | — | `versao-anterior/v11/S1.mp4`, `S1b.mp4`, `S2.mp4` | trechos | Viagem antiga (mergulho nas nuvens, descida, pouso no fio) | sem uso | guardados |
-| 3 | `L2-fio-loop.mp4` | loop | Andorinha pousada no fio, coçando a asa | 2. O problema (toca enquanto a seção está na tela) | ✅ |
-| 4 | `S3.mp4` | trecho | Decola do fio e faz voo rasante sobre o campo | 3A. O que a ROV faz | ✅ |
-| 5 | `S4.mp4` | trecho | Voo sobre o campo; outras andorinhas entram e formam o bando | 3B. Módulos | ✅ |
-| 6 | `S5.mp4` | trecho | — | 4. Como funciona | placeholder |
-| 7 | `S6.mp4` | trecho | — | 5. Soluções | placeholder |
-| 8 | `S7.mp4` | trecho | — | 6 + 7. Por que a ROV + Prova | placeholder |
-| 9 | `S8.mp4` | trecho | — | 8 + 9. Pra quem é + Perguntas | placeholder |
-| 10 | `S9.mp4` | trecho | — | 10. CTA final | placeholder |
-| 11 | `LF-footer-loop.mp4` | loop | Andorinha pousada no fio, crepúsculo | Rodapé | placeholder |
-| — | `L3-mesa-loop.mp4` | loop | Andorinha na mesa, ao lado do celular | 3A. O que a ROV faz | **ainda não ligado** (v12, fase 3) |
+| 3 | `L3-mesa-loop.mp4` | loop | **v12 fase 3:** a andorinha na mesa, ao lado do celular, cena clara (o fundo de "A ROV responde" e "Módulos"; aparece do branco e toca em loop) | 3. A ROV responde + Módulos | ✅ ligado |
+| 4 | `S5.mp4` | trecho | **v12:** o croqui da andorinha, o papel rasga e aparece a andorinha real voando sobre a cidade, com 2 andorinhas num poste (143 quadros, 24 fps). Quadro 0 = fundo de "Como funciona"; último quadro = fundo de "Reativação" | 4. Como funciona e 5. Reativação | ✅ |
+| 5 | `S6.mp4` | trecho | — | 6. Soluções | placeholder |
+| 6 | `S7.mp4` | trecho | — | 7 + 8. Por que a ROV + Prova | placeholder |
+| 7 | `S8.mp4` | trecho | — | 9 + 10. Pra quem é + Perguntas | placeholder |
+| 8 | `S9.mp4` | trecho | — | 11. CTA final | placeholder |
+| 9 | `LF-footer-loop.mp4` | loop | Andorinha pousada no fio, crepúsculo | Rodapé | placeholder |
+| — | `L2-fio-loop.mp4`, `S3.mp4`, `S4.mp4` | loop e trechos | Fio, voo rasante e bando: **fora do fluxo** desde a v12 fase 3 (arquivos guardados, sem uso) | — | guardados |
 
 Nomes: `S` = trecho tocado pelo scroll, `L` = loop. Trechos podem ter sufixo de letra (ex.: `S1b`) quando são inseridos depois; a ordem vale pela tabela acima e por `src/config/motion.ts`.
 
@@ -31,6 +29,7 @@ Cada arquivo aqui é uma **cópia** do original enviado pelo Tony; os originais 
 | `L0-hero-loop.mp4` | `hf_20261105_213701_d684e51b-….mp4` (v12; o anterior, `hf_20261104_031424_d5cd41a6-….mp4`, está em `versao-anterior/`) | 1928×1076, 24 fps, 10,04 s |
 | `S1.mp4` | `2 (3) editado.mp4` (v12) | 1920×1080, **60 fps**, 15,1 s |
 | `L3-mesa-loop.mp4` | `hf_20261105_213901_3bdac3d9-….mp4` | 1928×1076, 24 fps, 8,04 s |
+| `S5.mp4` | croqui → papel rasgando → andorinha real (v12) | 1920×1080, 24 fps, H.264, 5,97 s |
 | `versao-anterior/v11/S1.mp4` | `hf_20261104_033247_35c4b7c7-….mp4` | 1934×1080, 24 fps, H.264, 6,04 s |
 | `versao-anterior/v11/S1b.mp4` | `hf_20261104_035724_5cdbb21f-….mp4` | 1934×1080, 24 fps, H.264, 6,04 s |
 | `versao-anterior/v11/S2.mp4` | `hf_20261104_041202_82da34bc-….mp4` | 2048×1144, **30 fps, HEVC**, 6,00 s |
@@ -44,10 +43,10 @@ Não usado: `hf_20261104_032553_561af842-….mp4` (é o mesmo S1 em 856×478, 30
 
 | Emenda | Nota | |
 | --- | --- | --- |
-| L0 → S1 | (v12: coberta pela transição liquida, sem emenda a fundir) | ok |
-| S1 → L2 | (v12: transição liquida) | ok |
-| L2 → S3 | 0,952 | ok |
-| **S3 → S4** | **0,607** | ⚠ mesma cena, a batida de asa pula 1–2 quadros; o pipeline funde 3 quadros nessa emenda |
+| L0 → S1 | coberta pela transição líquida `padrao`, sem emenda a fundir | ok |
+| S1 → L3 | coberta pela líquida `fechar-branco` (o S1 fecha em branco; o L3 aparece do branco) | ok |
+| L3 → S5 | coberta pela líquida `papel` (destino = quadro 0 do S5); o S5 tem `semEmenda` | ok |
+| S5 → S6… | placeholders: crossfade do último quadro do S5 para o céu | provisório |
 
 ## Formato
 

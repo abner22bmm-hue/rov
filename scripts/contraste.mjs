@@ -11,7 +11,7 @@
 //
 // Uso: node scripts/contraste.mjs [--reduzido] [--passo 450] [--ys 0,150,450] [--preset zonas]
 //        [--amostras N] [--detalhe] [--css "..."] [--sem-leitura] [--url http://...] [--out pasta]
-//   --preset zonas  posições por viewport: S1 ~30 % e ~70 %, S3 ~60 %, S4 ~10 % e ~50 %, S5 ~30 % (fração do trecho dentro da
+//   --preset zonas  posições por viewport: S1 ~30 % e ~70 %, S5 ~30 % e ~60 %, S6 ~30 %, "A ROV responde", "Módulos", "Reativação" e o croqui (fração do trecho dentro da
 //                   zona de viagem), as 5 primeiras telas de cada zona e a cena do "O problema" (título e "visto").
 //                   Os números vêm de qa/screenshots/v11-base/luminancia.json (fundos mais claros do filme).
 //   --amostras N    repete cada posição N vezes, 800 ms entre elas (loops animados: hero, L2).
@@ -103,8 +103,8 @@ const posicoesDasZonas = (page) =>
     const maximo = document.documentElement.scrollHeight - vh;
     const caps = window.rovMotor?.manifest?.chapters ?? [];
     const dur = new Map(caps.map((c) => [c.id, c.seconds ?? 1]));
-    // [trecho, fração dentro do trecho] -> luminancia.json: S1 ~30 % e ~70 %, S3 ~60 %, S4 ~10 % e ~50 %, S5 ~30 %.
-    const alvos = [['S1', 0.3], ['S1', 0.7], ['S3', 0.6], ['S4', 0.1], ['S4', 0.5], ['S5', 0.3]];
+    // [trecho, fração dentro do trecho] -> luminancia.json: S1 ~30 % e ~70 %, S5 ~30 % e ~60 %, S6 ~30 %, "A ROV responde", "Módulos", "Reativação" e o croqui.
+    const alvos = [['S1', 0.3], ['S1', 0.7], ['S5', 0.3], ['S5', 0.6], ['S6', 0.3]];
     const ys = new Set();
     for (const el of document.querySelectorAll('[data-zona]')) {
       const ids = (el.dataset.zona ?? '').split(',').map((i) => i.trim()).filter(Boolean);
@@ -126,6 +126,19 @@ const posicoesDasZonas = (page) =>
     if (problema) {
       const t = problema.getBoundingClientRect().top + scrollY;
       for (let k = -6; k <= 2; k++) ys.add(t + k * vh * 0.25);
+    }
+    // v12 fase 3: as seções que correm fora das zonas de viagem (sobre o L3 e o último quadro do S5) e o croqui.
+    for (const id of ['a-rov', 'modulos', 'reativacao']) {
+      const sec = document.getElementById(id);
+      if (!sec) continue;
+      const t = sec.getBoundingClientRect().top + scrollY;
+      const alt = sec.offsetHeight;
+      for (let k = -1; k * vh * 0.6 < alt; k++) ys.add(t + k * vh * 0.6);
+    }
+    const ci = document.querySelector('[data-croqui-ini]'), cf = document.querySelector('[data-croqui-fim]');
+    if (ci && cf) {
+      const a = ci.getBoundingClientRect().top + scrollY, b = cf.getBoundingClientRect().top + scrollY;
+      for (const f of [0.1, 0.3, 0.55, 0.8, 0.95]) ys.add(a + (b - a) * f);
     }
     return [...ys].map((y) => Math.round(Math.min(maximo, Math.max(0, y)))).sort((a, b) => a - b).filter((y, i, v) => i === 0 || y !== v[i - 1]);
   });

@@ -84,6 +84,10 @@ const capitulos = [
   .capitulos a:focus-visible .risco { opacity: 1; }
   .capitulos a:hover .rotulo,
   .capitulos a:focus-visible .rotulo { opacity: 1; visibility: visible; }
+  /* v12 fase 3: fundo claro (branco, mesa, croqui): marcas escuras com contorno branco. */
+  :global(:root[data-theme='dark-on-light']) .capitulos { color: var(--ink); }
+  :global(:root[data-theme='dark-on-light']) .risco { box-shadow: 0 0 0 1px var(--cloud); opacity: 0.7; }
+  :global(:root[data-theme='dark-on-light']) .capitulos a[aria-current='true'] .risco { opacity: 1; }
   @media (min-width: 1100px) { .capitulos { display: block; } }
   @media (prefers-reduced-motion: reduce) { .rotulo, .risco { transition: none; } }
 </style>

@@ -33,14 +33,30 @@ const zonaAntes = (secao: SectionId) => zonas.find((z) => z.chegaEm === secao);
 // for maior (o motor mede a altura real). Só "O problema" continua cena presa (dentro do hero).
 // `prende`: a seção fica presa na tela (desktop e celular) durante a zona de viagem SEGUINTE. É o hero: a câmera
 // fica parada nele e o S1 avança ou volta conforme o scroll; quando o trecho acaba, a página volta a rolar.
-type Item = { secao: SectionId; id: string; comp?: (props: Record<string, never>) => unknown; capitulo?: string; titulo?: readonly Linha[]; prende?: boolean };
+// v12 fase 3 (fluxo novo): `zona` diz DENTRO de qual zona de viagem a seção corre (a que chega nela por padrão; `false` = em
+// nenhuma, o fundo é um estado parado ou um loop; um id = a zona que chega nesse id). `faixaFechar` insere antes dela o
+// espaçador da faixa 'fechar-branco' (S1 fecha em branco) e o respiro branco que vem depois.
+type Item = {
+  secao: SectionId;
+  id: string;
+  comp?: (props: Record<string, never>) => unknown;
+  capitulo?: string;
+  titulo?: readonly Linha[];
+  prende?: boolean;
+  zona?: SectionId | false;
+  faixaFechar?: boolean;
+  /** 60vh vazios depois da seção: o texto sai da tela antes de a faixa de transição seguinte (D14). */
+  respiroDepois?: boolean;
+};
 const ordem: Item[] = [
   { secao: 'hero', id: 'inicio', comp: Hero, prende: true },
-  { secao: 'problema', id: 'problema', comp: Problema },
-  { secao: 'rov-faz', id: 'a-rov', comp: RovFaz },
-  { secao: 'modulos', id: 'modulos', comp: Modulos },
-  { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona },
-  { secao: 'reativacao', id: 'reativacao', comp: Reativacao },
+  // O problema corre sobre o último quadro do S1 (parado); depois o S1 fecha em branco e o L3 (a mesa) aparece do branco.
+  { secao: 'problema', id: 'problema', comp: Problema, zona: false },
+  { secao: 'rov-faz', id: 'a-rov', comp: RovFaz, zona: false, faixaFechar: true },
+  { secao: 'modulos', id: 'modulos', comp: Modulos, zona: false, respiroDepois: true },
+  // "Como funciona" segura o quadro 0 do S5 (o croqui) enquanto está presa; o S5 toca depois dela. A zona do S5 chega em "Reativação".
+  { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona, zona: 'reativacao' },
+  { secao: 'reativacao', id: 'reativacao', comp: Reativacao, zona: false },
   { secao: 'solucoes', id: 'solucoes', comp: Solucoes },
   { secao: 'por-que', id: 'por-que', comp: PorQue },
   { secao: 'por-que', id: 'prova', comp: Prova },
@@ -85,7 +101,7 @@ function estiloDaZona(z: ZonaDeViagem): string {
   <div class="palco" aria-hidden="true">
     <canvas class="palco__canvas" data-motor-canvas></canvas>
     <video class="palco__video" data-loop="L0" muted playsinline loop preload="none"></video>
-    <video class="palco__video" data-loop="L2" muted playsinline loop preload="none"></video>
+    <video class="palco__video" data-loop="L3" muted playsinline loop preload="none"></video>
     <video class="palco__video" data-loop="LF" muted playsinline loop preload="none"></video>
   </div>
   <canvas class="transicao" data-transicao hidden aria-hidden="true"></canvas>
@@ -116,12 +132,21 @@ function estiloDaZona(z: ZonaDeViagem): string {
             </div>
           );
         }
-        // "O problema": a zona que chega nele já foi desenhada dentro do hero.
-        const zona = grupo.secao === 'problema' ? undefined : zonaAntes(grupo.secao);
-        if (!zona) return itens;
+        // "O problema": a zona que chega nele já foi desenhada dentro do hero. `zona: false` = fora de qualquer zona.
+        const alvoZona = primeiro.zona === undefined ? grupo.secao : primeiro.zona;
+        const zona = alvoZona === false || grupo.secao === 'problema' ? undefined : zonaAntes(alvoZona);
+        const faixa = primeiro.faixaFechar ? (
+          <>
+            <div class="faixa-fechar" data-faixa="fechar" aria-hidden="true" />
+            <div class="respiro-branco" aria-hidden="true" />
+          </>
+        ) : null;
+        const respiro = grupo.itens[grupo.itens.length - 1]!.respiroDepois ? <div class="respiro-faixa" aria-hidden="true" /> : null;
+        if (!zona) return <>{faixa}{itens}{respiro}</>;
         return (
           <div class="zona zona--trecho" data-zona={zona.trechos} style={estiloDaZona(zona)}>
             {itens}
+            {zona.filmeVh > 0 && primeiro.zona !== undefined && <div class="zona__filme" style={`--filme-vh: ${zona.filmeVh}vh`} aria-hidden="true" />}
           </div>
         );
       })
@@ -184,6 +209,31 @@ function estiloDaZona(z: ZonaDeViagem): string {
      a zona colapsa e cada seção volta a ter 100svh com o keyframe parado. */
   .zona--trecho {
     display: block;
+  }
+  /* v12 fase 3: faixa 'fechar' (o S1 fecha em branco): só ocupa rolagem. O respiro branco depois dela mantém o título de
+     "A ROV responde" fora da tela até o branco assentar. Sem motor, nada disso existe. */
+  .faixa-fechar,
+  .respiro-branco,
+  .respiro-faixa,
+  .zona__filme {
+    display: none;
+  }
+  :global(html.motor-ativo) .respiro-faixa {
+    display: block;
+    height: 60vh;
+  }
+  :global(html.motor-ativo) .faixa-fechar {
+    display: block;
+    height: 200vh;
+  }
+  :global(html.motor-ativo) .respiro-branco {
+    display: block;
+    height: 50vh;
+  }
+  /* Parte da zona em que o filme anda depois da seção presa (o S5 toca). */
+  :global(html.motor-ativo) .zona__filme {
+    display: block;
+    height: var(--filme-vh);
   }
   :global(html.motor-ativo) .zona--trecho {
     position: relative;
@@ -258,6 +308,13 @@ function estiloDaZona(z: ZonaDeViagem): string {
     --fg: var(--ink);
     --fg-soft: var(--ink-soft);
     --fg-shadow: none;
+    /* v12 fase 3: as seções claras (mesa, croqui) também levam o vidro e a faixa de leitura claros. */
+    --glass-card: rgba(253, 253, 254, 0.9);
+    --glass-card-filme: rgba(253, 253, 254, 0.9);
+    --glass-card-borda: rgba(11, 37, 64, 0.12);
+    --hairline: rgba(11, 37, 64, 0.18);
+    --leitura: rgba(253, 253, 254, 0.72);
+    --leitura-forte: rgba(253, 253, 254, 0.9);
     color: var(--fg);
   }
 </style>

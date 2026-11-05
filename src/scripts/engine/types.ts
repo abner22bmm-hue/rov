@@ -1,6 +1,8 @@
 // Contrato do manifest gerado por `npm run frames` (scripts/extract-frames.mjs) e lido pelo motor.
 // Arquivo do orquestrador: qualquer mudança aqui exige mudar o pipeline junto.
 
+import type { LoopId } from '../../config/motion';
+
 export type Theme = 'light-on-dark' | 'dark-on-light';
 export type Source = 'video' | 'placeholder';
 
@@ -17,7 +19,7 @@ export interface Cue {
 }
 
 export interface LoopEntry {
-  id: 'L0' | 'L2' | 'LF';
+  id: LoopId;
   section: string;
   source: Source;
   /** Presentes só quando source = 'video'. */
@@ -45,6 +47,8 @@ export interface ChapterEntry {
   ext: 'webp';
   /** Versão do vídeo (hash curto): vai como ?v= nas URLs dos quadros, que ficam em cache por 1 ano. */
   rev?: string;
+  /** Primeiro quadro, só nos trechos com `keyframeInicio` (fundo estático de "Como funciona"). */
+  keyframeInicio?: PorTela;
   /** Último quadro (keyframe de chegada) em .webp: desktop 1920 px, mobile 960 px. Ausente se não houver vídeo. */
   keyframe?: PorTela;
   theme: Theme;

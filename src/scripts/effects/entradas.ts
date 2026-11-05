@@ -15,7 +15,6 @@ const ATRASO_FALLBACK_MS = 1200;
 /** Ligações feitas por código enquanto os componentes não trazem `data-cue` (seletor → cue). */
 const MAPA_CUES: { seletor: string; nome: (i: number) => string }[] = [
   { seletor: '#problema .conversa__visto', nome: () => 'pouso-no-fio' },
-  { seletor: '#modulos [data-entra-ordem]', nome: (i) => `modulo-${i + 1}` },
 ];
 
 export function init(root: HTMLElement = document.body): { destroy(): void } {

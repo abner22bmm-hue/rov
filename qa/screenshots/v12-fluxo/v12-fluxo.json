@@ -1,0 +1,57 @@
+{
+  "base": "http://127.0.0.1:43120",
+  "perfis": {},
+  "volta": {},
+  "reduzido": [
+    {
+      "nome": "desktop",
+      "id": "problema",
+      "tema": null
+    },
+    {
+      "nome": "desktop",
+      "id": "a-rov",
+      "tema": null
+    },
+    {
+      "nome": "desktop",
+      "id": "modulos",
+      "tema": null
+    },
+    {
+      "nome": "desktop",
+      "id": "como-funciona",
+      "tema": null
+    },
+    {
+      "nome": "desktop",
+      "id": "reativacao",
+      "tema": null
+    },
+    {
+      "nome": "mobile",
+      "id": "problema",
+      "tema": null
+    },
+    {
+      "nome": "mobile",
+      "id": "a-rov",
+      "tema": null
+    },
+    {
+      "nome": "mobile",
+      "id": "modulos",
+      "tema": null
+    },
+    {
+      "nome": "mobile",
+      "id": "como-funciona",
+      "tema": null
+    },
+    {
+      "nome": "mobile",
+      "id": "reativacao",
+      "tema": null
+    }
+  ]
+}
