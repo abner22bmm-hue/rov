@@ -99,19 +99,33 @@ export class Desintegrador {
     return this.chaveSaida === chave ? this.loop : null;
   }
 
-  private congelarLoop(fonte: Imagem | null, chave: string, sentido: 'saida' | 'chegada'): boolean {
-    const anterior = sentido === 'saida' ? this.chaveSaida : this.chaveChegada;
-    if (anterior === chave) return true;
+  private congelarLoop(
+    fonte: Imagem | null,
+    chave: string,
+    sentido: 'saida' | 'chegada',
+    cw = 0,
+    ch = 0,
+    foco: [number, number] = [0.5, 0.5],
+  ): boolean {
+    if (sentido === 'saida') {
+      if (this.chaveSaida === chave) return true;
+    } else if (this.chaveChegada === chave && this.loopChegada.width === cw && this.loopChegada.height === ch) {
+      return true;
+    }
     if (!fonte) return false;
     const w = fonte instanceof HTMLVideoElement ? fonte.videoWidth : fonte.width;
     const h = fonte instanceof HTMLVideoElement ? fonte.videoHeight : fonte.height;
     if (!w || !h) return false;
-    const buf = sentido === 'saida' ? this.loop : this.loopChegada;
-    const ctx = sentido === 'saida' ? this.lctx : this.lcctx;
-    buf.width = w; buf.height = h;
-    ctx.drawImage(fonte, 0, 0, w, h);
-    if (sentido === 'saida') this.chaveSaida = chave;
-    else this.chaveChegada = chave;
+    if (sentido === 'saida') {
+      this.loop.width = w; this.loop.height = h;
+      this.lctx.drawImage(fonte, 0, 0, w, h);
+      this.chaveSaida = chave;
+    } else {
+      // Na chegada o destino já fica recortado no tamanho final: evita reescalar o vídeo a cada quadro.
+      this.loopChegada.width = cw; this.loopChegada.height = ch;
+      desenharCoverCss(this.lcctx, fonte, cw, ch, foco);
+      this.chaveChegada = chave;
+    }
     return true;
   }
 
@@ -146,7 +160,7 @@ export class Desintegrador {
       this.origemPronta = false;
     }
     // Duas pontas independentes: rebobinar L2 na chegada não pode apagar a captura da saída.
-    if (!this.congelarLoop(fonteLoop, chaveTransicao, sentido)) return false;
+    if (!this.congelarLoop(fonteLoop, chaveTransicao, sentido, cw, ch, focoLoop)) return false;
     const loop = sentido === 'saida' ? this.loop : this.loopChegada;
     if (sentido === 'chegada' && !filmePronto) return false;
     const t = filmePronto ? limitar(progresso, 0, 1) : 0;
@@ -186,12 +200,16 @@ export class Desintegrador {
         }
       }
       // Mesma trama e erosão da fase granular, sem o canvas intermediário de máscara.
-      comp.globalCompositeOperation = 'destination-out';
-      comp.globalAlpha = suave(0.1, 0.3, t);
-      comp.fillStyle = this.textura!;
-      comp.fillRect(0, 0, lw, lh);
-      comp.globalAlpha = 1;
-      this.aplicarRampa((t - 0.46) / 0.26, 0.28 / 0.26);
+      const grao = suave(0.1, 0.3, t);
+      if (grao > 0) {
+        comp.globalCompositeOperation = 'destination-out';
+        comp.globalAlpha = grao;
+        comp.fillStyle = this.textura!;
+        comp.fillRect(0, 0, lw, lh);
+        comp.globalAlpha = 1;
+      }
+      if (t > 0.18) this.aplicarRampa((t - 0.46) / 0.26, 0.28 / 0.26);
+      else comp.globalCompositeOperation = 'source-over';
     }
 
     // A separação dos canais da imagem real só difere nas bordas; a máscara suave limita a região focal.
@@ -200,18 +218,19 @@ export class Desintegrador {
       comp.globalAlpha = franja * 0.6;
       comp.drawImage(this.franja, 0, 0);
     }
-    const nevoa = envelope(t, 0.32, 0.51, 0.78);
+    const nevoa = envelope(t, 0.28, 0.52, 0.78);
     if (nevoa > 0) {
-      comp.globalAlpha = nevoa * 0.65;
-      comp.drawImage(this.nevoa, -lw * 0.45, lh * 0.08, lw * 1.35, lh * 1.55);
+      comp.globalAlpha = nevoa * 0.74;
+      comp.drawImage(this.nevoa, -lw * 0.35, -lh * 0.08, lw * 1.35, lh * 1.35);
     }
     const fx = limitar(focoLoop[0] + 0.06, 0, 1), fy = limitar(focoLoop[1] - 0.02, 0, 1);
     const restante = 1 - suave(0.65, 0.95, t);
     const colapso = restante * restante;
-    const clarao = envelope(t, 0.42, 0.6, 0.95);
+    const clarao = envelope(t, 0.3, 0.58, 0.95);
     if (clarao > 0) {
       comp.globalAlpha = clarao * motion.transitions.alphaLuz;
-      comp.drawImage(this.feixes, fx * lw * (1 - colapso), fy * lh * (1 - colapso), lw * colapso, lh * colapso);
+      if (colapso === 1) comp.drawImage(this.feixes, 0, 0);
+      else comp.drawImage(this.feixes, fx * lw * (1 - colapso), fy * lh * (1 - colapso), lw * colapso, lh * colapso);
     }
     const glitch = envelope(t, 0.45, 0.6, 0.95);
     const escala = motion.transitions.resolucaoEfeito[tela];
@@ -230,8 +249,8 @@ export class Desintegrador {
         const bw = w * colapso, bh = h * colapso;
         comp.globalAlpha = alpha;
         comp.drawImage(this.origem, x, y, w, h, bx, by, bw, bh);
-        // Franja sutil feita dos próprios canais deslocados, em poucas fatias, sem pontas coloridas sólidas.
-        if (s > 0.7) {
+        // Franja sutil feita dos próprios canais deslocados, só no desktop (no celular evita o blend 'screen').
+        if (tela === 'desktop' && s > 0.7) {
           const fr = (1.5 + s * 0.5) * escala * colapso;
           comp.globalCompositeOperation = 'screen';
           comp.globalAlpha = alpha * 0.12;
@@ -275,12 +294,15 @@ export class Desintegrador {
     this.largura = lw; this.altura = lh; this.tela = tela;
     this.focoX = foco[0]; this.focoY = foco[1];
     this.origemPronta = false; // Mantém o loop bruto congelado mesmo no resize.
-    for (const buf of [this.origem, this.comp, this.feixes, this.franja]) {
+    for (const buf of [this.origem, this.comp, this.feixes]) {
       buf.width = lw; buf.height = lh;
     }
-    this.canais.width = lw * 2; this.canais.height = lh;
+    if (tela === 'desktop') {
+      this.franja.width = lw; this.franja.height = lh;
+      this.canais.width = lw * 2; this.canais.height = lh;
+    }
     const escala = motion.transitions.resolucaoEfeito[tela];
-    const escalaDaTrama = escala / (tela === 'mobile' ? 0.75 : 1);
+    const escalaDaTrama = escala / (tela === 'mobile' ? 0.68 : 1);
     const tile = document.createElement('canvas');
     tile.width = tile.height = Math.max(1, Math.round(72 * escalaDaTrama));
     const ctx = tile.getContext('2d')!;
@@ -312,7 +334,7 @@ export class Desintegrador {
         w, h, (b > 0.5 ? 1 : -1) * (15 + c * 40) * escala, b,
       ], i * 6);
     }
-    const nf = tela === 'mobile' ? 20 : 44;
+    const nf = tela === 'mobile' ? 12 : 44;
     this.fatias = new Float32Array(nf * 3);
     for (let i = 0; i < nf; i++) {
       const a = hash(i * 13 + 7), b = hash(i * 29 + 3), c = hash(i * 47 + 11);
@@ -326,29 +348,30 @@ export class Desintegrador {
     const fx = limitar(foco[0] + 0.06, 0, 1) * w, fy = limitar(foco[1] - 0.02, 0, 1) * h;
     const diagonal = Math.hypot(w, h), escala = motion.transitions.resolucaoEfeito[tela];
     ctx.clearRect(0, 0, w, h);
-    // Névoa e feixes ficam no mesmo sprite: o alpha final do conjunto nunca ultrapassa alphaLuz.
-    ctx.globalAlpha = 0.42;
-    ctx.drawImage(this.nevoa, fx - w * 0.45, fy - h * 0.6, w * 0.9, h * 1.2);
+    // Névoa focal e feixes volumétricos no mesmo sprite; o alpha final é modulado por alphaLuz.
+    ctx.globalAlpha = 0.54;
+    ctx.drawImage(this.nevoa, fx - w * 0.46, fy - h * 0.58, w * 0.92, h * 1.16);
     const n = motion.transitions.feixesLuz[tela];
     for (let i = 0; i < n; i++) {
       const s = hash(i * 19 + 5), b = hash(i * 37 + 17);
-      const ang = i / n * Math.PI * 2 + (s - 0.5) * 0.35;
-      const comprimento = diagonal * (0.18 + s * 0.42);
-      const largura = (4 + b * 16) * escala;
+      const ang = i / n * Math.PI * 2 + (s - 0.5) * 0.32;
+      const comprimento = diagonal * (0.28 + s * 0.42);
+      const largura = (12 + b * 32) * escala;
       ctx.save();
       ctx.translate(fx, fy);
       ctx.rotate(ang);
-      ctx.globalAlpha = 0.22 + b * 0.32;
+      ctx.globalAlpha = 0.52 + b * 0.4;
       ctx.drawImage(this.raio, 0, -largura / 2, comprimento, largura);
       ctx.restore();
     }
-    const nucleo = Math.min(w, h) * 0.2;
-    ctx.globalAlpha = 0.65;
+    const nucleo = Math.min(w, h) * 0.25;
+    ctx.globalAlpha = 0.8;
     ctx.drawImage(this.nevoa, fx - nucleo, fy - nucleo, nucleo * 2, nucleo * 2);
     ctx.globalAlpha = 1;
   }
 
   private prepararCanais(): void {
+    if (this.tela === 'mobile') return;
     const ctx = this.canaisCtx, w = this.largura, h = this.altura;
     // Extração por composição, uma vez por captura; sem getImageData nem sincronização de leitura da GPU.
     ctx.globalCompositeOperation = 'source-over';
@@ -360,7 +383,6 @@ export class Desintegrador {
     ctx.globalCompositeOperation = 'multiply';
     ctx.fillStyle = '#00FFFF'; ctx.fillRect(w, 0, w, h);
     ctx.globalCompositeOperation = 'source-over';
-    if (this.tela === 'mobile') return;
 
     const rgb = this.rgb, deslocamento = 2 * motion.transitions.resolucaoEfeito.desktop;
     rgb.clearRect(0, 0, w, h);
@@ -375,8 +397,14 @@ export class Desintegrador {
 }
 
 function desenharCoverCss(ctx: CanvasRenderingContext2D, img: Imagem, w: number, h: number, foco: [number, number]): void {
-  const escala = Math.max(w / img.width, h / img.height);
-  const dw = img.width * escala, dh = img.height * escala;
+  const iw = img instanceof HTMLVideoElement ? img.videoWidth || img.width : img.width;
+  const ih = img instanceof HTMLVideoElement ? img.videoHeight || img.height : img.height;
+  if (iw === w && ih === h) {
+    ctx.drawImage(img, 0, 0);
+    return;
+  }
+  const escala = Math.max(w / iw, h / ih);
+  const dw = iw * escala, dh = ih * escala;
   ctx.drawImage(img, (w - dw) * foco[0], (h - dh) * foco[1], dw, dh);
 }
 
