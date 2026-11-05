@@ -32,8 +32,13 @@ O orquestrador atualiza este arquivo quando cada item entra ou sai.
 - **Atenção à regra 2 (texto no vídeo):** o letreiro "VOE MAIS ALTO" vem **dentro do vídeo**. Como no "ROV" do hero, o Tony fez isso de propósito. Pôr o mesmo texto em HTML acessível (ex.: H2 `sr-only`, ou o título da seção) para SEO e leitor de tela, e registrar a exceção no DECISIONS.
 - Header sobre céu azul: tema escuro (links brancos).
 
-## Decisões pendentes do Tony
+## Decisões do Tony (respondidas em 05/11, todas "sim")
 
-- "Como funciona": incluir a frase "Do diagnóstico ao aceite, cada agente é construído e testado com você." abaixo de "medida."?
-- "Reativação": suavizar o véu escuro atrás do texto (com um pouco menos de contraste)?
-- WebP: aplicar a correção de cor (+1,5% de peso)?
+- "Como funciona": incluir a frase "Do diagnóstico ao aceite, cada agente é construído e testado com você." abaixo de "medida." → em andamento (agente de Soluções).
+- "Reativação": suavizar o véu escuro atrás do texto, respeitando o mínimo AA → em andamento (agente de Soluções).
+- WebP: aplicar a correção de cor (+1,5% de peso) → em andamento (Haiku, fase 2).
+
+## Situação em 05/11, ~23h50
+
+- Item 1 (fluxo no scroll): **feito e publicado**, exceto a troca do S1 pela versão `editado1`, que fica para o próximo agente do motor (o container reiniciou antes).
+- Próximo agente do motor, depois do Haiku: (a) troca do S1; (b) S5 estendido dividido em S5 (0–160) e S6 (160–432) com Soluções sobre o último quadro.
