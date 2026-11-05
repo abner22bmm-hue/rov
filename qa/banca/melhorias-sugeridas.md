@@ -60,3 +60,17 @@ Origem entre parênteses. IDs M (médio) e L (baixo), por rodada.
   preexistente). (revisor r1)
 - **L4** · O chunk do formulário carrega todo o `copy.ts` (12 de 17 KB) (`formulario.ts:2`). Exportar só o
   necessário. (programador sênior)
+
+## Rodada 2
+
+### MÉDIO
+- **M18** · Clique duplo/triplo no envio do formulário abre o WhatsApp, limpa os campos e então mostra 3 erros de
+  preenchimento (impressão de falha) (`src/scripts/effects/formulario.ts:229`). Manter a trava contra reenvio e o
+  estado de sucesso até nova edição. (usuário confuso)
+- **M19** · Celular com CSS `zoom: 2`: botão do menu fica fora da tela (x≈399–442, documento 458 px). Em 720×450
+  passa; específico da simulação por CSS. (usuário mais velho)
+
+### BAIXO
+- **L8** · Link "Política de privacidade" no formulário com alvo de ~179×21 px (pedido 44 px de altura).
+  (usuário mais velho)
+
