@@ -36,7 +36,7 @@ export interface Motor {
   /** Nomes dos cues que o scroll atual já passou (para quem começa a ouvir depois). */
   cuesPassados(): Set<string>;
   /** Rola até um alvo (âncora, elemento ou posição) com o Lenis. */
-  irPara(alvo: string | HTMLElement | number): void;
+  irPara(alvo: string | HTMLElement | number, imediato?: boolean): void;
   destruir(): void;
 }
 
@@ -733,7 +733,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       }
       return passados;
     },
-    irPara(alvo) {
+    irPara(alvo, imediato = false) {
       const el = typeof alvo === 'string' ? seletorSeguro(alvo) : alvo instanceof HTMLElement ? alvo : null;
       const cena = el?.closest<HTMLElement>('.cena.cena--ativa') ?? el?.querySelector<HTMLElement>('.cena.cena--ativa');
       // A âncora pousa no platô final: o scrub mantém palavras e cards revelados depois do salto.
@@ -752,6 +752,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       lenis.scrollTo(destino, {
         offset: 0,
         duration: 1.2,
+        immediate: imediato,
         onComplete: () => {
           navegandoPorAncora = false;
           window.clearTimeout(fimAncora);

@@ -56,8 +56,14 @@ export function init(root: HTMLElement): { destroy(): void } {
     invalidateOnRefresh: true,
   });
 
-  return {
+  // "Reduzir movimento" ligado com a página aberta: desmonta a timeline e devolve o hero visível (banca B3).
+  const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const aoMovimento = (): void => { if (reduzido.matches) api.destroy(); };
+  reduzido.addEventListener('change', aoMovimento);
+
+  const api = {
     destroy() {
+      reduzido.removeEventListener('change', aoMovimento);
       gatilho?.kill();
       window.removeEventListener('rov:estado', aoEstado);
       window.removeEventListener('rov:pronto', aoPronto);
@@ -65,4 +71,5 @@ export function init(root: HTMLElement): { destroy(): void } {
       gsap.set([texto, indicador].filter(Boolean), { clearProps: 'opacity,visibility' });
     },
   };
+  return api;
 }
