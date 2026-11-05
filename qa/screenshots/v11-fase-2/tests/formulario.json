@@ -1,0 +1,89 @@
+{
+  "baseURL": "http://127.0.0.1:4402",
+  "date": "2026-11-05T15:58:25.486Z",
+  "results": [
+    {
+      "title": "390px formulário habilitado e rotulado",
+      "ok": true,
+      "ms": 83
+    },
+    {
+      "title": "390px envio vazio bloqueado, três erros e foco",
+      "ok": true,
+      "ms": 122
+    },
+    {
+      "title": "390px só espaços e telefones inválidos bloqueados",
+      "ok": true,
+      "ms": 262
+    },
+    {
+      "title": "390px máscara brasileira e envio com mensagem exata",
+      "ok": true,
+      "ms": 167,
+      "evidence": {
+        "destinationOrigin": "https://wa.me",
+        "numberMatchesConfig": true,
+        "exactMessage": true,
+        "externalContactSent": false
+      }
+    },
+    {
+      "title": "768px formulário habilitado e rotulado",
+      "ok": true,
+      "ms": 66
+    },
+    {
+      "title": "768px envio vazio bloqueado, três erros e foco",
+      "ok": true,
+      "ms": 120
+    },
+    {
+      "title": "768px só espaços e telefones inválidos bloqueados",
+      "ok": true,
+      "ms": 236
+    },
+    {
+      "title": "768px máscara brasileira e envio com mensagem exata",
+      "ok": true,
+      "ms": 189,
+      "evidence": {
+        "destinationOrigin": "https://wa.me",
+        "numberMatchesConfig": true,
+        "exactMessage": true,
+        "externalContactSent": false
+      }
+    },
+    {
+      "title": "1440px formulário habilitado e rotulado",
+      "ok": true,
+      "ms": 73
+    },
+    {
+      "title": "1440px envio vazio bloqueado, três erros e foco",
+      "ok": true,
+      "ms": 152
+    },
+    {
+      "title": "1440px só espaços e telefones inválidos bloqueados",
+      "ok": true,
+      "ms": 236
+    },
+    {
+      "title": "1440px máscara brasileira e envio com mensagem exata",
+      "ok": true,
+      "ms": 176,
+      "evidence": {
+        "destinationOrigin": "https://wa.me",
+        "numberMatchesConfig": true,
+        "exactMessage": true,
+        "externalContactSent": false
+      }
+    },
+    {
+      "title": "sem JavaScript: alternativa direta de contato disponível",
+      "ok": true,
+      "ms": 189
+    }
+  ]
+}

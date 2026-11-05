@@ -1,0 +1,1660 @@
+{
+  "baseURL": "http://127.0.0.1:4402",
+  "date": "2026-11-05T16:10:45.382Z",
+  "results": [
+    {
+      "title": "desktop zonas: .zona--trecho com altura mínima e as 9 seções dentro",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "n": 7,
+        "secoes": 9,
+        "ariaHidden": 0,
+        "curtas": []
+      }
+    },
+    {
+      "title": "desktop faixas de transição: nenhum texto de main visível (opacidade > 0,05)",
+      "ok": true,
+      "ms": 24653,
+      "evidence": [
+        {
+          "faixa": "hero-saída",
+          "t": 0.35,
+          "y": 632,
+          "progresso": 0.34944506110519924,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.45,
+          "y": 812,
+          "progresso": 0.44999999999999996,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.55,
+          "y": 992,
+          "progresso": 0.5497956021535912,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.65,
+          "y": 1172,
+          "progresso": 0.6499999999999999,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.75,
+          "y": 1351,
+          "progresso": 0.7492411821416269,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.85,
+          "y": 1531,
+          "progresso": 0.8492415013808148,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.95,
+          "y": 1711,
+          "progresso": 0.9494444444444444,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.05,
+          "y": 9192,
+          "progresso": 0.043295880374238246,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.15,
+          "y": 9372,
+          "progresso": 0.1503488903873969,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.25,
+          "y": 9552,
+          "progresso": 0.25035073528999296,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.35,
+          "y": 9731,
+          "progresso": 0.3499999999999998,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.45,
+          "y": 9911,
+          "progresso": 0.44979560215359216,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.55,
+          "y": 10091,
+          "progresso": 0.55,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.65,
+          "y": 10271,
+          "progresso": 0.6497970569363708,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.75,
+          "y": 10451,
+          "progresso": 0.7500000000000003,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.85,
+          "y": 10630,
+          "progresso": 0.8494444444444448,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.95,
+          "y": 10810,
+          "progresso": 0.9492385813867513,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.05,
+          "y": 14680,
+          "progresso": 0.046434225214091684,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.15,
+          "y": 14860,
+          "progresso": 0.15035397862543606,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.25,
+          "y": 15040,
+          "progresso": 0.25035074569024296,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.35,
+          "y": 15219,
+          "progresso": 0.35,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.45,
+          "y": 15399,
+          "progresso": 0.4497692126108207,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.55,
+          "y": 15579,
+          "progresso": 0.5497951304291382,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.65,
+          "y": 15759,
+          "progresso": 0.65,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.75,
+          "y": 15939,
+          "progresso": 0.7497970569363709,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.85,
+          "y": 16118,
+          "progresso": 0.8492422169834087,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.95,
+          "y": 16298,
+          "progresso": 0.9494444444444445,
+          "textos": 0
+        }
+      ]
+    },
+    {
+      "title": "desktop cues do S4: card k no meio da tela e posição = fração do cue",
+      "ok": true,
+      "ms": 6153,
+      "evidence": [
+        {
+          "nome": "modulo-1",
+          "frac": 0.2648648648648649,
+          "y": 21121,
+          "topoVh": 0.5000173611111111,
+          "opacidade": 1,
+          "fracNaZona": 0.26489565435280643
+        },
+        {
+          "nome": "modulo-2",
+          "frac": 0.5135135135135135,
+          "y": 21989,
+          "topoVh": 0.50015625,
+          "opacidade": 1,
+          "fracNaZona": 0.5134996062428407
+        },
+        {
+          "nome": "modulo-3",
+          "frac": 0.7837837837837838,
+          "y": 22932,
+          "topoVh": 0.5011284722222222,
+          "opacidade": 1,
+          "fracNaZona": 0.7837959979954181
+        }
+      ]
+    },
+    {
+      "title": "desktop S5 em 30%: placeholder sem quadro de vídeo (só degradê e nuvens)",
+      "ok": true,
+      "ms": 2627,
+      "evidence": {
+        "progresso30": 0.28534714185613363,
+        "diferenca": 4.146825396825397
+      }
+    },
+    {
+      "title": "desktop âncora direta /#a-rov",
+      "ok": true,
+      "ms": 3375,
+      "evidence": {
+        "id": "a-rov",
+        "y": 17291,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 182.625,
+          "bottom": 306.9375,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora via irPara #a-rov",
+      "ok": true,
+      "ms": 2813,
+      "evidence": {
+        "id": "a-rov",
+        "y": 17291,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 182.625,
+          "bottom": 306.9375,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora direta /#modulos",
+      "ok": true,
+      "ms": 3630,
+      "evidence": {
+        "id": "modulos",
+        "y": 20558,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 88,
+          "bottom": 215.25,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora via irPara #modulos",
+      "ok": true,
+      "ms": 3014,
+      "evidence": {
+        "id": "modulos",
+        "y": 20558,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 88,
+          "bottom": 215.25,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora direta /#como-funciona",
+      "ok": true,
+      "ms": 3360,
+      "evidence": {
+        "id": "como-funciona",
+        "y": 24050,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131,
+          "bottom": 216.234375,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora via irPara #como-funciona",
+      "ok": true,
+      "ms": 2838,
+      "evidence": {
+        "id": "como-funciona",
+        "y": 24050,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131,
+          "bottom": 216.234375,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora direta /#solucoes",
+      "ok": true,
+      "ms": 3205,
+      "evidence": {
+        "id": "solucoes",
+        "y": 27650,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131,
+          "bottom": 258.25,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora via irPara #solucoes",
+      "ok": true,
+      "ms": 2588,
+      "evidence": {
+        "id": "solucoes",
+        "y": 27650,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131,
+          "bottom": 258.25,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora direta /#por-que",
+      "ok": true,
+      "ms": 3253,
+      "evidence": {
+        "id": "por-que",
+        "y": 31250,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131,
+          "bottom": 316,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora via irPara #por-que",
+      "ok": true,
+      "ms": 2594,
+      "evidence": {
+        "id": "por-que",
+        "y": 31250,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131,
+          "bottom": 316,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora direta /#pra-quem",
+      "ok": true,
+      "ms": 3349,
+      "evidence": {
+        "id": "pra-quem",
+        "y": 35028,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.21875,
+          "bottom": 255.53125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora via irPara #pra-quem",
+      "ok": true,
+      "ms": 2796,
+      "evidence": {
+        "id": "pra-quem",
+        "y": 35028,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.21875,
+          "bottom": 255.53125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora direta /#perguntas",
+      "ok": true,
+      "ms": 3173,
+      "evidence": {
+        "id": "perguntas",
+        "y": 36669,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.6875,
+          "bottom": 279.546875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora via irPara #perguntas",
+      "ok": true,
+      "ms": 2598,
+      "evidence": {
+        "id": "perguntas",
+        "y": 36669,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.6875,
+          "bottom": 279.546875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora direta /#contato",
+      "ok": true,
+      "ms": 3185,
+      "evidence": {
+        "id": "contato",
+        "y": 40943,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.5,
+          "bottom": 194.125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop âncora via irPara #contato",
+      "ok": true,
+      "ms": 2596,
+      "evidence": {
+        "id": "contato",
+        "y": 40943,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.5,
+          "bottom": 194.125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 1440,
+        "width": 1440
+      }
+    },
+    {
+      "title": "desktop sem erros de página",
+      "ok": true,
+      "ms": 0
+    },
+    {
+      "title": "celular-844 zonas: .zona--trecho com altura mínima e as 9 seções dentro",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "n": 7,
+        "secoes": 9,
+        "ariaHidden": 0,
+        "curtas": []
+      }
+    },
+    {
+      "title": "celular-844 faixas de transição: nenhum texto de main visível (opacidade > 0,05)",
+      "ok": true,
+      "ms": 24209,
+      "evidence": [
+        {
+          "faixa": "hero-saída",
+          "t": 0.35,
+          "y": 593,
+          "progresso": 0.34641594580688745,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.45,
+          "y": 762,
+          "progresso": 0.4491449472323122,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.55,
+          "y": 930,
+          "progresso": 0.5487136798146441,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.65,
+          "y": 1099,
+          "progresso": 0.6487276752410642,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.75,
+          "y": 1267,
+          "progresso": 0.7483575848340908,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.85,
+          "y": 1436,
+          "progresso": 0.8484654051116846,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.95,
+          "y": 1605,
+          "progresso": 0.9484905794475894,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.05,
+          "y": 8620,
+          "progresso": 0.011945032878490013,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.15,
+          "y": 8789,
+          "progresso": 0.1490537233493844,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.25,
+          "y": 8958,
+          "progresso": 0.24942209140397795,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.35,
+          "y": 9126,
+          "progresso": 0.34906277161046506,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.45,
+          "y": 9295,
+          "progresso": 0.4491818137597631,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.55,
+          "y": 9463,
+          "progresso": 0.5486158823282467,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.65,
+          "y": 9632,
+          "progresso": 0.6488254098983212,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.75,
+          "y": 9801,
+          "progresso": 0.748939274717912,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.85,
+          "y": 9969,
+          "progresso": 0.8484770393606458,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.95,
+          "y": 10138,
+          "progresso": 0.948490712138748,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.05,
+          "y": 13473,
+          "progresso": 0.029658256531725324,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.15,
+          "y": 13642,
+          "progresso": 0.14893042245384097,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.25,
+          "y": 13811,
+          "progresso": 0.24923905735083657,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.35,
+          "y": 13979,
+          "progresso": 0.3486690475727438,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.45,
+          "y": 14148,
+          "progresso": 0.44888458823261984,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.55,
+          "y": 14317,
+          "progresso": 0.549020613409237,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.65,
+          "y": 14486,
+          "progresso": 0.649100304782082,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.75,
+          "y": 14654,
+          "progresso": 0.7485563866589742,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.85,
+          "y": 14823,
+          "progresso": 0.8487717094118358,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.95,
+          "y": 14992,
+          "progresso": 0.9487808141914563,
+          "textos": 0
+        }
+      ]
+    },
+    {
+      "title": "celular-844 S5 em 30%: placeholder sem quadro de vídeo (só degradê e nuvens)",
+      "ok": true,
+      "ms": 2612,
+      "evidence": {
+        "progresso30": 0.22989339170576775,
+        "diferenca": 4.938492063492063
+      }
+    },
+    {
+      "title": "celular-844 âncora direta /#a-rov",
+      "ok": true,
+      "ms": 3176,
+      "evidence": {
+        "id": "a-rov",
+        "y": 15917,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 134.890625,
+          "bottom": 211.0625,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora via irPara #a-rov",
+      "ok": true,
+      "ms": 2586,
+      "evidence": {
+        "id": "a-rov",
+        "y": 15917,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 134.890625,
+          "bottom": 211.0625,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora direta /#modulos",
+      "ok": true,
+      "ms": 3113,
+      "evidence": {
+        "id": "modulos",
+        "y": 18981,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 87.609375,
+          "bottom": 165.578125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora via irPara #modulos",
+      "ok": true,
+      "ms": 2596,
+      "evidence": {
+        "id": "modulos",
+        "y": 18981,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 87.609375,
+          "bottom": 165.578125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora direta /#como-funciona",
+      "ok": true,
+      "ms": 3136,
+      "evidence": {
+        "id": "como-funciona",
+        "y": 22255,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.328125,
+          "bottom": 183.328125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora via irPara #como-funciona",
+      "ok": true,
+      "ms": 2632,
+      "evidence": {
+        "id": "como-funciona",
+        "y": 22255,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.328125,
+          "bottom": 183.328125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora direta /#solucoes",
+      "ok": true,
+      "ms": 3100,
+      "evidence": {
+        "id": "solucoes",
+        "y": 25631,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.328125,
+          "bottom": 209.296875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora via irPara #solucoes",
+      "ok": true,
+      "ms": 2530,
+      "evidence": {
+        "id": "solucoes",
+        "y": 25631,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.328125,
+          "bottom": 209.296875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora direta /#por-que",
+      "ok": true,
+      "ms": 3163,
+      "evidence": {
+        "id": "por-que",
+        "y": 29007,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.328125,
+          "bottom": 244.6875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora via irPara #por-que",
+      "ok": true,
+      "ms": 2531,
+      "evidence": {
+        "id": "por-que",
+        "y": 29007,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.328125,
+          "bottom": 244.6875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora direta /#pra-quem",
+      "ok": true,
+      "ms": 3095,
+      "evidence": {
+        "id": "pra-quem",
+        "y": 34187,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.953125,
+          "bottom": 207.125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora via irPara #pra-quem",
+      "ok": true,
+      "ms": 2528,
+      "evidence": {
+        "id": "pra-quem",
+        "y": 34187,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.953125,
+          "bottom": 207.125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora direta /#perguntas",
+      "ok": true,
+      "ms": 3124,
+      "evidence": {
+        "id": "perguntas",
+        "y": 36075,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.09375,
+          "bottom": 222.078125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora via irPara #perguntas",
+      "ok": true,
+      "ms": 2527,
+      "evidence": {
+        "id": "perguntas",
+        "y": 36075,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.09375,
+          "bottom": 222.078125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora direta /#contato",
+      "ok": true,
+      "ms": 3137,
+      "evidence": {
+        "id": "contato",
+        "y": 39588,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.328125,
+          "bottom": 170.3125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 âncora via irPara #contato",
+      "ok": true,
+      "ms": 2527,
+      "evidence": {
+        "id": "contato",
+        "y": 39588,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.328125,
+          "bottom": 170.3125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-844 sem erros de página",
+      "ok": true,
+      "ms": 0
+    },
+    {
+      "title": "celular-788 zonas: .zona--trecho com altura mínima e as 9 seções dentro",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "n": 7,
+        "secoes": 9,
+        "ariaHidden": 0,
+        "curtas": []
+      }
+    },
+    {
+      "title": "celular-788 faixas de transição: nenhum texto de main visível (opacidade > 0,05)",
+      "ok": true,
+      "ms": 24250,
+      "evidence": [
+        {
+          "faixa": "hero-saída",
+          "t": 0.35,
+          "y": 554,
+          "progresso": 0.3463074179980021,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.45,
+          "y": 711,
+          "progresso": 0.4488076013523808,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.55,
+          "y": 869,
+          "progresso": 0.5490590556058706,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.65,
+          "y": 1026,
+          "progresso": 0.648597834029752,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.75,
+          "y": 1183,
+          "progresso": 0.7483090233740306,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.85,
+          "y": 1341,
+          "progresso": 0.8485627171834198,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-saída",
+          "t": 0.95,
+          "y": 1498,
+          "progresso": 0.9480903484194183,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.05,
+          "y": 8049,
+          "progresso": 0.010691272970706524,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.15,
+          "y": 8206,
+          "progresso": 0.1489506579155136,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.25,
+          "y": 8364,
+          "progresso": 0.2495796161223385,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.35,
+          "y": 8521,
+          "progresso": 0.3490995367503516,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.45,
+          "y": 8678,
+          "progresso": 0.44881657561050486,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.55,
+          "y": 8836,
+          "progresso": 0.5490703307502582,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.65,
+          "y": 8993,
+          "progresso": 0.6485979626252437,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.75,
+          "y": 9151,
+          "progresso": 0.7489424707526011,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.85,
+          "y": 9308,
+          "progresso": 0.848569323452355,
+          "textos": 0
+        },
+        {
+          "faixa": "hero-chegada",
+          "t": 0.95,
+          "y": 9465,
+          "progresso": 0.9480843649144005,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.05,
+          "y": 12631,
+          "progresso": 0.029601337394063787,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.15,
+          "y": 12788,
+          "progresso": 0.14903854189709204,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.25,
+          "y": 12946,
+          "progresso": 0.24936191743583852,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.35,
+          "y": 13103,
+          "progresso": 0.34891311620328086,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.45,
+          "y": 13261,
+          "progresso": 0.44924627862956945,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.55,
+          "y": 13418,
+          "progresso": 0.5488785932998972,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.65,
+          "y": 13576,
+          "progresso": 0.6490270314723379,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.75,
+          "y": 13733,
+          "progresso": 0.7486594478874709,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.85,
+          "y": 13891,
+          "progresso": 0.8489924729780697,
+          "textos": 0
+        },
+        {
+          "faixa": "S3-saída",
+          "t": 0.95,
+          "y": 14048,
+          "progresso": 0.9486247862084733,
+          "textos": 0
+        }
+      ]
+    },
+    {
+      "title": "celular-788 S5 em 30%: placeholder sem quadro de vídeo (só degradê e nuvens)",
+      "ok": true,
+      "ms": 2595,
+      "evidence": {
+        "progresso30": 0.22273546436189565,
+        "diferenca": 5.982142857142857
+      }
+    },
+    {
+      "title": "celular-788 âncora direta /#a-rov",
+      "ok": true,
+      "ms": 3155,
+      "evidence": {
+        "id": "a-rov",
+        "y": 14906,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 135.109375,
+          "bottom": 211.28125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora via irPara #a-rov",
+      "ok": true,
+      "ms": 2548,
+      "evidence": {
+        "id": "a-rov",
+        "y": 14906,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 135.109375,
+          "bottom": 211.28125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora direta /#modulos",
+      "ok": true,
+      "ms": 3150,
+      "evidence": {
+        "id": "modulos",
+        "y": 17767,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 87.546875,
+          "bottom": 165.515625,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora via irPara #modulos",
+      "ok": true,
+      "ms": 2613,
+      "evidence": {
+        "id": "modulos",
+        "y": 17767,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 87.546875,
+          "bottom": 165.515625,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora direta /#como-funciona",
+      "ok": true,
+      "ms": 3132,
+      "evidence": {
+        "id": "como-funciona",
+        "y": 20824,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.984375,
+          "bottom": 182.984375,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora via irPara #como-funciona",
+      "ok": true,
+      "ms": 2601,
+      "evidence": {
+        "id": "como-funciona",
+        "y": 20824,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.984375,
+          "bottom": 182.984375,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora direta /#solucoes",
+      "ok": true,
+      "ms": 3106,
+      "evidence": {
+        "id": "solucoes",
+        "y": 23976,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.984375,
+          "bottom": 208.953125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora via irPara #solucoes",
+      "ok": true,
+      "ms": 2526,
+      "evidence": {
+        "id": "solucoes",
+        "y": 23976,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.984375,
+          "bottom": 208.953125,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora direta /#por-que",
+      "ok": true,
+      "ms": 3094,
+      "evidence": {
+        "id": "por-que",
+        "y": 27128,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.984375,
+          "bottom": 244.34375,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora via irPara #por-que",
+      "ok": true,
+      "ms": 2532,
+      "evidence": {
+        "id": "por-que",
+        "y": 27128,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.984375,
+          "bottom": 244.34375,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora direta /#pra-quem",
+      "ok": true,
+      "ms": 3080,
+      "evidence": {
+        "id": "pra-quem",
+        "y": 32173,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.234375,
+          "bottom": 207.40625,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora via irPara #pra-quem",
+      "ok": true,
+      "ms": 2530,
+      "evidence": {
+        "id": "pra-quem",
+        "y": 32173,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.234375,
+          "bottom": 207.40625,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora direta /#perguntas",
+      "ok": true,
+      "ms": 3096,
+      "evidence": {
+        "id": "perguntas",
+        "y": 33994,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.1875,
+          "bottom": 222.171875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora via irPara #perguntas",
+      "ok": true,
+      "ms": 2525,
+      "evidence": {
+        "id": "perguntas",
+        "y": 33994,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 131.1875,
+          "bottom": 222.171875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora direta /#contato",
+      "ok": true,
+      "ms": 3083,
+      "evidence": {
+        "id": "contato",
+        "y": 37178,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.9375,
+          "bottom": 169.921875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 âncora via irPara #contato",
+      "ok": true,
+      "ms": 2533,
+      "evidence": {
+        "id": "contato",
+        "y": 37178,
+        "tipo": "viagem",
+        "headerH": 72,
+        "titulo": {
+          "top": 130.9375,
+          "bottom": 169.921875,
+          "opacidade": 1,
+          "visivel": true
+        },
+        "escondidos": [],
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "title": "celular-788 sem erros de página",
+      "ok": true,
+      "ms": 0
+    }
+  ]
+}

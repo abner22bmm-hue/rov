@@ -1,0 +1,649 @@
+{
+  "baseURL": "http://127.0.0.1:4402",
+  "date": "2026-11-05T15:58:12.431Z",
+  "results": [
+    {
+      "title": "/ href 1 (LINK icon)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "favicon embutido"
+    },
+    {
+      "title": "/ href 2 (LINK canonical)",
+      "ok": true,
+      "ms": 18,
+      "evidence": {
+        "path": "/",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 3 (LINK preload)",
+      "ok": true,
+      "ms": 6,
+      "evidence": {
+        "path": "/_astro/plus-jakarta-sans-latin-800-normal.CusIZhrK.woff2",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 4 (LINK preload)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/_astro/cormorant-garamond-latin-300-normal.Cw-E_7L1.woff2",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 5 (LINK preload)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/video/L0-m.webp",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 6 (LINK preload)",
+      "ok": true,
+      "ms": 5,
+      "evidence": {
+        "path": "/video/L0.webp",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 7 (LINK stylesheet)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/_astro/Base.CGJVPJeo.css",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 8 (LINK stylesheet)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/_astro/index.CDfhGL85.css",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 9 (A Pular para o conteúdo)",
+      "ok": true,
+      "ms": 7,
+      "evidence": {
+        "path": "/",
+        "hash": "#conteudo",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 10 (A Soluções)",
+      "ok": true,
+      "ms": 12,
+      "evidence": {
+        "path": "/",
+        "hash": "#solucoes",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 11 (A Como funciona)",
+      "ok": true,
+      "ms": 6,
+      "evidence": {
+        "path": "/",
+        "hash": "#como-funciona",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 12 (A ROV)",
+      "ok": true,
+      "ms": 5,
+      "evidence": {
+        "path": "/",
+        "hash": "#inicio",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 13 (A Perguntas)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#perguntas",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 14 (A Contato)",
+      "ok": true,
+      "ms": 5,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 15 (A Falar com a ROV (abre em nova aba))",
+      "ok": true,
+      "ms": 0,
+      "evidence": "somente formato; sem rede externa"
+    },
+    {
+      "title": "/ href 16 (A Soluções)",
+      "ok": true,
+      "ms": 5,
+      "evidence": {
+        "path": "/",
+        "hash": "#solucoes",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 17 (A Como funciona)",
+      "ok": true,
+      "ms": 6,
+      "evidence": {
+        "path": "/",
+        "hash": "#como-funciona",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 18 (A Perguntas)",
+      "ok": true,
+      "ms": 6,
+      "evidence": {
+        "path": "/",
+        "hash": "#perguntas",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 19 (A Contato)",
+      "ok": true,
+      "ms": 8,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 20 (A INÍCIO)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#inicio",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 21 (A CAP. 01 — O PROBLEMA)",
+      "ok": true,
+      "ms": 5,
+      "evidence": {
+        "path": "/",
+        "hash": "#problema",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 22 (A CAP. 02 — A ROV)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#a-rov",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 23 (A CAP. 03 — COMO FUNCIONA)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#como-funciona",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 24 (A CAP. 04 — SOLUÇÕES)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#solucoes",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 25 (A CAP. 05 — POR QUE A ROV)",
+      "ok": true,
+      "ms": 5,
+      "evidence": {
+        "path": "/",
+        "hash": "#por-que",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 26 (A CAP. 06 — PRA QUEM É)",
+      "ok": true,
+      "ms": 6,
+      "evidence": {
+        "path": "/",
+        "hash": "#pra-quem",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 27 (A CAP. 07 — PERGUNTAS)",
+      "ok": true,
+      "ms": 8,
+      "evidence": {
+        "path": "/",
+        "hash": "#perguntas",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 28 (A CAP. 08 — CONTATO)",
+      "ok": true,
+      "ms": 9,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 29 (A Agendar diagnóstico)",
+      "ok": true,
+      "ms": 10,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 30 (A Falar com nosso agente agora (abre em nova aba))",
+      "ok": true,
+      "ms": 1,
+      "evidence": "somente formato; sem rede externa"
+    },
+    {
+      "title": "/ href 31 (A Agendar diagnóstico)",
+      "ok": true,
+      "ms": 8,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 32 (A Agendar diagnóstico)",
+      "ok": true,
+      "ms": 6,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 33 (A Agendar diagnóstico →)",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 34 (A Falar com nosso agente agora (abre em nova aba))",
+      "ok": true,
+      "ms": 1,
+      "evidence": "somente formato; sem rede externa"
+    },
+    {
+      "title": "/ href 35 (A Agendar diagnóstico →)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 36 (A Política de privacidade)",
+      "ok": true,
+      "ms": 2,
+      "evidence": {
+        "path": "/privacidade/",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 37 (A Chamar no WhatsApp →)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "somente formato; sem rede externa"
+    },
+    {
+      "title": "/ href 38 (A Chamar no WhatsApp →)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "somente formato; sem rede externa"
+    },
+    {
+      "title": "/ href 39 (A Soluções)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#solucoes",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 40 (A Como funciona)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#como-funciona",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 41 (A Perguntas)",
+      "ok": true,
+      "ms": 5,
+      "evidence": {
+        "path": "/",
+        "hash": "#perguntas",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 42 (A Contato)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "#contato",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 43 (A Política de privacidade)",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "path": "/privacidade/",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/ href 44 (A contato@rov.ia.br)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "formato de e-mail válido"
+    },
+    {
+      "title": "/ SEO e conteúdo HTML sem JavaScript",
+      "ok": true,
+      "ms": 7,
+      "evidence": {
+        "title": "ROV — Agentes de IA no WhatsApp para pequenas e médias empresas",
+        "lang": "pt-BR",
+        "description": "Agentes de inteligência artificial que atendem, qualificam, agendam e reativam clientes no seu WhatsApp, 24 horas por dia. Uberlândia-MG.",
+        "canonical": "https://rov.ia.br/",
+        "h1": [
+          "Quem lidera, chega primeiro."
+        ],
+        "og": {
+          "og:type": "website",
+          "og:locale": "pt_BR",
+          "og:site_name": "ROV Soluções Inteligentes",
+          "og:title": "ROV — Agentes de IA no WhatsApp para pequenas e médias empresas",
+          "og:description": "Agentes de inteligência artificial que atendem, qualificam, agendam e reativam clientes no seu WhatsApp, 24 horas por dia. Uberlândia-MG.",
+          "og:url": "https://rov.ia.br/",
+          "og:image": "https://rov.ia.br/og/rov-og.jpg",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "ROV — Agentes de IA no WhatsApp para pequenas e médias empresas"
+        }
+      }
+    },
+    {
+      "title": "/privacidade/ href 1 (LINK icon)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "favicon embutido"
+    },
+    {
+      "title": "/privacidade/ href 2 (LINK canonical)",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "path": "/privacidade/",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/privacidade/ href 3 (LINK preload)",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "path": "/_astro/plus-jakarta-sans-latin-800-normal.CusIZhrK.woff2",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/privacidade/ href 4 (LINK stylesheet)",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "path": "/_astro/Base.CGJVPJeo.css",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/privacidade/ href 5 (LINK stylesheet)",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "path": "/_astro/privacidade.BqfcrI0w.css",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/privacidade/ href 6 (A ← Voltar ao site)",
+      "ok": true,
+      "ms": 3,
+      "evidence": {
+        "path": "/",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/privacidade/ href 7 (A contato@rov.ia.br)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "formato de e-mail válido"
+    },
+    {
+      "title": "/privacidade/ href 8 (A WhatsApp)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "somente formato; sem rede externa"
+    },
+    {
+      "title": "/privacidade/ href 9 (A https://rov.ia.br)",
+      "ok": true,
+      "ms": 4,
+      "evidence": {
+        "path": "/",
+        "hash": "",
+        "status": 200
+      }
+    },
+    {
+      "title": "/privacidade/ href 10 (A contato@rov.ia.br)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "formato de e-mail válido"
+    },
+    {
+      "title": "/privacidade/ href 11 (A contato@rov.ia.br)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "formato de e-mail válido"
+    },
+    {
+      "title": "/privacidade/ href 12 (A Como exercer seus direitos)",
+      "ok": false,
+      "ms": 5,
+      "error": "âncora inexistente #como-exercer-seus-direitos"
+    },
+    {
+      "title": "/privacidade/ href 13 (A Prints de conversas enviados para o diagnóstico)",
+      "ok": false,
+      "ms": 5,
+      "error": "âncora inexistente #prints-de-conversas-enviados-para-o-diagnostico"
+    },
+    {
+      "title": "/privacidade/ href 14 (A Com quem compartilhamos)",
+      "ok": false,
+      "ms": 5,
+      "error": "âncora inexistente #com-quem-compartilhamos"
+    },
+    {
+      "title": "/privacidade/ href 15 (A Com quem compartilhamos)",
+      "ok": false,
+      "ms": 4,
+      "error": "âncora inexistente #com-quem-compartilhamos"
+    },
+    {
+      "title": "/privacidade/ href 16 (A Como exercer seus direitos)",
+      "ok": false,
+      "ms": 4,
+      "error": "âncora inexistente #como-exercer-seus-direitos"
+    },
+    {
+      "title": "/privacidade/ href 17 (A Por quanto tempo guardamos)",
+      "ok": false,
+      "ms": 5,
+      "error": "âncora inexistente #por-quanto-tempo-guardamos"
+    },
+    {
+      "title": "/privacidade/ href 18 (A Quem somos)",
+      "ok": false,
+      "ms": 4,
+      "error": "âncora inexistente #quem-somos"
+    },
+    {
+      "title": "/privacidade/ href 19 (A Segurança)",
+      "ok": false,
+      "ms": 4,
+      "error": "âncora inexistente #seguranca"
+    },
+    {
+      "title": "/privacidade/ href 20 (A www.gov.br/anpd)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "somente formato; sem rede externa"
+    },
+    {
+      "title": "/privacidade/ href 21 (A contato@rov.ia.br)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "formato de e-mail válido"
+    },
+    {
+      "title": "/privacidade/ href 22 (A WhatsApp)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "somente formato; sem rede externa"
+    },
+    {
+      "title": "/privacidade/ href 23 (A contato@rov.ia.br)",
+      "ok": true,
+      "ms": 0,
+      "evidence": "formato de e-mail válido"
+    },
+    {
+      "title": "/privacidade/ SEO e conteúdo HTML sem JavaScript",
+      "ok": true,
+      "ms": 5,
+      "evidence": {
+        "title": "Política de Privacidade",
+        "lang": "pt-BR",
+        "description": "Como a ROV Soluções Inteligentes trata dados pessoais no site, no atendimento e nos agentes de IA que opera para empresas: finalidades, prazos, fornecedores e seus direitos.",
+        "canonical": "https://rov.ia.br/privacidade/",
+        "h1": [
+          "Política de Privacidade"
+        ],
+        "og": {
+          "og:type": "website",
+          "og:locale": "pt_BR",
+          "og:site_name": "ROV Soluções Inteligentes",
+          "og:title": "Política de Privacidade",
+          "og:description": "Como a ROV Soluções Inteligentes trata dados pessoais no site, no atendimento e nos agentes de IA que opera para empresas: finalidades, prazos, fornecedores e seus direitos.",
+          "og:url": "https://rov.ia.br/privacidade/",
+          "og:image": "https://rov.ia.br/og/rov-og.jpg",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Política de Privacidade"
+        }
+      }
+    },
+    {
+      "title": "robots.txt e sitemap XML declarado (incluindo índice Astro)",
+      "ok": true,
+      "ms": 18,
+      "evidence": {
+        "classicSitemapStatus": 404,
+        "declared": "https://rov.ia.br/sitemap-index.xml",
+        "files": [
+          "/sitemap-index.xml",
+          "/sitemap-0.xml"
+        ],
+        "entries": [
+          "/",
+          "/privacidade/"
+        ]
+      }
+    }
+  ]
+}

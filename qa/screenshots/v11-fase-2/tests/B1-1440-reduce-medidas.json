@@ -1,0 +1,100 @@
+[
+  {
+    "sample": 0,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.36902522800318
+  },
+  {
+    "sample": 0,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.479223241828075
+  },
+  {
+    "sample": 0,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.6597518381165095
+  },
+  {
+    "sample": 0,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 9.035707029802674
+  },
+  {
+    "sample": 0,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 10.287886987099451
+  },
+  {
+    "sample": 0,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 15.190601581122788
+  },
+  {
+    "sample": 0,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 8.864803703202014
+  },
+  {
+    "sample": 1,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.36902522800318
+  },
+  {
+    "sample": 1,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.479223241828075
+  },
+  {
+    "sample": 1,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.6597518381165095
+  },
+  {
+    "sample": 1,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 9.035707029802674
+  },
+  {
+    "sample": 1,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 10.287886987099451
+  },
+  {
+    "sample": 1,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 15.190601581122788
+  },
+  {
+    "sample": 1,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 8.864803703202014
+  }
+]

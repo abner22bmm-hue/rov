@@ -1,0 +1,506 @@
+[
+  {
+    "sample": 0,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 8.9745612158092
+  },
+  {
+    "sample": 0,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 10.384373968921158
+  },
+  {
+    "sample": 0,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.665537874621578
+  },
+  {
+    "sample": 0,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 7.554469744625371
+  },
+  {
+    "sample": 0,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.45158052408894
+  },
+  {
+    "sample": 0,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 6.947613275137858
+  },
+  {
+    "sample": 1,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.512279574658505
+  },
+  {
+    "sample": 1,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 10.878449694840421
+  },
+  {
+    "sample": 1,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.718084534381565
+  },
+  {
+    "sample": 1,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 10.203819589539545
+  },
+  {
+    "sample": 1,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.793040746982543
+  },
+  {
+    "sample": 1,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 9.441060240468175
+  },
+  {
+    "sample": 2,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 7.124541661774007
+  },
+  {
+    "sample": 2,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 8.645342255696347
+  },
+  {
+    "sample": 2,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.616380210417153
+  },
+  {
+    "sample": 2,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 6.420059873185275
+  },
+  {
+    "sample": 2,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.616861784590004
+  },
+  {
+    "sample": 2,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 7.422627526246589
+  },
+  {
+    "sample": 3,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 7.444341453422809
+  },
+  {
+    "sample": 3,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 6.736948195453347
+  },
+  {
+    "sample": 3,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.50889425653725
+  },
+  {
+    "sample": 3,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 6.403119893908575
+  },
+  {
+    "sample": 3,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.08855631217606
+  },
+  {
+    "sample": 3,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 8.12807454668216
+  },
+  {
+    "sample": 4,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 7.6990930850533035
+  },
+  {
+    "sample": 4,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.329405020116786
+  },
+  {
+    "sample": 4,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.50889425653725
+  },
+  {
+    "sample": 4,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 6.331944377055605
+  },
+  {
+    "sample": 4,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.08855631217606
+  },
+  {
+    "sample": 4,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 7.044789364883535
+  },
+  {
+    "sample": 5,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 8.40206371051194
+  },
+  {
+    "sample": 5,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.826248659660386
+  },
+  {
+    "sample": 5,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.660912845198055
+  },
+  {
+    "sample": 5,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 6.726681562416303
+  },
+  {
+    "sample": 5,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.273188847438607
+  },
+  {
+    "sample": 5,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 6.509449464262264
+  },
+  {
+    "sample": 6,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 8.829630535187125
+  },
+  {
+    "sample": 6,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 10.223982934252792
+  },
+  {
+    "sample": 6,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.665537874621578
+  },
+  {
+    "sample": 6,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 7.0578339567569355
+  },
+  {
+    "sample": 6,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.252950764942664
+  },
+  {
+    "sample": 6,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 6.429411221736603
+  },
+  {
+    "sample": 7,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.460131791648518
+  },
+  {
+    "sample": 7,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 10.708305799360602
+  },
+  {
+    "sample": 7,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.718084534381565
+  },
+  {
+    "sample": 7,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 10.057738174126406
+  },
+  {
+    "sample": 7,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.45158052408894
+  },
+  {
+    "sample": 7,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 6.582757010924887
+  },
+  {
+    "sample": 8,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 7.558321063778483
+  },
+  {
+    "sample": 8,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 8.898771011803547
+  },
+  {
+    "sample": 8,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.620917239462068
+  },
+  {
+    "sample": 8,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 8.762907688181112
+  },
+  {
+    "sample": 8,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.45158052408894
+  },
+  {
+    "sample": 8,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 10.356948783605574
+  },
+  {
+    "sample": 9,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 7.357871710047996
+  },
+  {
+    "sample": 9,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 6.420059873185275
+  },
+  {
+    "sample": 9,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.616380210417153
+  },
+  {
+    "sample": 9,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 6.403119893908575
+  },
+  {
+    "sample": 9,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.08855631217606
+  },
+  {
+    "sample": 9,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 6.651135435045793
+  },
+  {
+    "sample": 10,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 7.584400500981963
+  },
+  {
+    "sample": 10,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.329405020116786
+  },
+  {
+    "sample": 10,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.50889425653725
+  },
+  {
+    "sample": 10,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 6.331944377055605
+  },
+  {
+    "sample": 10,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.08855631217606
+  },
+  {
+    "sample": 10,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 7.519560512571256
+  },
+  {
+    "sample": 11,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 8.142538680879586
+  },
+  {
+    "sample": 11,
+    "text": "Quem lidera, chega",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 9.631955224063073
+  },
+  {
+    "sample": 11,
+    "text": "primeiro.",
+    "selector": ".hero__titulo",
+    "goal": 3,
+    "ratio": 4.660912845198055
+  },
+  {
+    "sample": 11,
+    "text": "Agentes de IA no WhatsApp que respondem antes da concorrência.",
+    "selector": ".hero__sub",
+    "goal": 4.5,
+    "ratio": 7.579445059561801
+  },
+  {
+    "sample": 11,
+    "text": "Falar com nosso agente agora",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 14.292640905111288
+  },
+  {
+    "sample": 11,
+    "text": "(abre em nova aba)",
+    "selector": ".hero__botoes .botao--contorno",
+    "goal": 4.5,
+    "ratio": 8.45965318815213
+  }
+]

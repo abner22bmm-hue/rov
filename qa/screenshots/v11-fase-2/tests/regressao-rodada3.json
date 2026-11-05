@@ -1,0 +1,329 @@
+{
+  "baseURL": "http://127.0.0.1:4402",
+  "date": "2026-11-05T16:06:52.587Z",
+  "results": [
+    {
+      "title": "B4 1440: clicar no menu \"Soluções\" (#solucoes) leva à seção com título e conteúdo opacos",
+      "ok": true,
+      "ms": 4603,
+      "evidence": {
+        "found": true,
+        "y": 27650,
+        "h2": {
+          "top": 131,
+          "bottom": 258.25,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 5,
+        "hiddenInView": [],
+        "scrollWidth": 1440,
+        "windowWidth": 1440
+      }
+    },
+    {
+      "title": "B4 1440: clicar no menu \"Como funciona\" (#como-funciona) leva à seção com título e conteúdo opacos",
+      "ok": true,
+      "ms": 4705,
+      "evidence": {
+        "found": true,
+        "y": 24050,
+        "h2": {
+          "top": 131,
+          "bottom": 216.234375,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 16,
+        "hiddenInView": [],
+        "scrollWidth": 1440,
+        "windowWidth": 1440
+      }
+    },
+    {
+      "title": "B4 1440: clicar no menu \"Perguntas\" (#perguntas) leva à seção com título e conteúdo opacos",
+      "ok": true,
+      "ms": 4489,
+      "evidence": {
+        "found": true,
+        "y": 36669,
+        "h2": {
+          "top": 130.6875,
+          "bottom": 279.546875,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 2,
+        "hiddenInView": [],
+        "scrollWidth": 1440,
+        "windowWidth": 1440
+      }
+    },
+    {
+      "title": "B4 1440: clicar no menu \"Contato\" (#contato) leva à seção com título e conteúdo opacos",
+      "ok": true,
+      "ms": 4521,
+      "evidence": {
+        "found": true,
+        "y": 40943,
+        "h2": {
+          "top": 130.5,
+          "bottom": 194.125,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 3,
+        "hiddenInView": [],
+        "scrollWidth": 1440,
+        "windowWidth": 1440
+      }
+    },
+    {
+      "title": "B4 390: abrir gaveta e clicar em \"Soluções\" (#solucoes) fecha gaveta e revela conteúdo opaco",
+      "ok": true,
+      "ms": 4894,
+      "evidence": {
+        "found": true,
+        "y": 25631,
+        "h2": {
+          "top": 131.328125,
+          "bottom": 209.296875,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 4,
+        "hiddenInView": [],
+        "scrollWidth": 390,
+        "windowWidth": 390
+      }
+    },
+    {
+      "title": "B4 390: abrir gaveta e clicar em \"Como funciona\" (#como-funciona) fecha gaveta e revela conteúdo opaco",
+      "ok": true,
+      "ms": 4891,
+      "evidence": {
+        "found": true,
+        "y": 22255,
+        "h2": {
+          "top": 131.328125,
+          "bottom": 183.328125,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 8,
+        "hiddenInView": [],
+        "scrollWidth": 390,
+        "windowWidth": 390
+      }
+    },
+    {
+      "title": "B4 390: abrir gaveta e clicar em \"Perguntas\" (#perguntas) fecha gaveta e revela conteúdo opaco",
+      "ok": true,
+      "ms": 4930,
+      "evidence": {
+        "found": true,
+        "y": 36075,
+        "h2": {
+          "top": 131.09375,
+          "bottom": 222.078125,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 3,
+        "hiddenInView": [],
+        "scrollWidth": 390,
+        "windowWidth": 390
+      }
+    },
+    {
+      "title": "B4 390: abrir gaveta e clicar em \"Contato\" (#contato) fecha gaveta e revela conteúdo opaco",
+      "ok": true,
+      "ms": 4886,
+      "evidence": {
+        "found": true,
+        "y": 39588,
+        "h2": {
+          "top": 131.328125,
+          "bottom": 170.3125,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 3,
+        "hiddenInView": [],
+        "scrollWidth": 390,
+        "windowWidth": 390
+      }
+    },
+    {
+      "title": "B4 768: abrir gaveta e clicar em \"Soluções\" (#solucoes) fecha gaveta e revela conteúdo opaco",
+      "ok": true,
+      "ms": 4885,
+      "evidence": {
+        "found": true,
+        "y": 25527,
+        "h2": {
+          "top": 130.765625,
+          "bottom": 208.734375,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 4,
+        "hiddenInView": [],
+        "scrollWidth": 768,
+        "windowWidth": 768
+      }
+    },
+    {
+      "title": "B4 768: abrir gaveta e clicar em \"Como funciona\" (#como-funciona) fecha gaveta e revela conteúdo opaco",
+      "ok": true,
+      "ms": 5025,
+      "evidence": {
+        "found": true,
+        "y": 22151,
+        "h2": {
+          "top": 130.765625,
+          "bottom": 182.765625,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 6,
+        "hiddenInView": [],
+        "scrollWidth": 768,
+        "windowWidth": 768
+      }
+    },
+    {
+      "title": "B4 768: abrir gaveta e clicar em \"Perguntas\" (#perguntas) fecha gaveta e revela conteúdo opaco",
+      "ok": true,
+      "ms": 4991,
+      "evidence": {
+        "found": true,
+        "y": 35173,
+        "h2": {
+          "top": 130.546875,
+          "bottom": 221.53125,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 3,
+        "hiddenInView": [],
+        "scrollWidth": 768,
+        "windowWidth": 768
+      }
+    },
+    {
+      "title": "B4 768: abrir gaveta e clicar em \"Contato\" (#contato) fecha gaveta e revela conteúdo opaco",
+      "ok": true,
+      "ms": 4904,
+      "evidence": {
+        "found": true,
+        "y": 39129,
+        "h2": {
+          "top": 131.25,
+          "bottom": 170.234375,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 3,
+        "hiddenInView": [],
+        "scrollWidth": 768,
+        "windowWidth": 768
+      }
+    },
+    {
+      "title": "B4 390: âncora direta /#problema pousa no platô da cena de topo com conteúdo opaco",
+      "ok": true,
+      "ms": 4509,
+      "evidence": {
+        "found": true,
+        "y": 12347,
+        "h2": {
+          "top": 131,
+          "bottom": 246.15625,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 11,
+        "hiddenInView": [],
+        "scrollWidth": 390,
+        "windowWidth": 390
+      }
+    },
+    {
+      "title": "B4 390: âncora direta /#a-rov pousa no platô da cena de topo com conteúdo opaco",
+      "ok": true,
+      "ms": 4490,
+      "evidence": {
+        "found": true,
+        "y": 15917,
+        "h2": {
+          "top": 134.890625,
+          "bottom": 211.0625,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 15,
+        "hiddenInView": [],
+        "scrollWidth": 390,
+        "windowWidth": 390
+      }
+    },
+    {
+      "title": "B4 768: âncora direta /#problema pousa no platô da cena de topo com conteúdo opaco",
+      "ok": true,
+      "ms": 4640,
+      "evidence": {
+        "found": true,
+        "y": 12347,
+        "h2": {
+          "top": 131,
+          "bottom": 246.15625,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 11,
+        "hiddenInView": [],
+        "scrollWidth": 768,
+        "windowWidth": 768
+      }
+    },
+    {
+      "title": "B4 768: âncora direta /#a-rov pousa no platô da cena de topo com conteúdo opaco",
+      "ok": true,
+      "ms": 4586,
+      "evidence": {
+        "found": true,
+        "y": 15812,
+        "h2": {
+          "top": 135.328125,
+          "bottom": 211.5,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 15,
+        "hiddenInView": [],
+        "scrollWidth": 768,
+        "windowWidth": 768
+      }
+    },
+    {
+      "title": "B4 1440: âncora direta /#pra-quem pousa com título e cartões opacos após o layout final",
+      "ok": true,
+      "ms": 4954,
+      "evidence": {
+        "found": true,
+        "y": 35028,
+        "h2": {
+          "top": 131.21875,
+          "bottom": 255.53125,
+          "opacity": 1,
+          "visible": true
+        },
+        "totalInView": 2,
+        "hiddenInView": [],
+        "scrollWidth": 1440,
+        "windowWidth": 1440
+      }
+    }
+  ]
+}
