@@ -274,12 +274,22 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     percurso.gatilho.getTween()?.progress(1);
     percurso.linha.progress(1);
   };
+  // Âncora direta (#solucoes) ou hashchange: pousa no fim da cena, como o clique no header (banca B2).
+  const pousarNaAncora = (): void => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const alvo = id ? document.getElementById(id) : null;
+    if (!alvo || !window.rovMotor) return;
+    if (!(alvo.closest('.cena.cena--ativa') ?? alvo.querySelector('.cena.cena--ativa'))) return;
+    window.rovMotor.irPara(alvo, true);
+    ScrollTrigger.update();
+  };
   const destroy = (): void => {
     if (desligado) return;
     desligado = true;
     window.clearTimeout(timer);
     window.removeEventListener('resize', aoRedimensionar);
     document.removeEventListener('focusin', aoFocar);
+    window.removeEventListener('hashchange', pousarNaAncora);
     reduzido.removeEventListener('change', aoMovimento);
     limpar();
     divisoes.forEach((split) => split.revert());
@@ -292,6 +302,8 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
   window.addEventListener('resize', aoRedimensionar);
   document.addEventListener('focusin', aoFocar);
   reduzido.addEventListener('change', aoMovimento);
+  window.addEventListener('hashchange', pousarNaAncora);
+  pousarNaAncora();
   // A fonte pode terminar de baixar depois do motor: verifica o cabimento novamente sem refazer o SplitText.
   if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => { if (!desligado) aoRedimensionar(); });
   return { destroy };
