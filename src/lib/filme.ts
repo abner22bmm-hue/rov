@@ -31,16 +31,32 @@ export interface ZonaDeViagem {
   alturaVh: number;
 }
 
+function secaoTemLoopVideo(secao: SectionId | null | undefined): boolean {
+  if (!secao) return false;
+  if (manifest) {
+    if (manifest.loops.some((l) => l.section === secao && l.source === 'video')) return true;
+    const idMapa = motion.loopPorSecao[secao];
+    return Boolean(idMapa && manifest.loops.some((l) => l.id === idMapa && l.source === 'video'));
+  }
+  return secao === 'hero' || Boolean(motion.loopPorSecao[secao]);
+}
+
 /** Zonas de viagem na ordem do filme: trechos com section null se juntam ao seguinte. */
 export function zonasDeViagem(): ZonaDeViagem[] {
   const zonas: ZonaDeViagem[] = [];
   let pendentes: string[] = [];
+  let secaoAnterior: SectionId = 'hero';
+  const extraVh = motion.transitions.modo === 'rolagem' ? motion.transitions.percursoVh : 0;
   for (const c of chapters) {
     pendentes.push(c.id);
     if (c.section === null) continue;
     const total = pendentes.reduce((s, id) => s + segundos(id), 0);
-    zonas.push({ trechos: pendentes.join(','), chegaEm: c.section, alturaVh: Math.round(total * motion.travelVhPerSecond) });
+    const inicioVh = secaoTemLoopVideo(secaoAnterior) ? extraVh : 0;
+    const fimVh = secaoTemLoopVideo(c.section) ? extraVh : 0;
+    const alturaVh = inicioVh + Math.round(total * motion.travelVhPerSecond) + fimVh;
+    zonas.push({ trechos: pendentes.join(','), chegaEm: c.section, alturaVh });
     pendentes = [];
+    secaoAnterior = c.section;
   }
   return zonas;
 }

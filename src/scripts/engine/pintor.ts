@@ -1,16 +1,12 @@
 // Desenho no canvas fixo: imagem em modo "cover" respeitando o ponto de interesse (focus),
-// crossfade entre duas imagens e degradê de céu do modo placeholder.
+// transição por desintegração loop ↔ filme e degradê de céu do modo placeholder.
+import { Desintegrador } from './desintegrar';
 
 type Imagem = CanvasImageSource & { width: number; height: number };
 
-/** Distância entre os pontos da dissolução em meio-tom (px CSS). */
-const ESPACO_PONTOS = 14;
-
 export class Pintor {
   private readonly ctx: CanvasRenderingContext2D;
-  private mascara: HTMLCanvasElement | null = null;
-  /** Grade da dissolução (x, y, limiar) para o tamanho atual da tela; refeita quando o tamanho muda. */
-  private pontos: Float32Array | null = null;
+  private readonly desintegrador = new Desintegrador();
   private largura = 0;
   private altura = 0;
 
@@ -55,49 +51,20 @@ export class Pintor {
     this.ctx.drawImage(img, r.x, r.y, r.w, r.h);
   }
 
-  /**
-   * Loop de vídeo se desfazendo em meio-tom (troca loop ↔ filme no modo 'rolagem'): desenha `img` (o quadro atual
-   * do vídeo do loop) só dentro de uma grade de pontos cujo raio depende de `cobertura` (1 = tela inteira, 0 = nada).
-   * Cada ponto some num limiar próprio (ruído suave), então a imagem se esfarela de forma orgânica, não em faixas.
-   */
-  dissolver(img: Imagem, posicao: [number, number], cobertura: number): void {
-    const c = limitar(cobertura, 0, 1);
-    if (c <= 0.001) return;
-    if (c >= 0.999) {
-      this.cobrirComoCss(img, posicao);
-      return;
-    }
-    // A máscara é feita em px CSS (não no DPR do canvas) e esticada no fim: ~2,25× menos pixels por quadro.
-    const lw = Math.max(1, document.documentElement.clientWidth);
-    const lh = Math.max(1, document.documentElement.clientHeight);
-    const off = (this.mascara ??= document.createElement('canvas'));
-    if (off.width !== lw || off.height !== lh) {
-      off.width = lw;
-      off.height = lh;
-      this.pontos = null;
-    }
-    const octx = off.getContext('2d');
-    if (!octx) return;
-    const pontos = (this.pontos ??= gradeDePontos(lw, lh));
-    const rMax = ESPACO_PONTOS * 0.75; // pontos vizinhos se sobrepõem: cobertura total em c = 1
-    octx.globalCompositeOperation = 'source-over';
-    octx.clearRect(0, 0, lw, lh);
-    octx.fillStyle = '#fff';
-    octx.beginPath();
-    for (let k = 0; k < pontos.length; k += 3) {
-      const r = rMax * limitar((c - (pontos[k + 2] ?? 0) * 0.75) / 0.25, 0, 1);
-      if (r < 0.3) continue;
-      const x = pontos[k] ?? 0;
-      const y = pontos[k + 1] ?? 0;
-      octx.moveTo(x + r, y);
-      octx.arc(x, y, r, 0, Math.PI * 2);
-    }
-    octx.fill();
-    octx.globalCompositeOperation = 'source-in';
-    const r = retanguloCss(img, lw, lh, posicao);
-    octx.drawImage(img, r.x, r.y, r.w, r.h);
-    octx.globalCompositeOperation = 'source-over';
-    this.ctx.drawImage(off, 0, 0, this.largura, this.altura);
+  /** Desintegra o loop congelado no filme (`saida`) ou o último quadro do filme no loop (`chegada`). */
+  desintegrar(
+    imgLoop: Imagem,
+    posicao: [number, number],
+    progresso: number,
+    sentido: 'saida' | 'chegada',
+    tela: 'desktop' | 'mobile',
+    chave: string,
+  ): void {
+    this.desintegrador.desenhar(this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave);
+  }
+
+  limparTransicao(): void {
+    this.desintegrador.limparCongelamento();
   }
 
   /** Degradê vertical de céu entre duas cores-base, com uma faixa clara embaixo (nuvens). */
@@ -129,24 +96,6 @@ export class Pintor {
     ctx.drawImage(folha, 0, limitar(desloc, 0, 1) * meia, folha.width, meia, 0, 0, cw, ch);
     ctx.restore();
   }
-}
-
-/**
- * Grade hexagonal de pontos (px CSS) com o limiar 0–1 em que cada um some: ruído suave mais uma leve inclinação
- * de baixo para cima, para a imagem se esfarelar de forma orgânica, não em faixas.
- */
-function gradeDePontos(lw: number, lh: number): Float32Array {
-  const lista: number[] = [];
-  const passo = ESPACO_PONTOS;
-  let col = 0;
-  for (let x = passo / 2; x < lw + passo; x += passo, col++) {
-    const desloc = col % 2 ? passo / 2 : 0;
-    for (let y = desloc; y < lh + passo; y += passo) {
-      const ruido = 0.5 + 0.28 * Math.sin(x * 0.011 + Math.sin(y * 0.007) * 2) + 0.17 * Math.sin(x * 0.027 - y * 0.019 + 1.3);
-      lista.push(x, y, limitar(0.62 * ruido + 0.38 * (y / lh), 0, 1));
-    }
-  }
-  return new Float32Array(lista);
 }
 
 /** Retângulo de "cover" na semântica do CSS `object-position: x% y%`. */

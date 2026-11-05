@@ -122,10 +122,12 @@ export const motion = {
   loopFocus: { L0: [0.62, 0.5], L2: [0.66, 0.5], LF: [0.5, 0.5] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
   transitions: {
     /** Troca loop de vídeo ↔ filme do scroll:
-     *  'rolagem' = o loop é desenhado no próprio canvas e se desfaz em pontos de meio-tom conforme a rolagem
-     *  (reversível, sem trava, sem clarão); 'nuvem' = cobertura branca de meio-tom por tempo (versão anterior). */
+     *  'rolagem' = o loop é desenhado no próprio canvas e se desintegra no filme conforme a rolagem
+     *  (faixa própria de scroll, reversível); 'nuvem' = cobertura branca de meio-tom por tempo (legado). */
     modo: 'rolagem' as 'rolagem' | 'nuvem',
-    /** Fração do trecho (início ou fim) em que o loop se dissolve no filme, no modo 'rolagem'. */
+    /** Percurso próprio de scroll (em vh) para cada transição loop ↔ filme, somado à zona sem roubar do filme. */
+    percursoVh: 70,
+    /** Fração legada (usada só se percursoVh = 0). */
     bandaDissolucao: 0.22,
     coverMs: 350,
     revealMs: 450,

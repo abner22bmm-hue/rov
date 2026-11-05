@@ -286,7 +286,6 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
 
   // ---- Troca loop ↔ filme pela rolagem (modo 'rolagem') ----
   const modoRolagem = motion.transitions.modo === 'rolagem';
-  const banda = motion.transitions.bandaDissolucao;
   const loopHeroVideo = manifest.loops.find((l) => l.section === 'hero' && l.source === 'video');
   const loopDaSecao = (secao: string | null | undefined): LoopEntry | undefined => {
     if (!secao) return undefined;
@@ -318,71 +317,91 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     return quadros.imagem(loop.poster?.[tela]);
   }
 
-  /** Por cima do quadro da viagem: o loop de saída se desfaz em pontos no começo; o de chegada se forma no fim. */
+  /** Por cima do quadro da viagem: desintegra o loop congelado no começo ('saida') ou recompõe o loop no fim ('chegada'). */
   function dissolverLoops(estado: Estado): void {
-    if (!modoRolagem || estado.tipo !== 'viagem') return;
-    const { inicio, fim } = loopsDaViagem(estado.trecho, estado.anterior);
-    const p = estado.progresso;
-    if (inicio && p < banda) {
-      const fonte = fonteDoLoop(inicio);
-      if (fonte) pintor.dissolver(fonte, motion.loopFocus[inicio.id], 1 - p / banda);
+    if (!modoRolagem || estado.tipo !== 'viagem' || !estado.transicao) {
+      pintor.limparTransicao();
+      return;
     }
-    if (fim && p > 1 - banda) {
-      const fonte = fonteDoLoop(fim);
-      if (fonte) pintor.dissolver(fonte, motion.loopFocus[fim.id], (p - (1 - banda)) / banda);
+    const { loop, sentido, progresso } = estado.transicao;
+    const fonte = fonteDoLoop(loop);
+    if (fonte) {
+      const chave = `${estado.trecho.id}:${sentido}:${loop.id}`;
+      pintor.desintegrar(fonte, motion.loopFocus[loop.id], progresso, sentido, tela, chave);
     }
   }
 
-  /** Quais loops aparecem neste estado (inteiros ou em dissolução) e quais só precisam ir carregando. */
-  function loopsNecessarios(estado: Estado): { visiveis: Set<string>; preparar: Set<string> } {
-    const visiveis = new Set<string>();
+  /** Quais loops estão tocando em repouso (`tocando`) e quais precisam estar carregados/pausados para a transição. */
+  function loopsNecessarios(estado: Estado): { tocando: Set<string>; congelados: Set<string>; preparar: Set<string> } {
+    const tocandoSet = new Set<string>();
+    const congelados = new Set<string>();
     const preparar = new Set<string>();
     if (estado.tipo === 'loop' || estado.tipo === 'parado') {
-      if (estado.loop?.source === 'video') visiveis.add(estado.loop.id);
+      if (estado.loop?.source === 'video') tocandoSet.add(estado.loop.id);
     } else {
       const { inicio, fim } = loopsDaViagem(estado.trecho, estado.anterior);
-      if (inicio) (estado.progresso < banda ? visiveis : preparar).add(inicio.id);
-      if (fim) (estado.progresso > 1 - banda ? visiveis : preparar).add(fim.id);
+      if (estado.transicao) {
+        congelados.add(estado.transicao.loop.id);
+      } else {
+        if (inicio) preparar.add(inicio.id);
+        if (fim) preparar.add(fim.id);
+      }
     }
-    return { visiveis, preparar };
+    return { tocando: tocandoSet, congelados, preparar };
   }
 
   /**
-   * Toca os loops visíveis (do começo, quando entram em cena) e pausa os outros. Em repouso (loop inteiro na tela)
-   * quem aparece é o próprio <video>, sem custo de canvas; na faixa de dissolução o <video> some e o canvas desenha
-   * o mesmo quadro no mesmo lugar (a troca não se vê) e redesenha a cada quadro.
+   * Em repouso (loop inteiro na tela), o <video> fica visível e toca. Assim que a transição começa, o <video>
+   * trava (pausa no quadro atual na saída, ou no quadro 0 na chegada) e some, deixando o canvas desenhar a transição.
    */
-  const tocando = new Set<string>();
+  const emReproducao = new Set<string>();
   const proximaTentativa = new Map<string, number>();
-  let emDissolucao = false;
+  const emDissolucao = false;
   function gerirLoopsRolagem(estado: Estado): void {
-    const { visiveis, preparar } = loopsNecessarios(estado);
-    const inteiro = estado.tipo === 'loop' || estado.tipo === 'parado' ? (estado.loop?.source === 'video' ? estado.loop.id : null) : null;
-    emDissolucao = estado.tipo === 'viagem' && visiveis.size > 0;
+    const { tocando: paraTocar, congelados, preparar } = loopsNecessarios(estado);
+    const inteiro =
+      estado.tipo === 'loop' || estado.tipo === 'parado'
+        ? estado.loop?.source === 'video'
+          ? estado.loop.id
+          : null
+        : null;
     for (const [id, v] of videos) v.classList.toggle('ativo', id === inteiro);
-    for (const id of [...visiveis, ...preparar]) {
+    for (const id of [...paraTocar, ...congelados, ...preparar]) {
       const loop = manifest.loops.find((l) => l.id === id);
       const v = videos.get(id);
       if (loop && v) prepararVideo(v, loop);
     }
-    for (const [id, v] of videos) {
-      if (visiveis.has(id)) {
-        if (!tocando.has(id)) {
-          tocando.add(id);
-          v.currentTime = 0; // a 1ª pose do loop é a mesma do quadro do filme que encosta nele
+    // Na chegada (filme → loop), garante que o vídeo de destino esteja estacionado no 1º quadro enquanto a transição corre.
+    if (estado.tipo === 'viagem' && estado.transicao?.sentido === 'chegada') {
+      const vChegada = videos.get(estado.transicao.loop.id);
+      if (vChegada) {
+        if (!vChegada.paused) vChegada.pause();
+        if (vChegada.currentTime !== 0) {
+          try {
+            vChegada.currentTime = 0;
+          } catch {
+            // Ignora se os metadados ainda não carregaram.
+          }
         }
+      }
+    }
+    for (const [id, v] of videos) {
+      if (paraTocar.has(id)) {
+        emReproducao.add(id);
         if (v.paused && performance.now() >= (proximaTentativa.get(id) ?? 0)) {
           proximaTentativa.set(id, performance.now() + 1000);
           void v.play().catch(() => {
             // Autoplay bloqueado (iOS em economia de energia): o canvas desenha o pôster; tenta de novo em 1 s.
           });
         }
-      } else if (tocando.has(id)) {
-        tocando.delete(id);
-        v.pause();
+      } else {
+        if (emReproducao.has(id)) {
+          emReproducao.delete(id);
+        }
+        if (!v.paused) v.pause();
       }
     }
-    loopAtivo = [...visiveis][0] ?? null; // só para o painel de depuração
+    loopAtivo = inteiro ?? (estado.tipo === 'viagem' ? (estado.transicao?.loop.id ?? null) : null);
   }
 
   /** Desenha o estado; devolve true se desenhou imagem real (não só degradê de espera). */
@@ -725,6 +744,13 @@ function mudou(a: Estado, b: Estado | null): boolean {
   if (!b || a.tipo !== b.tipo) return true;
   if (a.tipo === 'loop' && b.tipo === 'loop') return a.loop.id !== b.loop.id;
   if (a.tipo === 'parado' && b.tipo === 'parado') return a.trecho.id !== b.trecho.id;
-  if (a.tipo === 'viagem' && b.tipo === 'viagem') return a.trecho.id !== b.trecho.id || a.progresso !== b.progresso;
+  if (a.tipo === 'viagem' && b.tipo === 'viagem') {
+    return (
+      a.trecho.id !== b.trecho.id ||
+      a.progresso !== b.progresso ||
+      a.transicao?.sentido !== b.transicao?.sentido ||
+      a.transicao?.progresso !== b.transicao?.progresso
+    );
+  }
   return true;
 }
