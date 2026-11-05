@@ -316,3 +316,9 @@ Lista completa na entrada da volta 07 acima e em `qa/banca/rodada-2/chefe.md`. A
 - foco do formulário depois de clique duplo;
 - celular deitado muito baixo (740×360).
 
+
+## v12: hero novo
+- Vídeo L0 novo com o ROV embutido; camada ROV do site desligada; frames e keyframes regenerados (`npm run frames`).
+- Hero refeito conforme o print do Tony: título 2 linhas enorme (branco + "primeiro." laranja), subtítulo numa linha, um botão "Quero meu agente →", sem indicador de scroll nem segundo botão; véus azul-escuros para o contraste AA.
+- Verificação: build e `astro check` sem erro; `npm run qa` OK; `scripts/contraste.mjs` 0 abaixo da meta. Screenshots em `qa/screenshots/v12-hero/`.
+- Para testar: `npm run build && npm run preview`.

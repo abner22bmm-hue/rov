@@ -17,7 +17,7 @@ const registros: Registro[] = [
   { seletor: 'body', carregar: () => import('./cenas') },
   { seletor: 'body', carregar: () => import('./entradas') },
   { seletor: 'body', carregar: () => import('./botao-magnetico') },
-  { seletor: '[data-rov-camadas]', carregar: () => import('./rov-layers') },
+  // v12: o ROV agora vem embutido no vídeo do hero; './rov-layers' ficou sem uso (arquivo e public/masks mantidos).
   { seletor: '[data-section="hero"]', carregar: () => import('./signal-rings') },
   { seletor: '.prende', carregar: () => import('./hero-preso') },
   { seletor: 'body', carregar: () => import('./orange-trail') },

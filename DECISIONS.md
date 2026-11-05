@@ -335,3 +335,23 @@ Formato: data · decisão · motivo · como reverter.
   `python -m http.server` o mesmo site dá ~77 e o build anterior ~80 — diferença do servidor, não do site.
 - **Hero:** o véu foi reduzido a um apoio local; tirar tudo reprovou o AA (regra fixa 10).
 - **Reverter:** `git revert` dos merges das fases (1: ecb8242; 2: a0d521b, 80cc3e0, d9528af, dd93dd3; 3: 8f0c0e1, 37f0ced, 6dc3c5c).
+
+## 2026-11-05 · v12: hero com o vídeo novo (ROV embutido) e layout do print do Tony
+- **Decisão 1, vídeo:** `assets/videos/L0-hero-loop.mp4` foi trocado por um vídeo novo (1928×1076, 24 fps, 10,04 s) que já traz
+  o "ROV" gigante branco e 3 andorinhas. O ROV do vídeo é a marca, decorativa; o título e todo o resto continuam em HTML
+  (regra 2). A camada ROV desenhada pelo site foi desligada (`data-rov-camadas` fora de `Hero.astro`; registro removido de
+  `effects/index.ts`); `rov-layers.ts`, as regras `.rov-camadas` e `public/masks/` ficaram, sem uso. O original antigo está em
+  `assets/videos/versao-anterior/`. `motion.loopFocus.L0` agora é `[0.6, 0.5]` e `guideBird` `{0.44, 0.38}` (origem dos anéis).
+  No 1440×900 o ROV do vídeo (93 % da largura do quadro) é um pouco mais largo que o recorte cover (89 %): o corte é de ~30 px
+  em cada ponta, inevitável sem mexer no motor.
+- **Decisão 2, botão:** um só CTA no hero. O Tony pediu explicitamente "Quero meu agente" (exceção à regra 5 só nessa seção;
+  os outros CTAs seguem "Agendar diagnóstico"), com seta "→", levando a `#contato`. O segundo botão saiu (o "Falar com a ROV"
+  do header já abre o WhatsApp); `ctaSecundario` removida de `copy.ts` por não ter outro uso. Reverter: voltar
+  `copy.hero.ctaPrincipal` para `'Agendar diagnóstico'` em `copy.ts`.
+- **Decisão 3, indicador de scroll** ("role para ver como") removido do hero; `hero-preso.ts` e `copy.indicadorScroll` ajustados.
+- **Contraste (regra 10):** sem a faixa/contorno, o branco e o laranja sobre as nuvens não passam; por isso há um véu azul-escuro
+  só na base do hero e um véu fino no topo (links do header sobre as letras brancas). Medido com `scripts/contraste.mjs`: 0 abaixo
+  da meta (laranja "primeiro." 4,3:1). Com véu mais leve o laranja caiu para 2,5:1. Os véus são `::before/::after` da seção.
+- **Pendência:** `npm run frames` regravou `assets/keyframes/from-video/L0-inicio.png` (saída do script, agora do vídeo novo;
+  a versão antiga está no git). A tabela de `assets/videos/README.md` precisa citar o novo original `hf_20261105_213701_d684e51b-….mp4`.
+- **Reverter:** `git revert` do commit v12 e restaurar `assets/videos/versao-anterior/L0-hero-loop.mp4`, depois `npm run frames`.

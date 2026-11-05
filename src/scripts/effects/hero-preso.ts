@@ -11,7 +11,6 @@ gsap.registerPlugin(ScrollTrigger);
 export function init(root: HTMLElement): { destroy(): void } {
   const zona = root.querySelector<HTMLElement>(':scope > .zona');
   const texto = root.querySelector<HTMLElement>('.hero__texto');
-  const indicador = root.querySelector<HTMLElement>('.hero__scroll');
   if (!zona || !texto || !document.documentElement.classList.contains('motor-ativo')) return { destroy() {} };
 
   const distanciaFade = (): number => {
@@ -26,9 +25,8 @@ export function init(root: HTMLElement): { destroy(): void } {
   };
 
   const linha = gsap.timeline({ paused: true });
-  // Progresso 0 → 1 = faixa da transição inicial (L0 → S1). O indicador some na fase A (0–0,10); o texto some entre
+  // Progresso 0 → 1 = faixa da transição inicial (L0 → S1). O texto some entre
   // 0,04 e 0,30, antes de a tela ficar toda preta (0,40–0,64).
-  if (indicador) linha.fromTo(indicador, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.1, ease: 'none' }, 0);
   linha.fromTo(texto, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.26, ease: 'power1.inOut' }, 0.04);
   linha.set({}, {}, 1);
 
@@ -69,7 +67,7 @@ export function init(root: HTMLElement): { destroy(): void } {
       window.removeEventListener('rov:estado', aoEstado);
       window.removeEventListener('rov:pronto', aoPronto);
       linha.kill();
-      gsap.set([texto, indicador].filter(Boolean), { clearProps: 'opacity,visibility' });
+      gsap.set(texto, { clearProps: 'opacity,visibility' });
     },
   };
   return api;

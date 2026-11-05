@@ -113,12 +113,11 @@ export const motion = {
   frameCache: { chapters: 3, decoded: { desktop: 24, mobile: 48 } },
   /** Cores do degradê placeholder (padrão vibrante do MOTION.md). */
   placeholderColors: ['#0099FF', '#36ADFF', '#E9F5FF', '#6CC4FF', '#0089E6', '#FFFFFF', '#4FB6FF', '#BFE3FF', '#0077D9', '#A8D8FF'],
-  /** Andorinha guia no primeiro quadro do L0 (fração do quadro): corpo/cabeça, medido na máscara do rembg
-   *  (caixa x 0,518–0,779, y 0,350–0,654). */
-  guideBird: { x: 0.6, y: 0.47 },
+  /** Andorinha guia no primeiro quadro do L0 (v12: vídeo novo; fração do quadro, perto do corpo da andorinha da frente). */
+  guideBird: { x: 0.44, y: 0.38 },
   /** Posição de cada loop no recorte "cover", na semântica do CSS `object-position` (no celular corta as laterais):
    *  vídeo, pôster no canvas, máscara do ROV e anéis usam a mesma conta. */
-  loopFocus: { L0: [0.62, 0.5], L2: [0.66, 0.5], LF: [0.5, 0.5] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
+  loopFocus: { L0: [0.6, 0.5], L2: [0.66, 0.5], LF: [0.5, 0.5] } as Record<'L0' | 'L2' | 'LF', [number, number]>,
   transitions: {
     /** Troca loop de vídeo ↔ filme do scroll:
      *  'rolagem' = o loop é desenhado no próprio canvas e se desintegra no filme conforme a rolagem

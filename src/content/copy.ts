@@ -24,9 +24,10 @@ export const copy = {
   conversa: { rotulo: 'Conversa de exemplo no WhatsApp', autorCliente: 'Cliente:', autorAgente: 'Agente da ROV:', tiqueCinza: 'Enviada, ainda não lida', tiqueAzul: 'Enviada e lida' },
   hero: {
     rotulo: 'Agentes de IA no WhatsApp',
-    titulo: [['Quem lidera, chega ', { texto: 'primeiro.', destaque: 'laranja' }]],
+    titulo: [['Quem lidera,'], ['chega ', { texto: 'primeiro.', destaque: 'laranja' }]],
     subtitulo: 'Agentes de IA no WhatsApp que respondem antes da concorrência.',
-    ctaPrincipal: 'Agendar diagnóstico', ctaSecundario: 'Falar com nosso agente agora', indicadorScroll: 'role para ver como',
+    /* Exceção à regra 5, só no hero: o Tony pediu "Quero meu agente". Os outros CTAs seguem "Agendar diagnóstico". */
+    ctaPrincipal: 'Quero meu agente',
   },
   problema: {
     capitulo: 'CAP. 01 — O PROBLEMA',

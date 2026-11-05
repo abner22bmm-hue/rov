@@ -1,3 +1,4 @@
+// v12: SEM USO desde a v12 (o ROV agora vem embutido no vídeo do hero). Mantido para reverter; não é mais registrado em effects/index.ts.
 // Efeito 0 (MOTION.md): "ROV" gigante em serifa fina por cima do vídeo do hero, com as andorinhas da frente
 // passando NA FRENTE das letras. Como no loop do hero as andorinhas ficam no mesmo lugar (só batem as asas),
 // uma máscara estática basta: public/masks/L0-texto.png (alfa 0 = pássaro), gerada por `npm run mask`.
