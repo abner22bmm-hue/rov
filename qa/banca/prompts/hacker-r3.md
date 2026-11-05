@@ -16,6 +16,11 @@
   repita, a menos que tenha piorado ou que você tenha evidência de que a severidade é maior (diga qual e por quê).
 - Confira se B1–B4 seguram (há regressão pronta em `qa/tests/regressao-rodada2.mjs`) e se quebraram algo; depois
   faça o seu teste normal. Seja rigoroso com a severidade: só GRAVE/ALTO bloqueiam, e esta é a última rodada.
+- Ambiente desta rodada: você roda no agy (Gemini 3.8 Flash) em sandbox. O build servido em 4100 vem de
+  /home/user/banca-servidor (mesmo commit da sua worktree; NÃO o pare, NÃO rode build lá). Comandos com Node/Playwright:
+  rode a partir da sua worktree (lá `require('playwright')` resolve) ou use `NODE_PATH=/opt/node-tools/node_modules`.
+  Escreva o relatório completo como sua RESPOSTA FINAL (ela é salva como o arquivo do relatório).
+
 ## Regras (obrigatórias)
 - Você só testa e relata. Não corrige nada, não faz commit, não faz push, não edita arquivos do site.
 - Nunca escreva o valor de chave, token ou senha no relatório: só arquivo e linha.
@@ -27,7 +32,7 @@
 
 ## Sua missão
 Procure falhas de segurança e exposição de dados:
-1. Chave ou token no código ou no bundle do navegador (variáveis PUBLIC_/VITE_/NEXT_PUBLIC_, strings suspeitas no JS servido em http://localhost:4100 e em dist/ do repo principal /home/user/rov/dist), `.env` versionado no git (inclusive no histórico: `git log --all -- '*.env*'`), segredos em arquivos de config.
+1. Chave ou token no código ou no bundle do navegador (variáveis PUBLIC_/VITE_/NEXT_PUBLIC_, strings suspeitas no JS servido em http://localhost:4100 e em no build servido, que fica em /home/user/banca-servidor/dist), `.env` versionado no git (inclusive no histórico: `git log --all -- '*.env*'`), segredos em arquivos de config.
 2. Formulário de contato: aceita qualquer coisa? Teste script (`<script>`, `"><img onerror>`), texto gigante (100 mil caracteres), caracteres de controle, envio repetido rápido (duplo clique, 20 envios), campos obrigatórios burlados via DevTools. Para onde ele envia (WhatsApp/wa.me, webhook opcional `PUBLIC_LEAD_WEBHOOK`)? O que vai na URL?
 3. Endpoints e webhooks abertos, links externos sem `rel="noopener"`, redirecionamentos.
 4. Cabeçalhos de segurança: o deploy é na Vercel e os cabeçalhos estão em vercel.json (o servidor local NÃO aplica vercel.json — avalie o arquivo e diga o que falta/está fraco na CSP e demais cabeçalhos).

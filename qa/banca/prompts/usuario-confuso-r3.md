@@ -16,6 +16,11 @@
   repita, a menos que tenha piorado ou que você tenha evidência de que a severidade é maior (diga qual e por quê).
 - Confira se B1–B4 seguram (há regressão pronta em `qa/tests/regressao-rodada2.mjs`) e se quebraram algo; depois
   faça o seu teste normal. Seja rigoroso com a severidade: só GRAVE/ALTO bloqueiam, e esta é a última rodada.
+- Ambiente desta rodada: você roda no agy (Gemini 3.8 Flash) em sandbox. O build servido em 4100 vem de
+  /home/user/banca-servidor (mesmo commit da sua worktree; NÃO o pare, NÃO rode build lá). Comandos com Node/Playwright:
+  rode a partir da sua worktree (lá `require('playwright')` resolve) ou use `NODE_PATH=/opt/node-tools/node_modules`.
+  Escreva o relatório completo como sua RESPOSTA FINAL (ela é salva como o arquivo do relatório).
+
 ## Regras (obrigatórias)
 - Você só testa e relata. Não corrige nada, não faz commit, não faz push, não edita arquivos do site.
 - Nunca escreva o valor de chave, token ou senha no relatório: só arquivo e linha.

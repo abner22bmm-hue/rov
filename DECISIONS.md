@@ -299,3 +299,14 @@ Formato: data · decisão · motivo · como reverter.
 - **Motivo:** modo noturno ("não parar"); a espera de ~4 h deixaria a noite parada. A banca não é afetada (código e
   servidor dela ficam congelados).
 - **Reverter:** nada a reverter na banca; na principal, os commits do v11 são separados por fase.
+
+## 2026-11-05 · Banca rodada 3 e revisão final: Gemini 3.8 Flash (agy) no lugar do Codex
+- **Decisão (pedido do Tony às ~02:45 UTC):** parar de usar o Codex. Os 5 testadores da rodada 3 e a revisão final
+  independente do v11 passam a usar `agy --model gemini-3.8-flash-high`. Quando a cota do agy acabar, usar modelos
+  baratos do Claude Code (Sonnet 5.5). A retomada agendada do Codex (06:47 UTC) foi cancelada; as sessões do Codex
+  não foram retomadas e os relatórios da rodada 3 são inteiramente do Gemini.
+- **Como roda:** `agy -p "<prompt>" --model gemini-3.8-flash-high --sandbox --add-dir /tmp/banca-<papel>
+  --settings '{"permissions":{"allow":["command(*)"]}}'` dentro da worktree de cada testador (a regra de permissão vale
+  só para a sessão; nada é salvo). Sondagem: curl em localhost:4100, Chromium e prints funcionam no sandbox.
+  Prompts `*-r3.md` ajustados: build servido vem de `/home/user/banca-servidor` (commit `bd5100c`).
+- **Reverter:** relançar os prompts `*-r3.md` com outro executor.
