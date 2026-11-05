@@ -1,9 +1,24 @@
 ---
+// 3A. "A ROV responde. Em segundos." — seção de tema claro (v12, inspiração do Tony).
+//
+// GANCHOS PARA A COREOGRAFIA (o motor liga depois; a seção não depende deles para funcionar):
+//   [data-rovfaz-titulo]   bloco do título: rótulo do capítulo + H2. Aparece sozinho sobre o branco.
+//   [data-rovfaz-conteudo] o resto: pílulas + balões (abertura) e texto de apoio + cards + rodapé (detalhe).
+//                          Rola por cima do vídeo da mesa (L3), que continua tocando atrás.
+//   Dentro do conteúdo: .rovfaz__abertura (pílulas à esquerda, balões à direita) e .rovfaz__detalhe (o que vem depois).
+//
+// Tema: a seção define as próprias cores claras em .rovfaz (--fg, --leitura, --glass-card…), então fica legível sobre
+// branco puro e sobre o quadro claro do vídeo, qualquer que seja o data-theme do <html>. O <html> só interfere no
+// header (que já tem a variante `dark-on-light`).
+//
+// Layout: o título fica em cima, à esquerda. No desktop, os balões sobem (margem negativa = altura do título) para
+// ficar ao lado dele, como na inspiração; no celular tudo empilha. Os balões ficam à direita e não cobrem a
+// andorinha nem o celular do vídeo (o centro da cena).
 import Secao from '../ui/Secao.astro';
-import Rotulo from '../ui/Rotulo.astro';
 import Titulo from '../ui/Titulo.astro';
 import CardVidro from '../ui/CardVidro.astro';
-import ConversaWhatsApp from '../ui/ConversaWhatsApp.astro';
+import BalaoVidro from '../ui/BalaoVidro.astro';
+import PilulaContorno from '../ui/PilulaContorno.astro';
 import { copy } from '../../content/copy';
 
 const r = copy.rovFaz;
@@ -14,118 +29,255 @@ const icones = [
   '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="m9.5 15 2 2 3.5-4"/>',
   '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
 ];
+
+// Só as respostas do agente viram balões na tela; as falas do cliente ficam na lista para leitor de tela.
+let ordemBalao = 0;
+const mensagens = r.conversa.map((m) => ({
+  ...m,
+  icone: 'icone' in m ? m.icone : undefined,
+  ordem: m.autor === 'agente' ? ++ordemBalao : 0,
+}));
 ---
 
 <Secao id="a-rov" secao="rov-faz" rotuloId="a-rov-titulo">
   <div class="rovfaz">
-    <div class="rovfaz__topo">
-      <div class="rovfaz__texto">
-        <Rotulo texto={r.capitulo} />
-        <Titulo linhas={r.titulo} nivel={2} id="a-rov-titulo" />
-        <p class="rovfaz__intro"><span>{r.texto}</span></p>
-      </div>
-      <ConversaWhatsApp class="rovfaz__conversa" rotulo={copy.conversa.rotulo} mensagens={r.conversa} tiques="azul" />
+    <div class="rovfaz__titulo" data-rovfaz-titulo>
+      <p class="rovfaz__rotulo"><span class="rovfaz__marca" aria-hidden="true">✦</span> {r.capitulo}</p>
+      <Titulo linhas={r.titulo} nivel={2} faixa="nunca" id="a-rov-titulo" />
     </div>
-    <ul class="rovfaz__funcoes">
-      {
-        r.funcoes.map((f, i) => (
-          <CardVidro as="li">
-            <div data-entra data-entra-ordem={i + 1}>
-              <svg class="funcao__icone" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icones[i]} />
-              <h3 class="funcao__titulo">{f.titulo}</h3>
-              <p class="funcao__texto">{f.texto}</p>
-            </div>
-          </CardVidro>
-        ))
-      }
-    </ul>
-    <CardVidro class="rovfaz__rodape"><p class="rovfaz__rodape-texto">{r.rodape}</p></CardVidro>
+
+    <div class="rovfaz__conteudo" data-rovfaz-conteudo>
+      <div class="rovfaz__abertura">
+        <ul class="rovfaz__pilulas" aria-label={r.pilulasRotulo}>
+          {
+            r.funcoes.map((f, i) => (
+              <li data-entra data-entra-ordem={i + 1}>
+                <PilulaContorno href={`#a-rov-${f.id}`} data-rovfaz-pilula>
+                  {f.pilula}
+                  <span class="sr-only"> ({r.pilulaDetalhe})</span>
+                </PilulaContorno>
+              </li>
+            ))
+          }
+        </ul>
+
+        <ol class="rovfaz__baloes" role="list" aria-label={copy.conversa.rotulo}>
+          {
+            mensagens.map((m) =>
+              m.autor === 'agente' && m.icone ? (
+                <BalaoVidro
+                  class={`rovfaz__balao rovfaz__balao--${m.ordem}`}
+                  texto={m.texto}
+                  hora={m.hora}
+                  icone={m.icone}
+                  autor={copy.conversa.autorAgente}
+                  ordem={m.ordem}
+                />
+              ) : (
+                <li class="sr-only">
+                  {copy.conversa.autorCliente} {m.texto} <time>{m.hora}</time>
+                </li>
+              ),
+            )
+          }
+        </ol>
+      </div>
+
+      <div class="rovfaz__detalhe">
+        <p class="rovfaz__intro"><span>{r.texto}</span></p>
+        <ul class="rovfaz__funcoes" aria-label={r.detalheRotulo}>
+          {
+            r.funcoes.map((f, i) => (
+              <CardVidro as="li">
+                <div class="funcao" id={`a-rov-${f.id}`} data-entra data-entra-ordem={i + 1}>
+                  <svg class="funcao__icone" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icones[i]} />
+                  <h3 class="funcao__titulo">{f.titulo}</h3>
+                  <p class="funcao__texto">{f.texto}</p>
+                </div>
+              </CardVidro>
+            ))
+          }
+        </ul>
+        <CardVidro class="rovfaz__rodape"><p class="rovfaz__rodape-texto">{r.rodape}</p></CardVidro>
+      </div>
+    </div>
   </div>
 </Secao>
 
+<script>
+  // Pílula → card da função: rola pelo motor (se existir), foca o card e o destaca por um instante.
+  document.querySelectorAll<HTMLAnchorElement>('[data-rovfaz-pilula]').forEach((pilula) => {
+    pilula.addEventListener('click', (e) => {
+      const alvo = document.getElementById(pilula.hash.slice(1));
+      if (!alvo) return;
+      if (window.rovMotor) {
+        e.preventDefault();
+        window.rovMotor.irPara(alvo);
+        history.replaceState(null, '', pilula.hash);
+      }
+      if (!alvo.hasAttribute('tabindex')) alvo.setAttribute('tabindex', '-1');
+      alvo.focus({ preventScroll: true });
+      const card = alvo.closest<HTMLElement>('.card-vidro');
+      if (!card) return;
+      document.querySelectorAll('.rovfaz .card-vidro[data-destaque]').forEach((c) => c.removeAttribute('data-destaque'));
+      card.setAttribute('data-destaque', '');
+      window.setTimeout(() => card.removeAttribute('data-destaque'), 2600);
+    });
+  });
+</script>
+
 <style>
+  /* ---------- Tema claro da seção ---------- */
   .rovfaz {
+    --rovfaz-fs: clamp(2.25rem, 4.4vw, 4.5rem);
+    /* Azul do título: o mais vivo que ainda passa 3:1 (texto grande) sobre o quadro claro: 4,5:1 no branco, ~3,9:1 no quadro. */
+    --rovfaz-azul: var(--sky-deep);
+    /* Laranja do título: --orange-cta (#e85f00) dá só 3,5:1 no branco e 3,0:1 no quadro; o tom do hover passa 4,1 e 3,5. */
+    --rovfaz-laranja: var(--orange-cta-hover);
+    --rovfaz-azul-texto: color-mix(in srgb, var(--sky-deep) 80%, var(--ink));
+    --rovfaz-gap: var(--space-3);
+
+    --fg: var(--ink);
+    --fg-soft: var(--ink-soft);
+    --fg-shadow: none;
+    --leitura: rgba(255, 255, 255, 0.84);
+    --leitura-forte: rgba(255, 255, 255, 0.92);
+    --glass-card: rgba(255, 255, 255, 0.9);
+    --glass-card-filme: rgba(255, 255, 255, 0.95);
+    --glass-card-borda: rgba(11, 37, 64, 0.1);
+    color: var(--ink);
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--rovfaz-gap);
+  }
+
+  /* ---------- Título ---------- */
+  .rovfaz__titulo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 46rem;
+    --lh-titulo: 1.08;
+    --medida-titulo: 22ch;
+  }
+  .rovfaz__titulo :global(.titulo--h2) {
+    font-size: var(--rovfaz-fs);
+    line-height: var(--lh-titulo);
+    letter-spacing: -0.025em;
+    color: var(--rovfaz-azul);
+    /* Halo branco quase invisível sobre o quadro claro; não conta para o contraste. */
+    text-shadow: 0 0 0.5em rgba(255, 255, 255, 0.55);
+  }
+  .rovfaz__titulo :global(.titulo .destaque-laranja) {
+    color: var(--rovfaz-laranja);
+    -webkit-text-stroke: 0;
+  }
+  .rovfaz__titulo :global(.titulo__pontuacao) {
+    color: inherit;
+  }
+
+  /* Rótulo do capítulo: horizontal até 1279 px; a partir daí vira a legenda vertical da lateral esquerda
+     (o ChapterNav fica colado à borda, a 44 px). */
+  .rovfaz__rotulo {
+    width: fit-content;
+    margin: 0;
+    padding: 0.1em 0.5em;
+    border-radius: 0.25em;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    line-height: 1.8;
+    letter-spacing: 0.14em;
+    color: var(--rovfaz-azul-texto);
+    /* Faixa clara como a dos outros rótulos: a legenda passa por cima de lápis, plantas e da andorinha ao rolar. */
+    background: var(--leitura-forte);
+    text-shadow: none;
+  }
+  .rovfaz__marca {
+    margin-right: 0.35em;
+    font-size: 0.9em;
+  }
+  @media (min-width: 1280px) {
+    .rovfaz__rotulo {
+      position: absolute;
+      top: 0.35rem;
+      left: -2.4rem;
+      padding: 0.6em 0.2em;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+    }
+    .rovfaz__marca {
+      margin-right: 0;
+      margin-top: 0.6em;
+    }
+  }
+
+  /* ---------- Conteúdo ---------- */
+  .rovfaz__conteudo {
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
   }
-  /* Cada grupo ocupa uma batida de leitura; o intervalo só existe com o motor ativo. */
-  :global(html.motor-ativo) .rovfaz {
-    gap: var(--ritmo);
-  }
-  .rovfaz__topo {
+  .rovfaz__abertura {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: var(--space-4);
   }
-  .rovfaz__texto {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    max-width: var(--medida-texto);
-  }
-  .rovfaz__intro {
-    margin: 0;
-    font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
-    line-height: var(--lh-body);
-    color: var(--fg);
-    text-shadow: var(--fg-shadow);
-  }
-  .rovfaz__texto :global(.titulo) {
-    line-height: var(--lh-titulo);
-  }
-  .rovfaz__funcoes {
+
+  /* Pílulas de contorno */
+  .rovfaz__pilulas {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 1rem;
-    grid-template-columns: 1fr;
-  }
-  .funcao__icone {
-    display: block;
-    margin-bottom: 0.875rem;
-    color: var(--fg);
-  }
-  .funcao__titulo {
-    margin: 0 0 0.5rem;
-    font-size: var(--fs-h3);
-    font-weight: 800;
-    line-height: 1.15;
-  }
-  .funcao__texto {
-    margin: 0;
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-    color: var(--fg-soft);
-  }
-  .rovfaz__rodape {
-    max-width: 44rem;
-  }
-  .rovfaz__rodape-texto {
-    margin: 0;
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-  }
-  @media (min-width: 600px) {
-    .rovfaz__funcoes {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-  @media (min-width: 820px) {
-    .rovfaz__topo {
-      flex-direction: row;
-      align-items: flex-start;
-      justify-content: space-between;
-    }
-  }
-  @media (min-width: 1100px) {
-    .rovfaz__funcoes {
-      grid-template-columns: repeat(4, 1fr);
-    }
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
   }
 
-  .rovfaz__intro { max-width: var(--medida-texto); line-height: 1.85; text-shadow: none; }
+  /* Balões de vidro (à direita no desktop). O 2º e o 3º deslizam um pouco para a direita, como na inspiração. */
+  .rovfaz__baloes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+    max-width: 24rem;
+  }
+  .rovfaz__baloes :global(.rovfaz__balao) {
+    --desl: 0rem;
+    width: calc(100% - var(--desl));
+    margin-left: var(--desl);
+    --balao-giro: 0deg;
+    --balao-incl: -1.5deg;
+  }
+  .rovfaz__baloes :global(.rovfaz__balao--2) {
+    --desl: 0.75rem;
+    --balao-atraso: -2.2s;
+  }
+  .rovfaz__baloes :global(.rovfaz__balao--3) {
+    --desl: 1.25rem;
+    --balao-atraso: -4.4s;
+  }
+
+  /* Texto de apoio: faixa clara por linha atrás do texto, como nas outras seções (aqui em branco). */
+  .rovfaz__detalhe {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .rovfaz__intro {
+    margin: 0;
+    max-width: var(--medida-texto);
+    font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+    line-height: 1.85;
+    color: var(--ink);
+  }
   .rovfaz__intro > span {
     padding: 0.15em 0.4em;
     border-radius: 0.15em;
@@ -134,17 +286,151 @@ const icones = [
     box-decoration-break: clone;
   }
 
-  @media (min-width: 820px) {
-    .rovfaz__texto { flex: 1 1 50%; }
-    .rovfaz__topo :global(.conversa) { flex: 0 1 26rem; margin-top: var(--space-5); }
+  /* Cards das quatro funções (vidro claro) */
+  .rovfaz__funcoes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+  }
+  .rovfaz__funcoes :global(.card-vidro) {
+    box-shadow: 0 14px 34px -18px rgba(11, 37, 64, 0.3);
+    transition:
+      transform var(--dur-med) var(--ease-out),
+      border-color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease;
+  }
+  .rovfaz__funcoes :global(.card-vidro[data-destaque]) {
+    border-color: var(--sky-deep);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--sky-deep) 35%, transparent),
+      0 14px 34px -18px rgba(11, 37, 64, 0.3);
+  }
+  /* O bloco interno cobre o card inteiro (margem negativa = padding do CardVidro): a âncora das pílulas pousa no
+     topo do card e o anel de foco do teclado contorna o card, não só o texto. */
+  .funcao {
+    --card-pad: clamp(var(--space-3), 2.5vw, var(--space-4));
+    margin: calc(-1 * var(--card-pad));
+    padding: var(--card-pad);
+    border-radius: var(--radius);
+    scroll-margin-top: calc(var(--header-h) + var(--space-2));
+  }
+  .funcao__icone {
+    display: block;
+    margin-bottom: 0.875rem;
+    color: var(--sky-deep);
+  }
+  .funcao__titulo {
+    margin: 0 0 0.5rem;
+    font-size: var(--fs-h3);
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .funcao__texto {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--ink-soft);
+  }
+  .rovfaz__detalhe :global(.rovfaz__rodape) {
+    max-width: 44rem;
+    box-shadow: 0 14px 34px -18px rgba(11, 37, 64, 0.3);
+  }
+  .rovfaz__rodape-texto {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--ink);
   }
 
-  /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
-  .rovfaz__texto :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
-  .rovfaz__texto :global(.destaque-laranja) {
-    background: var(--faixa-cor);
-    border-radius: 0.12em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+  /* Celular estreito: as quatro pílulas em duas colunas iguais, em vez de três e uma sozinha. */
+  @media (max-width: 519px) {
+    .rovfaz__pilulas {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.625rem;
+    }
+    .rovfaz__pilulas :global(.pilula) {
+      width: 100%;
+    }
+  }
+
+  @media (min-width: 600px) {
+    .rovfaz__funcoes {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* ---------- Desktop: título e pílulas à esquerda, balões à direita, ao lado do título ---------- */
+  @media (min-width: 820px) {
+    .rovfaz__abertura {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 2rem;
+      align-items: start;
+      /* A primeira tela fica só com título, pílulas e balões; o resto entra depois, sem tampar a andorinha. */
+      min-height: 62svh;
+    }
+    .rovfaz__baloes {
+      /* Sobe a altura do título (2 linhas) mais o intervalo entre os blocos: o 1º balão alinha com o topo do título. */
+      margin-top: calc(-2 * var(--rovfaz-fs) * 1.08 - var(--rovfaz-gap));
+      /* A borda direita dos balões fica a max(1rem, 5,5vw) da borda da tela (passa do gutter em telas largas), para
+         a coluna ficar longe do celular do vídeo. */
+      margin-right: calc(max(1rem, 5.5vw) - var(--gutter) - max(0px, (100vw - var(--max-w)) / 2));
+      width: clamp(13rem, 20vw, 19rem);
+      max-width: none;
+      justify-self: end;
+      align-self: start;
+      gap: 1.1rem;
+    }
+    .rovfaz__baloes :global(.rovfaz__balao) {
+      --balao-giro: -9deg;
+      --balao-incl: -3deg;
+    }
+    .rovfaz__baloes :global(.rovfaz__balao--2) {
+      --desl: 1.4rem;
+    }
+    .rovfaz__baloes :global(.rovfaz__balao--3) {
+      --desl: 1.9rem;
+    }
+    /* Em telas médias a cabeça da andorinha chega perto: as quatro pílulas ficam em duas colunas (2 × 2) para não tocá-la. */
+    .rovfaz__pilulas {
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+    }
+  }
+  @media (min-width: 1100px) {
+    .rovfaz__funcoes {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  /* Telas largas: uma linha só, que termina antes da cabeça da andorinha (a partir de ~43 % da largura). */
+  @media (min-width: 1240px) {
+    .rovfaz__pilulas {
+      display: flex;
+      max-width: 28rem;
+    }
+  }
+
+  /* ---------- Header sobre esta seção ----------
+     O header já tem variante para o tema `dark-on-light` (véu claro, botão ink, gaveta clara), mas o vidro escuro dos
+     grupos de links (Hero.astro) e a sombra navy do texto não trocam com o tema. Aqui eles ficam claros. O motor só
+     precisa pôr data-theme="dark-on-light" no <html> enquanto esta seção está por trás. */
+  :global(:root[data-theme='dark-on-light'] header.header .header__nav ul) {
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 0 0 1px rgba(11, 37, 64, 0.08);
+  }
+  :global(:root[data-theme='dark-on-light'] header.header .header__nav a),
+  :global(:root[data-theme='dark-on-light'] header.header .header__logo) {
+    text-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rovfaz__funcoes :global(.card-vidro) {
+      transition: none;
+    }
   }
 </style>
