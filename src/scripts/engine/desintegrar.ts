@@ -380,17 +380,21 @@ export class Desintegrador {
       if (a > 0.004) {
         const dpr = cw / Math.max(1, larguraCss);
         const w = Math.max(2 * dpr, 0.14 * cw * suave(0.51, 0.64, t));
-        const h = (t < 0.51 ? 2 : 1.5) * dpr;
-        ctx.globalAlpha = a;
+        const h = (t < 0.51 ? 2 : 2.5) * dpr, x = fx * cw - w / 2, y = fy * ch;
         ctx.fillStyle = this.laranja;
-        ctx.fillRect(fx * cw - w / 2, fy * ch - h / 2, w, h);
+        ctx.globalAlpha = a * 0.14;
+        ctx.fillRect(x - 3 * dpr, y - 4 * dpr, w + 6 * dpr, 8 * dpr);
+        ctx.globalAlpha = a * 0.32;
+        ctx.fillRect(x - dpr, y - 2.5 * dpr, w + 2 * dpr, 5 * dpr);
+        ctx.globalAlpha = a;
+        ctx.fillRect(x, y - h / 2, w, h);
         ctx.globalAlpha = 1;
       }
     }
     return true;
   }
 
-  /** O degrau seco da fase A: trama de 22% e 6–10 fatias finas na altura do foco deslocadas 2–4 px de uma vez. */
+  /** O degrau seco da fase A: trama de 35% e 6–10 fatias finas na altura do foco deslocadas 2–4 px de uma vez. */
   private degrauA(fy: number, esc: number): void {
     const cp = this.cctx, lw = this.largura, lh = this.altura;
     cp.globalCompositeOperation = 'source-over';
@@ -402,7 +406,7 @@ export class Desintegrador {
       const m = this.fatias[i + 2]!;
       cp.drawImage(this.origem, 0, y, lw, h, Math.sign(m) * (2 + 2 * Math.abs(m)) * esc, y, lw, h);
     }
-    cp.globalAlpha = 0.22;
+    cp.globalAlpha = 0.35;
     cp.fillStyle = this.textura!;
     cp.fillRect(0, 0, lw, lh);
     cp.globalAlpha = 1;
@@ -411,7 +415,7 @@ export class Desintegrador {
   /** B (0,10–0,40): a origem deriva, rasga em fatias, vira rastro e é erodida pela trama até sobrar o preto. */
   private camadaOrigem(t: number, lw: number, lh: number, maxPx: number, vx: number, vy: number, tela: Tela): void {
     const cp = this.cctx;
-    const arr = 0.12 + 0.88 * suave(0.1, 0.38, t);
+    const arr = 0.22 + 0.78 * suave(0.1, 0.38, t);
     const dx = vx * maxPx * arr, dy = vy * maxPx * arr;
     const aOri = 1 - suave(0.28, 0.4, t);
     cp.globalAlpha = aOri;
@@ -437,7 +441,7 @@ export class Desintegrador {
       cp.globalAlpha = franja * aOri;
       cp.drawImage(this.franjaO, 0, 0);
     }
-    cp.globalAlpha = 0.22 + 0.78 * suave(0.1, 0.36, t);
+    cp.globalAlpha = 0.35 + 0.65 * suave(0.1, 0.36, t);
     cp.globalCompositeOperation = 'destination-out';
     cp.fillStyle = this.textura!;
     cp.fillRect(0, 0, lw, lh);
@@ -490,7 +494,7 @@ export class Desintegrador {
       cp.globalCompositeOperation = 'source-over';
     }
     // Fenda: a máscara vertical deixa só uma faixa em torno do foco, que cresce até cobrir a tela inteira.
-    const fenda = suave(0.62, 0.88, t);
+    const fenda = suave(0.58, 0.86, t);
     if (fenda < 1) {
       const meia = fenda * (Math.max(fy, 1 - fy) * lh / (1 - BORDA_FENDA)) * 1.02;
       if (meia < 0.5) cp.clearRect(0, 0, lw, lh);
@@ -507,7 +511,7 @@ export class Desintegrador {
     cp.fillRect(0, 0, lw, lh);
     cp.globalCompositeOperation = 'source-over';
     // Envelopes D e E conforme a tabela do Argon, inclusive o resíduo que termina em 0,96.
-    const veu = t < 0.9 ? 1 - suave(0.64, 0.88, t) : 1 - suave(0.88, LIMIAR_FINAL, t);
+    const veu = t < 0.9 ? 1 - suave(0.6, 0.86, t) : 1 - suave(0.88, LIMIAR_FINAL, t);
     if (veu > 0) {
       cp.globalAlpha = veu;
       cp.fillRect(0, 0, lw, lh);

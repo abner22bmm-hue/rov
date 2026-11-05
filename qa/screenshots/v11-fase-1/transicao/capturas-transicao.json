@@ -1,6 +1,6 @@
 {
-  "baseURL": "http://127.0.0.1:4401",
-  "date": "2026-11-05T15:34:33.002Z",
+  "baseURL": "http://127.0.0.1:4405",
+  "date": "2026-11-05T19:10:03.397Z",
   "passo": 6,
   "limiarCanal": 16,
   "perfis": {
@@ -51,8 +51,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.15.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.5166,
-                "media": 0.2397
+                "p95": 0.4773,
+                "media": 0.2179
               }
             },
             {
@@ -62,8 +62,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.25.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.407,
-                "media": 0.1727
+                "p95": 0.3982,
+                "media": 0.1661
               }
             },
             {
@@ -118,7 +118,7 @@
               "convergiu": true,
               "luminancia": {
                 "p95": 0.002,
-                "media": 0.0018
+                "media": 0.0019
               }
             },
             {
@@ -128,8 +128,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.65.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.002,
-                "media": 0.0018
+                "p95": 0.0059,
+                "media": 0.0023
               }
             },
             {
@@ -139,8 +139,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.75.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.0691,
-                "media": 0.0251
+                "p95": 0.1443,
+                "media": 0.0637
               }
             },
             {
@@ -150,8 +150,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-saida-0.85.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.6787,
-                "media": 0.3351
+                "p95": 0.7305,
+                "media": 0.3617
               }
             },
             {
@@ -219,8 +219,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.15.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.6072,
-                "media": 0.2613
+                "p95": 0.5759,
+                "media": 0.2377
               }
             },
             {
@@ -230,8 +230,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.25.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.5171,
-                "media": 0.1892
+                "p95": 0.5095,
+                "media": 0.1822
               }
             },
             {
@@ -286,7 +286,7 @@
               "convergiu": true,
               "luminancia": {
                 "p95": 0.002,
-                "media": 0.0018
+                "media": 0.0019
               }
             },
             {
@@ -296,8 +296,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.65.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.002,
-                "media": 0.0018
+                "p95": 0.0063,
+                "media": 0.0023
               }
             },
             {
@@ -307,8 +307,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.75.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.0886,
-                "media": 0.0275
+                "p95": 0.1941,
+                "media": 0.0687
               }
             },
             {
@@ -318,8 +318,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S1-chegada-0.85.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.678,
-                "media": 0.2978
+                "p95": 0.7212,
+                "media": 0.3175
               }
             },
             {
@@ -353,13 +353,13 @@
           "zona": [
             "S3"
           ],
-          "yIni": 13510,
-          "yFim": 15308,
+          "yIni": 14590,
+          "yFim": 16388,
           "capturas": [
             {
               "t": 0,
               "tReal": 0.0006,
-              "y": 13510,
+              "y": 14590,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.00.png",
               "convergiu": true,
               "luminancia": {
@@ -370,7 +370,7 @@
             {
               "t": 0.05,
               "tReal": 0.05,
-              "y": 13599,
+              "y": 14679,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.05.png",
               "convergiu": true,
               "luminancia": {
@@ -381,29 +381,29 @@
             {
               "t": 0.15,
               "tReal": 0.15,
-              "y": 13779,
+              "y": 14859,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.15.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.6121,
-                "media": 0.2618
+                "p95": 0.5801,
+                "media": 0.2375
               }
             },
             {
               "t": 0.25,
               "tReal": 0.25,
-              "y": 13959,
+              "y": 15039,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.25.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.5198,
-                "media": 0.1881
+                "p95": 0.5117,
+                "media": 0.1809
               }
             },
             {
               "t": 0.35,
               "tReal": 0.35,
-              "y": 14139,
+              "y": 15219,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.35.png",
               "convergiu": true,
               "luminancia": {
@@ -414,7 +414,7 @@
             {
               "t": 0.42,
               "tReal": 0.42,
-              "y": 14265,
+              "y": 15345,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.42.png",
               "convergiu": true,
               "luminancia": {
@@ -425,7 +425,7 @@
             {
               "t": 0.45,
               "tReal": 0.45,
-              "y": 14319,
+              "y": 15399,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.45.png",
               "convergiu": true,
               "luminancia": {
@@ -436,7 +436,7 @@
             {
               "t": 0.55,
               "tReal": 0.55,
-              "y": 14499,
+              "y": 15579,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.55.png",
               "convergiu": true,
               "luminancia": {
@@ -447,51 +447,51 @@
             {
               "t": 0.62,
               "tReal": 0.62,
-              "y": 14625,
+              "y": 15705,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.62.png",
               "convergiu": true,
               "luminancia": {
                 "p95": 0.002,
-                "media": 0.0018
+                "media": 0.0019
               }
             },
             {
               "t": 0.65,
               "tReal": 0.65,
-              "y": 14679,
+              "y": 15759,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.65.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.002,
-                "media": 0.0018
+                "p95": 0.0066,
+                "media": 0.0023
               }
             },
             {
               "t": 0.75,
               "tReal": 0.75,
-              "y": 14859,
+              "y": 15939,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.75.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.0911,
-                "media": 0.0289
+                "p95": 0.1995,
+                "media": 0.0725
               }
             },
             {
               "t": 0.85,
               "tReal": 0.85,
-              "y": 15039,
+              "y": 16119,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.85.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.6965,
-                "media": 0.3153
+                "p95": 0.7405,
+                "media": 0.3363
               }
             },
             {
               "t": 0.95,
               "tReal": 0.95,
-              "y": 15219,
+              "y": 16299,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-0.95.png",
               "convergiu": true,
               "luminancia": {
@@ -502,7 +502,7 @@
             {
               "t": 1,
               "tReal": 0.9994,
-              "y": 15308,
+              "y": 16388,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/desktop/S3-saida-1.00.png",
               "convergiu": true,
               "luminancia": {
@@ -540,8 +540,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-saida-0.15.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.7012,
-                "media": 0.2905
+                "p95": 0.6982,
+                "media": 0.2864
               }
             },
             {
@@ -562,8 +562,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-saida-0.85.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.7732,
-                "media": 0.3866
+                "p95": 0.8096,
+                "media": 0.4046
               }
             }
           ]
@@ -587,8 +587,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-chegada-0.15.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.7141,
-                "media": 0.3324
+                "p95": 0.7122,
+                "media": 0.3276
               }
             },
             {
@@ -609,8 +609,8 @@
               "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S1-chegada-0.85.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.7205,
-                "media": 0.3411
+                "p95": 0.748,
+                "media": 0.3543
               }
             }
           ]
@@ -622,24 +622,24 @@
           "zona": [
             "S3"
           ],
-          "yIni": 12379,
-          "yFim": 14066,
+          "yIni": 13385,
+          "yFim": 15072,
           "capturas": [
             {
               "t": 0.15,
               "tReal": 0.1502,
-              "y": 12632,
+              "y": 13638,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S3-saida-0.15.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.7307,
-                "media": 0.3388
+                "p95": 0.7285,
+                "media": 0.3317
               }
             },
             {
               "t": 0.5,
               "tReal": 0.4997,
-              "y": 13222,
+              "y": 14228,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S3-saida-0.50.png",
               "convergiu": true,
               "luminancia": {
@@ -649,13 +649,13 @@
             },
             {
               "t": 0.85,
-              "tReal": 0.8499,
-              "y": 13813,
+              "tReal": 0.8498,
+              "y": 14819,
               "arquivo": "qa/screenshots/v11-fase-1/transicao/mobile/S3-saida-0.85.png",
               "convergiu": true,
               "luminancia": {
-                "p95": 0.7268,
-                "media": 0.3481
+                "p95": 0.7527,
+                "media": 0.3617
               }
             }
           ]
@@ -669,7 +669,7 @@
       "titulo": "(1) S1-saida: extremos coincidem e janela do preto é preta",
       "ok": true,
       "inconclusivo": false,
-      "ms": 47,
+      "ms": 45,
       "evidencia": {
         "diff t0,05 vs t0 (%)": 0.586,
         "diff t0,95 vs t1 (%)": 0,
@@ -689,7 +689,7 @@
       "titulo": "(1) S1-chegada: extremos coincidem e janela do preto é preta",
       "ok": true,
       "inconclusivo": false,
-      "ms": 49,
+      "ms": 38,
       "evidencia": {
         "diff t0,05 vs t0 (%)": 0.049,
         "diff t0,95 vs t1 (%)": 0,
@@ -709,7 +709,7 @@
       "titulo": "(1) S3-saida: extremos coincidem e janela do preto é preta",
       "ok": true,
       "inconclusivo": false,
-      "ms": 40,
+      "ms": 48,
       "evidencia": {
         "diff t0,05 vs t0 (%)": 0.039,
         "diff t0,95 vs t1 (%)": 0,
@@ -729,7 +729,7 @@
       "titulo": "(2) S1-saida: regras do loop e do filme (passo 6px)",
       "ok": true,
       "inconclusivo": false,
-      "ms": 5315,
+      "ms": 5127,
       "evidencia": {
         "amostras": 298,
         "videoExiste": true,
@@ -737,21 +737,21 @@
         "quadrosNaFaixa": [
           0
         ],
-        "tempoMin": 1.775048,
-        "tempoMax": 1.775048,
+        "tempoMin": 1.688171,
+        "tempoMax": 1.688171,
         "todosPausados": true,
         "algumAtivo": false,
-        "tempoMaxDepoisDoPrimeiro": 1.775048,
-        "tempoMinDepoisDoPrimeiro": 1.775048
+        "tempoMaxDepoisDoPrimeiro": 1.688171,
+        "tempoMinDepoisDoPrimeiro": 1.688171
       }
     },
     {
       "titulo": "(2) S1-chegada: regras do loop e do filme (passo 6px)",
       "ok": true,
       "inconclusivo": false,
-      "ms": 7275,
+      "ms": 7225,
       "evidencia": {
-        "amostras": 291,
+        "amostras": 290,
         "videoExiste": true,
         "videoReadyState": 4,
         "quadrosNaFaixa": [],
@@ -764,7 +764,7 @@
         "depoisDaFaixa": {
           "ativo": true,
           "paused": false,
-          "currentTime": 1.409624,
+          "currentTime": 1.409766,
           "readyState": 4
         }
       }
@@ -773,27 +773,27 @@
       "titulo": "(2) S3-saida: regras do loop e do filme (passo 6px)",
       "ok": true,
       "inconclusivo": false,
-      "ms": 5940,
+      "ms": 5640,
       "evidencia": {
-        "amostras": 293,
+        "amostras": 291,
         "videoExiste": true,
         "videoReadyState": 4,
         "quadrosNaFaixa": [
           0
         ],
-        "tempoMin": 2.328625,
-        "tempoMax": 2.328625,
+        "tempoMin": 2.219308,
+        "tempoMax": 2.219308,
         "todosPausados": true,
         "algumAtivo": false,
-        "tempoMaxDepoisDoPrimeiro": 2.328625,
-        "tempoMinDepoisDoPrimeiro": 2.328625
+        "tempoMaxDepoisDoPrimeiro": 2.219308,
+        "tempoMinDepoisDoPrimeiro": 2.219308
       }
     },
     {
       "titulo": "(3) S1-saida: ida e volta em 6px e entrada pelo lado oposto geram o mesmo canvas",
       "ok": true,
       "inconclusivo": false,
-      "ms": 20621,
+      "ms": 20289,
       "evidencia": [
         {
           "t": 0.3,
@@ -813,7 +813,7 @@
       "titulo": "(3) S1-chegada: ida e volta em 6px e entrada pelo lado oposto geram o mesmo canvas",
       "ok": true,
       "inconclusivo": false,
-      "ms": 21591,
+      "ms": 21345,
       "evidencia": [
         {
           "t": 0.3,
@@ -833,17 +833,17 @@
       "titulo": "(3) S3-saida: ida e volta em 6px e entrada pelo lado oposto geram o mesmo canvas",
       "ok": true,
       "inconclusivo": false,
-      "ms": 21553,
+      "ms": 21231,
       "evidencia": [
         {
           "t": 0.3,
-          "y": 14049,
+          "y": 15129,
           "A~B (%)": 0,
           "A~C (%)": 0
         },
         {
           "t": 0.7,
-          "y": 14769,
+          "y": 15849,
           "A~B (%)": 0,
           "A~C (%)": 0
         }
@@ -853,7 +853,7 @@
       "titulo": "(4) S1-saida: rede lenta (S1 bloqueado) segura o preto e o destino nasce sem salto",
       "ok": true,
       "inconclusivo": false,
-      "ms": 5519,
+      "ms": 5517,
       "evidencia": {
         "p95 luminancia t0,5 / t0,8 (bloqueado)": [
           0.002,
@@ -866,18 +866,18 @@
         "loopAtivoBloqueado": {
           "ativo": false,
           "paused": true,
-          "currentTime": 1.478332
+          "currentTime": 1.48034
         },
         "diff vs final (%) nas 3 capturas": [
-          87.445,
-          87.411,
-          13.097
+          99.736,
+          99.744,
+          0.094
         ],
-        "maior degrau entre capturas (%)": 84.359,
+        "maior degrau entre capturas (%)": 97.851,
         "intervaloMs": [
           0,
-          178,
-          338
+          160,
+          327
         ]
       }
     },
@@ -885,7 +885,7 @@
       "titulo": "(4) S3-saida: rede lenta (S3 bloqueado) segura o preto e o destino nasce sem salto",
       "ok": true,
       "inconclusivo": false,
-      "ms": 5899,
+      "ms": 5903,
       "evidencia": {
         "p95 luminancia t0,5 / t0,8 (bloqueado)": [
           0.002,
@@ -898,18 +898,18 @@
         "loopAtivoBloqueado": {
           "ativo": false,
           "paused": true,
-          "currentTime": 0.13063
+          "currentTime": 0.218772
         },
         "diff vs final (%) nas 3 capturas": [
-          84.178,
-          84.166,
-          81.869
+          94.936,
+          94.931,
+          17.23
         ],
-        "maior degrau entre capturas (%)": 70.378,
+        "maior degrau entre capturas (%)": 89.832,
         "intervaloMs": [
           0,
-          165,
-          334
+          159,
+          328
         ]
       }
     }
