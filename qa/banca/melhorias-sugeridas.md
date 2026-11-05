@@ -38,11 +38,25 @@ Origem entre parênteses. IDs M (médio) e L (baixo), por rodada.
 - **M15** · LCP mobile 3,32 s (meta de MOTION.md: < 2,5 s); elemento LCP `.rov-camadas__texto`; 4,1 s de main
   thread, reflows forçados. (testador)
 
+- **M16** · (introduzido pela correção B1, apontado pelo revisor) O véu escuro atrás do texto do hero tem borda direita
+  visível (x≈770 px em 1440; x≈365 px em 390), corta a andorinha e encosta na base do "R" do ROV em 1280×720; a
+  tarja do "primeiro." virou navy (a marca usa tarja clara). Conflito para o Tony decidir: contraste AA (regra fixa
+  do CLAUDE.md) × pedido anterior "hero sem véu e sem sombra". Opções: esfumar a borda direita e começar o véu abaixo
+  do ROV; ou tirar o véu e manter só a tarja e o botão com fundo. (revisor r1)
+- **M17** · Botão principal "Agendar diagnóstico" mede 3,40:1 (branco sobre `#FF6A00`, ~16 px semibold) em todas as
+  telas — preexistente (ver M12). Escurecer o laranja do botão (ex. `#C95200`) ou texto ≥ 18,66 px negrito. (revisor r1)
+
 ### BAIXO
 - **L1** · Truncar o nome no limite pode partir um emoji e gerar `URI malformed` (WhatsApp não abre; só via
   DevTools) (`src/scripts/effects/formulario.ts:16`, `src/config/site.ts:58`). (hacker)
 - **L2** · Menu mobile fecha mas continua anunciado como "Fechar menu" (`Header.astro:124`). (usuário confuso)
 - **L3** · Letras pequenas: indicador de rolagem 11 px, hora da conversa 12 px, etapas compactadas 15,2 px no
   desktop. (usuário mais velho)
+- **L5** · `decodeURIComponent` sem `try/catch` em `pousarNaAncora` (`src/scripts/effects/cenas.ts:278`): hash
+  malformado gera `URIError` no console (página segue funcionando). (revisor r1)
+- **L6** · `/#prova` direto pousa no fim da cena de `#por-que`, com a prova fora da tela (preexistente; não está no
+  menu). (revisor r1)
+- **L7** · `location.hash='#inicio'` com a página rolada não volta ao topo (o clique no header funciona;
+  preexistente). (revisor r1)
 - **L4** · O chunk do formulário carrega todo o `copy.ts` (12 de 17 KB) (`formulario.ts:2`). Exportar só o
   necessário. (programador sênior)
