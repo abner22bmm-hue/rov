@@ -538,29 +538,42 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       return ok;
     }
     // Placeholder (MOTION.md): crossfade do fim do trecho anterior (último quadro, ou o céu dele se também for
-    // placeholder) para o céu deste, com leve zoom, e nuvens de meio-tom passando no meio da viagem.
-    const zoom = 1 + 0.06 * progresso;
+    // placeholder) para o céu deste nos primeiros 20%, sem foto congelada sob o restante do texto.
+    const mistura = Math.min(1, progresso / 0.2);
+    const zoom = 1 + 0.06 * mistura;
     degradeDoCapitulo(trecho, true);
-    if (anterior) {
+    if (anterior && mistura < 1) {
       const de = fimDe(anterior);
-      if (de) pintor.cobrir(de, anterior.focus, zoom, 1 - progresso);
-      else if (anterior.source === 'placeholder') degradeDoCapitulo(anterior, true, 1 - progresso);
+      if (de) pintor.cobrir(de, anterior.focus, zoom, 1 - mistura);
+      else if (anterior.source === 'placeholder') degradeDoCapitulo(anterior, true, 1 - mistura);
     }
     // Saindo de um quadro de vídeo, as nuvens só ganham força quando a foto já sumiu (pontos sobre a foto pesam).
-    nuvensDaViagem(trecho, progresso, anterior?.source === 'video' ? progresso : 1);
+    nuvensDaViagem(trecho, progresso, anterior?.source === 'video' ? mistura : 1);
     dissolverLoops(estado);
     return true;
   }
 
   /**
    * Nuvens do placeholder: entram por baixo, cruzam o meio da tela na metade da viagem e saem por cima.
-   * Somem nas pontas (alfa 0 com progresso 0 e 1), então nunca ficam atrás do texto parado de uma seção.
+   * Somem nas pontas; no desktop, ficam só na metade direita para proteger a coluna de leitura.
    */
   function nuvensDaViagem(trecho: ChapterEntry, progresso: number, peso: number): void {
-    const alpha = 0.55 * peso * Math.sin(Math.PI * progresso);
+    const mobile = document.documentElement.clientWidth < motion.mobileBreakpoint;
+    const alpha = motion.placeholderNuvensAlpha[mobile ? 'mobile' : 'desktop'] * peso * Math.sin(Math.PI * progresso);
     if (alpha < 0.01) return;
     const folha = nuvens.preparar(document.documentElement.clientWidth, document.documentElement.clientHeight);
-    if (folha) pintor.camada(folha, progresso, alpha, trecho.order % 2 === 1);
+    if (!folha) return;
+    if (mobile) pintor.camada(folha, progresso, alpha, trecho.order % 2 === 1);
+    else {
+      // Recorta a fonte e o destino, sem clip nem mudança na API do pintor.
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(folha, folha.width / 2, progresso * folha.height / 2, folha.width / 2, folha.height / 2,
+        canvas.width / 2, 0, canvas.width / 2, canvas.height);
+      ctx.restore();
+    }
   }
 
   let ultimoQuadroAvisado = '';
@@ -755,20 +768,28 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       return passados;
     },
     irPara(alvo, imediato = false) {
+      // O layout pode ter crescido desde a última medição (fontes, acordeão ou reconstrução de cenas).
+      linha.medir();
       const el = typeof alvo === 'string' ? seletorSeguro(alvo) : alvo instanceof HTMLElement ? alvo : null;
       const cena = el?.closest<HTMLElement>('.cena.cena--ativa') ?? el?.querySelector<HTMLElement>('.cena.cena--ativa');
       // A âncora pousa no platô final: o scrub mantém palavras e cards revelados depois do salto.
       // Celular: só o bloco de topo fica preso; o platô é o fim desse percurso (mesma conta do ScrollTrigger).
       const caixa = cena ? null : (el?.closest<HTMLElement>('.cena--mobile-topo') ?? el?.querySelector<HTMLElement>('.cena--mobile-topo') ?? null);
       const palcoTopo = caixa?.querySelector<HTMLElement>(':scope > [data-cena-mobile-palco]');
-      const destino = el?.id === 'inicio' || el?.closest('.prende')
+      const rem = parseFloat(getComputedStyle(raiz).fontSize);
+      const header = document.querySelector<HTMLElement>('[data-header]');
+      const recuo = (header?.offsetHeight ?? 0) + rem;
+      const posicao = el?.id === 'inicio' || el?.closest('.prende')
         ? 0
         : cena
           ? Math.max(0, cena.getBoundingClientRect().top + window.scrollY + cena.offsetHeight - window.innerHeight)
           : caixa && palcoTopo
             ? Math.max(0, caixa.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(palcoTopo).top) || 84)
               + caixa.offsetHeight - palcoTopo.offsetHeight)
-            : alvo;
+            : el
+              ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - recuo)
+              : alvo;
+      const destino = typeof posicao === 'number' ? linha.foraDaFaixa(posicao) : posicao;
       navegandoPorAncora = true;
       // Se outro scrollTo interromper este, o onComplete não roda: a trava do hero não pode ficar desligada
       // para sempre (banca, rodada 2, M1).
@@ -785,6 +806,16 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         onComplete: () => {
           navegandoPorAncora = false;
           window.clearTimeout(fimAncora);
+          ScrollTrigger.update();
+          // O pouso pode deixar um card visível antes do gatilho de entrada (80% da tela).
+          // Conclui as entradas desse conteúdo sem adiantar cenas nem os cards sincronizados por cue.
+          for (const item of el?.querySelectorAll<HTMLElement>('[data-entra]') ?? []) {
+            if (item.closest('[data-cue], [data-cena-controlado]')) continue;
+            const rect = item.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0 && rect.bottom > recuo && rect.top < window.innerHeight) {
+              for (const tween of gsap.getTweensOf(item)) tween.totalProgress(1);
+            }
+          }
         },
       });
     },

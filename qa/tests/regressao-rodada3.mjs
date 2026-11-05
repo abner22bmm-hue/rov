@@ -184,7 +184,9 @@ await suite('regressao-rodada3', async ({ browser, test }) => {
       check.ok(state.h2.visible, `título fora da viewport (top: ${state.h2.top})`);
       check.ok(state.h2.opacity >= 0.95, `título com opacidade baixa: ${state.h2.opacity}`);
       check.deepEqual(state.hiddenInView, [], 'elementos com opacidade baixa');
-      check.ok(state.y > 42000, `pouso prematuro antes do layout final: y=${state.y} (esperado > 42000)`);
+      // v11: a altura da página mudou; em vez de um y fixo, o pouso precisa deixar a seção no topo da tela
+      // depois do layout final (título visível acima já conferido; aqui, não pode estar longe abaixo do topo).
+      check.ok(state.h2.top < 900 * 0.6, `pouso prematuro antes do layout final: título em top=${state.h2.top}`);
       check.ok(state.scrollWidth <= 1441);
       check.deepEqual(errors, []);
 

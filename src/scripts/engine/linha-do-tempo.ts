@@ -42,13 +42,21 @@ export class LinhaDoTempo {
   private secaoApos: (string | null)[] = [];
   /** A partir daqui vale o loop do rodapé (LF). */
   private inicioRodape = Number.POSITIVE_INFINITY;
+  private sondaVh?: HTMLElement;
 
   constructor(private readonly manifest: Manifest) {}
 
   /** Recalcula posições (chamar no load, resize e quando o layout muda). */
   medir(): void {
     const porId = new Map(this.manifest.chapters.map((c) => [c.id, c]));
-    const vh = window.innerHeight;
+    // O vh do layout é estável quando a barra do navegador muda só a viewport visível no celular.
+    if (!this.sondaVh) {
+      this.sondaVh = document.createElement('div');
+      this.sondaVh.style.cssText = 'position:absolute;top:0;left:0;height:100vh;width:0;visibility:hidden;pointer-events:none';
+      this.sondaVh.setAttribute('aria-hidden', 'true');
+      document.body.append(this.sondaVh);
+    }
+    const vh = this.sondaVh.offsetHeight;
     const modoRolagem = motion.transitions.modo === 'rolagem';
     const percursoPx = modoRolagem ? (motion.transitions.percursoVh / 100) * vh : 0;
     this.zonas = [];
@@ -67,7 +75,7 @@ export class LinhaDoTempo {
       const loopInicio = modoRolagem && secaoAntes ? this.loopVideo(secaoAntes) : undefined;
       const loopFim = modoRolagem && secaoDepois ? this.loopVideo(secaoDepois) : undefined;
       const spanPx = Math.max(1, el.offsetHeight);
-      // Mede a altura real, inclusive os +50vh da .fixa: cada transição conserva seus 70vh.
+      // Mede a altura real da zona: cada transição conserva seu percurso em vh CSS.
       // O restante mantém a distribuição dos trechos e dos cues, proporcional à duração do filme.
       const faixaInicio = loopInicio ? percursoPx / spanPx : 0;
       const faixaFim = loopFim ? percursoPx / spanPx : 0;
@@ -87,6 +95,21 @@ export class LinhaDoTempo {
     }
     const rodape = document.querySelector<HTMLElement>('[data-section="rodape"]');
     this.inicioRodape = rodape ? rodape.getBoundingClientRect().top + window.scrollY - vh * 0.5 : Number.POSITIVE_INFINITY;
+  }
+
+  /** Avança até depois da faixa, inclusive se a borda já pertencer à transição da próxima zona. */
+  foraDaFaixa(scrollY: number): number {
+    let destino = scrollY;
+    for (let i = 0; i < this.zonas.length * 2; i++) {
+      const estado = this.estado(destino);
+      if (estado.tipo !== 'viagem' || !estado.transicao) return destino;
+      const limite = this.limites[this.zonas.indexOf(estado.zona)];
+      if (!limite) return destino;
+      destino = estado.transicao.sentido === 'saida'
+        ? limite.inicio + estado.zona.faixaInicio * (limite.fim - limite.inicio) + 1
+        : limite.fim + 1;
+    }
+    return destino;
   }
 
   /** Estado do filme para a posição de scroll dada. */
