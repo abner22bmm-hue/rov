@@ -95,7 +95,7 @@ export class LinhaDoTempo {
     if (loopRodape && scrollY >= this.inicioRodape) return { tipo: 'loop', loop: loopRodape, secao: 'rodape' };
     const loopHero = this.loop('hero');
     const primeiro = this.limites[0];
-    if (!primeiro || scrollY < primeiro.inicio) {
+    if (!primeiro || scrollY <= primeiro.inicio) {
       if (loopHero) return { tipo: 'loop', loop: loopHero, secao: 'hero' };
       const t = this.manifest.chapters[0];
       if (!t) throw new Error('Manifest sem trechos');
@@ -110,7 +110,7 @@ export class LinhaDoTempo {
         return this.naZona(zona, p, i);
       }
       const proximo = this.limites[i + 1];
-      if (!proximo || scrollY < proximo.inicio) {
+      if (!proximo || scrollY < proximo.inicio || (scrollY === proximo.inicio && this.zonas[i + 1]!.faixaInicio > 0)) {
         const ultimo = zona.trechos[zona.trechos.length - 1];
         if (!ultimo) continue;
         const secao = ultimo.section ?? '';

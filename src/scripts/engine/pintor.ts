@@ -68,6 +68,18 @@ export class Pintor {
     this.desintegrador.preparar(tela, posicao);
   }
 
+  congelarSaida(imgLoop: Imagem | null, chave: string, usarReserva: boolean): boolean {
+    return this.desintegrador.congelarSaida(imgLoop ?? (usarReserva ? this.canvas : null), chave);
+  }
+
+  /** Mantém a origem visível durante a busca do instante de retomada do vídeo. */
+  mostrarSaidaCongelada(chave: string, posicao: [number, number]): boolean {
+    const img = this.desintegrador.saidaCongelada(chave);
+    if (!img) return false;
+    this.cobrirComoCss(img, posicao);
+    return true;
+  }
+
   limparTransicao(): void {
     this.desintegrador.limparCongelamento();
   }

@@ -38,7 +38,7 @@ function secaoTemLoopVideo(secao: SectionId | null | undefined): boolean {
     const idMapa = motion.loopPorSecao[secao];
     return Boolean(idMapa && manifest.loops.some((l) => l.id === idMapa && l.source === 'video'));
   }
-  return secao === 'hero' || Boolean(motion.loopPorSecao[secao]);
+  return false; // Sem manifest, todos os loops do motor são placeholders: não há transição com vídeo.
 }
 
 /** Zonas de viagem na ordem do filme: trechos com section null se juntam ao seguinte. */

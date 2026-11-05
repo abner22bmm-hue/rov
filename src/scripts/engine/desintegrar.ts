@@ -4,6 +4,7 @@ type Tela = 'desktop' | 'mobile';
 
 export class Desintegrador {
   private readonly loop = document.createElement('canvas');
+  private readonly loopChegada = document.createElement('canvas');
   private readonly origem = document.createElement('canvas');
   private readonly comp = document.createElement('canvas');
   private readonly mascara = document.createElement('canvas');
@@ -12,6 +13,7 @@ export class Desintegrador {
   private readonly amostra = document.createElement('canvas');
   private readonly nevoa = document.createElement('canvas');
   private readonly lctx = this.loop.getContext('2d')!;
+  private readonly lcctx = this.loopChegada.getContext('2d')!;
   private readonly octx = this.origem.getContext('2d')!;
   private readonly cctx = this.comp.getContext('2d')!;
   private readonly mctx = this.mascara.getContext('2d')!;
@@ -25,7 +27,10 @@ export class Desintegrador {
   /** [y, altura, deslocamento] em pixels do buffer. */
   private fatias = new Float32Array(0);
   private chave = '';
+  private chaveSaida = '';
+  private chaveChegada = '';
   private origemPronta = false;
+  private franjaPronta = false;
   private largura = 0;
   private altura = 0;
   private focoX = -1;
@@ -49,7 +54,34 @@ export class Desintegrador {
 
   limparCongelamento(): void {
     this.chave = '';
+    this.chaveSaida = '';
+    this.chaveChegada = '';
     this.origemPronta = false;
+  }
+
+  /** Captura antes de pintar o filme: sem vídeo/pôster, conserva a imagem que já estava visível. */
+  congelarSaida(fonte: Imagem | null, chave: string): boolean {
+    return this.congelarLoop(fonte, chave, 'saida');
+  }
+
+  saidaCongelada(chave: string): HTMLCanvasElement | null {
+    return this.chaveSaida === chave ? this.loop : null;
+  }
+
+  private congelarLoop(fonte: Imagem | null, chave: string, sentido: 'saida' | 'chegada'): boolean {
+    const anterior = sentido === 'saida' ? this.chaveSaida : this.chaveChegada;
+    if (anterior === chave) return true;
+    if (!fonte) return false;
+    const w = fonte instanceof HTMLVideoElement ? fonte.videoWidth : fonte.width;
+    const h = fonte instanceof HTMLVideoElement ? fonte.videoHeight : fonte.height;
+    if (!w || !h) return false;
+    const buf = sentido === 'saida' ? this.loop : this.loopChegada;
+    const ctx = sentido === 'saida' ? this.lctx : this.lcctx;
+    buf.width = w; buf.height = h;
+    ctx.drawImage(fonte, 0, 0, w, h);
+    if (sentido === 'saida') this.chaveSaida = chave;
+    else this.chaveChegada = chave;
+    return true;
   }
 
   /** Prepara texturas no tempo ocioso, antes de o usuário entrar na transição. */
@@ -74,70 +106,72 @@ export class Desintegrador {
     chaveTransicao: string,
     filmePronto: boolean,
   ): boolean {
-    this.preparar(tela, focoLoop);
-    const lw = this.largura, lh = this.altura;
     const cw = canvasDestino.width, ch = canvasDestino.height;
     if (cw <= 0 || ch <= 0) return false;
     if (this.chave !== chaveTransicao) {
       this.chave = chaveTransicao;
       this.origemPronta = false;
-      this.loop.width = this.loop.height = 0;
     }
-    if (!this.loop.width && fonteLoop) {
-      // Guarda o quadro inteiro: um resize pode refazer o recorte sem capturar outro instante do vídeo.
-      this.loop.width = fonteLoop instanceof HTMLVideoElement ? fonteLoop.videoWidth : fonteLoop.width;
-      this.loop.height = fonteLoop instanceof HTMLVideoElement ? fonteLoop.videoHeight : fonteLoop.height;
-      this.lctx.drawImage(fonteLoop, 0, 0, this.loop.width, this.loop.height);
-    }
-    if (!this.loop.width) return false;
-    if (!this.origemPronta && (sentido === 'saida' || filmePronto)) {
-      if (sentido === 'saida') desenharCoverCss(this.octx, this.loop, lw, lh, focoLoop);
-      else this.octx.drawImage(canvasDestino, 0, 0, lw, lh);
-      this.origemPronta = true;
-      this.prepararFranja();
-    }
-    if (sentido === 'chegada' && (!filmePronto || !this.origemPronta)) return false;
+    // Duas pontas independentes: rebobinar L2 na chegada não pode apagar a captura da saída.
+    if (!this.congelarLoop(fonteLoop, chaveTransicao, sentido)) return false;
+    const loop = sentido === 'saida' ? this.loop : this.loopChegada;
+    if (sentido === 'chegada' && !filmePronto) return false;
     const t = filmePronto ? limitar(progresso, 0, 1) : 0;
     if (t === 0) {
-      if (sentido === 'saida') desenharCoverCss(ctx, this.loop, cw, ch, focoLoop);
+      if (sentido === 'saida') desenharCoverCss(ctx, loop, cw, ch, focoLoop);
       return true;
     }
-    if (sentido === 'chegada') desenharCoverCss(ctx, this.loop, cw, ch, focoLoop);
-    if (t >= 0.9) return true; // Últimos 10% totalmente nítidos, sem efeito residual.
-
-    this.cctx.globalCompositeOperation = 'source-over';
-    this.cctx.clearRect(0, 0, lw, lh);
-    this.cctx.drawImage(this.origem, 0, 0);
-    const arrasto = envelope(t, 0.12, 0.32, 0.52);
-    if (arrasto > 0) {
-      for (let i = 0; i < this.fatias.length; i += 3) {
-        const y = this.fatias[i]!, h = this.fatias[i + 1]!;
-        const dx = this.fatias[i + 2]! * arrasto;
-        // A base é contínua; fatias de 2–6 px não deixam as lacunas da implementação inicial.
-        this.cctx.drawImage(this.origem, 0, y, lw, h, dx, y, lw, h);
-      }
+    if (t >= 0.9) {
+      if (sentido === 'chegada') desenharCoverCss(ctx, loop, cw, ch, focoLoop);
+      return true; // Últimos 10% nítidos, sem preparar ou compor camadas invisíveis.
     }
-    this.mctx.globalCompositeOperation = 'source-over';
-    this.mctx.globalAlpha = 1;
-    this.mctx.fillStyle = '#fff';
-    this.mctx.fillRect(0, 0, lw, lh);
-    this.mctx.globalCompositeOperation = 'destination-out';
-    this.mctx.globalAlpha = suave(0.1, 0.3, t);
-    this.mctx.fillStyle = this.textura!;
-    this.mctx.fillRect(0, 0, lw, lh);
-    this.mctx.globalAlpha = 1;
-    this.mctx.globalCompositeOperation = 'destination-in';
-    this.mctx.fillStyle = this.erosao[Math.min(90, Math.round(t * 100))]!;
-    this.mctx.fillRect(0, 0, lw, lh);
-    this.cctx.globalCompositeOperation = 'destination-in';
-    this.cctx.drawImage(this.mascara, 0, 0);
-    this.cctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(this.comp, 0, 0, cw, ch);
+    this.preparar(tela, focoLoop);
+    const lw = this.largura, lh = this.altura;
+    if (!this.origemPronta) {
+      if (sentido === 'saida') desenharCoverCss(this.octx, loop, lw, lh, focoLoop);
+      else this.octx.drawImage(canvasDestino, 0, 0, lw, lh);
+      this.origemPronta = true;
+      this.franjaPronta = false;
+    }
+    if (sentido === 'chegada') desenharCoverCss(ctx, loop, cw, ch, focoLoop);
+
+    // Depois de 72%, a máscara já é transparente: só o pequeno resíduo focal ainda precisa desenhar.
+    if (t < 0.72) {
+      this.cctx.globalCompositeOperation = 'source-over';
+      this.cctx.clearRect(0, 0, lw, lh);
+      this.cctx.drawImage(this.origem, 0, 0);
+      const arrasto = envelope(t, 0.12, 0.32, 0.52);
+      if (arrasto > 0) {
+        for (let i = 0; i < this.fatias.length; i += 3) {
+          const y = this.fatias[i]!, h = this.fatias[i + 1]!;
+          const dx = this.fatias[i + 2]! * arrasto;
+          // A base é contínua; fatias de 2–6 px não deixam as lacunas da implementação inicial.
+          this.cctx.drawImage(this.origem, 0, y, lw, h, dx, y, lw, h);
+        }
+      }
+      this.mctx.globalCompositeOperation = 'source-over';
+      this.mctx.globalAlpha = 1;
+      this.mctx.fillStyle = '#fff';
+      this.mctx.fillRect(0, 0, lw, lh);
+      this.mctx.globalCompositeOperation = 'destination-out';
+      this.mctx.globalAlpha = suave(0.1, 0.3, t);
+      this.mctx.fillStyle = this.textura!;
+      this.mctx.fillRect(0, 0, lw, lh);
+      this.mctx.globalAlpha = 1;
+      this.mctx.globalCompositeOperation = 'destination-in';
+      this.mctx.fillStyle = this.erosao[Math.min(90, Math.round(t * 100))]!;
+      this.mctx.fillRect(0, 0, lw, lh);
+      this.cctx.globalCompositeOperation = 'destination-in';
+      this.cctx.drawImage(this.mascara, 0, 0);
+      this.cctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(this.comp, 0, 0, cw, ch);
+    }
 
     ctx.save();
     // Microfranja só nas bordas de alto contraste junto ao foco (2–4 px CSS).
     const franja = envelope(t, 0, 0.07, 0.2);
     if (franja > 0 && tela === 'desktop') {
+      if (!this.franjaPronta) { this.prepararFranja(); this.franjaPronta = true; }
       ctx.globalAlpha = franja * 0.6;
       ctx.drawImage(this.franja, 0, 0, cw, ch);
     }
@@ -284,7 +318,8 @@ export class Desintegrador {
     const pixels = this.actx.getImageData(0, 0, 160, 100).data;
     for (let y = 1; y < 99; y++) {
       for (let x = 1; x < 159; x++) {
-        if (Math.hypot((x / 160 - this.focoX) / 0.24, (y / 100 - this.focoY) / 0.35) > 1) continue;
+        const dx = (x / 160 - this.focoX) / 0.24, dy = (y / 100 - this.focoY) / 0.35;
+        if (dx * dx + dy * dy > 1) continue;
         const i = (y * 160 + x) * 4;
         const contraste = Math.abs(pixels[i]! - pixels[i - 4]!) + Math.abs(pixels[i + 1]! - pixels[i - 3]!) + Math.abs(pixels[i + 2]! - pixels[i - 2]!);
         if (contraste < 95) continue;
