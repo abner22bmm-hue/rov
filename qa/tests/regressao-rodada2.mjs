@@ -101,7 +101,13 @@ async function sectionState(page, id) {
       const r = el.getBoundingClientRect();
       return r.width && r.height && r.bottom > 80 && r.top < innerHeight;
     });
+    // Plano v11 2f: a âncora nunca pousa dentro de uma faixa de transição e o título fica abaixo do cabeçalho.
+    const titulo = root.querySelector('h2');
+    const headerH = document.querySelector('[data-header]')?.getBoundingClientRect().bottom || 0;
+    const estado = window.rovMotor?.estado();
     return { id, y: scrollY, activeScene: Boolean(scene), mobileScene: Boolean(mobileScene),
+      transicao: estado?.transicao ? { sentido: estado.transicao.sentido, progresso: estado.transicao.progresso } : null,
+      headerH, tituloTop: titulo ? titulo.getBoundingClientRect().top : null,
       expectedY: scene ? scene.getBoundingClientRect().top + scrollY + scene.offsetHeight - innerHeight : null,
       visible: visible.length,
       hidden: visible.filter(el => opacity(el) < 0.95 || getComputedStyle(el).visibility !== 'visible')
@@ -134,6 +140,8 @@ await suite('regressao-rodada2', async ({ browser, test }) => {
         await page.screenshot({ path: screenshotPath(`B2-${width}-${id}`) });
         check.ok(state.visible > 0, 'nenhum conteúdo da seção está na viewport');
         check.deepEqual(state.hidden, [], 'conteúdo ainda oculto no destino');
+        check.equal(state.transicao, null, 'a âncora pousou dentro de uma faixa de transição');
+        if (state.tituloTop !== null) check.ok(state.tituloTop >= state.headerH - 1, `título em top=${state.tituloTop.toFixed(0)} atrás do cabeçalho (${state.headerH.toFixed(0)})`);
         if (state.activeScene) check.ok(Math.abs(state.y - state.expectedY) < 5, 'não pousou no fim da cena');
         check.ok(state.scrollWidth <= width + 1); check.deepEqual(errors, []);
         return state;
@@ -162,6 +170,9 @@ await suite('regressao-rodada2', async ({ browser, test }) => {
           return { motor: document.documentElement.classList.contains('motor-ativo'),
             scenes: document.querySelectorAll('.cena--ativa,.cena--mobile-topo').length,
             splitWords: document.querySelectorAll('span.palavra').length,
+            // Fase 2: zona vazia do hero oculta e `.zona--trecho` colapsada (vale 0 elementos no build de F0).
+            zonasVisiveis: [...document.querySelectorAll('.zona:not(.zona--trecho)')].filter(z => z.checkVisibility()).length,
+            zonasAbertas: [...document.querySelectorAll('.zona--trecho')].filter(z => z.offsetHeight > 0 && (getComputedStyle(z).minHeight !== '0px' || getComputedStyle(z).paddingTop !== '0px')).length,
             hero: ['.hero__texto', '.hero__scroll'].map(selector => {
               const el = document.querySelector(selector), cs = getComputedStyle(el);
               return { selector, opacity: cs.opacity, visibility: cs.visibility };
@@ -169,6 +180,7 @@ await suite('regressao-rodada2', async ({ browser, test }) => {
         });
         await page.screenshot({ path: screenshotPath(`B3-${width}-${y}`) });
         check.equal(state.motor, false); check.equal(state.scenes, 0); check.equal(state.splitWords, 0);
+        check.equal(state.zonasVisiveis, 0); check.equal(state.zonasAbertas, 0);
         for (const item of state.hero) { check.equal(item.opacity, '1'); check.equal(item.visibility, 'visible'); }
         check.ok(state.checked > 100); check.deepEqual(state.hidden, []); check.deepEqual(errors, []);
         return state;
