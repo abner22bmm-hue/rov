@@ -34,3 +34,5 @@ Itens em que o trabalho travou por mais de ~30 minutos. Formato: data · item ·
 - **Obs. de ambiente:** o classificador de permissões desta sessão recusou `codex exec --yolo` ("agente inseguro").
   Os testadores rodam com `-s workspace-write`, rede liberada e `--add-dir /tmp/banca-<papel>` (sondagem: Chromium,
   localhost:4100 e prints funcionam no sandbox).
+- **Atualização (~02:45 UTC):** o Tony mandou parar de usar o Codex. A rodada 3 foi relançada com Gemini 3.8 Flash High
+  (agy); a retomada do Codex foi cancelada. Ver DECISIONS.md.

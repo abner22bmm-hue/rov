@@ -82,3 +82,25 @@ Origem entre parênteses. IDs M (médio) e L (baixo), por rodada.
 - **L9** · Mudar só a altura da janela no celular (390×844 → 390×700) depois de `/#solucoes`, ou girar para paisagem,
   deixa o título fora da tela (`src/scripts/effects/cenas.ts`, `aoRedimensionar`/`repousar`). Sem laço nem puxão.
   Refazer o pouso também quando só a altura muda, ou reancorar pelo id da seção. (revisor r2)
+
+## Rodada 3 (testadores Gemini 3.8 Flash; achados do programador sênior, não verificados um a um)
+
+### MÉDIO
+- **M21** · Corrida entre `pararEfeitos()` e `iniciarEfeitos()`: `emAndamento` fica preso a uma geração antiga se a
+  parada chega durante um import dinâmico (`src/scripts/effects/index.ts:51-78`). Zerar `emAndamento` na parada ou
+  amarrá-lo à geração. (programador sênior)
+- **M22** · Na chegada da transição, `currentTime = 0` é reaplicado a cada quadro sem checar `seeking`
+  (`src/scripts/engine/motor.ts:407-415`). Proteger com `!v.seeking`. (programador sênior)
+- **M23** · `cenas.ts` `destroy()` desmonta percursos sem emitir `rov:cenas-desmontar`; efeitos dependentes
+  (`swallow-sketch.ts`, `entradas.ts`) podem ficar com alvos velhos (`src/scripts/effects/cenas.ts:306-322`).
+  (programador sênior)
+- Reforço do **M2**: `Pintor` e `Desintegrador` não têm `destruir()`; os canvases auxiliares continuam vivos depois de
+  `motor.destruir()` (`motor.ts:770-795`, `desintegrar.ts:8-24`). (programador sênior)
+
+### BAIXO
+- **L10** · A estrela da constelação acende para telefones que o formulário recusa (`constellation-form.ts:75` ×
+  `formulario.ts:50-55`). Compartilhar `telefoneValido`. (programador sênior)
+- **L11** · `document.querySelector(href)` sem `try/catch` no clique do header (`Header.astro:121`). (programador sênior)
+- **L12** · Asserções `as` sem checagem (`src/lib/filme.ts:11`, `formulario.ts:165`); próximo do M3. (programador sênior)
+- **L13** · `motor.ts` com 831 linhas acumulando Lenis, ticker, mídia, cues, navegação e pintura. (programador sênior)
+- **L14** · Breakpoint `820`/`819px` repetido em vários arquivos em vez de `motion.mobileBreakpoint`. (programador sênior)
