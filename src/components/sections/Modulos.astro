@@ -10,9 +10,9 @@ const m = copy.modulos;
 
 <Secao id="modulos" secao="modulos" rotuloId="modulos-titulo">
   <div class="modulos">
-    <div class="modulos__texto veu">
+    <div class="modulos__texto">
       <Titulo linhas={m.titulo} nivel={2} id="modulos-titulo" />
-      <p class="modulos__intro">{m.texto}</p>
+      <p class="modulos__intro"><span>{m.texto}</span></p>
     </div>
     <ul class="modulos__cards">
       {
@@ -41,10 +41,10 @@ const m = copy.modulos;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-    max-width: 38rem;
+    max-width: var(--medida-texto);
   }
   .modulos__texto :global(.titulo) {
-    line-height: 1.14;
+    line-height: var(--lh-titulo);
   }
   .modulos__intro {
     margin: 0;
@@ -53,17 +53,8 @@ const m = copy.modulos;
     color: var(--fg);
     text-shadow: var(--fg-shadow);
   }
-  /* O CTA leve tem caixa própria (o .veu esfumado some nas bordas de um bloco pequeno e deixava o texto sobre o céu). */
-  .modulos__cta {
-    width: fit-content;
-    max-width: 100%;
-    padding: 0.25rem 1.5rem;
-    border-radius: var(--radius-pill);
-    background: var(--glass-card);
-    border: 1px solid var(--glass-card-borda);
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    backdrop-filter: blur(var(--glass-blur));
-  }
+  /* O componente do CTA já tem superfície própria; evita duas pílulas sobrepostas. */
+  .modulos__cta { width: fit-content; max-width: 100%; }
   .modulos__cards {
     list-style: none;
     margin: 0;
@@ -137,6 +128,15 @@ const m = copy.modulos;
     position: absolute;
     bottom: 10%;
     left: max(var(--gutter), calc((100% - var(--max-w)) / 2 + var(--gutter)));
+  }
+
+  .modulos__intro { max-width: var(--medida-texto); line-height: 1.85; text-shadow: none; }
+  .modulos__intro > span {
+    padding: 0.15em 0.4em;
+    border-radius: 0.15em;
+    background: var(--leitura);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 </style>
 

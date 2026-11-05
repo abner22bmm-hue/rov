@@ -10,7 +10,7 @@ const c = copy.comoFunciona;
 
 <Secao id="como-funciona" secao="como-funciona" rotuloId="como-funciona-titulo">
   <div class="como">
-    <div class="como__texto veu">
+    <div class="como__texto">
       <Rotulo texto={c.capitulo} />
       <Titulo linhas={c.titulo} nivel={2} id="como-funciona-titulo" />
     </div>
@@ -31,7 +31,7 @@ const c = copy.comoFunciona;
       }
     </ol>
 
-    <ul class="como__garantias veu">
+    <ul class="como__garantias">
       {
         c.garantias.map((g, i) => (
           <li class="garantia" data-entra data-entra-ordem={i + 1}>
@@ -45,13 +45,13 @@ const c = copy.comoFunciona;
 </Secao>
 
 <style>
-  /* Etapas acendem junto com as chamadas do croqui (classe `ativa` posta pelo efeito 7). Sem o efeito, todas cheias. */
+  /* A etapa ativa acompanha o croqui pela borda; o texto permanece opaco para preservar AA. */
   :global(html.entradas-ativas) .como__etapas .etapa:not([data-cena-controlado]) {
-    opacity: 0.6;
-    transition: opacity var(--dur-med) var(--ease-out);
+    opacity: 1;
+    transition: border-color var(--dur-med) var(--ease-out);
   }
   :global(html.entradas-ativas) .como__etapas .etapa.ativa {
-    opacity: 1;
+    border-color: var(--cloud);
   }
   .como {
     display: grid;
@@ -61,7 +61,7 @@ const c = copy.comoFunciona;
   .como__texto {
     display: grid;
     gap: 1rem;
-    max-width: 40rem;
+    max-width: var(--medida-texto);
   }
   .como__croqui {
     aspect-ratio: 4 / 3;
@@ -69,8 +69,8 @@ const c = copy.comoFunciona;
     max-width: 32rem;
     border: 1px dashed var(--hairline);
     border-radius: var(--radius);
-    /* Rótulos 01–05 do croqui: véu do tema atrás para passar de 4,5:1 sobre o azul. */
-    background: var(--veu);
+    /* A superfície do croqui mantém seus números legíveis sobre o filme. */
+    background: var(--leitura);
   }
   .como__etapas {
     list-style: none;
@@ -78,7 +78,7 @@ const c = copy.comoFunciona;
     margin: 0;
     display: grid;
     gap: 0.75rem;
-    max-width: 40rem;
+    max-width: var(--medida-texto);
   }
   .etapa {
     display: grid;
@@ -115,8 +115,11 @@ const c = copy.comoFunciona;
   }
   .como__garantias {
     list-style: none;
-    padding: 0;
-    margin: 0.5rem 0 0;
+    padding: var(--space-3);
+    border: 1px solid var(--glass-card-borda);
+    border-radius: var(--radius);
+    background: var(--glass-card-filme);
+    margin: 0;
     display: grid;
     gap: 0.75rem;
     grid-template-columns: minmax(0, 1fr);
@@ -180,5 +183,14 @@ const c = copy.comoFunciona;
     .como__garantias {
       order: 4;
     }
+  }
+
+  :global(html.motor-ativo) .como { row-gap: var(--ritmo); }
+  :global(html.motor-ativo) .como__croqui { grid-row: 2; align-self: start; }
+  :global(.zona--trecho) .etapa { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  @media (max-width: 819px) {
+    :global(html.motor-ativo) .como { row-gap: var(--space-4); }
+    :global(html.motor-ativo) .como__texto { margin-bottom: var(--ritmo); }
+    :global(html.motor-ativo) .como__garantias { margin-top: var(--space-4); }
   }
 </style>

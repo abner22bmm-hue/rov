@@ -7,7 +7,7 @@ import CardVidro from '../ui/CardVidro.astro';
 import { copy } from '../../content/copy';
 ---
 <Secao id="pra-quem" secao="pra-quem" rotuloId="pra-quem-titulo">
-  <div class="cabecalho veu"><Rotulo texto={copy.praQuem.capitulo} /><Titulo linhas={copy.praQuem.titulo} nivel={2} id="pra-quem-titulo" /></div>
+  <div class="cabecalho"><Rotulo texto={copy.praQuem.capitulo} /><Titulo linhas={copy.praQuem.titulo} nivel={2} id="pra-quem-titulo" /></div>
   <div class="colunas">
     {[copy.praQuem.sim, copy.praQuem.nao].map((coluna, indice) => (
       <CardVidro><Titulo linhas={[[coluna.titulo]]} nivel={3} /><ul>
@@ -15,21 +15,30 @@ import { copy } from '../../content/copy';
       </ul></CardVidro>
     ))}
   </div>
-  <div class="cta-leve-wrap veu"><CtaLeve botao={copy.ctaLeve.texto} href="#contato" /></div>
+  <div class="cta-leve-wrap"><CtaLeve botao={copy.ctaLeve.texto} href="#contato" /></div>
 </Secao>
 <style>
   .cta-leve-wrap {
     width: fit-content;
     margin-top: clamp(2rem, 4vh, 3rem);
   }
-  .cabecalho { max-width: 40rem; }
-  /* v11 (provisório, só estrutura): 60vh de respiro entre título, colunas e CTA enquanto o texto corre sobre o filme. */
-  :global(html.motor-ativo) .colunas { margin-top: 60vh; }
-  :global(html.motor-ativo) .cta-leve-wrap { margin-top: 60vh; }
+  .cabecalho { max-width: var(--medida-texto); }
+  /* As duas listas e o CTA entram em batidas diferentes durante o filme. */
+  :global(html.motor-ativo) .colunas { margin-top: var(--ritmo); }
+  :global(html.motor-ativo) .cta-leve-wrap { margin-top: var(--ritmo); }
   .cabecalho :global(.titulo) { margin-top: 1rem; }
   .colunas { display: grid; gap: 1rem; margin-top: 2.5rem; max-width: 68rem; }
   ul { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 1rem; }
   li { display: flex; align-items: flex-start; gap: .75rem; color: var(--fg); }
   svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .22rem; }
   @media (min-width: 768px) { .colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
+  .cabecalho :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
+  .cabecalho :global(.destaque-laranja) {
+    background: var(--faixa-cor);
+    border-radius: 0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
 </style>

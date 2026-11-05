@@ -25,7 +25,7 @@ const [antes, depois] = preencher(r.linhaLegal, {
 <footer aria-label={r.rotulo} class="rodape-wrap">
   <Secao id="rodape" secao="rodape" class="rodape">
     <p class="rodape__rov" aria-hidden="true" data-marca={copy.header.logo}></p>
-    <div class="veu rodape__info">
+    <div class="rodape__info">
     <nav aria-label={r.navRotulo} class="rodape__nav">
       <ul>
         {
@@ -90,7 +90,10 @@ const [antes, depois] = preencher(r.linhaLegal, {
   }
   .rodape__info {
     position: relative;
-    padding-block: 0.5rem;
+    padding: var(--space-3);
+    background: var(--leitura);
+    border-top: 1px solid var(--glass-card-borda);
+    border-radius: var(--radius-sm);
   }
   .rodape__nav ul {
     display: flex;

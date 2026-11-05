@@ -5,7 +5,7 @@ import Titulo from '../ui/Titulo.astro';
 import { copy } from '../../content/copy';
 ---
 <Secao id="perguntas" secao="pra-quem" rotuloId="perguntas-titulo">
-  <div class="cabecalho veu"><Rotulo texto={copy.perguntas.capitulo} /><Titulo linhas={copy.perguntas.titulo} nivel={2} id="perguntas-titulo" /></div>
+  <div class="cabecalho"><Rotulo texto={copy.perguntas.capitulo} /><Titulo linhas={copy.perguntas.titulo} nivel={2} id="perguntas-titulo" /></div>
   <div class="lista">
     {copy.perguntas.itens.map((item, indice) => (
       <details name="faq" data-entra data-parallax={indice + 1}>
@@ -16,12 +16,12 @@ import { copy } from '../../content/copy';
   </div>
 </Secao>
 <style>
-  .cabecalho { max-width: 40rem; }
-  /* v11 (provisório, só estrutura): 60vh de respiro entre o título e a lista enquanto o texto corre sobre o filme. */
-  :global(html.motor-ativo) .lista { margin-top: 60vh; }
+  .cabecalho { max-width: var(--medida-texto); }
+  /* O título abre a seção antes da lista de perguntas. */
+  :global(html.motor-ativo) .lista { margin-top: var(--ritmo); }
   .cabecalho :global(.titulo) { margin-top: 1rem; }
   .lista { display: grid; gap: .75rem; max-width: 48rem; margin-top: 2.5rem; }
-  details { background: var(--glass-card); color: var(--fg); border: 1px solid var(--glass-card-borda); border-radius: var(--radius); -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); }
+  details { background: var(--glass-card); color: var(--fg); border: 1px solid var(--glass-card-borda); border-radius: var(--radius); -webkit-backdrop-filter: none; backdrop-filter: none; }
   summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.25rem; padding: 1rem 1.25rem; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary:focus-visible { border-radius: var(--radius); }
@@ -32,4 +32,13 @@ import { copy } from '../../content/copy';
   details[open] .marcador::after { display: none; }
   details:not([open]) .resposta { display: none; }
   .resposta { color: var(--fg); padding: 0 1.25rem 1.25rem; }
+
+  /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
+  .cabecalho :global(.titulo__faixa:has(.manuscrita)) { background: none; }
+  .cabecalho :global(.manuscrita) {
+    background: var(--faixa-cor);
+    border-radius: 0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
 </style>

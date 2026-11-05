@@ -19,10 +19,10 @@ const icones = [
 <Secao id="a-rov" secao="rov-faz" rotuloId="a-rov-titulo">
   <div class="rovfaz">
     <div class="rovfaz__topo">
-      <div class="rovfaz__texto veu">
+      <div class="rovfaz__texto">
         <Rotulo texto={r.capitulo} />
         <Titulo linhas={r.titulo} nivel={2} id="a-rov-titulo" />
-        <p class="rovfaz__intro">{r.texto}</p>
+        <p class="rovfaz__intro"><span>{r.texto}</span></p>
       </div>
       <ConversaWhatsApp class="rovfaz__conversa" rotulo={copy.conversa.rotulo} mensagens={r.conversa} tiques="azul" />
     </div>
@@ -47,11 +47,11 @@ const icones = [
   .rovfaz {
     display: flex;
     flex-direction: column;
-    gap: 3rem;
+    gap: var(--space-5);
   }
-  /* v11 (provisório, só estrutura): com o texto correndo sobre o filme, cada bloco ganha 60vh de respiro. */
+  /* Cada grupo ocupa uma batida de leitura; o intervalo só existe com o motor ativo. */
   :global(html.motor-ativo) .rovfaz {
-    gap: 60vh;
+    gap: var(--ritmo);
   }
   .rovfaz__topo {
     display: flex;
@@ -62,7 +62,7 @@ const icones = [
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-    max-width: 38rem;
+    max-width: var(--medida-texto);
   }
   .rovfaz__intro {
     margin: 0;
@@ -72,7 +72,7 @@ const icones = [
     text-shadow: var(--fg-shadow);
   }
   .rovfaz__texto :global(.titulo) {
-    line-height: 1.14;
+    line-height: var(--lh-titulo);
   }
   .rovfaz__funcoes {
     list-style: none;
@@ -115,7 +115,7 @@ const icones = [
   @media (min-width: 820px) {
     .rovfaz__topo {
       flex-direction: row;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
     }
   }
@@ -123,5 +123,28 @@ const icones = [
     .rovfaz__funcoes {
       grid-template-columns: repeat(4, 1fr);
     }
+  }
+
+  .rovfaz__intro { max-width: var(--medida-texto); line-height: 1.85; text-shadow: none; }
+  .rovfaz__intro > span {
+    padding: 0.15em 0.4em;
+    border-radius: 0.15em;
+    background: var(--leitura);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  @media (min-width: 820px) {
+    .rovfaz__texto { flex: 1 1 50%; }
+    .rovfaz__topo :global(.conversa) { flex: 0 1 26rem; margin-top: var(--space-5); }
+  }
+
+  /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
+  .rovfaz__texto :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
+  .rovfaz__texto :global(.destaque-laranja) {
+    background: var(--faixa-cor);
+    border-radius: 0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 </style>
