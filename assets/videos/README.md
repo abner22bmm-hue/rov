@@ -7,7 +7,8 @@ Vídeos originais do fundo do site. **Só o Tony coloca arquivos aqui.** Nunca a
 | Ordem | Arquivo | Tipo | O que mostra | Chega em | Situação |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `L0-hero-loop.mp4` | loop | 3 andorinhas paradas no quadro, batendo as asas, nuvens embaixo | 1. Hero | ✅ |
-| 2 | `S1.mp4` | trecho | **v12:** das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e a andorinha pousa na placa de uma loja de portas fechadas (substitui a viagem inteira S1 + S1b + S2) | 2. O problema | ✅ |
+| 2 | `S1.mp4` | trecho | **v12 (versão de melhor qualidade, 06/11):** das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e a andorinha pousa na placa de uma loja de portas fechadas (substitui a viagem inteira S1 + S1b + S2). 838 quadros, 60 fps. Uma placa de loja na rua tem letras sem sentido: é cenário do vídeo, não texto do site | 2. O problema | ✅ |
+| — | `versao-anterior/v12a/S1.mp4`, `S5.mp4` | trechos | S1 anterior (`2 (3) editado.mp4`, 906 quadros) e S5 anterior (24 fps, 143 quadros; é o começo do S5 estendido) | sem uso | guardados |
 | — | `versao-anterior/v11/S1.mp4`, `S1b.mp4`, `S2.mp4` | trechos | Viagem antiga (mergulho nas nuvens, descida, pouso no fio) | sem uso | guardados |
 | 3 | `L3-mesa-loop.mp4` | loop | **v12 fase 3:** a andorinha na mesa, ao lado do celular, cena clara (o fundo de "A ROV responde" e "Módulos"; aparece do branco e toca em loop) | 3. A ROV responde + Módulos | ✅ ligado |
 | 4 | `S5.mp4` | trecho | **v12:** o croqui da andorinha, o papel rasga e aparece a andorinha real voando sobre a cidade, com 2 andorinhas num poste (143 quadros, 24 fps). Quadro 0 = fundo de "Como funciona"; último quadro = fundo de "Reativação" | 4. Como funciona e 5. Reativação | ✅ |
@@ -27,7 +28,7 @@ Cada arquivo aqui é uma **cópia** do original enviado pelo Tony; os originais 
 | Arquivo | Original | Formato original |
 | --- | --- | --- |
 | `L0-hero-loop.mp4` | `hf_20261105_213701_d684e51b-….mp4` (v12; o anterior, `hf_20261104_031424_d5cd41a6-….mp4`, está em `versao-anterior/`) | 1928×1076, 24 fps, 10,04 s |
-| `S1.mp4` | `2 (3) editado.mp4` (v12) | 1920×1080, **60 fps**, 15,1 s |
+| `S1.mp4` | `2 (3) editado1.mp4` (v12, 06/11; o anterior, `2 (3) editado.mp4`, 15,1 s e 906 quadros, está em `versao-anterior/v12a/`) | 1920×1080, **60 fps**, 13,97 s, 838 quadros, ~8 Mbps |
 | `L3-mesa-loop.mp4` | `hf_20261105_213901_3bdac3d9-….mp4` | 1928×1076, 24 fps, 8,04 s |
 | `S5.mp4` | croqui → papel rasgando → andorinha real (v12) | 1920×1080, 24 fps, H.264, 5,97 s |
 | `versao-anterior/v11/S1.mp4` | `hf_20261104_033247_35c4b7c7-….mp4` | 1934×1080, 24 fps, H.264, 6,04 s |

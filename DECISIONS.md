@@ -473,3 +473,19 @@ Formato: data · decisão · motivo · como reverter.
   warning; `npm run check` 0 erros e 0 avisos.
 - **Reverter:** `git revert` do commit desta entrada e `npm run frames -- --force` (o `VERSAO` volta a invalidar o cache). Para
   devolver só a cor, tirar `'-pix_fmt', 'bgra'` de `gerarSequencia`.
+
+## 2026-11-06 · v12: S1 trocado pela versão de melhor qualidade (`2 (3) editado1.mp4`, 838 quadros)
+- **Decisão:** `assets/videos/S1.mp4` agora é `2 (3) editado1.mp4` (1920×1080, 60 fps, 13,97 s, 838 quadros, ~8 Mbps). O anterior foi
+  para `assets/videos/versao-anterior/v12a/S1.mp4` (`git mv`; nada apagado). As cenas são as mesmas (ROV do hero → nuvens →
+  cidade → rua → loja), com outro ritmo.
+- **Sem quadros pretos:** medido com `signalstats`, a luminância (YAVG) é 177,8 já no quadro 0; por isso `pularInicio` saiu
+  do S1 (eram 2 quadros no anterior). O quadro 0 é o ROV do hero e o último (837) é a loja com a andorinha na placa, quase
+  igual ao último quadro do S1 anterior (a emenda com o `fechar-branco` não muda).
+- **Cue `pouso-no-fio`:** quadro **740** (antes 844). Conferido quadro a quadro: no 738 as garras descem à placa e no 740 já a tocam
+  (a andorinha ainda bate as asas e assenta até ~752). Como o S1 não tem `pularInicio`, o índice do conjunto desktop é o do vídeo.
+- **`focus` mantido** (`[0.58, 0.38]`): a placa e a andorinha ficam em x ≈ 0,54–0,62 no último quadro, dentro do recorte do celular.
+- **Ritmo mantido:** `vhPorSegundo: 85` (zona de 1188 vh de filme em vez de 1285).
+- **Peso:** desktop 838 quadros, 56,2 MB (antes 907 quadros, 56 MB); celular 419 quadros (30 fps), 9,5 MB.
+- **Cenário:** uma placa de loja da rua tem letras sem sentido. É parte da cena do vídeo, não texto do site (regra 2 não se aplica).
+- **Reverter:** voltar `assets/videos/versao-anterior/v12a/S1.mp4` para `assets/videos/S1.mp4`, repor `pularInicio: 2` e o cue 844 em
+  `motion.ts`, e rodar `npm run frames -- --force --only S1`.

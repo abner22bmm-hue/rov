@@ -87,21 +87,21 @@ export interface LoopConfig {
 /** Ordem do filme. A ordem desta lista é a verdade (não a ordem alfabética dos arquivos). */
 export const chapters: ChapterConfig[] = [
   // v12 (05/11/2026): UM vídeo substitui a viagem inteira do hero (antigos S1 + S1b + S2, em assets/videos/versao-anterior/v11/):
-  // nuvens → cidade ao pôr do sol → rua → a andorinha pousa na placa de uma loja de portas fechadas. 1920×1080, 60 fps,
-  // 909 quadros. Os 2 primeiros são pretos (luminância média 16): descartados (`pularInicio`). Todos os outros entram
-  // (907 quadros): 60 fps no desktop e 30 fps no celular (a 60 fps o celular passaria de 21 MB; a 30 fica em ~11 MB).
-  // O scroll anda devagar (85 vh por segundo de vídeo ≈ 13 telas), ver DECISIONS.md.
-  // Cue `pouso-no-fio` (acende o "visto" da conversa em "O problema"): quadro 844 do conjunto extraído = quadro 846 do
-  // vídeo, em que as garras tocam a placa (conferido em contact sheet; o antigo S2 usava o quadro 94).
+  // nuvens → cidade ao pôr do sol → rua → a andorinha pousa na placa de uma loja de portas fechadas.
+  // v12 (06/11/2026): trocado pela versão de melhor qualidade (original `2 (3) editado1.mp4`, 1920×1080, 60 fps, 13,97 s,
+  // 838 quadros; a anterior, `editado`, está em assets/videos/versao-anterior/v12a/). Sem quadros pretos no começo (luminância
+  // 178 já no quadro 0), então não há `pularInicio`. Os 838 quadros entram: 60 fps no desktop e 30 fps no celular.
+  // O scroll anda devagar (85 vh por segundo de vídeo ≈ 12 telas), ver DECISIONS.md.
+  // Cue `pouso-no-fio` (acende o "visto" da conversa em "O problema"): quadro 740, em que as garras tocam a placa
+  // (conferido quadro a quadro; a andorinha ainda bate as asas e assenta nos quadros seguintes).
   {
     id: 'S1',
     section: 'problema',
-    placeholderSeconds: 15,
+    placeholderSeconds: 14,
     focus: [0.58, 0.38],
     fps: { desktop: 60, mobile: 30 },
-    pularInicio: 2,
     vhPorSegundo: 85,
-    cues: [{ frame: 844, name: 'pouso-no-fio' }],
+    cues: [{ frame: 740, name: 'pouso-no-fio' }],
   },
   // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
   // loop L3 (a mesa); depois dele vem o S5.
