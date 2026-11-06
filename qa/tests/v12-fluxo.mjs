@@ -1,5 +1,5 @@
-// v12 fase 3: percorre o fluxo inteiro (hero → S1 → "O problema" → fechar-branco → branco → L3 → papel → croqui → S5 →
-// Reativação) em 1440×900 e 390×844, com screenshots em qa/screenshots/v12-fluxo/, teste de ida e volta e movimento reduzido.
+// v12 fase 3 (e 06/11): percorre o fluxo inteiro (hero → S1 → "O problema" → fechar-branco → branco → L3 → papel → croqui → S5 →
+// Reativação → subida do S6 "Voe mais alto" → Soluções) em 1440×900 e 390×844, com screenshots em qa/screenshots/v12-fluxo/, teste de ida e volta e movimento reduzido.
 // Uso: BASE_URL=http://127.0.0.1:43120 QA_OUT=qa/screenshots/v12-fluxo node qa/tests/v12-fluxo.mjs   (QA_SO=capturas|volta|reduzido)
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -74,7 +74,11 @@ async function capturas(browser, nome, p) {
   const apar = filtro((x) => x.tipo === 'loop' && x.ap !== null);
   const papel = filtro((x) => x.sent === 'saida' && x.trecho === 'S5');
   const S5 = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S5' && !x.sent);
+  const S6 = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S6' && !x.sent);
+  const saidaHero = filtro((x) => x.sent === 'saida' && x.trecho === 'S1');
   const add = (rotulo, y, extra = {}) => pontos.push({ rotulo, y: Math.round(y), ...extra });
+  add('00a-saida-do-hero-t050', perto(saidaHero, (x) => x.tp, 0.5).y);
+  add('00b-S1-logo-apos-a-saida', perto(S1, (x) => x.prog, 0.04).y);
   add('01-meio-da-viagem-S1', perto(S1, (x) => x.prog, 0.5).y);
   const yProb = await page.evaluate(() => window.__f.pos('#problema'));
   add('02-problema-sobre-a-loja', yProb + (p.viewport.height * 0.6), { ancora: '#problema' });
@@ -98,17 +102,35 @@ async function capturas(browser, nome, p) {
   add('13-S5-fim-do-papel', perto(S5, (x) => x.prog, 0.6).y);
   const yRea = await page.evaluate(() => window.__f.pos('#reativacao'));
   add('14-reativacao-sobre-o-quadro-final', yRea + p.viewport.height * 0.1, { ancora: '#reativacao' });
-  const info = { max, vh: p.viewport.height, pontos, temas: [] };
+  add('15-subida-S6-inicio', perto(S6, (x) => x.prog, 0.08).y);
+  add('16-subida-S6-meio', perto(S6, (x) => x.prog, 0.5).y);
+  add('17-subida-S6-letreiro', perto(S6, (x) => x.prog, 0.92).y);
+  const ySol = await page.evaluate(() => window.__f.pos('#solucoes'));
+  add('18-solucoes-sobre-o-quadro-final', ySol + p.viewport.height * 0.1, { ancora: '#solucoes' });
+  const info = { max, vh: p.viewport.height, pontos, temas: [], estados: {} };
   for (const pt of pontos) {
     await page.evaluate((y) => window.__f.ir(y), pt.y);
     await page.evaluate(() => window.__f.convergir());
     const tema = await page.evaluate(() => window.__f.tema());
     pt.tema = tema;
+    pt.estado = await page.evaluate(() => { const e = window.rovMotor.estadoExibido(); return { tipo: e.tipo, trecho: e.trecho?.id ?? null, prog: e.progresso != null ? +e.progresso.toFixed(3) : null, sent: e.transicao?.sentido ?? null, secao: e.secao ?? null }; });
     await page.screenshot({ path: join(dir, `${pt.rotulo}.png`) });
   }
   // zonas (altura em vh) e sentinelas
   info.zonas = await page.evaluate(() => [...document.querySelectorAll('[data-zona]')].map((z) => ({ zona: z.dataset.zona, vh: +(z.offsetHeight / innerHeight * 100).toFixed(0) })));
   info.faixas = await page.evaluate(() => ({ fechar: document.querySelector('[data-faixa="fechar"]')?.offsetHeight / innerHeight * 100, como: document.querySelector('#como-funciona')?.offsetHeight / innerHeight * 100 }));
+  // Conferências do fluxo (falham o teste): Reativação parada no último quadro do S5, Soluções parada no último do S6 e a
+  // subida do S6 de fato andando; tema claro-sobre-escuro (links brancos) da Reativação até Soluções.
+  const por = (r) => pontos.find((x) => x.rotulo === r);
+  const falhas = [];
+  const exige = (ok, msg) => { if (!ok) falhas.push(msg); };
+  exige(por('14-reativacao-sobre-o-quadro-final').estado.tipo === 'parado' && por('14-reativacao-sobre-o-quadro-final').estado.trecho === 'S5', 'Reativação deveria estar parada no último quadro do S5');
+  exige(por('18-solucoes-sobre-o-quadro-final').estado.tipo === 'parado' && por('18-solucoes-sobre-o-quadro-final').estado.trecho === 'S6', 'Soluções deveria estar parada no último quadro do S6');
+  for (const r of ['15-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro']) exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S6', `${r} deveria ser viagem do S6`);
+  for (const r of ['14-reativacao-sobre-o-quadro-final', '15-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro', '18-solucoes-sobre-o-quadro-final']) exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark, links brancos)`);
+  exige(por('00b-S1-logo-apos-a-saida').estado.trecho === 'S1' && por('00b-S1-logo-apos-a-saida').estado.tipo === 'viagem', 'logo após a saída do hero deveria estar no S1');
+  info.falhas = falhas;
+  if (falhas.length) process.exitCode = 1;
   info.erros = erros;
   relatorio.perfis[nome] = info;
   console.log(nome, JSON.stringify(info.pontos.map((x) => `${x.rotulo}@${x.y}:${x.tema}`)), JSON.stringify(info.zonas), JSON.stringify(info.faixas), erros);
@@ -120,12 +142,14 @@ async function volta(browser, nome, p) {
   await page.evaluate(ajudantes);
   const { out } = await page.evaluate(() => window.__f.varrer(20));
   const f = (fn) => out.filter(fn);
+  // Em ordem crescente de rolagem: a volta repassa os pontos do último para o primeiro, sempre subindo.
   const alvos = {
+    'problema': out.find((x) => x.tipo === 'parado' && x.trecho === 'S1').y + 400,
     'fechar-0.5': perto(f((x) => x.sent === 'chegada' && x.loop === 'L3'), (x) => x.tp, 0.5).y,
     'aparecer-0.5': perto(f((x) => x.tipo === 'loop' && x.ap > 0 && x.ap < 1), (x) => x.ap, 0.5).y,
     'papel-0.5': perto(f((x) => x.sent === 'saida' && x.trecho === 'S5'), (x) => x.tp, 0.5).y,
     'S5-0.4': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S5' && !x.sent), (x) => x.prog, 0.4).y,
-    'problema': out.find((x) => x.tipo === 'parado' && x.trecho === 'S1').y + 400,
+    'S6-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S6' && !x.sent), (x) => x.prog, 0.5).y,
   };
   const foto = async () => {
     const { data } = await sharp(await page.screenshot()).resize(160, 100, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -137,7 +161,7 @@ async function volta(browser, nome, p) {
   for (const [k, y] of Object.entries(alvos)) { await ir(y); A[k] = await foto(); }
   // desce até o fim da Reativação, volta ao topo do hero e depois repassa os mesmos pontos subindo
   const yFim = await page.evaluate(() => window.__f.pos('#solucoes'));
-  await ir(yFim);
+  await ir(yFim + 200);
   const res = {};
   for (const [k, y] of Object.entries(alvos).reverse()) {
     for (let yy = (await page.evaluate(() => scrollY)); yy > y; yy -= 400) await page.evaluate((v) => window.__f.ir(v), Math.max(yy, y));
@@ -156,7 +180,7 @@ async function reduzido(browser) {
   mkdirSync(dir, { recursive: true });
   for (const [nome, p] of Object.entries(PERFIS)) {
     const { ctx, page, erros } = await abrir(browser, p, true);
-    for (const id of ['problema', 'a-rov', 'modulos', 'como-funciona', 'reativacao']) {
+    for (const id of ['problema', 'a-rov', 'modulos', 'como-funciona', 'reativacao', 'solucoes']) {
       await page.evaluate((id) => document.getElementById(id).scrollIntoView({ block: 'start', behavior: 'instant' }), id);
       await page.waitForTimeout(700);
       await page.screenshot({ path: join(dir, `${nome}-${id}.png`) });

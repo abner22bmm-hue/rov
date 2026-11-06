@@ -489,3 +489,22 @@ Formato: data · decisão · motivo · como reverter.
 - **Cenário:** uma placa de loja da rua tem letras sem sentido. É parte da cena do vídeo, não texto do site (regra 2 não se aplica).
 - **Reverter:** voltar `assets/videos/versao-anterior/v12a/S1.mp4` para `assets/videos/S1.mp4`, repor `pularInicio: 2` e o cue 844 em
   `motion.ts`, e rodar `npm run frames -- --force --only S1`.
+
+## 2026-11-06 · v12: S5 estendido ("Voe mais alto") dividido em S5 e S6, Soluções sobre o quadro final
+- **Decisão 1, o vídeo:** `assets/videos/S5.mp4` agora é o S5 estendido (cópia de `novos/S5-estendido-1105_1.mp4`, que continua lá; 1920×1080,
+  30 fps, 433 quadros). O S5 de 24 fps e 143 quadros foi para `assets/videos/versao-anterior/v12a/S5.mp4` (`git mv`; nada apagado).
+- **Decisão 2, divisão por configuração:** dois campos genéricos em `ChapterConfig`: `arquivo` (vídeo de outro nome) e `recorte: { de, ate }`
+  (quadros inclusivos). S5 = quadros 0–160 (`section: 'reativacao'`); S6 = o mesmo arquivo, quadros 160–432 (`section: 'solucoes'`). O
+  pipeline recorta com `trim` ao gerar a sequência e extrai keyframes e quadro de emenda do quadro certo; o recorte entra no hash do item.
+- **Decisão 3, o corte:** quadro **160** (5,33 s), conferido por imagem contra o último quadro do S5 antigo (os quadros 157 e 163 ficam
+  com a andorinha e as nuvens em outra posição; o 160 é o igual). Emenda S5 → S6 contínua: mesmo quadro nas duas pontas (`semEmenda`).
+- **Decisão 4, ritmo e fluxo:** 30 fps nativo nas duas telas, 85 vh por segundo (S5: 456 vh; S6: 774 vh). "Reativação" fica sobre o quadro
+  160 parado; depois vem uma zona vazia (`.zona--vazia`, 774 vh + 50 vh de folga no começo, para o quadro seguir parado até a Reativação
+  sair da tela; `iniciaEm: '[data-subida-ini]'`) em que o S6 toca; "Soluções" fica sobre o quadro 432 parado.
+- **Decisão 5, tema:** `light-on-dark` fixo no S6; `temaAte` do S5 passou de 0,45 para 0,5 (o papel agora domina até o quadro ~80 de 160). O
+  tema claro do croqui não vaza para a Reativação nem para a subida (conferido no teste, `v12-fluxo.mjs` falha se vazar).
+- **Decisão 6, regra 2:** o letreiro "VOE MAIS ALTO" está dentro do vídeo por pedido do Tony (como o "ROV" do hero). O texto acessível em
+  HTML fica na seção Soluções.
+- **Peso:** S5 desktop 10,3 MB e celular 2,9 MB; S6 desktop 11,0 MB e celular 3,8 MB.
+- **Reverter:** devolver `versao-anterior/v12a/S5.mp4` a `assets/videos/S5.mp4`, tirar o S6 de `motion.ts` (voltar o placeholder `S6`), o `recorte` do
+  S5, o espaçador `zonaVaziaAntes` de `index.astro` e rodar `npm run frames -- --force`.

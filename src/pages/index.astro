@@ -24,6 +24,8 @@ import { zonasDeViagem, fundoEstatico, type ZonaDeViagem } from '../lib/filme';
 import type { SectionId } from '../config/motion';
 
 const zonas = zonasDeViagem();
+/** Folga (vh) no começo da zona vazia que antecede "Soluções": o quadro 160 segue parado enquanto a "Reativação" sai da tela. */
+const SUBIDA_FOLGA_VH = 50;
 const zonaAntes = (secao: SectionId) => zonas.find((z) => z.chegaEm === secao);
 
 // Ordem da página (SPEC). Cada seção vem depois da zona de viagem que chega nela.
@@ -45,6 +47,9 @@ type Item = {
   prende?: boolean;
   zona?: SectionId | false;
   faixaFechar?: boolean;
+  /** v12 (06/11): antes da seção, um espaçador vazio que é a zona de viagem que chega nela (o filme anda sem texto por cima e a
+   *  seção fica sobre o último quadro, parado): "Soluções" depois da subida do S6 ("Voe mais alto"). */
+  zonaVaziaAntes?: boolean;
   /** 60vh vazios depois da seção: o texto sai da tela antes de a faixa de transição seguinte (D14). */
   respiroDepois?: boolean;
 };
@@ -57,7 +62,8 @@ const ordem: Item[] = [
   // "Como funciona" segura o quadro 0 do S5 (o croqui) enquanto está presa; o S5 toca depois dela. A zona do S5 chega em "Reativação".
   { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona, zona: 'reativacao' },
   { secao: 'reativacao', id: 'reativacao', comp: Reativacao, zona: false },
-  { secao: 'solucoes', id: 'solucoes', comp: Solucoes },
+  // A andorinha sobe pelo scroll (S6, quadros 160–432 do S5 estendido) em cima de uma zona vazia; "Soluções" fica sobre o último quadro.
+  { secao: 'solucoes', id: 'solucoes', comp: Solucoes, zona: false, zonaVaziaAntes: true },
   { secao: 'por-que', id: 'por-que', comp: PorQue },
   { secao: 'por-que', id: 'prova', comp: Prova },
   { secao: 'pra-quem', id: 'pra-quem', comp: PraQuem },
@@ -141,8 +147,16 @@ function estiloDaZona(z: ZonaDeViagem): string {
             <div class="respiro-branco" aria-hidden="true" />
           </>
         ) : null;
+        const zonaVazia = primeiro.zonaVaziaAntes ? zonaAntes(grupo.secao) : undefined;
+        // A zona leva 50vh de folga no começo: o quadro fica parado até a "Reativação" sair inteira da tela (o marco `iniciaEm` do S6,
+        // `[data-subida-ini]`, no topo da zona); o filme anda os `filmeVh` de sempre (85 vh por segundo), depois da folga.
+        const subida = zonaVazia ? (
+          <div class="zona zona--vazia" data-zona={zonaVazia.trechos} style={`--altura: ${zonaVazia.alturaVh + SUBIDA_FOLGA_VH}vh`} aria-hidden="true">
+            <span class="zona__marco" data-subida-ini />
+          </div>
+        ) : null;
         const respiro = grupo.itens[grupo.itens.length - 1]!.respiroDepois ? <div class="respiro-faixa" aria-hidden="true" /> : null;
-        if (!zona) return <>{faixa}{itens}{respiro}</>;
+        if (!zona) return <>{faixa}{subida}{itens}{respiro}</>;
         return (
           <div class="zona zona--trecho" data-zona={zona.trechos} style={estiloDaZona(zona)}>
             {itens}
@@ -203,6 +217,17 @@ function estiloDaZona(z: ZonaDeViagem): string {
   :global(html.motor-ativo) .zona:not(.zona--trecho) {
     display: block;
     height: var(--altura);
+  }
+  /* Marco do começo da subida (S6): fica no topo da zona vazia; o motor segura o quadro até ele chegar ao topo da tela. */
+  .zona--vazia {
+    position: relative;
+  }
+  .zona__marco {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
   }
   /* Zona com texto (v11): o conteúdo corre dentro dela. Altura = max(mínimo, conteúdo); o recuo no topo/base (faixa
      de transição + 60vh) mantém o texto fora da tela durante as faixas pretas. Sem motor (movimento reduzido, sem JS)

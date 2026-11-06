@@ -1,57 +1,687 @@
 {
-  "base": "http://127.0.0.1:43120",
-  "perfis": {},
-  "volta": {},
+  "base": "http://127.0.0.1:4329",
+  "perfis": {
+    "desktop": {
+      "max": 53693,
+      "vh": 900,
+      "pontos": [
+        {
+          "rotulo": "00a-saida-do-hero-t050",
+          "y": 900,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 0,
+            "sent": "saida",
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "00b-S1-logo-apos-a-saida",
+          "y": 2220,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 0.039,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "01-meio-da-viagem-S1",
+          "y": 7140,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 0.5,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "02-problema-sobre-a-loja",
+          "y": 15723,
+          "ancora": "#problema",
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S1",
+            "prog": null,
+            "sent": null,
+            "secao": "problema"
+          }
+        },
+        {
+          "rotulo": "03-fechar-branco-t050",
+          "y": 17080,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 1,
+            "sent": "chegada",
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "04-fechar-branco-t100",
+          "y": 17960,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 1,
+            "sent": "chegada",
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "05-titulo-sobre-o-branco",
+          "y": 18600,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "06-meio-do-fade-para-o-L3",
+          "y": 18740,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "07-baloes-sobre-o-L3",
+          "y": 18756,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "08-modulos-sobre-o-L3",
+          "y": 20539,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "08b-modulos-cards",
+          "y": 20634,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "09-papel-t050",
+          "y": 22340,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0,
+            "sent": "saida",
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "10-croqui-2-chamadas",
+          "y": 25255,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "11-croqui-completo",
+          "y": 27033,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "12-S5-meio-papel-rasgando",
+          "y": 29020,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0.301,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "13-S5-fim-do-papel",
+          "y": 30380,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0.6,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "14-reativacao-sobre-o-quadro-final",
+          "y": 32743,
+          "ancora": "#reativacao",
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S5",
+            "prog": null,
+            "sent": null,
+            "secao": "reativacao"
+          }
+        },
+        {
+          "rotulo": "15-subida-S6-inicio",
+          "y": 34120,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S6",
+            "prog": 0.081,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "16-subida-S6-meio",
+          "y": 37040,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S6",
+            "prog": 0.501,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "17-subida-S6-letreiro",
+          "y": 39960,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S6",
+            "prog": 0.92,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "18-solucoes-sobre-o-quadro-final",
+          "y": 41059,
+          "ancora": "#solucoes",
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S6",
+            "prog": null,
+            "sent": null,
+            "secao": "solucoes"
+          }
+        }
+      ],
+      "temas": [],
+      "estados": {},
+      "zonas": [
+        {
+          "zona": "S1",
+          "vh": 1387
+        },
+        {
+          "zona": "S5",
+          "vh": 1196
+        },
+        {
+          "zona": "S6",
+          "vh": 824
+        },
+        {
+          "zona": "S7",
+          "vh": 514
+        },
+        {
+          "zona": "S8",
+          "vh": 400
+        },
+        {
+          "zona": "S9",
+          "vh": 400
+        }
+      ],
+      "faixas": {
+        "fechar": 200,
+        "como": 480
+      },
+      "falhas": [],
+      "erros": []
+    },
+    "mobile": {
+      "max": 53464,
+      "vh": 844,
+      "pontos": [
+        {
+          "rotulo": "00a-saida-do-hero-t050",
+          "y": 840,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 0,
+            "sent": "saida",
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "00b-S1-logo-apos-a-saida",
+          "y": 2100,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 0.041,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "01-meio-da-viagem-S1",
+          "y": 6700,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 0.5,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "02-problema-sobre-a-loja",
+          "y": 13563,
+          "ancora": "#problema",
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S1",
+            "prog": null,
+            "sent": null,
+            "secao": "problema"
+          }
+        },
+        {
+          "rotulo": "03-fechar-branco-t050",
+          "y": 15720,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 1,
+            "sent": "chegada",
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "04-fechar-branco-t100",
+          "y": 16540,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S1",
+            "prog": 1,
+            "sent": "chegada",
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "05-titulo-sobre-o-branco",
+          "y": 17140,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "06-meio-do-fade-para-o-L3",
+          "y": 17280,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "07-baloes-sobre-o-L3",
+          "y": 17574,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "08-modulos-sobre-o-L3",
+          "y": 19516,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "08b-modulos-cards",
+          "y": 19565,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "loop",
+            "trecho": null,
+            "prog": null,
+            "sent": null,
+            "secao": "rov-faz"
+          }
+        },
+        {
+          "rotulo": "09-papel-t050",
+          "y": 21680,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0,
+            "sent": "saida",
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "10-croqui-2-chamadas",
+          "y": 24411,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "11-croqui-completo",
+          "y": 26079,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "12-S5-meio-papel-rasgando",
+          "y": 27940,
+          "tema": "dark-on-light",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0.301,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "13-S5-fim-do-papel",
+          "y": 29220,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S5",
+            "prog": 0.6,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "14-reativacao-sobre-o-quadro-final",
+          "y": 31433,
+          "ancora": "#reativacao",
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S5",
+            "prog": null,
+            "sent": null,
+            "secao": "reativacao"
+          }
+        },
+        {
+          "rotulo": "15-subida-S6-inicio",
+          "y": 32720,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S6",
+            "prog": 0.081,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "16-subida-S6-meio",
+          "y": 35460,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S6",
+            "prog": 0.5,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "17-subida-S6-letreiro",
+          "y": 38200,
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S6",
+            "prog": 0.919,
+            "sent": null,
+            "secao": null
+          }
+        },
+        {
+          "rotulo": "18-solucoes-sobre-o-quadro-final",
+          "y": 39232,
+          "ancora": "#solucoes",
+          "tema": "light-on-dark",
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S6",
+            "prog": null,
+            "sent": null,
+            "secao": "solucoes"
+          }
+        }
+      ],
+      "temas": [],
+      "estados": {},
+      "zonas": [
+        {
+          "zona": "S1",
+          "vh": 1387
+        },
+        {
+          "zona": "S5",
+          "vh": 1196
+        },
+        {
+          "zona": "S6",
+          "vh": 824
+        },
+        {
+          "zona": "S7",
+          "vh": 705
+        },
+        {
+          "zona": "S8",
+          "vh": 429
+        },
+        {
+          "zona": "S9",
+          "vh": 400
+        }
+      ],
+      "faixas": {
+        "fechar": 200,
+        "como": 479.97630331753555
+      },
+      "falhas": [],
+      "erros": []
+    }
+  },
+  "volta": {
+    "desktop": {
+      "diferencas": {
+        "S6-0.5": 0,
+        "S5-0.4": 0,
+        "papel-0.5": 0,
+        "aparecer-0.5": 3.352,
+        "fechar-0.5": 0,
+        "problema": 0.067
+      },
+      "topo": {
+        "tipo": "loop",
+        "loop": "L0"
+      }
+    },
+    "mobile": {
+      "diferencas": {
+        "S6-0.5": 0,
+        "S5-0.4": 0,
+        "papel-0.5": 0,
+        "aparecer-0.5": 4.489,
+        "fechar-0.5": 0,
+        "problema": 0.107
+      },
+      "topo": {
+        "tipo": "loop",
+        "loop": "L0"
+      }
+    }
+  },
   "reduzido": [
     {
       "nome": "desktop",
       "id": "problema",
-      "tema": null
+      "tema": "light-on-dark"
     },
     {
       "nome": "desktop",
       "id": "a-rov",
-      "tema": null
+      "tema": "light-on-dark"
     },
     {
       "nome": "desktop",
       "id": "modulos",
-      "tema": null
+      "tema": "dark-on-light"
     },
     {
       "nome": "desktop",
       "id": "como-funciona",
-      "tema": null
+      "tema": "dark-on-light"
     },
     {
       "nome": "desktop",
       "id": "reativacao",
-      "tema": null
+      "tema": "dark-on-light"
+    },
+    {
+      "nome": "desktop",
+      "id": "solucoes",
+      "tema": "light-on-dark"
     },
     {
       "nome": "mobile",
       "id": "problema",
-      "tema": null
+      "tema": "light-on-dark"
     },
     {
       "nome": "mobile",
       "id": "a-rov",
-      "tema": null
+      "tema": "light-on-dark"
     },
     {
       "nome": "mobile",
       "id": "modulos",
-      "tema": null
+      "tema": "dark-on-light"
     },
     {
       "nome": "mobile",
       "id": "como-funciona",
-      "tema": null
+      "tema": "dark-on-light"
     },
     {
       "nome": "mobile",
       "id": "reativacao",
-      "tema": null
+      "tema": "dark-on-light"
+    },
+    {
+      "nome": "mobile",
+      "id": "solucoes",
+      "tema": "light-on-dark"
     }
   ]
 }

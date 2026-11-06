@@ -146,10 +146,22 @@ async function garantirNormalizado(id, entrada, hashVideo, estado, opc = {}) {
   return { arq, quadros };
 }
 
-async function primeiroQuadro(norm, png) {
+/** v12: trecho recortado (`recorte` em motion.ts) → filtro `trim` sobre o normalizado, em quadros inclusivos; '' sem recorte. */
+const filtroRecorte = (cfg) => (cfg.recorte ? `trim=start_frame=${cfg.recorte.de}:end_frame=${cfg.recorte.ate + 1},setpts=PTS-STARTPTS,` : '');
+
+/** O quadro de índice `n` (base 0) do normalizado, em PNG. */
+async function quadroN(norm, n, png) {
+  await ffmpeg(['-i', norm, '-an', '-vf', `select=eq(n\\,${n})`, '-vsync', '0', '-frames:v', '1', png]);
+  if (!existsSync(png)) throw new Error(`o quadro ${n} não existe em ${norm}`);
+}
+/** Primeiro quadro do trecho (o `recorte.de`, se houver). */
+async function primeiroQuadro(norm, png, cfg = {}) {
+  if (cfg.recorte) return quadroN(norm, cfg.recorte.de, png);
   await ffmpeg(['-i', norm, '-frames:v', '1', png]);
 }
-async function ultimoQuadro(norm, png) {
+/** Último quadro do trecho (o `recorte.ate`, se houver). */
+async function ultimoQuadro(norm, png, cfg = {}) {
+  if (cfg.recorte) return quadroN(norm, cfg.recorte.ate, png);
   await ffmpeg(['-sseof', '-1', '-i', norm, '-update', '1', '-an', png]);
 }
 
@@ -190,7 +202,7 @@ async function gerarSequencia(norm, dir, cfg) {
   await mkdir(dir, { recursive: true });
   await ffmpeg([
     '-i', norm, '-an',
-    '-vf', `fps=${cfg.fps},scale=${cfg.w}:${cfg.h}:flags=lanczos`,
+    '-vf', `${cfg.recorte ? filtroRecorte({ recorte: cfg.recorte }) : ''}fps=${cfg.fps},scale=${cfg.w}:${cfg.h}:flags=lanczos`,
     // bgra: o libwebp recebe RGB convertido em BT.709 (fiel ao vídeo); com yuv420p o WebP sai com desvio de cor
     '-c:v', 'libwebp', '-quality', String(cfg.q), '-compression_level', '4', '-pix_fmt', 'bgra', '-start_number', '1',
     path.join(dir, '%04d.webp'),
@@ -241,8 +253,8 @@ async function ssim(pngA, pngB) {
 /** Processa um trecho com vídeo. `anterior` = { id, ultimoPng } do trecho de vídeo imediatamente anterior, se houver. */
 async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
   const plano = await planoDoTrecho(cfg, video);
-  const desk = { ...DESK, fps: plano.desk };
-  const mob = { ...MOB, fps: plano.mob };
+  const desk = { ...DESK, fps: plano.desk, recorte: cfg.recorte };
+  const mob = { ...MOB, fps: plano.mob, recorte: cfg.recorte };
   const { arq: norm } = await garantirNormalizado(cfg.id, video, hashVideo, estado, { fps: plano.norm, pular: plano.pular });
   const tmp = path.join(P.tmp, cfg.id);
   await rm(tmp, { recursive: true, force: true });
@@ -265,7 +277,7 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
   let seam = null;
   if (anterior && motion.seamBlend.enabled && !cfg.semEmenda) {
     const primeiro = path.join(tmp, 'primeiro.png');
-    await primeiroQuadro(norm, primeiro);
+    await primeiroQuadro(norm, primeiro, cfg);
     const nota = await ssim(anterior.ultimoPng, primeiro);
     let fundidos = 0;
     if (nota < motion.seamBlend.threshold) {
@@ -275,8 +287,8 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
       const pngM = path.join(tmp, 'emenda-mobile');
       await mkdir(pngD, { recursive: true });
       await mkdir(pngM, { recursive: true });
-      await ffmpeg(['-i', norm, '-an', '-frames:v', String(n), '-vf', `fps=${desk.fps},scale=${desk.w}:${desk.h}:flags=lanczos`, '-start_number', '1', path.join(pngD, '%04d.png')]);
-      await ffmpeg(['-i', norm, '-an', '-frames:v', String(n), '-vf', `fps=${mob.fps},scale=${mob.w}:${mob.h}:flags=lanczos`, '-start_number', '1', path.join(pngM, '%04d.png')]);
+      await ffmpeg(['-i', norm, '-an', '-vf', `${filtroRecorte(cfg)}fps=${desk.fps},scale=${desk.w}:${desk.h}:flags=lanczos`, '-frames:v', String(n), '-start_number', '1', path.join(pngD, '%04d.png')]);
+      await ffmpeg(['-i', norm, '-an', '-vf', `${filtroRecorte(cfg)}fps=${mob.fps},scale=${mob.w}:${mob.h}:flags=lanczos`, '-frames:v', String(n), '-start_number', '1', path.join(pngM, '%04d.png')]);
       fundidos = await fundirEmenda(dirD, desk, anterior.ultimoPng, n, pngD);
       await fundirEmenda(dirM, mob, anterior.ultimoPng, n, pngM);
     }
@@ -285,14 +297,14 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
 
   // Keyframe de chegada = último quadro normalizado
   const fim = path.join(tmp, `${cfg.id}-fim.png`);
-  await ultimoQuadro(norm, fim);
+  await ultimoQuadro(norm, fim, cfg);
   const cor = await analisarCor(fim);
   const kfTmp = path.join(tmp, 'kf');
   await publicarKeyframe(fim, `${cfg.id}-fim`, kfTmp);
   // v12: 1º quadro como keyframe (fundo estático de "Como funciona": o croqui é o quadro 0 do S5).
   const inicio = path.join(tmp, `${cfg.id}-inicio.png`);
   if (cfg.keyframeInicio) {
-    await primeiroQuadro(norm, inicio);
+    await primeiroQuadro(norm, inicio, cfg);
     await publicarKeyframe(inicio, `${cfg.id}-inicio`, kfTmp);
   }
 
@@ -521,7 +533,8 @@ async function main() {
   for (const item of filme) {
     const { cfg, tipo } = item;
     const id = cfg.id;
-    const arqVideo = path.join(P.videos, `${tipo === 'loop' ? cfg.file : id}.mp4`);
+    // v12: um trecho pode recortar o vídeo de outro (`arquivo`), ex.: S5 e S6 dividem o S5 estendido (`recorte`).
+    const arqVideo = path.join(P.videos, `${tipo === 'loop' ? cfg.file : (cfg.arquivo ?? id)}.mp4`);
     const temVideo = existsSync(arqVideo);
     try {
       if (!temVideo) {
@@ -534,7 +547,7 @@ async function main() {
         continue;
       }
       const hashVideo = await hashArquivo(arqVideo);
-      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio || cfg.semEmenda || cfg.keyframeInicio) ? JSON.stringify({ f: cfg.fps ?? null, p: cfg.pularInicio ?? 0, s: cfg.semEmenda ?? false, k: cfg.keyframeInicio ?? false }) : '';
+      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio || cfg.semEmenda || cfg.keyframeInicio || cfg.recorte) ? JSON.stringify({ f: cfg.fps ?? null, p: cfg.pularInicio ?? 0, s: cfg.semEmenda ?? false, k: cfg.keyframeInicio ?? false, ...(cfg.recorte ? { r: cfg.recorte } : {}) }) : '';
       const hashItem = hashTexto([hashVideo, VERSAO, params, tipo === 'trecho' ? (anterior ? anterior.hashVideo : '-') : '', extra].join('|'));
       const selecionado = !ONLY || ONLY.has(id);
       const reg0 = estado.itens[id];
@@ -563,7 +576,7 @@ async function main() {
         const plano = await planoDoTrecho(cfg, arqVideo);
         const { arq } = await garantirNormalizado(id, arqVideo, hashVideo, estado, { fps: plano.norm, pular: plano.pular });
         await mkdir(P.tmp, { recursive: true });
-        await ultimoQuadro(arq ?? norm, ultimoPng);
+        await ultimoQuadro(arq ?? norm, ultimoPng, cfg);
         anterior = { id, ultimoPng, hashVideo };
         // Se um loop de vídeo da seção fica entre este trecho e o próximo (ex.: L2 em "O problema"), o próximo
         // não parte do último quadro deste: não há emenda a fundir.

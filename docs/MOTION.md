@@ -5,8 +5,8 @@
 O fundo é um filme único: uma andorinha voando do hero até o rodapé. Ele é feito de **loops** (no hero, no rodapé e, quando a história pede, no meio da página) e de **trechos** controlados pelo scroll. O último quadro de um trecho é igual ao primeiro do próximo, então a emenda é invisível.
 
 ```
-[L0] → S1 ─┬ (parado: "O problema") → fechar-branco → BRANCO → [L3] ─ papel → S5 (croqui parado → toca) → (parado: "Reativação") → S6 … S9 → [LF]
-hero  viagem  loja fechada             S1 fecha         título    mesa: "A ROV responde"      "Como funciona"                   soluções …   rodapé
+[L0] → S1 ─┬ (parado: "O problema") → fechar-branco → BRANCO → [L3] ─ papel → S5 (croqui parado → toca) → (parado: "Reativação") → S6 (a andorinha sobe) → (parado: "Soluções") → S7 … S9 → [LF]
+hero  viagem  loja fechada             S1 fecha         título    mesa: "A ROV responde"      "Como funciona"                   "Voe mais alto"                        rodapé
                                                                   + "Módulos"
 ```
 
@@ -29,12 +29,24 @@ O **keyframe de cada seção é o último quadro do trecho que chega nela**, ext
 | 1 | L0 | `L0-hero-loop.mp4` | 1. Hero | vídeo |
 | 2 | S1 | `S1.mp4` (nuvens → cidade → rua → pouso na placa da loja; 60 fps) | 2. O problema (o último quadro fica parado sob o texto) | vídeo |
 | 3 | L3 | `L3-mesa-loop.mp4` (a andorinha na mesa ao lado do celular; fundo claro) | 3. A ROV responde + Módulos | vídeo |
-| 4 | S5 | `S5.mp4` (croqui → o papel rasga → a andorinha real sobre a cidade; 24 fps, 143 quadros) | 4. Como funciona (quadro 0 parado) e 5. Reativação (último quadro parado) | vídeo |
-| 5–8 | S6–S9 | — | Soluções, Por que + Prova, Pra quem + Perguntas, CTA | placeholder |
+| 4 | S5 | `S5.mp4` = S5 estendido, **quadros 0–160** (croqui → o papel rasga → a andorinha real no poste; 30 fps, 161 quadros) | 4. Como funciona (quadro 0 parado) e 5. Reativação (quadro 160 parado) | vídeo |
+| 5 | S6 | o **mesmo** `S5.mp4`, **quadros 160–432** (a andorinha sai voando, atravessa as nuvens e chega ao bando com o letreiro "VOE MAIS ALTO"; 30 fps, 273 quadros) | 6. Soluções (quadro 432 parado) | vídeo (recorte) |
+| 6–8 | S7–S9 | — | Por que + Prova, Pra quem + Perguntas, CTA | placeholder |
 | 9 | LF | — | Rodapé | placeholder |
 | — | L2, S3, S4 | `L2-fio-loop.mp4`, `S3.mp4`, `S4.mp4` | fora do fluxo (v12 fase 3) | arquivos guardados, sem uso |
 
-Sem emendas a fundir no filme novo: L0 → S1 e S1 → L3/S5 são cobertas pelas transições líquidas; o S5 tem `semEmenda` (o 1º quadro é o papel puro).
+Sem emendas a fundir no filme novo: L0 → S1 e S1 → L3/S5 são cobertas pelas transições líquidas; o S5 tem `semEmenda` (o 1º quadro é o papel puro) e o S6 também (o quadro 160 é o último do S5 e o primeiro do S6: emenda contínua, SSIM 1,0 entre os WebP).
+
+### S5 estendido ("Voe mais alto"): um arquivo, dois trechos (v12, 06/11)
+
+`assets/videos/S5.mp4` (cópia de `assets/videos/novos/S5-estendido-1105_1.mp4`, que fica onde está; 1920×1080, **30 fps**, 14,43 s, 433 quadros) substitui o S5 de 24 fps e 143 quadros (guardado em `assets/videos/versao-anterior/v12a/S5.mp4`). Ele é dividido **por configuração**, sem cortar o arquivo, com dois campos genéricos de `ChapterConfig`:
+
+- `arquivo`: nome do vídeo em `assets/videos/` quando difere do `id` (o S6 usa `arquivo: 'S5'`).
+- `recorte: { de, ate }`: só os quadros `de`…`ate` (inclusivos, base 0) do vídeo normalizado, depois do `pularInicio` (no fps do normalizado; com `fps: 'nativo'` são os quadros do vídeo). O pipeline recorta com `trim` ao gerar a sequência e extrai os keyframes (`-inicio`, `-fim`) e o quadro de emenda do quadro certo do recorte. O hash do item inclui o recorte.
+
+Corte no quadro **160** (5,33 s): é o mais parecido com o último quadro do S5 antigo entre os quadros 155–165 (SSIM 0,924; o vizinho 161 dá 0,888). S5 = 0–160 (161 quadros, 5,37 s, 456 vh a 85 vh/s); S6 = 160–432 (273 quadros, 9,1 s, 774 vh). O S6 tem `iniciaEm: '[data-subida-ini]'` e a zona leva 50 vh de folga no começo (o quadro 160 segue parado até a "Reativação" sair inteira; o filme anda os 774 vh de sempre depois da folga). O `focus` dos dois é `[0.5, 0.5]` (o recorte do celular não pode saltar na emenda). O tema do S6 é fixo `light-on-dark` (links brancos). Peso (`public/frames`): S5 desktop 10,3 MB e celular 2,9 MB; S6 desktop 11,0 MB e celular 3,8 MB (celular a 30 fps também: é curto).
+
+O letreiro "VOE MAIS ALTO" vem **dentro do vídeo** (exceção à regra 2, pedida pelo Tony, como o "ROV" do hero); o mesmo texto precisa existir em HTML acessível na seção Soluções (ver DECISIONS).
 
 Visual: **claro e vibrante** (céu azul forte e saturado, nuvens brancas brilhantes). Cada trecho pode ter um clima de cor diferente; o texto se adapta pelo campo `theme` do manifest.
 
@@ -53,15 +65,15 @@ Nenhum arquivo é obrigatório para o site funcionar: o que faltar cai no **modo
 
 ### Viagem do hero (v12): `S1` única, 60 fps
 
-`assets/videos/S1.mp4` (original `2 (3) editado.mp4`, 1920×1080, **60 fps**, 15,1 s) substitui a viagem inteira da v11 (`S1` + `S1b` + `S2`, guardados em `assets/videos/versao-anterior/v11/`). Vai das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e termina com a andorinha pousando na placa de uma loja de portas fechadas. Chega em "2. O problema" (`section: 'problema'`) e o último quadro fica parado sob o texto de "O problema"; depois ele fecha em branco (fluxo, abaixo).
+`assets/videos/S1.mp4` (original `2 (3) editado1.mp4`, 1920×1080, **60 fps**, 13,97 s, 838 quadros; trocado em 06/11 pela versão de melhor qualidade, a anterior está em `assets/videos/versao-anterior/v12a/`) substitui a viagem inteira da v11 (`S1` + `S1b` + `S2`, guardados em `assets/videos/versao-anterior/v11/`). Vai das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e termina com a andorinha pousando na placa de uma loja de portas fechadas. Chega em "2. O problema" (`section: 'problema'`) e o último quadro fica parado sob o texto de "O problema"; depois ele fecha em branco (fluxo, abaixo).
 
 Três campos novos em `ChapterConfig` (`src/config/motion.ts`), todos opcionais e lidos pelo pipeline e por `filme.ts`:
 
-- `fps`: quadros por segundo extraídos **por tela** (`{ desktop, mobile }`, número ou `'nativo'`; o que faltar usa `motion.fps`). O S1 usa **60 no desktop (907 quadros, ~56 MB) e 30 no celular (454 quadros, ~11 MB)**: a 60 fps o celular passaria de 21 MB (limite de trabalho: ~12 MB). O manifest grava `chapters[].fps`; `seconds = quadros / fps`. O normalizado fica no maior dos dois fps. Os cues (`frame`) contam quadros do conjunto **desktop**; o celular converte por fração (`progresso × (quadrosDesktop − 1)`).
-- `pularInicio`: quadros iniciais descartados na normalização (contados no fps do normalizado). O S1 tem 2 quadros pretos (luminância média 16/255; do terceiro em diante ~175), então `pularInicio: 2`; sem isso a transição liquida do hero terminaria numa tela preta. O pipeline avisa (`AVISO … primeiro quadro está quase preto`) se o primeiro quadro gerado tiver luminância média < 25.
-- `vhPorSegundo`: ritmo do trecho em vh de scroll por segundo de vídeo (sobrepõe `travelVhPerSecond[SemTexto]`). O S1 usa **85**: 15,12 s → ~1285 vh; com as duas faixas de transição (2 × 200 vh) a zona tem **1685 vh** (~11 550 px de filme a 900 px de altura = 12,9 px por quadro). Memória do motor inalterada (3 trechos comprimidos, 24 quadros decodificados no desktop, 48 no celular).
+- `fps`: quadros por segundo extraídos **por tela** (`{ desktop, mobile }`, número ou `'nativo'`; o que faltar usa `motion.fps`). O S1 usa **60 no desktop (838 quadros, ~56 MB) e 30 no celular (419 quadros, ~9,5 MB)**: a 60 fps o celular passaria de 21 MB (limite de trabalho: ~12 MB). O manifest grava `chapters[].fps`; `seconds = quadros / fps`. O normalizado fica no maior dos dois fps. Os cues (`frame`) contam quadros do conjunto **desktop**; o celular converte por fração (`progresso × (quadrosDesktop − 1)`).
+- `pularInicio`: quadros iniciais descartados na normalização (contados no fps do normalizado). O S1 anterior tinha 2 quadros pretos (luminância média 16/255) e usava `pularInicio: 2`; o S1 atual já começa com luminância ~178, então não usa `pularInicio` (sem isso, em vídeo com quadros pretos, a transição líquida do hero terminaria numa tela preta). O pipeline avisa (`AVISO … primeiro quadro está quase preto`) se o primeiro quadro gerado tiver luminância média < 25.
+- `vhPorSegundo`: ritmo do trecho em vh de scroll por segundo de vídeo (sobrepõe `travelVhPerSecond[SemTexto]`). O S1 usa **85**: 13,97 s → ~1188 vh; com as duas faixas de transição (2 × 200 vh) a zona tem **1587 vh** (a página mede 1387 vh de zona + o espaçador `fechar`; ~10 700 px de filme a 900 px de altura = 12,8 px por quadro). Memória do motor inalterada (3 trechos comprimidos, 24 quadros decodificados no desktop, 48 no celular).
 
-Cue `pouso-no-fio` (acende o "visto há 14 h" da conversa): quadro **844** do conjunto desktop (= quadro 846 do vídeo), em que as garras tocam a placa; o antigo S2 usava o quadro 94. O rastro laranja (`orange-trail.ts`) está **desligado** (`src/config/trilha-s1.ts` vazio): a trilha medida era do S1 antigo; para religar é preciso medir a andorinha no vídeo novo.
+Cue `pouso-no-fio` (acende o "visto há 14 h" da conversa): quadro **740** do conjunto desktop (= quadro 740 do vídeo; o S1 não tem `pularInicio`), em que as garras tocam a placa (o S1 anterior usava o 844; o antigo S2, o 94). O rastro laranja (`orange-trail.ts`) está **desligado** (`src/config/trilha-s1.ts` vazio): a trilha medida era do S1 antigo; para religar é preciso medir a andorinha no vídeo novo.
 
 ### Normalização (o pipeline nunca rejeita um vídeo por formato)
 
@@ -160,8 +172,8 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
 
 ### Modo placeholder (trechos que ainda não têm vídeo)
 
-Hoje: S6–S9 e LF. Para cada trecho com `source: "placeholder"`:
-- Se existirem o keyframe de chegada do trecho anterior e o do próximo em `public/keyframes/`, fazer crossfade entre eles no canvas conforme o scroll, com um leve zoom (1.0 → 1.06). O primeiro placeholder (S6) parte do `S5-fim`.
+Hoje: S7–S9 e LF. Para cada trecho com `source: "placeholder"`:
+- Se existirem o keyframe de chegada do trecho anterior e o do próximo em `public/keyframes/`, fazer crossfade entre eles no canvas conforme o scroll, com um leve zoom (1.0 → 1.06). O primeiro placeholder (S7) parte do `S6-fim`.
 - Se só existir um, ou nenhum, desenhar um degradê de céu gerado no canvas usando a lista de cores de `src/config/motion.ts` (padrão vibrante: `#0099FF`, `#36ADFF`, `#E9F5FF`, `#6CC4FF`, `#0089E6`, `#FFFFFF`, `#4FB6FF`, `#BFE3FF`, `#0077D9`, `#A8D8FF`), com nuvens de meio-tom (efeito 3) animadas pelo scroll.
 - Para um loop sem vídeo (hoje só o LF): o pôster parado com leve "respiração" (escala 1.00 ↔ 1.015 em 8 s); sem pôster, o degradê.
 
@@ -181,7 +193,7 @@ O fundo é uma sequência de estados amarrados ao DOM. Tudo vem do scroll e é r
 | --- | --- | --- | --- |
 | 1 | `L0` em repouso | Hero | topo da página |
 | 2 | Líquida `padrao` (abrir, `--ink`) L0 → S1 (faixa de 200 vh) | — | zona do S1 (`faixaIni`) |
-| 3 | S1 toca (1285 vh a 85 vh/s) | — (hero preso) | zona do S1 |
+| 3 | S1 toca (1188 vh a 85 vh/s) | — (hero preso) | zona do S1 |
 | 4 | **Último quadro do S1 parado** | "O problema" (cena presa) | `parado` depois da zona |
 | 5 | Líquida `fechar-branco` (o S1 fecha 100 % em branco) | — | espaçador `[data-faixa="fechar"]` (200 vh, `index.astro`): `viagem` S1 com `transicao` chegada → L3 |
 | 6 | **Branco parado** (nenhum vídeo visível; o L3 já carrega e toca por baixo) | título de "A ROV responde" entra | `loop` L3 com `aparecer: 0` (respiro de 50 vh depois do espaçador) |
@@ -189,19 +201,21 @@ O fundo é uma sequência de estados amarrados ao DOM. Tudo vem do scroll e é r
 | 8 | **L3 toca em loop** | resto de "A ROV responde" e "Módulos" | `loop` L3 em repouso |
 | 9 | Líquida `papel` (abrir; cobertura `#F4F4F0`, anel `--croqui-linha` + laranja sutil; centro na andorinha do L3) L3 → quadro 0 do S5 | — (respiro de 60 vh antes) | zona do S5 (`faixaIni`; `loopInicio: 'L3'`) |
 | 10 | **Quadro 0 do S5 parado** (o croqui) | "Como funciona" (presa, 480 svh) | `viagem` S5 com progresso 0, de `faixaIni` até `[data-croqui-fim]` (`iniciaEm`) |
-| 11 | **S5 toca** (143 quadros, 24 fps nativo, 85 vh/s ≈ 507 vh) | — | zona do S5 depois do marco |
-| 12 | **Último quadro do S5 parado** | "Reativação" | `parado` S5 |
-| 13 | S6…S9 placeholders, LF | como antes | zonas S6–S9 |
+| 11 | **S5 toca** (quadros 0–160 do S5 estendido, 30 fps, 85 vh/s ≈ 456 vh) | — | zona do S5 depois do marco |
+| 12 | **Quadro 160 parado** (o último do S5) | "Reativação" | `parado` S5 |
+| 13 | **S6 toca** (quadros 160–432: a andorinha sobe e atravessa as nuvens; 85 vh/s ≈ 774 vh, depois de 50 vh de folga) | — (zona vazia) | zona vazia `data-zona="S6"` em `index.astro` (`zonaVaziaAntes`); `iniciaEm: '[data-subida-ini]'` |
+| 14 | **Quadro 432 parado** (o bando sobre as nuvens, com o letreiro "VOE MAIS ALTO" embutido) | "Soluções" | `parado` S6 |
+| 15 | S7…S9 placeholders, LF | como antes | zonas S7–S9 |
 
 Peças do motor:
-- `motion.ts`: `fluxo` (`depoisDe: 'S1'`, `loop: 'L3'`, `fechar`, `aparecer`), `chapters[].iniciaEm`/`loopInicio`/`temaAte`/`semEmenda`/`keyframeInicio`, `loopPorSecao`, `temaDoLoop`, `transitions.liquida.porFaixa` e `centros.L3`.
+- `motion.ts`: `fluxo` (`depoisDe: 'S1'`, `loop: 'L3'`, `fechar`, `aparecer`), `chapters[].arquivo`/`recorte`/`iniciaEm`/`loopInicio`/`temaAte`/`semEmenda`/`keyframeInicio`, `loopPorSecao`, `temaDoLoop`, `transitions.liquida.porFaixa` e `centros.L3`.
 - `linha-do-tempo.ts`: `Zona.inicioFilme` (fração em que o filme começa; antes disso o quadro 0 fica parado) e `noFluxo()`, que devolve os estados 5–8 depois do fim do S1. O `Estado` `loop` ganhou `aparecer?` (0 = branco, 0–1 = fade, ausente = loop inteiro).
 - `motor.ts`: pinta o branco (`pintor.preencher`), conduz a opacidade do `<video>` (`style.opacity`), põe o tema (`temaDaFaixa`, `temaAte`, `temaDoLoop`) e a âncora de "Como funciona" pousa com a coreografia completa (82 % do percurso do croqui).
-- `index.astro`: a zona do S5 envolve "Como funciona" (a seção presa) e o espaçador `.zona__filme` (altura do filme); "A ROV responde" e "Módulos" ficam fora de qualquer zona (o fundo vem do estado do fluxo).
+- `index.astro`: a zona do S5 envolve "Como funciona" (a seção presa) e o espaçador `.zona__filme` (altura do filme); a zona do S6 é um espaçador vazio (`.zona--vazia`, 774 vh + 50 vh de folga) entre "Reativação" e "Soluções"; "A ROV responde" e "Módulos" ficam fora de qualquer zona (o fundo vem do estado do fluxo).
 
-**Tema do texto/header** (`<html data-theme>`): `dark-on-light` do `fechar-branco` (a partir de t = 0,25, porque a frente vem das bordas) até o papel rasgar no S5 (progresso 0,45; `temaAte`); `light-on-dark` sobre o céu azul do fim do S5 e na "Reativação". Sem motor (movimento reduzido) o header acompanha a seção sob ele (`tema-estatico.ts`).
+**Tema do texto/header** (`<html data-theme>`): `dark-on-light` do `fechar-branco` (a partir de t = 0,25, porque a frente vem das bordas) até o papel rasgar no S5 (progresso 0,5; `temaAte`); `light-on-dark` (links brancos) sobre o céu azul do fim do S5, na "Reativação", durante toda a subida do S6 e em "Soluções" (o tema do S6 é fixo em `motion.ts`). Sem motor (movimento reduzido) o header acompanha a seção sob ele (`tema-estatico.ts`).
 
-**Movimento reduzido:** "O problema" mostra o último quadro do S1; "A ROV responde" e "Módulos", o pôster do L3; "Como funciona", o quadro 0 do S5 (`keyframeInicio`; as anotações já aparecem desenhadas); "Reativação", o último quadro do S5.
+**Movimento reduzido:** "O problema" mostra o último quadro do S1; "A ROV responde" e "Módulos", o pôster do L3; "Como funciona", o quadro 0 do S5 (`keyframeInicio`; as anotações já aparecem desenhadas); "Reativação", o quadro 160 (`S5-fim`); "Soluções", o quadro 432 (`S6-fim`, o bando com o letreiro).
 
 **Pipeline:** `npm run frames` agora também apaga o que gerou antes e já não está no filme (`public/frames/<tela>/<id>`, `public/video/<id>*`, `public/keyframes/<id>-(fim|inicio)-*`), para não ir ao deploy.
 

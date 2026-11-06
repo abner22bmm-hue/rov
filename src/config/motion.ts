@@ -45,6 +45,13 @@ export interface ChapterConfig {
   /** v12 fase 3: seletor (dentro da zona) de um elemento; o filme só começa quando ele chega ao topo da tela. Até lá o
    *  quadro 0 fica parado (a seção presa "Como funciona", cujo croqui é o quadro 0). */
   iniciaEm?: string;
+  /** v12 (06/11): nome do vídeo em assets/videos/ (sem extensão) quando difere do `id`. Dois trechos podem recortar o MESMO arquivo
+   *  (S5 e S6 dividem `S5.mp4`, o S5 estendido), cada um com o seu `recorte`. */
+  arquivo?: string;
+  /** v12 (06/11): só os quadros de `de` a `ate` (ambos inclusive, base 0) do vídeo normalizado, depois do `pularInicio`. O pipeline
+   *  recorta sem cortar o arquivo. Um quadro de corte compartilhado (o `ate` de um trecho = o `de` do seguinte) faz a emenda contínua.
+   *  Conta quadros do fps normalizado (o maior entre desktop e mobile; com `fps: 'nativo'`, os quadros do vídeo). */
+  recorte?: { de: number; ate: number };
   /** v12 fase 3: loop de onde a zona sai (a faixa de saída), quando não é o da seção anterior no manifest. */
   loopInicio?: LoopId;
   /** v12 fase 3: no começo do trecho (progresso < `ate`) o fundo é claro e o texto fica escuro (o papel do croqui). */
@@ -105,24 +112,47 @@ export const chapters: ChapterConfig[] = [
   },
   // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
   // loop L3 (a mesa); depois dele vem o S5.
-  // S5 (croqui → o papel rasga → a andorinha real voando sobre a cidade; 1920×1080, 24 fps, 143 quadros): o quadro 0 é o
-  // fundo de "Como funciona" (o motor o segura enquanto a seção está presa: `iniciaEm`) e o último, o de "Reativação".
-  // 24 fps nativo nas duas telas (é curto); ritmo de 85 vh por segundo, como o S1. Sem emenda: o 1º quadro é o papel puro.
-  // Foco 50 % / 50 %: é o contrato do croqui (cover centralizado). O papel domina até o quadro ~60 (progresso 0,42).
+  // S5 estendido ("Voe mais alto", 06/11/2026): UM arquivo, `S5.mp4` (1920×1080, 30 fps, 14,43 s, 433 quadros; o anterior, 24 fps e
+  // 143 quadros, está em assets/videos/versao-anterior/v12a/; a cópia original continua em assets/videos/novos/). É dividido por
+  // configuração (`recorte`, sem cortar o arquivo) no quadro 160 (5,33 s), igual ao último quadro do S5 antigo (SSIM 0,92 contra
+  // o vizinho 0,89; o melhor de 155–165):
+  //  - S5 = quadros 0–160: croqui → o papel rasga → andorinha real no poste. O quadro 0 é o fundo de "Como funciona" (o motor o segura
+  //    enquanto a seção está presa: `iniciaEm`) e o 160, o de "Reativação" (parado).
+  //  - S6 = quadros 160–432: a andorinha sai voando, atravessa as nuvens e chega ao bando com o letreiro "VOE MAIS ALTO" (embutido no
+  //    vídeo, exceção à regra 2 pedida pelo Tony). O 432 é o fundo de "Soluções" (parado). Quadro 160 = primeiro de S6 (emenda contínua).
+  // 30 fps nativo nas duas telas; ritmo de 85 vh por segundo, como o S1. Sem emenda: o 1º quadro do S5 é o papel puro.
+  // Foco 50 % / 50 % nos dois: é o contrato do croqui (cover centralizado) e não pode mudar na emenda S5 → S6 (o recorte do celular
+  // saltaria). O papel domina até o quadro ~80 de 160 (progresso 0,5).
   {
     id: 'S5',
     section: 'reativacao',
     placeholderSeconds: 6,
     focus: [0.5, 0.5],
     fps: 'nativo',
+    recorte: { de: 0, ate: 160 },
     vhPorSegundo: 85,
     semEmenda: true,
     keyframeInicio: true,
     iniciaEm: '[data-croqui-fim]',
     loopInicio: 'L3',
-    temaAte: { tema: 'dark-on-light', ate: 0.45 },
+    temaAte: { tema: 'dark-on-light', ate: 0.5 },
   },
-  { id: 'S6', section: 'solucoes', placeholderSeconds: 8 },
+  // O céu azul do fim do vídeo tem nuvens claras e a luminância média passaria do limite do pipeline: o tema (links do header
+  // brancos) é fixo em light-on-dark, da "Reativação" até "Soluções".
+  {
+    id: 'S6',
+    arquivo: 'S5',
+    recorte: { de: 160, ate: 432 },
+    section: 'solucoes',
+    placeholderSeconds: 9,
+    focus: [0.5, 0.5],
+    fps: 'nativo',
+    vhPorSegundo: 85,
+    semEmenda: true,
+    theme: 'light-on-dark',
+    // O quadro 160 segue parado até a "Reativação" sair inteira da tela (o marco fica no topo da zona vazia, index.astro).
+    iniciaEm: '[data-subida-ini]',
+  },
   { id: 'S7', section: 'por-que', placeholderSeconds: 8 },
   { id: 'S8', section: 'pra-quem', placeholderSeconds: 8 },
   { id: 'S9', section: 'contato', placeholderSeconds: 8 },
