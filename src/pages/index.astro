@@ -24,8 +24,6 @@ import { zonasDeViagem, fundoEstatico, type ZonaDeViagem } from '../lib/filme';
 import type { SectionId } from '../config/motion';
 
 const zonas = zonasDeViagem();
-/** Folga (vh) no começo da zona vazia que antecede "Soluções": o quadro 160 segue parado enquanto a "Reativação" sai da tela. */
-const SUBIDA_FOLGA_VH = 50;
 const zonaAntes = (secao: SectionId) => zonas.find((z) => z.chegaEm === secao);
 
 // Ordem da página (SPEC). Cada seção vem depois da zona de viagem que chega nela.
@@ -148,10 +146,11 @@ function estiloDaZona(z: ZonaDeViagem): string {
           </>
         ) : null;
         const zonaVazia = primeiro.zonaVaziaAntes ? zonaAntes(grupo.secao) : undefined;
-        // A zona leva 50vh de folga no começo: o quadro fica parado até a "Reativação" sair inteira da tela (o marco `iniciaEm` do S6,
-        // `[data-subida-ini]`, no topo da zona); o filme anda os `filmeVh` de sempre (85 vh por segundo), depois da folga.
+        // O quadro fica parado até a "Reativação" sair inteira da tela (o marco `iniciaEm` do S6, `[data-subida-ini]`, no topo da zona);
+        // o filme anda os `alturaVh` de sempre (85 vh por segundo) e acaba quando o fim da zona chega ao TOPO da tela (`data-zona-fim`):
+        // "Soluções" fica alinhada ao topo, sobre o último quadro parado (contrato do --sol-topo em Solucoes.astro).
         const subida = zonaVazia ? (
-          <div class="zona zona--vazia" data-zona={zonaVazia.trechos} style={`--altura: ${zonaVazia.alturaVh + SUBIDA_FOLGA_VH}vh`} aria-hidden="true">
+          <div class="zona zona--vazia" data-zona={zonaVazia.trechos} data-zona-fim="topo" style={`--altura: ${zonaVazia.alturaVh}vh`} aria-hidden="true">
             <span class="zona__marco" data-subida-ini />
           </div>
         ) : null;

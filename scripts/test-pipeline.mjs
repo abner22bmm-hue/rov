@@ -31,11 +31,11 @@ try {
   await symlink(path.join(RAIZ, 'node_modules'), path.join(tmp, 'node_modules'), 'dir');
 
   const gera = spawnSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y',
-    '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30:duration=8',
-    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=8',
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest',
+    '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30:duration=14.4333',
+    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=15',
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-frames:v', '433', '-c:a', 'aac', '-shortest',
     path.join(tmp, 'assets/videos/S5.mp4')], { encoding: 'utf8' });
-  confere(gera.status === 0, 'vídeo de teste S5.mp4 gerado (8 s, 1080p, 30 fps, com áudio)');
+  confere(gera.status === 0, 'vídeo de teste S5.mp4 gerado (433 quadros, 1080p, 30 fps, com áudio, como o S5 estendido)');
   if (gera.status !== 0) throw new Error(gera.stderr);
 
   // v12 fase 3: diretórios gerados que já não estão no manifest (trecho/loop que saiu do filme) são removidos.
@@ -60,17 +60,21 @@ try {
   if (existsSync(manPath)) {
     const man = JSON.parse(await readFile(manPath, 'utf8'));
     const s5 = man.chapters.find((c) => c.id === 'S5');
-    const outros = man.chapters.filter((c) => c.id !== 'S5');
-    confere(s5?.source === 'video', 'S5 passou de placeholder para vídeo no manifest');
+    const s6 = man.chapters.find((c) => c.id === 'S6');
+    const outros = man.chapters.filter((c) => c.id !== 'S5' && c.id !== 'S6');
+    confere(s5?.source === 'video' && s6?.source === 'video', 'S5 e S6 (recorte do mesmo arquivo) passaram de placeholder para vídeo no manifest');
     confere(outros.every((c) => c.source === 'placeholder'), 'os demais trechos continuam placeholder');
-    // v12 fase 3: o S5 usa fps 'nativo' nas duas telas (motion.ts): o vídeo de teste tem 30 fps, 8 s → 240 quadros.
-    confere(s5?.frames?.desktop === 240, `quadros desktop = 8x30 (nativo) = 240 (manifest: ${s5?.frames?.desktop})`);
-    confere(s5?.frames?.mobile === 240, `quadros mobile = 8x30 (nativo) = 240 (manifest: ${s5?.frames?.mobile})`);
+    // v12 (06/11): S5 = quadros 0–160 e S6 = quadros 160–432 do mesmo arquivo (`recorte` em motion.ts), 30 fps nativo → 161 e 273 quadros.
+    confere(s5?.frames?.desktop === 161 && s5?.frames?.mobile === 161, `S5 = recorte 0–160 = 161 quadros (manifest: ${s5?.frames?.desktop}/${s5?.frames?.mobile})`);
+    confere(s6?.frames?.desktop === 273 && s6?.frames?.mobile === 273, `S6 = recorte 160–432 = 273 quadros (manifest: ${s6?.frames?.desktop}/${s6?.frames?.mobile})`);
     const conta = async (d) => (existsSync(d) ? (await readdir(d)).filter((f) => f.endsWith('.webp')).length : 0);
-    const nd = await conta(path.join(tmp, 'public/frames/desktop/S5'));
-    const nm = await conta(path.join(tmp, 'public/frames/mobile/S5'));
-    confere(nd === 240, `arquivos .webp desktop em disco = ${nd}`);
-    confere(nm === 240, `arquivos .webp mobile em disco = ${nm}`);
+    confere((await conta(path.join(tmp, 'public/frames/desktop/S5'))) === 161 && (await conta(path.join(tmp, 'public/frames/mobile/S5'))) === 161, 'arquivos .webp do S5 em disco = 161 (desktop e celular)');
+    confere((await conta(path.join(tmp, 'public/frames/desktop/S6'))) === 273 && (await conta(path.join(tmp, 'public/frames/mobile/S6'))) === 273, 'arquivos .webp do S6 em disco = 273 (desktop e celular)');
+    // A emenda S5 → S6 é contínua: o último quadro do S5 e o primeiro do S6 são o mesmo quadro do vídeo.
+    const ult = await readFile(path.join(tmp, 'public/frames/desktop/S5/0161.webp'));
+    const pri = await readFile(path.join(tmp, 'public/frames/desktop/S6/0001.webp'));
+    confere(ult.equals(pri), 'emenda S5 → S6 contínua: último quadro do S5 = primeiro do S6 (mesmo quadro 160)');
+    confere(existsSync(path.join(tmp, 'public/keyframes/S6-fim-1920.webp')), 'keyframe S6-fim gerado (último quadro do recorte)');
     confere(existsSync(path.join(tmp, 'public/keyframes/S5-inicio-1920.webp')) && Boolean(s5?.keyframeInicio), 'keyframe S5-inicio gerado e no manifest (keyframeInicio)');
     confere(!existsSync(path.join(tmp, 'public/frames/desktop/S3')) && !existsSync(path.join(tmp, 'public/video/L2.mp4')) && !existsSync(path.join(tmp, 'public/keyframes/S3-fim-1920.webp')), 'limpeza: frames, vídeo e keyframe órfãos (S3, L2) removidos');
     confere(existsSync(path.join(tmp, 'public/keyframes/K0-1920.webp')), 'limpeza: keyframe de reserva K0 preservado');

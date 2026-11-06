@@ -20,7 +20,9 @@ O orquestrador atualiza este arquivo quando cada item entra ou sai.
 - **Aguarda o Tony:** corrigir o desvio de cor do pipeline (`-pix_fmt bgra` em `gerarSequencia`). Fica mais fiel ao vídeo, com +1,5% de peso.
 - Conclusão da medição: a codificação já está perto do ótimo; o peso vem dos 60 fps do S1.
 
-## 3. Soluções: "Voe mais alto" (pedido depois de tudo acima)
+## 3. FEITO (06/11): Soluções: "Voe mais alto" (pedido depois de tudo acima)
+
+Implementado: S5 (0–160) e S6 (160–432) dividem `assets/videos/S5.mp4` por `recorte` em `motion.ts`; Reativação sobre o quadro 160 e Soluções (topo alinhado ao topo da tela) sobre o 432. Ver DECISIONS (06/11) e `docs/MOTION.md`.
 
 - **Vídeo:** `assets/videos/novos/S5-estendido-1105_1.mp4` (1920×1080, **30 fps**, 14,43 s, 433 quadros) **substitui o S5 atual**. É o mesmo croqui → andorinha real, com uma extensão: a andorinha sai voando, atravessa as nuvens e chega a um bando acima delas com o letreiro "VOE MAIS ALTO".
 - **Ponto de corte:** o quadro **160** (5,33 s) é igual ao último quadro do S5 atual (SSIM 0,953; `referencias/solucoes-v12/S5-estendido-quadro160-reativacao.png`).
@@ -42,3 +44,7 @@ O orquestrador atualiza este arquivo quando cada item entra ou sai.
 
 - Item 1 (fluxo no scroll): **feito e publicado**, exceto a troca do S1 pela versão `editado1`, que fica para o próximo agente do motor (o container reiniciou antes).
 - Próximo agente do motor, depois do Haiku: (a) troca do S1; (b) S5 estendido dividido em S5 (0–160) e S6 (160–432) com Soluções sobre o último quadro.
+
+## Situação em 06/11
+
+- Itens 1 a 3 feitos. Troca do S1 (`editado1`) e S5 estendido dividido em S5/S6 prontos; seções novas (Soluções, frase do croqui, véu da Reativação) já juntadas.

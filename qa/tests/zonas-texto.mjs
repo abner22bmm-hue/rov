@@ -108,7 +108,7 @@ await suite('zonas-texto', async ({ browser, test }) => {
     let mapa = null;
     const obterMapa = async () => (mapa ??= await mapear(page));
 
-    if (grupos.includes('alturas')) await test(`${nome} zonas: .zona--trecho com altura mínima e as 7 seções dentro`, async () => {
+    if (grupos.includes('alturas')) await test(`${nome} zonas: .zona--trecho com altura mínima e as 6 seções dentro`, async () => {
       const r = await page.evaluate(() => {
         const zonas = [...document.querySelectorAll('.zona--trecho')];
         return {
@@ -119,8 +119,9 @@ await suite('zonas-texto', async ({ browser, test }) => {
             .filter(z => !(z.altura >= z.minimo - 1)),
         };
       });
-      check.ok(r.n >= 5, `esperadas ≥ 5 zonas com texto (S5..S9), há ${r.n} .zona--trecho`);
-      check.equal(r.secoes, 7, `esperadas 7 [data-section] dentro das zonas (como-funciona, solucoes..contato), há ${r.secoes}`);
+      // v12 (06/11): a zona do S6 é um espaçador vazio (.zona--vazia): "Soluções" fica depois dela, sobre o último quadro parado.
+      check.ok(r.n >= 4, `esperadas ≥ 4 zonas com texto (S5, S7..S9), há ${r.n} .zona--trecho`);
+      check.equal(r.secoes, 6, `esperadas 6 [data-section] dentro das zonas (como-funciona, por-que..contato; solucoes fica fora, depois da zona vazia do S6), há ${r.secoes}`);
       check.equal(r.ariaHidden, 0, 'zona com texto não pode ficar em aria-hidden');
       check.deepEqual(r.curtas, [], 'zona mais baixa que --altura-min');
       return r;

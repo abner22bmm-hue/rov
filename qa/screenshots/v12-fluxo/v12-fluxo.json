@@ -2,13 +2,14 @@
   "base": "http://127.0.0.1:4329",
   "perfis": {
     "desktop": {
-      "max": 53693,
+      "max": 53248,
       "vh": 900,
       "pontos": [
         {
           "rotulo": "00a-saida-do-hero-t050",
           "y": 900,
           "tema": "light-on-dark",
+          "topoSolucoes": 39619,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -21,6 +22,7 @@
           "rotulo": "00b-S1-logo-apos-a-saida",
           "y": 2220,
           "tema": "light-on-dark",
+          "topoSolucoes": 38299,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -33,6 +35,7 @@
           "rotulo": "01-meio-da-viagem-S1",
           "y": 7140,
           "tema": "light-on-dark",
+          "topoSolucoes": 33379,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -46,6 +49,7 @@
           "y": 15723,
           "ancora": "#problema",
           "tema": "light-on-dark",
+          "topoSolucoes": 24796,
           "estado": {
             "tipo": "parado",
             "trecho": "S1",
@@ -58,6 +62,7 @@
           "rotulo": "03-fechar-branco-t050",
           "y": 17080,
           "tema": "dark-on-light",
+          "topoSolucoes": 23439,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -70,6 +75,7 @@
           "rotulo": "04-fechar-branco-t100",
           "y": 17960,
           "tema": "dark-on-light",
+          "topoSolucoes": 22559,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -82,6 +88,7 @@
           "rotulo": "05-titulo-sobre-o-branco",
           "y": 18600,
           "tema": "dark-on-light",
+          "topoSolucoes": 21919,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -94,6 +101,7 @@
           "rotulo": "06-meio-do-fade-para-o-L3",
           "y": 18740,
           "tema": "dark-on-light",
+          "topoSolucoes": 21779,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -106,6 +114,7 @@
           "rotulo": "07-baloes-sobre-o-L3",
           "y": 18756,
           "tema": "dark-on-light",
+          "topoSolucoes": 21763,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -118,6 +127,7 @@
           "rotulo": "08-modulos-sobre-o-L3",
           "y": 20539,
           "tema": "dark-on-light",
+          "topoSolucoes": 19980,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -130,6 +140,7 @@
           "rotulo": "08b-modulos-cards",
           "y": 20634,
           "tema": "dark-on-light",
+          "topoSolucoes": 19885,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -142,6 +153,7 @@
           "rotulo": "09-papel-t050",
           "y": 22340,
           "tema": "dark-on-light",
+          "topoSolucoes": 18179,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -154,6 +166,7 @@
           "rotulo": "10-croqui-2-chamadas",
           "y": 25255,
           "tema": "dark-on-light",
+          "topoSolucoes": 15264,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -166,6 +179,7 @@
           "rotulo": "11-croqui-completo",
           "y": 27033,
           "tema": "dark-on-light",
+          "topoSolucoes": 13486,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -178,6 +192,7 @@
           "rotulo": "12-S5-meio-papel-rasgando",
           "y": 29020,
           "tema": "dark-on-light",
+          "topoSolucoes": 11499,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -190,6 +205,7 @@
           "rotulo": "13-S5-fim-do-papel",
           "y": 30380,
           "tema": "light-on-dark",
+          "topoSolucoes": 10139,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -203,6 +219,7 @@
           "y": 32743,
           "ancora": "#reativacao",
           "tema": "light-on-dark",
+          "topoSolucoes": 7776,
           "estado": {
             "tipo": "parado",
             "trecho": "S5",
@@ -215,6 +232,7 @@
           "rotulo": "15-subida-S6-inicio",
           "y": 34120,
           "tema": "light-on-dark",
+          "topoSolucoes": 6399,
           "estado": {
             "tipo": "viagem",
             "trecho": "S6",
@@ -227,6 +245,7 @@
           "rotulo": "16-subida-S6-meio",
           "y": 37040,
           "tema": "light-on-dark",
+          "topoSolucoes": 3479,
           "estado": {
             "tipo": "viagem",
             "trecho": "S6",
@@ -239,6 +258,7 @@
           "rotulo": "17-subida-S6-letreiro",
           "y": 39960,
           "tema": "light-on-dark",
+          "topoSolucoes": 559,
           "estado": {
             "tipo": "viagem",
             "trecho": "S6",
@@ -248,16 +268,45 @@
           }
         },
         {
-          "rotulo": "18-solucoes-sobre-o-quadro-final",
-          "y": 41059,
+          "rotulo": "18a-solucoes-topo-alinhado",
+          "y": 40519,
           "ancora": "#solucoes",
           "tema": "light-on-dark",
+          "topoSolucoes": 0,
           "estado": {
             "tipo": "parado",
             "trecho": "S6",
             "prog": null,
             "sent": null,
             "secao": "solucoes"
+          }
+        },
+        {
+          "rotulo": "18-solucoes-sobre-o-quadro-final",
+          "y": 40609,
+          "ancora": "#solucoes",
+          "tema": "light-on-dark",
+          "topoSolucoes": -90,
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S6",
+            "prog": null,
+            "sent": null,
+            "secao": "solucoes"
+          }
+        },
+        {
+          "rotulo": "19-solucoes-cards-rolando",
+          "y": 41059,
+          "ancora": "#solucoes",
+          "tema": "light-on-dark",
+          "topoSolucoes": -540,
+          "estado": {
+            "tipo": "viagem",
+            "trecho": "S7",
+            "prog": 0.018,
+            "sent": null,
+            "secao": null
           }
         }
       ],
@@ -274,7 +323,7 @@
         },
         {
           "zona": "S6",
-          "vh": 824
+          "vh": 774
         },
         {
           "zona": "S7",
@@ -297,13 +346,14 @@
       "erros": []
     },
     "mobile": {
-      "max": 53464,
+      "max": 53006,
       "vh": 844,
       "pontos": [
         {
           "rotulo": "00a-saida-do-hero-t050",
           "y": 840,
           "tema": "light-on-dark",
+          "topoSolucoes": 37886,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -316,6 +366,7 @@
           "rotulo": "00b-S1-logo-apos-a-saida",
           "y": 2100,
           "tema": "light-on-dark",
+          "topoSolucoes": 36626,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -328,6 +379,7 @@
           "rotulo": "01-meio-da-viagem-S1",
           "y": 6700,
           "tema": "light-on-dark",
+          "topoSolucoes": 32026,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -341,6 +393,7 @@
           "y": 13563,
           "ancora": "#problema",
           "tema": "light-on-dark",
+          "topoSolucoes": 25163,
           "estado": {
             "tipo": "parado",
             "trecho": "S1",
@@ -353,6 +406,7 @@
           "rotulo": "03-fechar-branco-t050",
           "y": 15720,
           "tema": "dark-on-light",
+          "topoSolucoes": 23006,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -365,6 +419,7 @@
           "rotulo": "04-fechar-branco-t100",
           "y": 16540,
           "tema": "dark-on-light",
+          "topoSolucoes": 22186,
           "estado": {
             "tipo": "viagem",
             "trecho": "S1",
@@ -377,6 +432,7 @@
           "rotulo": "05-titulo-sobre-o-branco",
           "y": 17140,
           "tema": "dark-on-light",
+          "topoSolucoes": 21586,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -389,6 +445,7 @@
           "rotulo": "06-meio-do-fade-para-o-L3",
           "y": 17280,
           "tema": "dark-on-light",
+          "topoSolucoes": 21446,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -401,6 +458,7 @@
           "rotulo": "07-baloes-sobre-o-L3",
           "y": 17574,
           "tema": "dark-on-light",
+          "topoSolucoes": 21152,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -413,6 +471,7 @@
           "rotulo": "08-modulos-sobre-o-L3",
           "y": 19516,
           "tema": "dark-on-light",
+          "topoSolucoes": 19210,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -425,6 +484,7 @@
           "rotulo": "08b-modulos-cards",
           "y": 19565,
           "tema": "dark-on-light",
+          "topoSolucoes": 19161,
           "estado": {
             "tipo": "loop",
             "trecho": null,
@@ -437,6 +497,7 @@
           "rotulo": "09-papel-t050",
           "y": 21680,
           "tema": "dark-on-light",
+          "topoSolucoes": 17046,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -449,6 +510,7 @@
           "rotulo": "10-croqui-2-chamadas",
           "y": 24411,
           "tema": "dark-on-light",
+          "topoSolucoes": 14315,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -461,6 +523,7 @@
           "rotulo": "11-croqui-completo",
           "y": 26079,
           "tema": "dark-on-light",
+          "topoSolucoes": 12647,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -473,6 +536,7 @@
           "rotulo": "12-S5-meio-papel-rasgando",
           "y": 27940,
           "tema": "dark-on-light",
+          "topoSolucoes": 10786,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -485,6 +549,7 @@
           "rotulo": "13-S5-fim-do-papel",
           "y": 29220,
           "tema": "light-on-dark",
+          "topoSolucoes": 9506,
           "estado": {
             "tipo": "viagem",
             "trecho": "S5",
@@ -498,6 +563,7 @@
           "y": 31433,
           "ancora": "#reativacao",
           "tema": "light-on-dark",
+          "topoSolucoes": 7293,
           "estado": {
             "tipo": "parado",
             "trecho": "S5",
@@ -510,6 +576,7 @@
           "rotulo": "15-subida-S6-inicio",
           "y": 32720,
           "tema": "light-on-dark",
+          "topoSolucoes": 6006,
           "estado": {
             "tipo": "viagem",
             "trecho": "S6",
@@ -522,6 +589,7 @@
           "rotulo": "16-subida-S6-meio",
           "y": 35460,
           "tema": "light-on-dark",
+          "topoSolucoes": 3266,
           "estado": {
             "tipo": "viagem",
             "trecho": "S6",
@@ -534,6 +602,7 @@
           "rotulo": "17-subida-S6-letreiro",
           "y": 38200,
           "tema": "light-on-dark",
+          "topoSolucoes": 526,
           "estado": {
             "tipo": "viagem",
             "trecho": "S6",
@@ -543,10 +612,39 @@
           }
         },
         {
+          "rotulo": "18a-solucoes-topo-alinhado",
+          "y": 38726,
+          "ancora": "#solucoes",
+          "tema": "light-on-dark",
+          "topoSolucoes": 0,
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S6",
+            "prog": null,
+            "sent": null,
+            "secao": "solucoes"
+          }
+        },
+        {
           "rotulo": "18-solucoes-sobre-o-quadro-final",
+          "y": 38810,
+          "ancora": "#solucoes",
+          "tema": "light-on-dark",
+          "topoSolucoes": -84,
+          "estado": {
+            "tipo": "parado",
+            "trecho": "S6",
+            "prog": null,
+            "sent": null,
+            "secao": "solucoes"
+          }
+        },
+        {
+          "rotulo": "19-solucoes-cards-rolando",
           "y": 39232,
           "ancora": "#solucoes",
           "tema": "light-on-dark",
+          "topoSolucoes": -506,
           "estado": {
             "tipo": "parado",
             "trecho": "S6",
@@ -569,7 +667,7 @@
         },
         {
           "zona": "S6",
-          "vh": 824
+          "vh": 774
         },
         {
           "zona": "S7",
@@ -598,9 +696,9 @@
         "S6-0.5": 0,
         "S5-0.4": 0,
         "papel-0.5": 0,
-        "aparecer-0.5": 3.352,
+        "aparecer-0.5": 4.583,
         "fechar-0.5": 0,
-        "problema": 0.067
+        "problema": 0.045
       },
       "topo": {
         "tipo": "loop",
@@ -612,7 +710,7 @@
         "S6-0.5": 0,
         "S5-0.4": 0,
         "papel-0.5": 0,
-        "aparecer-0.5": 4.489,
+        "aparecer-0.5": 5.102,
         "fechar-0.5": 0,
         "problema": 0.107
       },

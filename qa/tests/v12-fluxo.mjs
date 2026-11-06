@@ -106,13 +106,16 @@ async function capturas(browser, nome, p) {
   add('16-subida-S6-meio', perto(S6, (x) => x.prog, 0.5).y);
   add('17-subida-S6-letreiro', perto(S6, (x) => x.prog, 0.92).y);
   const ySol = await page.evaluate(() => window.__f.pos('#solucoes'));
+  add('18a-solucoes-topo-alinhado', ySol, { ancora: '#solucoes' });
   add('18-solucoes-sobre-o-quadro-final', ySol + p.viewport.height * 0.1, { ancora: '#solucoes' });
+  add('19-solucoes-cards-rolando', ySol + p.viewport.height * 0.6, { ancora: '#solucoes' });
   const info = { max, vh: p.viewport.height, pontos, temas: [], estados: {} };
   for (const pt of pontos) {
     await page.evaluate((y) => window.__f.ir(y), pt.y);
     await page.evaluate(() => window.__f.convergir());
     const tema = await page.evaluate(() => window.__f.tema());
     pt.tema = tema;
+    pt.topoSolucoes = await page.evaluate(() => Math.round(document.getElementById('solucoes').getBoundingClientRect().top));
     pt.estado = await page.evaluate(() => { const e = window.rovMotor.estadoExibido(); return { tipo: e.tipo, trecho: e.trecho?.id ?? null, prog: e.progresso != null ? +e.progresso.toFixed(3) : null, sent: e.transicao?.sentido ?? null, secao: e.secao ?? null }; });
     await page.screenshot({ path: join(dir, `${pt.rotulo}.png`) });
   }
@@ -126,8 +129,11 @@ async function capturas(browser, nome, p) {
   const exige = (ok, msg) => { if (!ok) falhas.push(msg); };
   exige(por('14-reativacao-sobre-o-quadro-final').estado.tipo === 'parado' && por('14-reativacao-sobre-o-quadro-final').estado.trecho === 'S5', 'Reativação deveria estar parada no último quadro do S5');
   exige(por('18-solucoes-sobre-o-quadro-final').estado.tipo === 'parado' && por('18-solucoes-sobre-o-quadro-final').estado.trecho === 'S6', 'Soluções deveria estar parada no último quadro do S6');
+  // Contrato do Solucoes: com o último quadro parado, o topo da seção #solucoes está no topo da tela.
+  exige(por('18a-solucoes-topo-alinhado').estado.tipo === 'parado' && por('18a-solucoes-topo-alinhado').estado.trecho === 'S6', 'em #solucoes alinhada ao topo o quadro 432 deveria estar parado');
+  exige(Math.abs(por('18a-solucoes-topo-alinhado').topoSolucoes) <= 1, `topo de #solucoes a ${por('18a-solucoes-topo-alinhado').topoSolucoes}px do topo da tela (esperado 0)`);
   for (const r of ['15-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro']) exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S6', `${r} deveria ser viagem do S6`);
-  for (const r of ['14-reativacao-sobre-o-quadro-final', '15-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro', '18-solucoes-sobre-o-quadro-final']) exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark, links brancos)`);
+  for (const r of ['14-reativacao-sobre-o-quadro-final', '15-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro', '18a-solucoes-topo-alinhado', '18-solucoes-sobre-o-quadro-final', '19-solucoes-cards-rolando']) exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark, links brancos)`);
   exige(por('00b-S1-logo-apos-a-saida').estado.trecho === 'S1' && por('00b-S1-logo-apos-a-saida').estado.tipo === 'viagem', 'logo após a saída do hero deveria estar no S1');
   info.falhas = falhas;
   if (falhas.length) process.exitCode = 1;

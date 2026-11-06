@@ -95,7 +95,11 @@ export class LinhaDoTempo {
           ?? (secaoAntes ? this.loopVideo(secaoAntes) : undefined)
         : undefined;
       const loopFim = modoRolagem && secaoDepois ? this.loopVideo(secaoDepois) : undefined;
-      const spanPx = Math.max(1, el.offsetHeight);
+      // v12 (06/11): `data-zona-fim="topo"` = o filme termina quando o FIM da zona chega ao TOPO da tela (e não ao meio, como nas
+      // outras): a seção que vem depois (Soluções) já está alinhada ao topo da tela com o último quadro parado. A zona ganha
+      // meia tela de percurso (o do começo e o do fim; o do começo é coberto pelo marco `iniciaEm`).
+      const fimNoTopo = el.dataset.zonaFim === 'topo';
+      const spanPx = Math.max(1, el.offsetHeight + (fimNoTopo ? vh * 0.5 : 0));
       // Mede a altura real da zona: cada transição conserva seu percurso em vh CSS.
       // O restante mantém a distribuição dos trechos e dos cues, proporcional à duração do filme.
       const faixaInicio = loopInicio ? percursoPx / spanPx : 0;
@@ -117,7 +121,7 @@ export class LinhaDoTempo {
       });
       const topo = el.getBoundingClientRect().top + window.scrollY;
       // O vídeo anda do momento em que a seção anterior está meio fora até a próxima estar meio dentro.
-      this.limites.push({ inicio: topo - vh * 0.5, fim: topo + el.offsetHeight - vh * 0.5 });
+      this.limites.push({ inicio: topo - vh * 0.5, fim: topo + el.offsetHeight - (fimNoTopo ? 0 : vh * 0.5) });
       this.secaoApos.push(secaoDepois);
     }
     this.fluxo = this.medirFluxo(vh);

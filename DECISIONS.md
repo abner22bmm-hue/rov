@@ -499,8 +499,8 @@ Formato: data · decisão · motivo · como reverter.
 - **Decisão 3, o corte:** quadro **160** (5,33 s), conferido por imagem contra o último quadro do S5 antigo (os quadros 157 e 163 ficam
   com a andorinha e as nuvens em outra posição; o 160 é o igual). Emenda S5 → S6 contínua: mesmo quadro nas duas pontas (`semEmenda`).
 - **Decisão 4, ritmo e fluxo:** 30 fps nativo nas duas telas, 85 vh por segundo (S5: 456 vh; S6: 774 vh). "Reativação" fica sobre o quadro
-  160 parado; depois vem uma zona vazia (`.zona--vazia`, 774 vh + 50 vh de folga no começo, para o quadro seguir parado até a Reativação
-  sair da tela; `iniciaEm: '[data-subida-ini]'`) em que o S6 toca; "Soluções" fica sobre o quadro 432 parado.
+  160 parado; depois vem uma zona vazia (`.zona--vazia`, 774 vh; `iniciaEm: '[data-subida-ini]'` segura o quadro 160 até a Reativação sair da tela) em que o S6 toca;
+  "Soluções" fica sobre o quadro 432 parado.
 - **Decisão 5, tema:** `light-on-dark` fixo no S6; `temaAte` do S5 passou de 0,45 para 0,5 (o papel agora domina até o quadro ~80 de 160). O
   tema claro do croqui não vaza para a Reativação nem para a subida (conferido no teste, `v12-fluxo.mjs` falha se vazar).
 - **Decisão 6, regra 2:** o letreiro "VOE MAIS ALTO" está dentro do vídeo por pedido do Tony (como o "ROV" do hero). O texto acessível em
@@ -508,3 +508,17 @@ Formato: data · decisão · motivo · como reverter.
 - **Peso:** S5 desktop 10,3 MB e celular 2,9 MB; S6 desktop 11,0 MB e celular 3,8 MB.
 - **Reverter:** devolver `versao-anterior/v12a/S5.mp4` a `assets/videos/S5.mp4`, tirar o S6 de `motion.ts` (voltar o placeholder `S6`), o `recorte` do
   S5, o espaçador `zonaVaziaAntes` de `index.astro` e rodar `npm run frames -- --force`.
+
+## 2026-11-06 · v12: Soluções alinhada ao topo sobre o último quadro, merge das seções novas
+- **Merge** de `worktree-agent-a85d692e3a1b8a9b3` sem conflito: `Solucoes.astro` (cards de vidro abaixo do letreiro, `BotaoSeta`), a frase nova de
+  "Como funciona" (`croqui-anotacoes.ts`), o véu mais leve da "Reativação" e as chaves novas de `copy.ts`.
+- **Decisão, contrato do `--sol-topo`:** antes, todas as zonas acabavam quando o fim delas chegava ao MEIO da tela (o filme anda "do momento em
+  que a seção anterior está meio fora até a próxima estar meio dentro"), então "Soluções" ainda estaria com o topo no meio da tela quando o
+  quadro 432 parasse e os cards cobririam o letreiro. Novo atributo genérico `data-zona-fim="topo"` numa zona (`linha-do-tempo.ts`): o limite
+  final é o fim da zona no TOPO da tela, e a medida (`spanPx`) ganha meia tela para as frações de `inicioFilme`/faixas seguirem coerentes. Só a
+  zona vazia do S6 usa. A folga de 50 vh que a primeira versão punha na zona saiu (o marco `iniciaEm` já segura o começo).
+- **Limite conhecido:** como nas outras seções, a zona do S7 (placeholder) começa quando o topo do S7 passa do meio da tela, então a
+  partir de meia tela de scroll em "Soluções" o fundo já começa a ir para o S7. Em celulares (seção mais alta que a tela) o quadro 432 segue parado.
+- **Testes:** `v12-fluxo.mjs` falha se o topo de `#solucoes` não estiver em 0 px com o quadro 432 parado; `zonas-texto.mjs` (agora 4 zonas
+  com texto e 6 seções, a Soluções fica fora) e `test-pipeline.mjs` (vídeo sintético de 433 quadros; confere S5 = 161, S6 = 273 e a emenda byte a byte).
+- **Reverter:** tirar `data-zona-fim` de `index.astro` e o ramo `fimNoTopo` de `linha-do-tempo.ts`.

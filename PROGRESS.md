@@ -323,3 +323,18 @@ Lista completa na entrada da volta 07 acima e em `qa/banca/rodada-2/chefe.md`. A
 - Verificação: build e `astro check` sem erro; `npm run qa` OK; `scripts/contraste.mjs` 0 abaixo da meta. Screenshots em `qa/screenshots/v12-hero/`.
 - Para testar: `npm run build && npm run preview`.
 - Ajuste fino: escurecimento só atrás do texto (elipse no canto inferior esquerdo), nuvens da direita claras; header com pílulas de vidro escuro atrás dos links (desktop).
+
+## v12 (06/11): S5 estendido, Soluções "Voe mais alto" e fluxo completo
+- S1 trocado pela versão de 838 quadros. S5 estendido (`assets/videos/S5.mp4`, 433 quadros a 30 fps) dividido por configuração em S5 (quadros 0–160) e S6 (160–432); motor com `recorte`/`arquivo` e `data-zona-fim="topo"`.
+- Soluções reescrita (cards de vidro abaixo do letreiro "VOE MAIS ALTO", que é do vídeo), frase nova no croqui e véu mais leve na Reativação.
+- Verificação: build sem warning, `astro check` 0/0/0, `test:pipeline` ok, `zonas-texto` 63/63, `qa.mjs` OK, `qa/tests/v12-fluxo.mjs` sem falhas (1440×900 e 390×844, ida e volta, movimento reduzido). Prints em `qa/screenshots/v12-fluxo/`.
+
+### Para o Tony (v12): o fluxo do topo ao rodapé
+1. **Hero** (L0, loop) → líquida azul-marinho → **S1** (viagem das nuvens até a loja) → **"O problema"** sobre o último quadro (loja fechada).
+2. Líquida `fechar-branco` → branco → título de **"A ROV responde"** → a mesa (L3) aparece e toca em loop sob **"A ROV responde"** e **"Módulos"**.
+3. Líquida `papel` → **"Como funciona"** (croqui parado, quadro 0; com a frase nova "Do diagnóstico ao aceite…") → o papel rasga (S5 toca) → **"Reativação"** sobre o quadro 160 (andorinha no poste, véu mais leve).
+4. Zona vazia: a andorinha sai voando e atravessa as nuvens (S6, quadros 160–432) → **"Soluções"** sobre o quadro 432: o bando e o letreiro "VOE MAIS ALTO", com os 3 cards abaixo dele.
+5. Depois: S7–S9 e o rodapé ainda são placeholders (faltam vídeos).
+- **Conferir primeiro:** a subida do S6 (ritmo, 85 vh por segundo) e se os cards de "Soluções" ficam bem abaixo do letreiro no seu monitor e no celular. Rolar para cima desfaz tudo.
+- **Depende de você:** vídeos S7–S9 e LF; o texto "Voe mais alto" está no vídeo (exceção à regra 2, anotada em DECISIONS).
+- **Rodar:** `npm run frames && npm run build && npm run preview` e abrir `http://127.0.0.1:4329/` (com `?debug=1` aparece o painel do motor).
