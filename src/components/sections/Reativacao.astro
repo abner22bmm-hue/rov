@@ -51,11 +51,16 @@ const estilo = [fundoD ? `--fundo-d: url(${fundoD});` : '', fundoM ? `--fundo-m:
     --fg: var(--cloud);
     --fg-shadow: none;
     --leitura: rgba(4, 30, 62, 0.62);
-    /* Escurecimento atrás do bloco: retângulo arredondado desfocado que acompanha o texto, mais escuro só o bastante
-       para o laranja de "volta." (texto grande, 3:1) e o parágrafo (4,5:1) passarem até sobre as nuvens brancas. */
-    --veu-a: 0.72;
-    --veu-recuo: -2.25rem -1.5rem -2rem -3.5rem;
-    --veu-desfoque: 22px;
+    /* v12: o véu deixou de ser uma caixa escura atrás do bloco inteiro (cobria a asa da andorinha). Agora é um clarão
+       navy bem esfumado: um ambiente fraco e, colado em cada texto que precisa, um halo da medida dele (em em, então
+       acompanha o tamanho da fonte). O mais leve que ainda passa AA no script de contraste (sobre o céu azul do quadro):
+       "volta." (laranja, 3:1) é o que pede mais; o parágrafo (4,5:1) um meio-termo; "Quem sumiu," quase nada. */
+    --veu-a: 0.22;
+    --veu-recuo: -1.25rem -1rem -1rem -2rem;
+    --veu-desfoque: 34px;
+    --halo-volta: 0.9;
+    --halo-sub: 0.56;
+    --halo-titulo: 0.06;
     position: relative;
     z-index: 0;
     display: flex;
@@ -66,6 +71,7 @@ const estilo = [fundoD ? `--fundo-d: url(${fundoD});` : '', fundoM ? `--fundo-m:
     /* Alinha ao header até 1440 px e encosta mais na borda em telas largas: o céu livre acaba na ponta da asa. */
     margin-left: min(max(0px, calc((100vw - var(--max-w)) / 2)), calc(9vw - var(--gutter)));
   }
+  /* Ambiente: bem fraco e esfumado, só para tirar o branco do céu claro. */
   .reativacao__texto::before {
     content: '';
     position: absolute;
@@ -75,6 +81,44 @@ const estilo = [fundoD ? `--fundo-d: url(${fundoD});` : '', fundoM ? `--fundo-m:
     border-radius: 3rem;
     background: rgba(4, 30, 62, var(--veu-a));
     filter: blur(var(--veu-desfoque));
+  }
+  /* Halos: um clarão navy atrás de cada texto, do tamanho dele. Ficam entre o ambiente e o texto. */
+  .reativacao__texto :global(.titulo--h2) {
+    isolation: isolate;
+  }
+  .reativacao__texto :global(.titulo--h2 .titulo__linha),
+  .reativacao__sub {
+    position: relative;
+    width: fit-content;
+  }
+  .reativacao__texto :global(.titulo--h2 .titulo__linha:first-child)::before,
+  .reativacao__sub::before,
+  .reativacao__texto :global(.destaque-laranja)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    background: rgba(4, 30, 62, var(--halo-a));
+    filter: blur(var(--halo-desfoque));
+    border-radius: 999px;
+  }
+  .reativacao__texto :global(.titulo--h2 .titulo__linha:first-child)::before {
+    --halo-a: var(--halo-titulo);
+    --halo-desfoque: 0.22em;
+    inset: 0.1em -0.15em 0.05em -0.15em;
+  }
+  .reativacao__sub::before {
+    --halo-a: var(--halo-sub);
+    --halo-desfoque: 0.7em;
+    inset: -0.5em -0.55em -0.5em -0.9em;
+  }
+  .reativacao__texto :global(.destaque-laranja) {
+    position: relative;
+  }
+  .reativacao__texto :global(.destaque-laranja)::before {
+    --halo-a: var(--halo-volta);
+    --halo-desfoque: 0.16em;
+    inset: 0.12em -0.12em 0.02em -0.1em;
   }
   .reativacao__texto :global(.rotulo) {
     margin-bottom: 0.4rem;
@@ -135,8 +179,8 @@ const estilo = [fundoD ? `--fundo-d: url(${fundoD});` : '', fundoM ? `--fundo-m:
       padding-bottom: 0;
     }
     .reativacao__texto {
-      --veu-recuo: -1.75rem -1.25rem -1.75rem -2rem;
-      --veu-desfoque: 18px;
+      --veu-recuo: -1.25rem -1rem -1.25rem -1.5rem;
+      --veu-desfoque: 28px;
       gap: 0.5rem;
       max-width: 22rem;
     }
@@ -164,9 +208,12 @@ const estilo = [fundoD ? `--fundo-d: url(${fundoD});` : '', fundoM ? `--fundo-m:
       padding-bottom: 0;
     }
     .reativacao__texto {
-      --veu-recuo: -1.25rem -2rem -1.25rem -2.5rem;
-      --veu-desfoque: 16px;
-      --veu-a: 0.86;
+      --veu-recuo: -1rem -1.5rem -1rem -2rem;
+      --veu-desfoque: 22px;
+      /* Tela baixa: o texto cai sobre nuvem branca, que pede mais escurecimento. */
+      --veu-a: 0.4;
+      --halo-volta: 1;
+      --halo-sub: 0.7;
       gap: 0.3rem;
       max-width: 17rem;
     }

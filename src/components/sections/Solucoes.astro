@@ -1,152 +1,317 @@
 ---
+// CAP. 05 — Soluções. "Voe mais alto": o motor para no último quadro do S5 estendido (céu azul sobre um mar de nuvens,
+// um bando de andorinhas subindo e o letreiro 3D "VOE MAIS ALTO", que é parte do VÍDEO, de propósito, como o "ROV" do
+// hero) e esta seção aparece por cima. Por isso:
+//   - nada de "VOE MAIS ALTO" em HTML visível (ficaria duplicado). O mesmo texto está no H2, só para leitor de tela e
+//     buscador (regra 2: o texto existe no HTML). O H2 inteiro é `sr-only`: "Voe mais alto. Escolha por onde começar.";
+//   - os três cards ficam ABAIXO do letreiro, sobre as nuvens: um respiro no topo da seção (--sol-topo) empurra o conteúdo
+//     para depois da base do letreiro. CONTRATO: com o motor parado no último quadro, o TOPO DA SEÇÃO fica alinhado ao topo
+//     da tela; o que passa da primeira tela (celular, janelas baixas) vem rolando por cima do quadro parado.
+// Fundo (pintado pelo motor, cover 50% 50%): 1920×1080. O letreiro vai de 32% a 68,5% da altura da imagem (y 345 a 740).
+// Base do letreiro na tela: max(68,5 svh, 50 svh + 10,42 vw) (recorte pela altura, ou pela largura em telas mais largas que 16:9).
+// Rótulo vertical "CAP. 05 — SOLUÇÕES" na lateral esquerda (como o de RovFaz.astro), horizontal abaixo de 1280 px.
+// Cada card tem o próprio tema claro (não depende do data-theme do <html>).
 import Secao from '../ui/Secao.astro';
-import Rotulo from '../ui/Rotulo.astro';
-import Titulo from '../ui/Titulo.astro';
-import CardVidro from '../ui/CardVidro.astro';
+import BotaoSeta from '../ui/BotaoSeta.astro';
 import Botao from '../ui/Botao.astro';
 import { copy } from '../../content/copy';
 
 const c = copy.solucoes;
+const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
 ---
 
-<Secao id="solucoes" secao="solucoes" rotuloId="solucoes-titulo">
+<Secao id="solucoes" secao="solucoes" rotuloId="solucoes-titulo" class="solucoes">
   <div class="sol">
-    <div class="sol__texto">
-      <Rotulo texto={c.capitulo} />
-      <Titulo linhas={c.titulo} nivel={2} id="solucoes-titulo" />
-    </div>
+    <p class="sol__rotulo"><span class="sol__marca" aria-hidden="true">✦</span> {c.capitulo}</p>
 
-    <ul class="sol__cards">
+    <h2 id="solucoes-titulo" class="sr-only">{c.tituloLetreiro} {chamada}</h2>
+
+    <ul class="sol__cards" aria-label={c.cardsRotulo}>
       {
         c.cards.map((card, i) => {
           const destaque = 'destaque' in card && card.destaque === true;
           return (
             <li class:list={['sol__item', { 'sol__item--destaque': destaque }]} data-entra data-entra-ordem={i + 1}>
-              <CardVidro as="div" destaque={destaque} class="sol__card">
-                {'selo' in card && destaque && <span class="sol__selo">{card.selo}</span>}
-                <p class="sol__linha">{card.linha}</p>
-                <Titulo linhas={[[card.nome]]} nivel={3} />
+              <article class="sol__card">
+                <div class="sol__topo">
+                  <p class="sol__linha">{card.linha}</p>
+                  {'selo' in card && destaque && <span class="sol__selo">{card.selo}</span>}
+                </div>
+                <h3 class="sol__nome">{card.nome}</h3>
                 <p class="sol__descricao">{card.texto}</p>
                 <p class="sol__para">{card.para}</p>
-              </CardVidro>
+                <BotaoSeta href="#contato" rotulo={`${c.botaoCard}: ${card.nome}`} class="sol__seta" />
+              </article>
             </li>
           );
         })
       }
     </ul>
 
-    <div class="sol__rodape">
-      <p class="sol__nota"><span>{c.nota}</span></p>
-      <Botao href="#contato" variante="principal">{c.botao}</Botao>
+    <div class="sol__rodape" data-entra data-entra-ordem="4">
+      <p class="sol__nota">{c.nota}</p>
+      <Botao href="#contato" variante="principal" class="sol__cta">{c.botao}</Botao>
     </div>
   </div>
 </Secao>
 
 <style>
+  /* O <section> é renderizado pelo Secao: seletores globais (o escopo do Astro não chega lá). */
+  :global(.secao.solucoes) {
+    overflow: clip;
+    padding-block: 0;
+  }
+  :global(.secao.solucoes) :global(.secao__conteudo) {
+    max-width: none;
+    padding-inline: 0;
+  }
+
   .sol {
-    display: grid;
-    gap: 2rem;
+    /* Tema claro próprio: o fundo é o céu/nuvens do último quadro. */
+    --fg: var(--ink);
+    --fg-soft: var(--ink-soft);
+    --fg-shadow: none;
+    --sol-vidro: rgba(255, 255, 255, 0.86);
+    /* Laranja do rótulo "LINHA": 5:1 mesmo sobre o céu azul que aparece atrás do card quando ele rola para cima. */
+    --sol-laranja: #a23d00;
+    --sol-vidro-borda: rgba(255, 255, 255, 0.8);
+    --sol-sombra: 0 10px 34px rgba(11, 37, 64, 0.16);
+    /* Base do letreiro "VOE MAIS ALTO" no quadro (ver o topo do arquivo) + uma folga. */
+    --sol-topo: calc(max(68.5svh, 50svh + 10.42vw) + 0.5rem);
+
+    position: relative;
+    box-sizing: border-box;
+    width: min(100%, var(--max-w));
+    margin-inline: auto;
+    padding: var(--sol-topo) var(--gutter) clamp(1rem, 2.4svh, 1.5rem);
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    color: var(--ink);
+    text-shadow: none;
   }
-  /* O título, a oferta e a ação têm seu próprio respiro durante o filme. */
-  :global(html.motor-ativo) .sol {
-    gap: var(--ritmo);
+
+  /* ---------- Rótulo do capítulo ----------
+     Sobre o céu azul do topo o branco dá só ~2,7:1; a faixa navy translúcida leva o rótulo a mais de 4,5:1. */
+  .sol__rotulo {
+    width: fit-content;
+    margin: 0;
+    padding: 0.18em 0.6em;
+    border-radius: 0.25em;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    line-height: 1.8;
+    letter-spacing: 0.1em;
+    color: var(--cloud);
+    background: rgba(4, 30, 62, 0.58);
   }
-  .sol__texto {
-    display: grid;
-    gap: 1rem;
-    max-width: var(--medida-texto);
+  .sol__marca {
+    margin-right: 0.35em;
+    font-size: 0.9em;
   }
+
+  /* ---------- Cards ---------- */
   .sol__cards {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+    gap: 0.875rem;
   }
   .sol__item {
     display: flex;
   }
-  .sol__item > :global(.sol__card) {
+  .sol__card {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
     width: 100%;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'topo   seta'
+      'nome   seta'
+      'texto  texto'
+      'para   para';
+    align-items: center;
+    column-gap: 0.9rem;
+    padding: 0.85rem 1.1rem 0.85rem 1.3rem;
+    border-radius: var(--radius);
+    background: var(--sol-vidro);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+    border: 1px solid var(--sol-vidro-borda);
+    box-shadow: var(--sol-sombra);
+    color: var(--ink);
+  }
+  .sol__item--destaque .sol__card {
+    border: 1.5px solid var(--orange);
+  }
+  .sol__topo {
+    grid-area: topo;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+    align-self: end;
   }
   .sol__selo {
-    position: absolute;
-    top: var(--space-3);
-    right: 1.25rem;
-    transform: none;
-    background: var(--cloud);
-    color: var(--ink);
-    box-shadow: 0 1px 8px rgba(4, 30, 62, 0.25);
-    font-size: var(--fs-label);
+    background: var(--ink);
+    color: var(--cloud);
+    font-size: var(--fs-meta);
     font-weight: 800;
     letter-spacing: 0.04em;
-    padding: 0.35rem 0.8rem;
+    line-height: 1.2;
+    padding: 0.25rem 0.7rem;
     border-radius: var(--radius-pill);
   }
   .sol__linha {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: var(--fs-label);
-    letter-spacing: 0.12em;
+    font-size: var(--fs-meta);
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--fg-soft);
+    color: var(--sol-laranja);
+  }
+  .sol__nome {
+    grid-area: nome;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: clamp(1.5rem, 2vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--ink);
   }
   .sol__descricao {
-    margin: 0;
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-    color: var(--fg);
+    grid-area: texto;
+    margin: 0.35rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--ink-soft);
   }
   .sol__para {
-    margin: auto 0 0;
-    padding-top: 0.5rem;
+    grid-area: para;
+    margin: 0.45rem 0 0;
+    padding-top: 0.4rem;
+    border-top: 1px solid rgba(11, 37, 64, 0.14);
     font-style: italic;
-    font-size: 1rem;
-    line-height: var(--lh-body);
-    color: var(--fg-soft);
+    font-size: var(--fs-meta);
+    line-height: 1.4;
+    color: var(--ink-soft);
   }
+  .sol__card :global(.sol__seta) {
+    grid-area: seta;
+    align-self: center;
+    margin-top: 0.1rem;
+  }
+
+  /* ---------- Nota + ação ---------- */
   .sol__rodape {
-    display: grid;
-    justify-items: start;
-    gap: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
   }
   .sol__nota {
     margin: 0;
-    max-width: var(--medida-texto);
-    font-size: var(--fs-body);
-    color: var(--fg);
-    text-shadow: var(--fg-shadow);
+    padding: 0.5rem 1rem;
+    border-radius: 0.9rem;
+    background: var(--sol-vidro);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--sol-vidro-borda);
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .sol__rodape :global(.sol__cta) {
+    padding: 0.6rem 1.75rem;
+    font-size: 1.1875rem;
   }
 
+  /* ---------- Celular em pé e tablet estreito: cards empilhados, depois do letreiro ---------- */
+  @media (max-width: 819px) {
+    .sol {
+      padding-bottom: 2rem;
+    }
+    .sol__rotulo {
+      position: absolute;
+      top: 5.5rem;
+      left: var(--gutter);
+    }
+    .sol__cards {
+      gap: 1.25rem;
+    }
+    .sol__rodape {
+      margin-top: 0.5rem;
+    }
+    .sol__rodape :global(.sol__cta) {
+      width: 100%;
+    }
+  }
+
+  /* ---------- Desktop: três cards lado a lado e a nota com o botão numa linha só ---------- */
   @media (min-width: 820px) {
     .sol__cards {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.5rem;
+      gap: 1.25rem;
       align-items: stretch;
-      padding-top: 1rem;
     }
-    .sol__item--destaque {
+    .sol__rodape {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+    .sol__nota {
+      max-width: 44rem;
+    }
+  }
+
+  /* Legenda vertical na lateral esquerda (o ChapterNav fica colado à borda, a 44 px). Posição pelo topo da seção. */
+  @media (min-width: 1280px) {
+    .sol__rotulo {
+      position: absolute;
+      top: calc(var(--header-h) + 4svh);
+      left: 0.6rem;
+      padding: 0.6em 0.2em;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+    }
+    .sol__marca {
+      margin-right: 0;
+      margin-top: 0.6em;
+    }
+  }
+
+  /* Celular deitado: pouca altura; o letreiro ocupa quase tudo. Os cards vêm depois, três lado a lado. */
+  @media (max-height: 560px) and (min-width: 700px) {
+    .sol {
+      min-height: 0;
+    }
+    .sol__rotulo {
+      position: absolute;
+      top: 4.25rem;
+      left: var(--gutter);
+      writing-mode: horizontal-tb;
       transform: none;
-      z-index: 1;
+      padding: 0.18em 0.6em;
     }
-    .sol__item--destaque :global(.sol__card) {
-      padding-block: clamp(var(--space-3), 2.5vw, var(--space-4));
+    .sol__marca {
+      margin: 0 0.35em 0 0;
+    }
+    .sol__cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .sol__rodape {
+      flex-direction: row;
+    }
+    .sol__rodape :global(.sol__cta) {
+      width: auto;
     }
   }
-
-  .sol__nota { max-width: var(--medida-texto); line-height: 1.85; text-shadow: none; }
-  .sol__nota > span {
-    padding: 0.15em 0.4em;
-    border-radius: 0.15em;
-    background: var(--leitura);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-  }
-
-  .sol__para { border-top: 1px solid var(--hairline); margin-top: auto; padding-top: var(--space-3); }
 </style>

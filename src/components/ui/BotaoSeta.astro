@@ -1,0 +1,52 @@
+---
+// Botão redondo laranja com seta (v12, cards de "Soluções"). O nome acessível vem de `rotulo` (o ícone é decoração).
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'href'> {
+  href: string;
+  /** Nome acessível completo, por exemplo "Agendar diagnóstico: Site". */
+  rotulo: string;
+  class?: string;
+}
+
+const { href, rotulo, class: classe, ...rest } = Astro.props;
+---
+
+<a {href} class:list={['botao-seta', classe]} aria-label={rotulo} {...rest}>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"></path></svg>
+</a>
+
+<style>
+  .botao-seta {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--orange-cta);
+    color: var(--cloud);
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(232, 95, 0, 0.3);
+    transition:
+      background-color var(--dur-fast) ease,
+      transform var(--dur-med) var(--ease-out);
+  }
+  .botao-seta:hover {
+    background: var(--orange-cta-hover);
+  }
+  .botao-seta svg {
+    transition: transform var(--dur-med) var(--ease-out);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .botao-seta:hover svg {
+      transform: translateX(2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .botao-seta,
+    .botao-seta svg {
+      transition: none;
+    }
+  }
+</style>

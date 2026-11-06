@@ -5,6 +5,7 @@
 // etapas é o conteúdo real; o SVG de linhas, as cotas e as anotações à mão são decoração (aria-hidden).
 import '@fontsource/cormorant-garamond/500.css';
 import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
 import CroquiAnotacoes from '../ui/CroquiAnotacoes.astro';
 import { geo } from '../ui/croqui-geometria';
 import { copy } from '../../content/copy';
@@ -62,6 +63,7 @@ for (let i = 0; i < linha.length; i++) {
           )
         }
       </h2>
+      <p class="como__apoio" data-apoio>{c.apoio}</p>
     </div>
 
     <p id="como-croqui-desc" class="sr-only">{c.croquiRotulo}</p>
@@ -192,7 +194,8 @@ for (let i = 0; i < linha.length; i++) {
   .como__bloco {
     position: absolute;
     right: 3.4cqw;
-    top: max(5.5rem, calc(50cqh + (144 - 540) * var(--u)));
+    /* v12: 110 (era 144) para a frase de apoio caber acima do título da etapa 03 ("Teste guiado"). */
+    top: max(5.5rem, calc(50cqh + (110 - 540) * var(--u)));
     width: clamp(15rem, calc(var(--u) * 437), 28rem);
   }
   .como__rotulo {
@@ -246,6 +249,26 @@ for (let i = 0; i < linha.length; i++) {
     aspect-ratio: 10 / 1;
     overflow: visible;
     pointer-events: none;
+  }
+
+  /* O esquema da cabeça (detalhe 2: cotas 12.4 e 8.7) fica logo abaixo do título; a frase de apoio ocupa esse espaço. Desce 90 px do
+     quadro (unidades do viewBox 1920×1080, como o resto do SVG), só deste grupo: as linhas e cotas continuam sendo
+     desenhadas pelo efeito (que anima os filhos, não o grupo). */
+  .como__camada :global(.croqui-notas .g-detalhe[data-detalhe='2']) {
+    transform: translateY(90px);
+  }
+
+  /* Frase de apoio (v12, aprovada pelo Tony): itálico serifado azul abaixo de "medida.". 5,9:1 sobre o papel. */
+  .como__apoio {
+    margin: 0.55em 0 0;
+    max-width: 21em;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.25rem, calc(var(--u) * 32), 1.75rem);
+    line-height: 1.28;
+    letter-spacing: 0;
+    color: var(--croqui-texto);
   }
 
   /* ---------- Garantias ---------- */
@@ -339,6 +362,11 @@ for (let i = 0; i < linha.length; i++) {
     .como__titulo {
       font-size: clamp(2.25rem, 10vw, 3.25rem);
     }
+    .como__apoio {
+      margin-top: 0.35em;
+      font-size: 1.3125rem;
+      line-height: 1.25;
+    }
     .como__medida {
       display: inline-block;
       margin-left: 0.15em;
@@ -414,6 +442,11 @@ for (let i = 0; i < linha.length; i++) {
     }
     .como__titulo {
       font-size: clamp(1.6rem, 4.6vw, 2.2rem);
+    }
+    .como__apoio {
+      margin-top: 0.25em;
+      font-size: 1rem;
+      line-height: 1.2;
     }
     .como__garantias {
       left: auto;
