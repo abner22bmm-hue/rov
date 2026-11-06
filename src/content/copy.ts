@@ -79,6 +79,8 @@ export const copy = {
     capitulo: 'CAP. 03 — COMO FUNCIONA',
     croquiRotulo: 'Croqui de uma andorinha em voo com cinco chamadas numeradas, uma para cada etapa.',
     titulo: [['Feito sob ', { texto: 'medida', destaque: 'manuscrita' }, '.']],
+    /* v12 (aprovada pelo Tony): frase de apoio em itálico serifado azul, abaixo de "medida.". */
+    apoio: 'Do diagnóstico ao aceite, cada agente é construído e testado com você.',
     /* Decoração do croqui (aria-hidden): cotas de desenho técnico e anotações à mão. Não são dados nem promessas. */
     cotas: { asa: '34.2', corpo: '28.6', envergadura: '42.3', cabecaLargura: '12.4', cabecaAltura: '8.7', angulo: '45°' },
     anotacoes: { contexto: 'análise de contexto', arquitetura: 'arquitetura do agente', agilidade: 'agilidade e precisão' },
@@ -99,7 +101,14 @@ export const copy = {
     botao: 'Quero meu agente',
   },
   solucoes: {
-    capitulo: 'CAP. 05 — SOLUÇÕES', titulo: [['Escolha por onde começar.']],
+    capitulo: 'CAP. 05 — SOLUÇÕES',
+    /* v12: o letreiro "VOE MAIS ALTO" é parte do vídeo (exceção consciente à regra 2, como o "ROV" do hero). O mesmo texto
+       entra no H2 só para leitor de tela e buscador (`tituloLetreiro`); a chamada visível fica pequena, acima dos cards. */
+    tituloLetreiro: 'Voe mais alto.',
+    titulo: [['Escolha por onde começar.']],
+    cardsRotulo: 'Três formas de começar',
+    /* Nome acessível do botão de seta de cada card: "Agendar diagnóstico: Site". */
+    botaoCard: 'Agendar diagnóstico',
     cards: [
       { linha: 'Linha 1', nome: 'Site', texto: 'Um site premium, rápido e pensado para transformar visitante em conversa.', para: 'Para quem precisa de uma presença profissional à altura do negócio.' },
       { linha: 'Linha 2', nome: 'Site + Agente', texto: 'O site leva o cliente para o WhatsApp e o agente atende na hora. Agente de atendimento + os módulos que você escolher.', para: 'Para quem quer captar e atender sem deixar ninguém esperando.', destaque: true, selo: 'Mais completo' },

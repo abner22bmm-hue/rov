@@ -3,7 +3,7 @@
 // ligada ao scroll com scrub, conduz tudo e é 100% reversível:
 //   para cada etapa  → um ponto e um anel nascem no pássaro → a linha-guia se desenha até o rótulo → número, título e texto entram
 //                      (junto: cotas, círculos tracejados, esquemas em linha fina, estrelas e anotações à mão)
-//   no fim           → "Feito sob" e "medida." (escrita da esquerda para a direita, com o traço embaixo)
+//   no fim           → "Feito sob" e "medida." (escrita da esquerda para a direita, com o traço embaixo) e a frase de apoio
 //   por último       → as três garantias.
 // Layout compacto (celular, tablet em pé): sem linhas e desenhos; marcadores numerados no pássaro e um cartão por vez.
 // Movimento reduzido: sem timeline, tudo já aparece desenhado (só as linhas-guia são ajustadas ao texto medido).
@@ -188,6 +188,7 @@ export function init(root: HTMLElement): Efeito {
       const linhaTitulo = bloco.querySelector('[data-linha-titulo]');
       const palavra = bloco.querySelector<HTMLElement>('[data-medida-texto]');
       const traco = bloco.querySelector<SVGPathElement>('.como__traco path');
+      const apoio = bloco.querySelector<HTMLElement>('[data-apoio]');
       if (modoCompacto) transformados.add(bloco);
       if (modoCompacto) tl.fromTo(bloco, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.04, ease: 'power2.out', immediateRender: true }, TITULO_EM);
       else {
@@ -200,6 +201,8 @@ export function init(root: HTMLElement): Efeito {
         limpezas.push(() => gsap.set(palavra, { clearProps: 'clipPath' }));
       }
       if (traco) desenhar(traco, TITULO_EM + 0.105, 0.03);
+      // Frase de apoio: entra depois do traço de "medida." (no compacto o bloco inteiro já entrou junto) e sai com a camada.
+      if (apoio && !modoCompacto) surgir(apoio, TITULO_EM + 0.115, 0.04, 10);
     }
 
     // ----- Garantias -----
