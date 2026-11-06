@@ -3,14 +3,14 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rm, writeFile, copyFile, rename, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ffmpegPath from 'ffmpeg-static';
 import sharp from 'sharp';
 import { chapters, loops, motion, fpsDoTrecho } from '../src/config/motion.ts';
 
-const VERSAO = '1.0.0'; // mude ao alterar a lógica: invalida o cache
+const VERSAO = '1.1.0'; // mude ao alterar a lógica: invalida o cache
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = {
   videos: path.join(RAIZ, 'assets/videos'),
@@ -178,7 +178,7 @@ const temaDe = (lum) => (lum > 0.6 ? 'dark-on-light' : 'light-on-dark');
 async function publicarKeyframe(png, nome, destino = P.kfPublic) {
   await mkdir(destino, { recursive: true });
   for (const w of [1920, 960]) {
-    await sharp(png).resize({ width: w }).webp({ quality: 80 }).toFile(path.join(destino, `${nome}-${w}.webp`));
+    await sharp(png).resize({ width: w }).webp({ quality: 80, effort: 6, smartSubsample: true }).toFile(path.join(destino, `${nome}-${w}.webp`));
   }
 }
 const kfPorTela = (nome) => ({ desktop: `/keyframes/${nome}-1920.webp`, mobile: `/keyframes/${nome}-960.webp` });
@@ -191,7 +191,8 @@ async function gerarSequencia(norm, dir, cfg) {
   await ffmpeg([
     '-i', norm, '-an',
     '-vf', `fps=${cfg.fps},scale=${cfg.w}:${cfg.h}:flags=lanczos`,
-    '-c:v', 'libwebp', '-quality', String(cfg.q), '-compression_level', '4', '-start_number', '1',
+    // bgra: o libwebp recebe RGB convertido em BT.709 (fiel ao vídeo); com yuv420p o WebP sai com desvio de cor
+    '-c:v', 'libwebp', '-quality', String(cfg.q), '-compression_level', '4', '-pix_fmt', 'bgra', '-start_number', '1',
     path.join(dir, '%04d.webp'),
   ]);
   return validarSequencia(dir);
@@ -213,20 +214,19 @@ const rgbDe = async (src, cfg) =>
   sharp(src).resize(cfg.w, cfg.h, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 
 /** quadro_i = último_anterior × (1 − α) + quadro_i × α, α = (i+1)/(n+1). */
-async function fundirEmenda(dir, cfg, ultimoPng, n) {
+/** Mistura a partir dos PNG sem perda de `dirPng` (não do WebP já codificado) e codifica uma vez só. */
+async function fundirEmenda(dir, cfg, ultimoPng, n, dirPng) {
   const ref = (await rgbDe(ultimoPng, cfg)).data;
   const total = (await listar(dir, '.webp')).length;
   const qtd = Math.min(n, total);
   for (let i = 0; i < qtd; i++) {
     const arq = path.join(dir, `${num4(i + 1)}.webp`);
-    const { data, info } = await sharp(arq).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(path.join(dirPng, `${num4(i + 1)}.png`)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     const a = (i + 1) / (n + 1);
     const out = Buffer.alloc(data.length);
     for (let k = 0; k < data.length; k++) out[k] = ref[k] * (1 - a) + data[k] * a;
     await sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } }).webp({ quality: cfg.q }).toFile(arq + '.tmp');
-    await rm(arq);
-    await copyFile(arq + '.tmp', arq);
-    await rm(arq + '.tmp');
+    await rename(arq + '.tmp', arq);
   }
   return qtd;
 }
@@ -269,8 +269,16 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
     const nota = await ssim(anterior.ultimoPng, primeiro);
     let fundidos = 0;
     if (nota < motion.seamBlend.threshold) {
-      fundidos = await fundirEmenda(dirD, desk, anterior.ultimoPng, motion.seamBlend.frames);
-      await fundirEmenda(dirM, mob, anterior.ultimoPng, motion.seamBlend.frames);
+      // Os primeiros n quadros saem em PNG sem perda (mesmo escalonamento da sequência) para a mistura
+      const n = motion.seamBlend.frames;
+      const pngD = path.join(tmp, 'emenda-desk');
+      const pngM = path.join(tmp, 'emenda-mobile');
+      await mkdir(pngD, { recursive: true });
+      await mkdir(pngM, { recursive: true });
+      await ffmpeg(['-i', norm, '-an', '-frames:v', String(n), '-vf', `fps=${desk.fps},scale=${desk.w}:${desk.h}:flags=lanczos`, '-start_number', '1', path.join(pngD, '%04d.png')]);
+      await ffmpeg(['-i', norm, '-an', '-frames:v', String(n), '-vf', `fps=${mob.fps},scale=${mob.w}:${mob.h}:flags=lanczos`, '-start_number', '1', path.join(pngM, '%04d.png')]);
+      fundidos = await fundirEmenda(dirD, desk, anterior.ultimoPng, n, pngD);
+      await fundirEmenda(dirM, mob, anterior.ultimoPng, n, pngM);
     }
     seam = { from: anterior.id, to: cfg.id, ssim: arredonda(nota, 3), blended: fundidos };
   }
@@ -360,8 +368,8 @@ async function processarLoop(cfg, video, hashVideo, estado) {
   // Pôster = primeiro quadro do loop final
   const posterPng = path.join(tmp, 'poster.png');
   await primeiroQuadro(mestre, posterPng);
-  await sharp(posterPng).resize({ width: 1920 }).webp({ quality: 80 }).toFile(saida('', 'webp'));
-  await sharp(posterPng).resize({ width: 960 }).webp({ quality: 75 }).toFile(saida('-m', 'webp'));
+  await sharp(posterPng).resize({ width: 1920 }).webp({ quality: 80, effort: 6, smartSubsample: true }).toFile(saida('', 'webp'));
+  await sharp(posterPng).resize({ width: 960 }).webp({ quality: 75, effort: 6, smartSubsample: true }).toFile(saida('-m', 'webp'));
 
   // Keyframe de início = primeiro quadro do vídeo normalizado (o mesmo de onde o S seguinte parte)
   const inicio = path.join(tmp, `${cfg.id}-inicio.png`);

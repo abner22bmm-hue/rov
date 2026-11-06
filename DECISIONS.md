@@ -450,3 +450,26 @@ Formato: data · decisão · motivo · como reverter.
   `test-pipeline.mjs` adaptados ao fluxo novo (faixas `saida-L0`, `chegada-L3`, `saida-L3`; grupo `cues` virou o teste do fluxo
   do L3; grupo `s5` virou "quadro 0 parado e depois anda").
 - **Reverter:** `git revert` dos commits da fase 3 e `npm run frames`.
+
+## 2026-11-05 · v12: pipeline WebP sem dupla compressão e com cor fiel ao vídeo
+
+- **Decisão 1, cor:** `gerarSequencia` passa `-pix_fmt bgra` ao libwebp. Antes o libwebp recebia o yuv420p do vídeo (BT.709)
+  sem matriz, e o WebP saía com desvio de cor. Medido no S5 (143 quadros, média RGB da fonte sem perda como referência):
+  antes +1,9 / +1,1 / +1,7; agora +1,2 / −0,4 / +1,2 (desktop), +0,5 / −0,9 / +0,4 (celular). Reduziu ~40 %, não zerou (resíduo
+  de ~1 nível, não investigado). Contra o pipeline antigo, na amostra de 40 quadros: desktop SSIM 0,98837 → 0,98881 e PSNR
+  39,6 → 44,4 dB; celular SSIM 0,98019 → 0,98034 e PSNR 38,2 → 41,4 dB. Custo: +1,6 % (desktop) e +1,1 % (celular) em bytes.
+- **Decisão 2, `fundirEmenda`:** mistura a partir dos PNG sem perda dos primeiros `seamBlend.frames` quadros (gerados com o mesmo
+  escalonamento) e codifica uma vez só. Antes: decodificava o WebP, misturava e recodificava (dupla compressão). Teste em 39 pares
+  de quadros: desktop SSIM média 0,98706 → 0,98851 (mínima 0,98311 → 0,98549), PSNR 44,8 → 45,5; celular SSIM média 0,97549 →
+  0,97830, PSNR 41,0 → 41,6. Custo: ~+1 % nos 3 quadros de cada emenda. Hoje o S5 tem `semEmenda`, então o ramo não roda no site;
+  foi exercitado num espelho temporário com a flag desligada (3 quadros fundidos, direção correta).
+- **Decisão 3, keyframes e posters:** sharp `effort: 6, smartSubsample: true`, mesmas qualidades (80 / 75). Tamanho −1,3 % (1920),
+  −1,7 % (960), −1,9 % (poster celular); SSIM dentro de 0,0005 do atual. Codificação 2 a 3× mais lenta, só no fim de cada trecho.
+- **Cache:** `VERSAO` 1.0.0 → 1.1.0 (invalida norm e todos os itens).
+- **Peso (`public/`, `du -sb`):** frames desktop 65.718.224 → 66.623.568 bytes (+1,4 %); frames celular 12.651.936 → 12.785.616
+  (+1,1 %); keyframes 650.126 → 641.498 (−1,3 %); vídeos 7.671.316 → 7.669.600. A subida é o custo da cor fiel, não da
+  compressão. Nenhuma variante testada reduziu peso sem perder SSIM (ver a tabela de medição no relatório da fase 1).
+- **Verificação:** `npm run test:pipeline` ok; `npm run frames -- --force` sem erro (`0 emendas`, como antes); `npm run build` sem
+  warning; `npm run check` 0 erros e 0 avisos.
+- **Reverter:** `git revert` do commit desta entrada e `npm run frames -- --force` (o `VERSAO` volta a invalidar o cache). Para
+  devolver só a cor, tirar `'-pix_fmt', 'bgra'` de `gerarSequencia`.
