@@ -30,7 +30,7 @@ const h = copy.hero;
   /* Véus nos pseudo-elementos da seção. O seletor com html:not(...) vence o ::after do fundo estático
      (index.astro: movimento reduzido/sem JS), que senão apagaria o véu da base.
      Base: elipse azul-escura só atrás do bloco de texto (o resto das nuvens fica claro).
-     Topo: véu curto e leve para os links brancos do header. */
+     v12: sem véu no topo nem vidro atrás dos links do header (header transparente, pedido do Tony). */
   :global(html:not(.sem-veu-hero) .secao.hero)::after {
     content: '';
     position: absolute;
@@ -39,26 +39,6 @@ const h = copy.hero;
     pointer-events: none;
     /* Elipse ancorada no canto inferior esquerdo, só atrás do título, subtítulo e botão; borda bem esfumada. */
     background: radial-gradient(ellipse 95% 70% at 12% 100%, rgba(4, 30, 62, 0.92) 0%, rgba(4, 30, 62, 0.9) 62%, rgba(4, 30, 62, 0.45) 82%, rgba(4, 30, 62, 0) 100%);
-  }
-  :global(.secao.hero)::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 4rem;
-    z-index: 0;
-    pointer-events: none;
-    background: linear-gradient(to bottom, rgba(4, 30, 62, 0.4) 0%, rgba(4, 30, 62, 0) 100%);
-  }
-  /* Vidro escuro sutil só atrás de cada grupo de links (desktop), sem faixa de ponta a ponta. */
-  @media (min-width: 820px) {
-    :global(header.header .header__nav ul) {
-      width: fit-content;
-      padding: 0 1.1rem !important;
-      border-radius: 2rem;
-      background: rgba(4, 30, 62, 0.58);
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
-    }
   }
   /* Sombra discreta nos links do header: ajuda onde cruzam as letras brancas do ROV do vídeo. */
   :global(.header__nav a),

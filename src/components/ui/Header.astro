@@ -156,8 +156,9 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     font-weight: 600;
   }
 
+  /* v12: o header não fica preso (rola com a página) e não tem fundo próprio (pedido do Tony). */
   .header {
-    position: fixed;
+    position: absolute;
     inset: 0 0 auto 0;
     z-index: var(--z-header);
     height: var(--header-h);
@@ -180,8 +181,7 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
   :global(:root[data-theme='dark-on-light']) .header::before {
     background: color-mix(in srgb, var(--cloud) 70%, transparent);
   }
-  /* Sem véu no topo da página (pedido do Tony); o vidro do ::before aparece só com a página rolada. */
-  .header--rolou::before,
+  /* Sem véu (pedido do Tony): o vidro do ::before só aparece com a gaveta do celular aberta. */
   .header--aberto::before {
     opacity: 1;
   }

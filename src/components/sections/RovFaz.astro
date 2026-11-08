@@ -419,10 +419,6 @@ const mensagens = r.conversa.map((m) => ({
      O header já tem variante para o tema `dark-on-light` (véu claro, botão ink, gaveta clara), mas o vidro escuro dos
      grupos de links (Hero.astro) e a sombra navy do texto não trocam com o tema. Aqui eles ficam claros. O motor só
      precisa pôr data-theme="dark-on-light" no <html> enquanto esta seção está por trás. */
-  :global(:root[data-theme='dark-on-light'] header.header .header__nav ul) {
-    background: rgba(255, 255, 255, 0.72);
-    box-shadow: 0 0 0 1px rgba(11, 37, 64, 0.08);
-  }
   :global(:root[data-theme='dark-on-light'] header.header .header__nav a),
   :global(:root[data-theme='dark-on-light'] header.header .header__logo) {
     text-shadow: none;
