@@ -52,9 +52,21 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
   const gaveta = header?.querySelector<HTMLElement>('[data-gaveta]');
 
   if (header && botao && gaveta) {
-    const atualizar = () => header.classList.toggle('header--rolou', window.scrollY > 40);
+    // v12: some ao rolar para baixo e reaparece ao rolar para cima (pedido do Tony). Sempre visível no topo,
+    // com a gaveta aberta ou com o foco dentro do header (teclado).
+    let ultimoY = window.scrollY;
+    const atualizar = () => {
+      const y = window.scrollY;
+      header.classList.toggle('header--rolou', y > 40);
+      const delta = y - ultimoY;
+      if (Math.abs(delta) < 6) return;
+      const esconder = delta > 0 && y > 120 && !header.classList.contains('header--aberto') && !header.contains(document.activeElement);
+      header.classList.toggle('header--escondido', esconder);
+      ultimoY = y;
+    };
     atualizar();
     window.addEventListener('scroll', atualizar, { passive: true });
+    header.addEventListener('focusin', () => header.classList.remove('header--escondido'));
 
     const focaveis = () => Array.from(gaveta.querySelectorAll<HTMLElement>('a[href]'));
     const aberta = () => botao.getAttribute('aria-expanded') === 'true';
@@ -156,9 +168,10 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     font-weight: 600;
   }
 
-  /* v12: o header não fica preso (rola com a página) e não tem fundo próprio (pedido do Tony). */
+  /* v12: sem fundo próprio; some ao rolar para baixo e reaparece ao rolar para cima (pedido do Tony). */
   .header {
-    position: absolute;
+    position: fixed;
+    transition: transform var(--dur-med) ease;
     inset: 0 0 auto 0;
     z-index: var(--z-header);
     height: var(--header-h);
@@ -182,6 +195,14 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     background: color-mix(in srgb, var(--cloud) 70%, transparent);
   }
   /* Sem véu (pedido do Tony): o vidro do ::before só aparece com a gaveta do celular aberta. */
+  .header--escondido {
+    transform: translateY(-100%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .header {
+      transition: none;
+    }
+  }
   .header--aberto::before {
     opacity: 1;
   }
