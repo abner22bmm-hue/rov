@@ -29,8 +29,8 @@ export interface Pedido {
 }
 
 const CONCORRENCIA_REDE = 6;
-const CONCORRENCIA_DECODIFICACAO = 3;
-const PREFETCH = 6;
+const CONCORRENCIA_DECODIFICACAO = 4;
+const PREFETCH = 12;
 
 export class FrameStore {
   private trechos = new Map<string, Trecho>();
@@ -78,7 +78,9 @@ export class FrameStore {
   quadro(ch: ChapterEntry, indice: number, direcao: 1 | -1 = 1): ImageBitmap | undefined {
     const t = this.trechos.get(ch.id);
     if (!t) return undefined;
-    for (let k = 0; k <= PREFETCH; k++) this.pedir(ch.id, t, indice + k * direcao);
+    // Enfileira antes de drenar em ordem reversa: na fila LIFO (pop), k = 0 e k = 1 abrem primeiro a decodificação.
+    for (let k = PREFETCH; k >= 0; k--) this.enfileirar(ch.id, t, indice + k * direcao);
+    this.drenar();
     // Arquivo do quadro pedido ainda não chegou (conjunto esparso ou download em curso): decodifica o
     // arquivo baixado mais próximo, para o scrub andar aos saltos curtos em vez de cair no primeiro/último.
     if (!t.arquivos[indice]) {
@@ -93,18 +95,18 @@ export class FrameStore {
         }
       }
     }
-    const exato = this.decodificados.get(`${ch.id}:${indice}`);
+    const exato = this.tocarDecodificado(`${ch.id}:${indice}`);
     if (exato) {
       this.indiceEntregue = indice;
       return exato;
     }
     for (let d = 1; d < t.arquivos.length; d++) {
-      const antes = this.decodificados.get(`${ch.id}:${indice - d}`);
+      const antes = this.tocarDecodificado(`${ch.id}:${indice - d}`);
       if (antes) {
         this.indiceEntregue = indice - d;
         return antes;
       }
-      const depois = this.decodificados.get(`${ch.id}:${indice + d}`);
+      const depois = this.tocarDecodificado(`${ch.id}:${indice + d}`);
       if (depois) {
         this.indiceEntregue = indice + d;
         return depois;
@@ -121,7 +123,16 @@ export class FrameStore {
     const t = this.trechos.get(ch.id);
     if (!t || indice < 0 || indice >= t.arquivos.length) return undefined;
     this.pedir(ch.id, t, indice);
-    return this.decodificados.get(`${ch.id}:${indice}`);
+    return this.tocarDecodificado(`${ch.id}:${indice}`);
+  }
+
+  /** Mantém o Map em ordem LRU: quadros lidos recentemente ficam no fim e não são despejados antes de vizinhos frios. */
+  private tocarDecodificado(chave: string): ImageBitmap | undefined {
+    const bmp = this.decodificados.get(chave);
+    if (!bmp) return undefined;
+    this.decodificados.delete(chave);
+    this.decodificados.set(chave, bmp);
+    return bmp;
   }
 
   /** Marca o bitmap que acabou de ser desenhado: ele nunca é liberado enquanto for o último na tela. */
@@ -212,13 +223,18 @@ export class FrameStore {
   }
 
   private pedir(id: string, t: Trecho, indice: number): void {
+    this.enfileirar(id, t, indice);
+    this.drenar();
+  }
+
+  private enfileirar(id: string, t: Trecho, indice: number): void {
+    if (indice < 0 || indice >= t.arquivos.length) return;
     const chave = `${id}:${indice}`;
     if (this.decodificados.has(chave) || this.emDecodificacao.has(chave)) return;
     const blob = t.arquivos[indice];
     if (!blob) return;
     this.emDecodificacao.add(chave);
     this.fila.push({ chave, blob });
-    this.drenar();
   }
 
   private drenar(): void {

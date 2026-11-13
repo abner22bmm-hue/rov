@@ -99,15 +99,16 @@ export class LinhaDoTempo {
       // outras): a seção que vem depois (Soluções) já está alinhada ao topo da tela com o último quadro parado. A zona ganha
       // meia tela de percurso (o do começo e o do fim; o do começo é coberto pelo marco `iniciaEm`).
       const fimNoTopo = el.dataset.zonaFim === 'topo';
-      const spanPx = Math.max(1, el.offsetHeight + (fimNoTopo ? vh * 0.5 : 0));
+      const rect = el.getBoundingClientRect();
+      const spanPx = Math.max(1, rect.height + (fimNoTopo ? vh * 0.5 : 0));
       // Mede a altura real da zona: cada transição conserva seu percurso em vh CSS.
       // O restante mantém a distribuição dos trechos e dos cues, proporcional à duração do filme.
       const faixaInicio = loopInicio ? percursoPx / spanPx : 0;
       const faixaFim = loopFim ? percursoPx / spanPx : 0;
       // O filme só começa quando o elemento de `iniciaEm` chega ao topo da tela (antes, o quadro 0 fica parado).
       const marco = cfg?.iniciaEm ? el.querySelector<HTMLElement>(cfg.iniciaEm) : null;
-      const topoZona = el.getBoundingClientRect().top + window.scrollY;
-      const inicioMarco = marco ? (marco.getBoundingClientRect().top + window.scrollY - (topoZona - vh * 0.5)) / spanPx : 0;
+      const topo = rect.top + window.scrollY;
+      const inicioMarco = marco ? (marco.getBoundingClientRect().top + window.scrollY - (topo - vh * 0.5)) / spanPx : 0;
       const inicioFilme = Math.min(1 - faixaFim - 0.0001, Math.max(faixaInicio, inicioMarco));
       this.zonas.push({
         el,
@@ -119,9 +120,11 @@ export class LinhaDoTempo {
         faixaFim,
         inicioFilme,
       });
-      const topo = el.getBoundingClientRect().top + window.scrollY;
-      // O vídeo anda do momento em que a seção anterior está meio fora até a próxima estar meio dentro.
-      this.limites.push({ inicio: topo - vh * 0.5, fim: topo + el.offsetHeight - (fimNoTopo ? 0 : vh * 0.5) });
+      // O vídeo anda do momento em que a seção anterior está meio fora até a próxima estar meio dentro
+      // (ou até tocar o topo quando `data-zona-fim="topo"`). Usa `rect.bottom` (evita `offsetHeight` arredondado)
+      // e `Math.floor` em `fimNoTopo` para que `scrollY` arredondado no topo da seção já encontre o quadro parado.
+      const fimEl = rect.bottom + window.scrollY;
+      this.limites.push({ inicio: topo - vh * 0.5, fim: fimNoTopo ? Math.floor(fimEl) : fimEl - vh * 0.5 });
       this.secaoApos.push(secaoDepois);
     }
     this.fluxo = this.medirFluxo(vh);

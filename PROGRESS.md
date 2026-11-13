@@ -329,8 +329,15 @@ Lista completa na entrada da volta 07 acima e em `qa/banca/rodada-2/chefe.md`. A
 - Soluções reescrita (cards de vidro abaixo do letreiro "VOE MAIS ALTO", que é do vídeo), frase nova no croqui e véu mais leve na Reativação.
 - Verificação: build sem warning, `astro check` 0/0/0, `test:pipeline` ok, `zonas-texto` 63/63, `qa.mjs` OK, `qa/tests/v12-fluxo.mjs` sem falhas (1440×900 e 390×844, ida e volta, movimento reduzido). Prints em `qa/screenshots/v12-fluxo/`.
 
+## v12 (13/11): S1 novo (50 fps, 759 quadros), suavidade do motor e ajuste subpixel
+- `assets/videos/S1.mp4` substituído por cópia de `assets/videos/novos/S1-novo-1105.mp4` (1920×1080, 50 fps nativo, 15,18 s, 759 quadros, áudio descartado na normalização); S1 v12b (60 fps, 838 quadros) preservado em `assets/videos/versao-anterior/v12b/S1.mp4`.
+- `src/config/motion.ts`: S1 com `fps: { desktop: 50, mobile: 25 }` (759 quadros / 46,4 MB no desktop; 380 quadros / 7,7 MB no celular, divisor exato de 50 sem judder), sem `pularInicio` (`YAVG = 167,89` no quadro 0), cue `pouso-no-fio` no quadro **685**, `focus: [0.58, 0.38]`, `vhPorSegundo: 80` (~12,1 telas), `suavizacao.tauMs` reduzido para `{ desktop: 60, mobile: 120 }`.
+- Pipeline e motor: WebP `q: 85 / 78` (`keyframes` 85) em `scripts/extract-frames.mjs`; `PREFETCH` `6 → 12`, `CONCORRENCIA_DECODIFICACAO` `3 → 4`, enfileiramento reverso LIFO antes de drenar e cache LRU em `src/scripts/engine/frames.ts`; `pintarQuadro` em `pintor.ts`/`motor.ts` para pular `drawImage` quando o quadro/mistura não muda; medição por `rect.bottom` e `Math.floor` em `fimNoTopo` em `src/scripts/engine/linha-do-tempo.ts` (corrige subpixel no celular ao alinhar `#solucoes` ao topo).
+- Emendas: `L0 → S1` (`SSIM = 0,757` no quadro 0 normalizado) coberta por `padrao`; `S1 → L3` continua usando a líquida WebGL `fechar-branco` sobre o espaçador porque o quadro 758 termina na loja ao pôr do sol (`YAVG = 105,39`, base de `#problema`). Documentado em `DECISIONS.md` e `assets/videos/README.md`.
+- Verificação (build novo): `npm run frames -- --force --only S1` OK (759 desk / 380 mob, 15,18 s), `npm run test:pipeline` OK, `npm run check` (0 erros), `npm run build` OK, `npm run qa` OK, `zonas-texto.mjs` 63/63, `transicao-liquida.mjs` OK, `v12-viagem.mjs` OK (`saltoMax 1` desktop e mobile, 0 regressões na ida), `v12-fluxo.mjs` OK (desktop e mobile sem falhas).
+
 ### Para o Tony (v12): o fluxo do topo ao rodapé
-1. **Hero** (L0, loop) → líquida azul-marinho → **S1** (viagem das nuvens até a loja) → **"O problema"** sobre o último quadro (loja fechada).
+1. **Hero** (L0, loop) → líquida azul-marinho → **S1** (novo vídeo 50 fps das nuvens até a loja, ~12,1 telas) → **"O problema"** sobre o último quadro (loja fechada).
 2. Líquida `fechar-branco` → branco → título de **"A ROV responde"** → a mesa (L3) aparece e toca em loop sob **"A ROV responde"** e **"Módulos"**.
 3. Líquida `papel` → **"Como funciona"** (croqui parado, quadro 0; com a frase nova "Do diagnóstico ao aceite…") → o papel rasga (S5 toca) → **"Reativação"** sobre o quadro 160 (andorinha no poste, véu mais leve).
 4. Zona vazia: a andorinha sai voando e atravessa as nuvens (S6, quadros 160–432) → **"Soluções"** sobre o quadro 432: o bando e o letreiro "VOE MAIS ALTO", com os 3 cards abaixo dele.

@@ -19,6 +19,13 @@ export class Pintor {
   private altura = 0;
   private larguraCss = 0;
   private alturaCss = 0;
+  private quadroAtual: {
+    bmp: Imagem;
+    fx: number;
+    fy: number;
+    vizinho: Imagem | null;
+    pesoAlpha: number;
+  } | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -41,11 +48,11 @@ export class Pintor {
     if (w === this.largura && h === this.altura) return false;
     this.largura = this.canvas.width = w;
     this.altura = this.canvas.height = h;
+    this.quadroAtual = null;
     return true;
   }
 
-  /** Desenha `img` cobrindo o canvas, mantendo `foco` (0–1) visível; `zoom` ≥ 1; `alpha` 0–1. */
-  cobrir(img: CanvasImageSource & { width: number; height: number }, foco: [number, number], zoom = 1, alpha = 1): void {
+  private desenharCoberto(img: Imagem, foco: [number, number], zoom = 1, alpha = 1): void {
     const { largura: cw, altura: ch, ctx } = this;
     const escala = Math.max(cw / img.width, ch / img.height) * zoom;
     const dw = img.width * escala;
@@ -57,8 +64,29 @@ export class Pintor {
     ctx.globalAlpha = 1;
   }
 
+  /** Desenha `img` cobrindo o canvas, mantendo `foco` (0–1) visível; `zoom` ≥ 1; `alpha` 0–1. */
+  cobrir(img: CanvasImageSource & { width: number; height: number }, foco: [number, number], zoom = 1, alpha = 1): void {
+    this.quadroAtual = null;
+    this.desenharCoberto(img, foco, zoom, alpha);
+  }
+
+  /** Desenha o quadro (e mistura opcional com o próximo), evitando `drawImage` quando nada mudou na tela. */
+  pintarQuadro(img: Imagem, foco: [number, number], vizinho: Imagem | null = null, peso = 0): boolean {
+    const pesoAlpha = vizinho && peso > 0 ? Math.min(255, Math.round(peso * 255)) : 0;
+    const v = pesoAlpha > 0 ? vizinho : null;
+    const ant = this.quadroAtual;
+    if (ant && ant.bmp === img && ant.fx === foco[0] && ant.fy === foco[1] && ant.vizinho === v && ant.pesoAlpha === pesoAlpha) {
+      return false;
+    }
+    this.desenharCoberto(img, foco, 1, 1);
+    if (v) this.desenharCoberto(v, foco, 1, pesoAlpha / 255);
+    this.quadroAtual = { bmp: img, fx: foco[0], fy: foco[1], vizinho: v, pesoAlpha };
+    return true;
+  }
+
   /** Cover com a mesma conta do CSS `object-position: x% y%` (para casar com o <video> e a máscara dos loops). */
   cobrirComoCss(img: Imagem, posicao: [number, number], alpha = 1): void {
+    this.quadroAtual = null;
     // As medidas reais do vídeo evitam usar o tamanho do elemento; a conta não aloca por desenho.
     const iw = img instanceof HTMLVideoElement ? img.videoWidth || img.width : img.width;
     const ih = img instanceof HTMLVideoElement ? img.videoHeight || img.height : img.height;
@@ -71,6 +99,7 @@ export class Pintor {
 
   /** Preenche o canvas inteiro com uma cor (o branco do fluxo, v12 fase 3). */
   preencher(cor: string): void {
+    this.quadroAtual = null;
     this.ctx.globalAlpha = 1;
     this.ctx.globalCompositeOperation = 'source-over';
     this.ctx.fillStyle = cor;
@@ -94,6 +123,7 @@ export class Pintor {
     bmpFilme: Imagem | null,
     focoFilme: [number, number],
   ): boolean {
+    this.quadroAtual = null;
     if (this.liquidaAtiva()) {
       // A saída continua sendo congelada pelo Desintegrador (mesma captura do fallback); a líquida só a lê.
       const congelado = sentido === 'saida' && this.desintegrador.congelarSaida(imgLoop, chave)
@@ -135,6 +165,7 @@ export class Pintor {
   }
 
   segurarPreto(): void {
+    this.quadroAtual = null;
     this.desintegrador.segurarPreto(this.ctx, this.largura, this.altura);
   }
 
@@ -161,6 +192,7 @@ export class Pintor {
 
   /** Degradê vertical de céu entre duas cores-base, com uma faixa clara embaixo (nuvens). */
   degrade(topo: string, base: string, alpha = 1, fim = '#FFFFFF'): void {
+    this.quadroAtual = null;
     const { largura: cw, altura: ch, ctx } = this;
     const g = ctx.createLinearGradient(0, 0, 0, ch);
     g.addColorStop(0, topo);
@@ -177,6 +209,7 @@ export class Pintor {
    * `desloc` (0 = topo, 1 = metade de baixo), esticada na tela inteira; `espelhar` inverte na horizontal.
    */
   camada(folha: HTMLCanvasElement, desloc: number, alpha: number, espelhar = false): void {
+    this.quadroAtual = null;
     const { largura: cw, altura: ch, ctx } = this;
     const meia = folha.height / 2;
     ctx.save();

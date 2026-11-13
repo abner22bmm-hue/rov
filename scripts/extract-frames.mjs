@@ -10,7 +10,7 @@ import ffmpegPath from 'ffmpeg-static';
 import sharp from 'sharp';
 import { chapters, loops, motion, fpsDoTrecho } from '../src/config/motion.ts';
 
-const VERSAO = '1.1.0'; // mude ao alterar a lógica: invalida o cache
+const VERSAO = '1.2.0'; // mude ao alterar a lógica: invalida o cache
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = {
   videos: path.join(RAIZ, 'assets/videos'),
@@ -23,8 +23,8 @@ const P = {
   video: path.join(RAIZ, 'public/video'),
   kfPublic: path.join(RAIZ, 'public/keyframes'),
 };
-const DESK = { fps: motion.fps.desktop, w: 1440, h: 810, q: 80 };
-const MOB = { fps: motion.fps.mobile, w: 720, h: 405, q: 70 };
+const DESK = { fps: motion.fps.desktop, w: 1440, h: 810, q: 85 };
+const MOB = { fps: motion.fps.mobile, w: 720, h: 405, q: 78 };
 const FADE_LOOP_S = 1;
 const TEMA_PLACEHOLDER = { theme: 'light-on-dark', tint: '#BFE3FF' };
 const FOCUS_PADRAO = [0.62, 0.45];
@@ -190,7 +190,7 @@ const temaDe = (lum) => (lum > 0.6 ? 'dark-on-light' : 'light-on-dark');
 async function publicarKeyframe(png, nome, destino = P.kfPublic) {
   await mkdir(destino, { recursive: true });
   for (const w of [1920, 960]) {
-    await sharp(png).resize({ width: w }).webp({ quality: 80, effort: 6, smartSubsample: true }).toFile(path.join(destino, `${nome}-${w}.webp`));
+    await sharp(png).resize({ width: w }).webp({ quality: 85, effort: 6, smartSubsample: true }).toFile(path.join(destino, `${nome}-${w}.webp`));
   }
 }
 const kfPorTela = (nome) => ({ desktop: `/keyframes/${nome}-1920.webp`, mobile: `/keyframes/${nome}-960.webp` });

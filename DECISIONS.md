@@ -522,3 +522,40 @@ Formato: data · decisão · motivo · como reverter.
 - **Testes:** `v12-fluxo.mjs` falha se o topo de `#solucoes` não estiver em 0 px com o quadro 432 parado; `zonas-texto.mjs` (agora 4 zonas
   com texto e 6 seções, a Soluções fica fora) e `test-pipeline.mjs` (vídeo sintético de 433 quadros; confere S5 = 161, S6 = 273 e a emenda byte a byte).
 - **Reverter:** tirar `data-zona-fim` de `index.astro` e o ramo `fimNoTopo` de `linha-do-tempo.ts`.
+
+## 2026-11-13 · Troca do S1 por `novos/S1-novo-1105.mp4` (50 fps, 759 quadros) e suavidade do motor
+- **Decisão 1, vídeo e preservação:** `assets/videos/S1.mp4` foi substituído por cópia de `assets/videos/novos/S1-novo-1105.mp4`
+  (1920×1080, 50 fps, 15,18 s, 759 quadros, H.264; áudio AAC descartado na normalização). O `S1.mp4` anterior (v12b, 60 fps,
+  838 quadros) foi movido para `assets/videos/versao-anterior/v12b/S1.mp4` e `novos/S1-novo-1105.mp4` foi mantido intacto.
+- **Decisão 2, fps sem judder:** desktop usa **50 fps** nativo (todos os 759 quadros, `46,4 MB`); celular usa **25 fps** (380 quadros,
+  `7,7 MB`), metade exata de 50 fps (`divisor 2`) para evitar pulos/duplicações irregulares e judder. A análise quadro a quadro do
+  arquivo novo (`signalstats`) mostrou inclusive alternância típica de ~25 fps em pares consecutivos dentro do container de 50 fps,
+  então 25 fps no celular preserva praticamente toda pose única mantendo o peso bem abaixo do teto de ~12 MB.
+- **Decisão 3, início, cue `pouso-no-fio`, foco e ritmo:**
+  - Sem quadros pretos no começo (`YAVG = 167,89` no quadro 0, cena do ROV com nuvens), mantendo `pularInicio` ausente.
+  - Cue **`pouso-no-fio`** atualizado de `740` para **`685`** (base 0, ~13,70 s), conferido no recorte ampliado quadro a quadro:
+    em 681–684 as garras descem perto da borda e em **685** tocam e firmam na quina da placa azul da loja.
+  - `focus` mantido em `[0.58, 0.38]` (verificado no recorte retrato `390×844` tanto no pouso quanto no quadro final 758).
+  - `vhPorSegundo` ajustado de `85` para **`80`** (`15,18 × 80 = 1214 vh ≈ 12,1 telas` de filme, mantendo o conforto de ~12 telas da versão anterior de 1188 vh).
+- **Decisão 4, emendas (`L0 → S1` e `S1 → L3`):**
+  - `L0 → S1`: quadro 0 mostra a mesma composição ROV + 3 andorinhas (`SSIM = 0,757` contra o quadro 0 normalizado de `L0`), coberta pela líquida `padrao`.
+  - `S1 → L3` (`fechar-branco`): **o vídeo novo NÃO fecha em branco no arquivo** — o último quadro (758, `YAVG = 105,39`) mostra a andorinha
+    pousada na placa da loja ao pôr do sol, igual à versão v12b. Como `#problema` rola sobre esse quadro 758 parado (`estado.tipo === 'parado'`),
+    o fechamento em branco continua feito pela transição líquida WebGL `fechar-branco` (`'S1:chegada:L3'` sobre `[data-faixa="fechar"]`, cor `--cloud`).
+    **Proposta caso se queira fechamento em branco nativo de vídeo:** manter assim enquanto `#problema` precisar da fachada da loja; se no futuro quiser
+    fade branco filmado/renderizado, gerar uma cauda separada após o ponto de pausa de `#problema` (via `recorte` em `motion.ts`), sem inventar quadros neste MP4.
+- **Decisão 5, suavidade máxima no motor e WebP:**
+  - `scripts/extract-frames.mjs` (`VERSAO = '1.2.0'`): qualidade WebP elevada para `85` no desktop (`70 → 78` no celular) e keyframes para `85`
+    (`smartSubsample: true`), reduzindo banding no céu/pôr do sol (SSIM do gradiente +0,75 dB no teste em `q=85`) ainda abaixo do peso v12b.
+  - `src/config/motion.ts`: `suavizacao.tauMs` ajustado de `{ desktop: 140, mobile: 190 }` para `{ desktop: 60, mobile: 120 }`, removendo o
+    atraso duplo sobre o `lerp: 0.1` do Lenis no desktop sem perder maciez em saltos de barra ou toque.
+  - `src/scripts/engine/frames.ts`: `CONCORRENCIA_DECODIFICACAO` `3 → 4`, `PREFETCH` `6 → 12`, enfileiramento reverso (`k = PREFETCH..0`) antes
+    de drenar para o quadro atual (`k = 0`) e o vizinho (`k = 1`) decodificarem primeiro na fila LIFO, e acesso promovendo a entrada no `Map` (LRU real dentro do teto `24 / 48`).
+  - `src/scripts/engine/pintor.ts` e `motor.ts`: novo `pintarQuadro()` guarda o último quadro/mistura desenhado (com precisão de alpha de 8 bits) e só
+    chama `ctx.drawImage` quando o quadro ou o peso realmente mudam (evitando repinturas em `parado`, fallbacks e subpassos idênticos).
+- **Decisão 6, fronteira subpixel em `data-zona-fim="topo"` (`linha-do-tempo.ts`):** com o `S1` em `1214 vh` (+26 vh), no celular (`390×844`, `1 vh = 8,44 px`),
+  `el.offsetHeight` arredondado (`6533`) somado ao topo ultrapassava `rect.bottom` da zona `S6` (`774 vh = 6532,56 px`) em ~`0,44 px`, fazendo `Math.round(ySol)`
+  ficar `< 1 px` abaixo de `lim.fim` (mantendo `S6` em `viagem` em vez de `parado` no topo de `#solucoes`). Passou a usar `rect = el.getBoundingClientRect()`,
+  `spanPx` sobre `rect.height`, `fimEl = rect.bottom + window.scrollY` e `fim = fimNoTopo ? Math.floor(fimEl) : fimEl - vh * 0.5`.
+- **Verificação:** `npm run check` (0 erros), `npm run build` OK, `npm run test:pipeline` OK, `npm run qa` OK, `zonas-texto.mjs` 63/63, `transicao-liquida.mjs` OK, `v12-viagem.mjs` OK (`saltoMax 1` desktop e mobile, 0 regressões na ida), `v12-fluxo.mjs` OK (desktop e mobile sem falhas).
+- **Reverter:** mover `assets/videos/versao-anterior/v12b/S1.mp4` de volta para `assets/videos/S1.mp4`, restaurar em `src/config/motion.ts` (`fps: { desktop: 60, mobile: 30 }`, `vhPorSegundo: 85`, `cue: 740`, `tauMs: { desktop: 140, mobile: 190 }`), `extract-frames.mjs` (`q: 80 / 70`, `VERSAO = '1.1.0'`) e `linha-do-tempo.ts` (`offsetHeight`), opcionalmente reverter `frames.ts`/`pintor.ts`/`motor.ts`, e rodar `npm run frames -- --force --only S1`.

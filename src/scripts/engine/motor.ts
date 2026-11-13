@@ -551,15 +551,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       const misturar = motion.suavizacao.misturaQuadros[tela] && fracao > 0.02 && base + 1 < total;
       const bmp = quadros.quadro(trecho, misturar ? base : Math.round(posicao), direcao);
       if (bmp) {
-        pintor.cobrir(bmp, trecho.focus);
-        let exibido = quadros.indiceEntregue;
-        if (misturar && exibido === base) {
-          const vizinho = quadros.decodificado(trecho, base + 1);
-          if (vizinho) {
-            pintor.cobrir(vizinho, trecho.focus, 1, fracao);
-            if (fracao >= 0.5) exibido = base + 1;
-          }
-        }
+        const vizinho = misturar && quadros.indiceEntregue === base ? (quadros.decodificado(trecho, base + 1) ?? null) : null;
+        pintor.pintarQuadro(bmp, trecho.focus, vizinho, fracao);
+        const exibido = vizinho && fracao >= 0.5 ? base + 1 : quadros.indiceEntregue;
         quadros.fixar(bmp);
         avisarQuadro(trecho, exibido, total);
         dissolverLoops(estado);
@@ -629,7 +623,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   function desenharFim(trecho: ChapterEntry): boolean {
     const img = fimDe(trecho);
     if (img) {
-      pintor.cobrir(img, trecho.focus);
+      pintor.pintarQuadro(img, trecho.focus);
       quadros.fixar(img);
       return true;
     }
@@ -641,7 +635,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   function continuidade(): boolean {
     const ultimo = quadros.ultimoDesenhado;
     if (!ultimo) return false;
-    pintor.cobrir(ultimo, [0.5, 0.5]);
+    pintor.pintarQuadro(ultimo, [0.5, 0.5]);
     return true;
   }
 

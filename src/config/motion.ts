@@ -95,20 +95,22 @@ export interface LoopConfig {
 export const chapters: ChapterConfig[] = [
   // v12 (05/11/2026): UM vídeo substitui a viagem inteira do hero (antigos S1 + S1b + S2, em assets/videos/versao-anterior/v11/):
   // nuvens → cidade ao pôr do sol → rua → a andorinha pousa na placa de uma loja de portas fechadas.
-  // v12 (06/11/2026): trocado pela versão de melhor qualidade (original `2 (3) editado1.mp4`, 1920×1080, 60 fps, 13,97 s,
-  // 838 quadros; a anterior, `editado`, está em assets/videos/versao-anterior/v12a/). Sem quadros pretos no começo (luminância
-  // 178 já no quadro 0), então não há `pularInicio`. Os 838 quadros entram: 60 fps no desktop e 30 fps no celular.
-  // O scroll anda devagar (85 vh por segundo de vídeo ≈ 12 telas), ver DECISIONS.md.
-  // Cue `pouso-no-fio` (acende o "visto" da conversa em "O problema"): quadro 740, em que as garras tocam a placa
-  // (conferido quadro a quadro; a andorinha ainda bate as asas e assenta nos quadros seguintes).
+  // v12 (13/11/2026, novos/S1-novo-1105.mp4): versão nova em 1920×1080, 50 fps, 15,18 s, 759 quadros (H.264; áudio AAC descartado
+  // na extração; a versão anterior de 60 fps / 838 quadros está preservada em assets/videos/versao-anterior/v12b/S1.mp4).
+  // Sem quadros pretos no começo (luminância média ~168 já no quadro 0), então não há `pularInicio`.
+  // Os 759 quadros entram na taxa nativa no desktop (50 fps) e na metade exata no celular (25 fps, 380 quadros) — divisor
+  // exato de 50, sem quadros pulados de forma irregular nem judder, mantendo o peso mobile razoável (~10 MB).
+  // Ritmo ajustado para `vhPorSegundo: 80` (15,18 s × 80 = 1214 vh ≈ 12,1 telas de filme, mantendo o conforto de ~12 telas).
+  // Cue `pouso-no-fio` (acende o "visto" da conversa em "O problema"): quadro 685 (base 0, ~13,70 s), em que as garras tocam
+  // e firmam na borda da placa azul (conferido quadro a quadro; a andorinha ainda bate as asas nos quadros seguintes).
   {
     id: 'S1',
     section: 'problema',
-    placeholderSeconds: 14,
+    placeholderSeconds: 15.18,
     focus: [0.58, 0.38],
-    fps: { desktop: 60, mobile: 30 },
-    vhPorSegundo: 85,
-    cues: [{ frame: 740, name: 'pouso-no-fio' }],
+    fps: { desktop: 50, mobile: 25 },
+    vhPorSegundo: 80,
+    cues: [{ frame: 685, name: 'pouso-no-fio' }],
   },
   // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
   // loop L3 (a mesa); depois dele vem o S5.
@@ -211,11 +213,12 @@ export const motion = {
   placeholderNuvensAlpha: { desktop: 0.22, mobile: 0.12 },
   /** Suavização do filme: o quadro exibido persegue a posição real do scroll com amortecimento exponencial
    *  (independe da taxa de quadros). `tauMs` = tempo para cobrir ~63% da distância; maior = mais macio e mais
-   *  atrasado. O celular tem só 12 fps nos quadros e toque nativo (sem inércia do Lenis), então amortece mais.
+   *  atrasado. No desktop, o Lenis já suaviza a roda (`lerp: 0.1`), então `60 ms` evita atraso duplo mantendo saltos de
+   *  barra macios; no celular (toque nativo sem Lenis e S1 a 25 fps / S5-S6 a 12 fps), `120 ms` equilibra resposta e fluidez.
    *  `misturaQuadros` = crossfade entre o quadro N e o N+1 conforme a fração (só se o vizinho já estiver
-   *  decodificado; não aumenta a memória). Desligado no celular: a 12 fps a asa anda muito entre dois quadros e a
-   *  mistura mostra uma asa "fantasma". `paradaPx` = distância (px) abaixo da qual o filme encosta no alvo e para. */
-  suavizacao: { tauMs: { desktop: 140, mobile: 190 }, misturaQuadros: { desktop: true, mobile: false }, paradaPx: 0.4 },
+   *  decodificado; não aumenta a memória). Desligado no celular: nos trechos a 12 fps a mistura mostra asa "fantasma".
+   *  `paradaPx` = distância (px) abaixo da qual o filme encosta no alvo e para. */
+  suavizacao: { tauMs: { desktop: 60, mobile: 120 }, misturaQuadros: { desktop: true, mobile: false }, paradaPx: 0.4 },
   /** Opções do Lenis (rolagem da página): `lerp` é o amortecimento da roda (menor = mais macio); `wheelMultiplier` 1
    *  = distância natural da roda, para quem lê o texto não sentir a página pesada. */
   lenis: { lerp: 0.1, wheelMultiplier: 1 },

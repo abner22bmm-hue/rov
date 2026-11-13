@@ -7,8 +7,9 @@ Vídeos originais do fundo do site. **Só o Tony coloca arquivos aqui.** Nunca a
 | Ordem | Arquivo | Tipo | O que mostra | Chega em | Situação |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `L0-hero-loop.mp4` | loop | 3 andorinhas paradas no quadro, batendo as asas, nuvens embaixo | 1. Hero | ✅ |
-| 2 | `S1.mp4` | trecho | **v12 (versão de melhor qualidade, 06/11):** das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e a andorinha pousa na placa de uma loja de portas fechadas (substitui a viagem inteira S1 + S1b + S2). 838 quadros, 60 fps. Uma placa de loja na rua tem letras sem sentido: é cenário do vídeo, não texto do site | 2. O problema | ✅ |
-| — | `versao-anterior/v12a/S1.mp4`, `S5.mp4` | trechos | S1 anterior (`2 (3) editado.mp4`, 906 quadros) e S5 anterior (24 fps, 143 quadros; é o começo do S5 estendido: o quadro 160 do novo é igual ao último dele) | sem uso | guardados |
+| 2 | `S1.mp4` | trecho | **13/11 (`S1-novo-1105.mp4`):** das nuvens à cidade ao pôr do sol, desce a uma rua de comércio e a andorinha pousa na placa de uma loja de portas fechadas (substitui a viagem inteira S1 + S1b + S2). 759 quadros, 50 fps, 15,18 s (áudio descartado). Uma placa de loja na rua tem letras sem sentido: é cenário do vídeo, não texto do site | 2. O problema | ✅ |
+| — | `versao-anterior/v12b/S1.mp4` | trecho | S1 anterior de 60 fps (`2 (3) editado1.mp4`, 838 quadros, 13,97 s) | sem uso | guardado |
+| — | `versao-anterior/v12a/S1.mp4`, `S5.mp4` | trechos | S1 v12a (`2 (3) editado.mp4`, 906 quadros) e S5 anterior (24 fps, 143 quadros; é o começo do S5 estendido: o quadro 160 do novo é igual ao último dele) | sem uso | guardados |
 | — | `versao-anterior/v11/S1.mp4`, `S1b.mp4`, `S2.mp4` | trechos | Viagem antiga (mergulho nas nuvens, descida, pouso no fio) | sem uso | guardados |
 | 3 | `L3-mesa-loop.mp4` | loop | **v12 fase 3:** a andorinha na mesa, ao lado do celular, cena clara (o fundo de "A ROV responde" e "Módulos"; aparece do branco e toca em loop) | 3. A ROV responde + Módulos | ✅ ligado |
 | 4 | `S5.mp4` (quadros **0–160**) | trecho | **v12 (06/11), S5 estendido "Voe mais alto":** o croqui, o papel rasga e aparece a andorinha real no poste com 2 andorinhas (161 quadros, 30 fps). Quadro 0 = fundo de "Como funciona"; quadro 160 = fundo de "Reativação" | 4. Como funciona e 5. Reativação | ✅ |
@@ -28,7 +29,7 @@ Cada arquivo aqui é uma **cópia** do original enviado pelo Tony; os originais 
 | Arquivo | Original | Formato original |
 | --- | --- | --- |
 | `L0-hero-loop.mp4` | `hf_20261105_213701_d684e51b-….mp4` (v12; o anterior, `hf_20261104_031424_d5cd41a6-….mp4`, está em `versao-anterior/`) | 1928×1076, 24 fps, 10,04 s |
-| `S1.mp4` | `2 (3) editado1.mp4` (v12, 06/11; o anterior, `2 (3) editado.mp4`, 15,1 s e 906 quadros, está em `versao-anterior/v12a/`) | 1920×1080, **60 fps**, 13,97 s, 838 quadros, ~8 Mbps |
+| `S1.mp4` | `novos/S1-novo-1105.mp4` (cópia de 13/11; o original em `novos/` continua intacto; os anteriores estão em `versao-anterior/v12b/S1.mp4` — 60 fps, 838 quadros — e `versao-anterior/v12a/S1.mp4` — 906 quadros) | 1920×1080, **50 fps**, 15,18 s, 759 quadros, H.264, ~6 Mbps (com áudio AAC, descartado) |
 | `L3-mesa-loop.mp4` | `hf_20261105_213901_3bdac3d9-….mp4` | 1928×1076, 24 fps, 8,04 s |
 | `S5.mp4` | S5 estendido (v12, 06/11; cópia de `novos/S5-estendido-1105_1.mp4`; o anterior está em `versao-anterior/v12a/`): croqui → papel rasgando → andorinha real → sobe pelas nuvens até o bando "VOE MAIS ALTO" | 1920×1080, **30 fps**, 14,43 s, 433 quadros |
 | `versao-anterior/v11/S1.mp4` | `hf_20261104_033247_35c4b7c7-….mp4` | 1934×1080, 24 fps, H.264, 6,04 s |
@@ -44,15 +45,15 @@ Não usado: `hf_20261104_032553_561af842-….mp4` (é o mesmo S1 em 856×478, 30
 
 | Emenda | Nota | |
 | --- | --- | --- |
-| L0 → S1 | coberta pela transição líquida `padrao`, sem emenda a fundir | ok |
-| S1 → L3 | coberta pela líquida `fechar-branco` (o S1 fecha em branco; o L3 aparece do branco) | ok |
+| L0 → S1 | coberta pela transição líquida `padrao` (L0 em 1928×1076 → quadro 0 do S1 em 1920×1080, ambos na cena do ROV com 3 andorinhas; SSIM 0,757 após normalizar L0), sem emenda a fundir | ok |
+| S1 → L3 | o arquivo `S1.mp4` termina na andorinha pousada na placa (quadro 758, YAVG 105,4 — não fecha em branco no vídeo porque "O problema" rola sobre ele parado); a transição líquida `fechar-branco` fecha em `#FDFDFE` no espaçador e o L3 emerge do branco | ok (via WebGL) |
 | L3 → S5 | coberta pela líquida `papel` (destino = quadro 0 do S5); o S5 tem `semEmenda` | ok |
 | S5 → S6 | contínua: o quadro 160 é o último do S5 e o primeiro do S6 (mesmo arquivo; `semEmenda`) | ok |
 | S6 → S7… | placeholders: crossfade do último quadro do S6 para o céu | provisório |
 
 ## Formato
 
-**Qualquer formato serve.** O pipeline normaliza toda entrada: corta e redimensiona para 16:9 1920×1080, converte para 24 fps (ou o fps do trecho em `src/config/motion.ts`; o S1 usa 60 no desktop e 30 no celular) e descarta o áudio. Nunca rejeita um vídeo por resolução, fps ou codec (H.264, HEVC, VP9…). Só não pode ter texto nem marca d'água.
+**Qualquer formato serve.** O pipeline normaliza toda entrada: corta e redimensiona para 16:9 1920×1080, converte para 24 fps (ou o fps do trecho em `src/config/motion.ts`; o S1 usa 50 no desktop e 25 no celular) e descarta o áudio. Nunca rejeita um vídeo por resolução, fps ou codec (H.264, HEVC, VP9…). Só não pode ter texto nem marca d'água.
 
 ## Depois de colocar ou trocar um vídeo
 
