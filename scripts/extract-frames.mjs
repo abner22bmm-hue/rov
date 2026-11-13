@@ -253,8 +253,8 @@ async function ssim(pngA, pngB) {
 /** Processa um trecho com vídeo. `anterior` = { id, ultimoPng } do trecho de vídeo imediatamente anterior, se houver. */
 async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
   const plano = await planoDoTrecho(cfg, video);
-  const desk = { ...DESK, fps: plano.desk, recorte: cfg.recorte };
-  const mob = { ...MOB, fps: plano.mob, recorte: cfg.recorte };
+  const desk = { ...DESK, ...cfg.webp?.desktop, fps: plano.desk, recorte: cfg.recorte };
+  const mob = { ...MOB, ...cfg.webp?.mobile, fps: plano.mob, recorte: cfg.recorte };
   const { arq: norm } = await garantirNormalizado(cfg.id, video, hashVideo, estado, { fps: plano.norm, pular: plano.pular });
   const tmp = path.join(P.tmp, cfg.id);
   await rm(tmp, { recursive: true, force: true });
@@ -547,7 +547,13 @@ async function main() {
         continue;
       }
       const hashVideo = await hashArquivo(arqVideo);
-      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio || cfg.semEmenda || cfg.keyframeInicio || cfg.recorte) ? JSON.stringify({ f: cfg.fps ?? null, p: cfg.pularInicio ?? 0, s: cfg.semEmenda ?? false, k: cfg.keyframeInicio ?? false, ...(cfg.recorte ? { r: cfg.recorte } : {}) }) : '';
+      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio || cfg.semEmenda || cfg.keyframeInicio || cfg.recorte || cfg.webp)
+        ? JSON.stringify({
+            f: cfg.fps ?? null, p: cfg.pularInicio ?? 0, s: cfg.semEmenda ?? false, k: cfg.keyframeInicio ?? false,
+            ...(cfg.recorte ? { r: cfg.recorte } : {}),
+            ...(cfg.webp ? { w: cfg.webp } : {}),
+          })
+        : '';
       const hashItem = hashTexto([hashVideo, VERSAO, params, tipo === 'trecho' ? (anterior ? anterior.hashVideo : '-') : '', extra].join('|'));
       const selecionado = !ONLY || ONLY.has(id);
       const reg0 = estado.itens[id];

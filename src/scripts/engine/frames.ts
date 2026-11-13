@@ -12,6 +12,11 @@ interface Trecho {
   arquivos: (Blob | undefined)[];
   controle: AbortController;
   baixados: number;
+  /** Índices já iniciados ou baixados pela rede (evita pedido duplo quando a janela do cursor antecipa `ordem`). */
+  iniciados: Uint8Array;
+  /** Último quadro pedido pelo motor e sentido de rolagem para priorizar a janela local no download. */
+  foco: number;
+  direcao: 1 | -1;
   /** Ordem de download: primeiro e último, 1 a cada 8, 1 a cada 2, o resto. */
   ordem: number[];
   proximo: number;
@@ -30,7 +35,8 @@ export interface Pedido {
 
 const CONCORRENCIA_REDE = 6;
 const CONCORRENCIA_DECODIFICACAO = 4;
-const PREFETCH = 12;
+const PREFETCH = 18;
+const PREFETCH_REDE = 48;
 
 export class FrameStore {
   private trechos = new Map<string, Trecho>();
@@ -78,7 +84,13 @@ export class FrameStore {
   quadro(ch: ChapterEntry, indice: number, direcao: 1 | -1 = 1): ImageBitmap | undefined {
     const t = this.trechos.get(ch.id);
     if (!t) return undefined;
-    // Enfileira antes de drenar em ordem reversa: na fila LIFO (pop), k = 0 e k = 1 abrem primeiro a decodificação.
+    if (t.arquivos.length > 0) {
+      t.foco = Math.max(0, Math.min(t.arquivos.length - 1, indice));
+      t.direcao = direcao;
+    }
+    // Também garante o vizinho imediatamente oposto (`indice - direcao`) para a mistura (`base + 1`) ao rolar para
+    // trás ou inverter o sentido; enfileira antes de drenar em ordem reversa para k = 0 e k = 1 decodificarem primeiro.
+    this.enfileirar(ch.id, t, indice - direcao);
     for (let k = PREFETCH; k >= 0; k--) this.enfileirar(ch.id, t, indice + k * direcao);
     this.drenar();
     // Arquivo do quadro pedido ainda não chegou (conjunto esparso ou download em curso): decodifica o
@@ -189,7 +201,19 @@ export class FrameStore {
       const total = ch.frames[this.tela];
       if (!total) return;
       const { ordem, esparsos } = ordemDeDownload(total);
-      t = { arquivos: new Array(total), controle: new AbortController(), baixados: 0, ordem, proximo: 0, esparsos, completo, trabalhando: 0 };
+      t = {
+        arquivos: new Array(total),
+        controle: new AbortController(),
+        baixados: 0,
+        iniciados: new Uint8Array(total),
+        foco: 0,
+        direcao: 1,
+        ordem,
+        proximo: 0,
+        esparsos,
+        completo,
+        trabalhando: 0,
+      };
       this.trechos.set(ch.id, t);
     }
     t.completo = completo;
@@ -200,12 +224,55 @@ export class FrameStore {
     }
   }
 
+  private proximoIndice(t: Trecho): number | undefined {
+    const total = t.arquivos.length;
+    while (t.proximo < t.esparsos) {
+      const idx = t.ordem[t.proximo++];
+      if (idx !== undefined && !t.iniciados[idx]) {
+        t.iniciados[idx] = 1;
+        return idx;
+      }
+    }
+    if (!t.completo) return undefined;
+    // Prioriza uma janela deslizante à frente da posição atual (mais os vizinhos imediatos atrás) antes do passo global.
+    const foco = t.foco;
+    const dir = t.direcao;
+    for (const offset of [0, -dir]) {
+      const idx = foco + offset;
+      if (idx >= 0 && idx < total && !t.iniciados[idx]) {
+        t.iniciados[idx] = 1;
+        return idx;
+      }
+    }
+    for (let k = 1; k <= PREFETCH_REDE; k++) {
+      const idx = foco + k * dir;
+      if (idx >= 0 && idx < total && !t.iniciados[idx]) {
+        t.iniciados[idx] = 1;
+        return idx;
+      }
+    }
+    for (let k = 2; k <= 4; k++) {
+      const idx = foco - k * dir;
+      if (idx >= 0 && idx < total && !t.iniciados[idx]) {
+        t.iniciados[idx] = 1;
+        return idx;
+      }
+    }
+    while (t.proximo < t.ordem.length) {
+      const idx = t.ordem[t.proximo++];
+      if (idx !== undefined && !t.iniciados[idx]) {
+        t.iniciados[idx] = 1;
+        return idx;
+      }
+    }
+    return undefined;
+  }
+
   private async trabalhar(ch: ChapterEntry, t: Trecho): Promise<void> {
     const total = t.arquivos.length;
     try {
       while (!t.controle.signal.aborted) {
-        if (t.proximo >= (t.completo ? t.ordem.length : t.esparsos)) break;
-        const indice = t.ordem[t.proximo++];
+        const indice = this.proximoIndice(t);
         if (indice === undefined) break;
         const url = urlDoQuadro(ch, this.tela, indice);
         if (!url) continue;

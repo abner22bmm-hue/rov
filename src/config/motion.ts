@@ -33,6 +33,11 @@ export interface ChapterConfig {
   /** v12: quadros por segundo extraídos deste trecho, por tela; o que faltar usa `motion.fps`. `'nativo'` = todos os
    *  quadros do vídeo de origem, nas duas telas. O cue (`frame`) conta quadros do conjunto desktop já com esse fps. */
   fps?: { desktop?: number | 'nativo'; mobile?: number | 'nativo' } | 'nativo';
+  /** Sobrescreve dimensões/qualidade WebP apenas para este trecho (sem alterar o padrão dos demais). */
+  webp?: {
+    desktop?: { w?: number; h?: number; q?: number };
+    mobile?: { w?: number; h?: number; q?: number };
+  };
   /** v12: quadros iniciais a descartar na normalização (sobra preta da edição; só os de luminância média < 25).
    *  Conta quadros do fps normalizado (o maior entre desktop e mobile). */
   pularInicio?: number;
@@ -98,8 +103,9 @@ export const chapters: ChapterConfig[] = [
   // v12 (13/11/2026, novos/S1-novo-1105.mp4): versão nova em 1920×1080, 50 fps, 15,18 s, 759 quadros (H.264; áudio AAC descartado
   // na extração; a versão anterior de 60 fps / 838 quadros está preservada em assets/videos/versao-anterior/v12b/S1.mp4).
   // Sem quadros pretos no começo (luminância média ~168 já no quadro 0), então não há `pularInicio`.
-  // Os 759 quadros entram na taxa nativa no desktop (50 fps) e na metade exata no celular (25 fps, 380 quadros) — divisor
-  // exato de 50, sem quadros pulados de forma irregular nem judder, mantendo o peso mobile razoável (~10 MB).
+  // Os 759 quadros entram a 50 fps nas duas telas (100% das poses únicas, incluindo a rampa de 31–38 fps em 6–8 s, sem
+  // deriva de fase 25 fps sobre a cadência 2-2-2-3). No celular, 640×360 em q:74 mantém o conjunto em ~11,9 MB (< 12 MB)
+  // com menor custo de decodificação por quadro e sem alterar os demais trechos.
   // Ritmo ajustado para `vhPorSegundo: 80` (15,18 s × 80 = 1214 vh ≈ 12,1 telas de filme, mantendo o conforto de ~12 telas).
   // Cue `pouso-no-fio` (acende o "visto" da conversa em "O problema"): quadro 685 (base 0, ~13,70 s), em que as garras tocam
   // e firmam na borda da placa azul (conferido quadro a quadro; a andorinha ainda bate as asas nos quadros seguintes).
@@ -108,7 +114,8 @@ export const chapters: ChapterConfig[] = [
     section: 'problema',
     placeholderSeconds: 15.18,
     focus: [0.58, 0.38],
-    fps: { desktop: 50, mobile: 25 },
+    fps: { desktop: 50, mobile: 50 },
+    webp: { mobile: { w: 640, h: 360, q: 74 } },
     vhPorSegundo: 80,
     cues: [{ frame: 685, name: 'pouso-no-fio' }],
   },
@@ -213,12 +220,12 @@ export const motion = {
   placeholderNuvensAlpha: { desktop: 0.22, mobile: 0.12 },
   /** Suavização do filme: o quadro exibido persegue a posição real do scroll com amortecimento exponencial
    *  (independe da taxa de quadros). `tauMs` = tempo para cobrir ~63% da distância; maior = mais macio e mais
-   *  atrasado. No desktop, o Lenis já suaviza a roda (`lerp: 0.1`), então `60 ms` evita atraso duplo mantendo saltos de
-   *  barra macios; no celular (toque nativo sem Lenis e S1 a 25 fps / S5-S6 a 12 fps), `120 ms` equilibra resposta e fluidez.
+   *  atrasado. No desktop, o Lenis já suaviza a roda (`lerp: 0.1`), então `45 ms` reduz atraso composto mantendo saltos de
+   *  barra macios; no celular (toque nativo sem Lenis, com S1 a 50 fps e S5–S6 a 30 fps), `75 ms` responde rápido sem engasgar.
    *  `misturaQuadros` = crossfade entre o quadro N e o N+1 conforme a fração (só se o vizinho já estiver
-   *  decodificado; não aumenta a memória). Desligado no celular: nos trechos a 12 fps a mistura mostra asa "fantasma".
+   *  decodificado; não aumenta a memória). Desligado no celular: dobra preenchimentos com alpha no canvas e gera dupla imagem em movimentos rápidos quando parado no meio do passo.
    *  `paradaPx` = distância (px) abaixo da qual o filme encosta no alvo e para. */
-  suavizacao: { tauMs: { desktop: 60, mobile: 120 }, misturaQuadros: { desktop: true, mobile: false }, paradaPx: 0.4 },
+  suavizacao: { tauMs: { desktop: 45, mobile: 75 }, misturaQuadros: { desktop: true, mobile: false }, paradaPx: 0.4 },
   /** Opções do Lenis (rolagem da página): `lerp` é o amortecimento da roda (menor = mais macio); `wheelMultiplier` 1
    *  = distância natural da roda, para quem lê o texto não sentir a página pesada. */
   lenis: { lerp: 0.1, wheelMultiplier: 1 },
@@ -229,8 +236,8 @@ export const motion = {
   mobileBreakpoint: 820,
   maxDevicePixelRatio: 1.5,
   /** Memória do motor: trechos guardados comprimidos (atual, o da frente e o de trás) e quadros decodificados de
-   *  cada vez (um quadro desktop decodificado ocupa ~4,7 MB; no celular ~1,2 MB). */
-  frameCache: { chapters: 3, decoded: { desktop: 24, mobile: 48 } },
+   *  cada vez (um quadro desktop decodificado ocupa ~4,7 MB; no celular ~0,9–1,2 MB). */
+  frameCache: { chapters: 3, decoded: { desktop: 40, mobile: 56 } },
   /** Cores do degradê placeholder (padrão vibrante do MOTION.md). */
   placeholderColors: ['#0099FF', '#36ADFF', '#E9F5FF', '#6CC4FF', '#0089E6', '#FFFFFF', '#4FB6FF', '#BFE3FF', '#0077D9', '#A8D8FF'],
   /** Andorinha guia no primeiro quadro do L0 (v12: vídeo novo; fração do quadro, perto do corpo da andorinha da frente). */

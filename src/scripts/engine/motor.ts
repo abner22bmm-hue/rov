@@ -231,8 +231,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       .filter((p) => liberado || !noHero || p.trecho.id !== s1)
       .map((p) => (noHero && p.trecho.id === s1 ? { trecho: p.trecho, completo: s1Completo } : p));
     // Rolagem rápida: um trecho só baixa inteiro depois de PERMANENCIA_MS nele; quem passa voando fica com o
-    // conjunto esparso, que basta para a imagem em alta velocidade (revisão do motor, volta 06).
-    const chave = estado.tipo === 'loop' ? '' : `${estado.tipo}:${estado.trecho.id}`;
+    // conjunto esparso, que basta para a imagem em alta velocidade (revisão do motor, volta 06). Trocar entre
+    // viagem ↔ parado no mesmo trecho, ou entrar no S1 já liberado pelo hero, não pausa o download.
+    const chave = estado.tipo === 'loop' ? '' : estado.trecho.id;
     if (chave !== chaveEstado) {
       chaveEstado = chave;
       desdeEstado = performance.now();
@@ -241,7 +242,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         sujo = true;
       }, PERMANENCIA_MS + 20);
     }
-    const passando = chave !== '' && performance.now() - desdeEstado < PERMANENCIA_MS;
+    const passando = chave !== '' && !(chave === s1 && s1Completo) && performance.now() - desdeEstado < PERMANENCIA_MS;
     quadros.manter(passando ? pedidos.map((p) => ({ trecho: p.trecho, completo: false })) : pedidos);
     // Antes do desenho: o loop que entra em cena volta ao começo (pose igual à do filme) antes de ser desenhado.
     if (modoRolagem) gerirLoopsRolagem(estado);
