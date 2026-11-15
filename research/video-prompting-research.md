@@ -110,3 +110,10 @@ Na API (fal i2v): enviar `image_url` (início) e `end_image_url` (fim); não mis
 - https://github.com/Emily2040/seedance-2.0 (+ references/first-last-frame-guide.md, api-status.md)
 - https://github.com/dexhunter/seedance2-skill
 - https://github.com/cnemri/awesome-gemini-omni
+
+## Verificação oficial (2026-11-15)
+**Resultado: não foi possível verificar contra as docs oficiais.** Após a liberação anunciada, ai.google.dev, deepmind.google, docs.byteplus.com e fal.ai continuaram sem resolver DNS (ENOTFOUND) nesta sandbox, inclusive em segunda tentativa. Nenhum fato acima foi alterado ou promovido a "confirmado"; todas as marcações "não verificado" e citações secundárias permanecem.
+
+Único dado novo (via resultado de busca, não leitura direta): a página oficial BytePlus ModelArk https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md (é do **Seedance 2.5**, não 2.0) indica que, na API, os papéis das imagens vão no array `content` com role `first_frame` / `last_frame`, e que `ratio` deve ser `adaptive` para manter a razão do primeiro frame. Isso é consistente com o exemplo do gateway APIYI para 2.0 (roles `first_frame`, `last_frame`, `reference_image`), mas a página oficial de 2.0 (ModelArk "Create video generation task") não foi lida. Os templates não foram alterados: o da Seedance continua com `@Image1/@Image2` no prompt e, em API BytePlus, deve-se também enviar as imagens em `content` com os roles acima (a confirmar).
+
+Ainda não verificado: sintaxe de first/last frame, seed, tags de referência e limites na Gemini API/Vertex; guia de prompt e model card oficiais do Gemini Omni 1.2 Flash; parâmetros oficiais BytePlus para Seedance 2.0; páginas de modelo da fal.
