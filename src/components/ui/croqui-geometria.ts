@@ -26,15 +26,15 @@ export interface GeoEtapa {
 
 export const geo: readonly GeoEtapa[] = [
   // 01 Diagnóstico: borda de ataque da asa de cima.
-  { ancora: [690, 310], compacta: [790, 355], rotulo: [317, 161], largura: 252, lado: 'direita', tituloL: 182 },
+  { ancora: [690, 310], compacta: [785, 400], rotulo: [311, 158], largura: 250, lado: 'direita', tituloL: 182 },
   // 02 Construção: meio da asa de cima (cobertura).
-  { ancora: [920, 400], compacta: [920, 400], rotulo: [1032, 144], largura: 298, lado: 'esquerda', tituloL: 163 },
+  { ancora: [920, 400], compacta: [915, 415], rotulo: [1040, 156], largura: 282, lado: 'esquerda', tituloL: 163 },
   // 03 Teste guiado: ponta do bico (cabeça).
-  { ancora: [1148, 506], compacta: [1146, 505], rotulo: [1212, 451], largura: 288, lado: 'esquerda', tituloL: 182 },
+  { ancora: [1148, 506], compacta: [1146, 505], rotulo: [1236, 484], largura: 294, lado: 'esquerda', tituloL: 182 },
   // 04 Piloto: pluma inferior da cauda.
-  { ancora: [590, 800], compacta: [790, 655], rotulo: [288, 645], largura: 224, lado: 'direita', tituloL: 115 },
+  { ancora: [590, 800], compacta: [790, 655], rotulo: [206, 574], largura: 238, lado: 'direita', tituloL: 115 },
   // 05 Aceite: ponta da asa de baixo.
-  { ancora: [1105, 840], compacta: [1085, 810], rotulo: [1248, 739], largura: 288, lado: 'esquerda', tituloL: 115 },
+  { ancora: [1105, 840], compacta: [1085, 760], rotulo: [1244, 674], largura: 286, lado: 'esquerda', tituloL: 115 },
 ];
 
 /** Altura estimada da linha do título dentro do rótulo, em pixels da imagem (SVG do servidor). */

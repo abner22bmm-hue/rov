@@ -63,6 +63,7 @@ const ESTRELA = 'M0 -14Q1.8 -1.8 14 0Q1.8 1.8 0 14Q-1.8 1.8 -14 0Q-1.8 -1.8 0 -1
   <g transform="scale(0.96)">
   {/* Detalhe 1 (junto da etapa 01): esquema de asa, círculo e anotação. */}
   <g class="g-detalhe" data-detalhe="1">
+    <g transform="translate(0 -18)">
     <path class="traco" pathLength="1" d="M392 500C420 470 480 440 540 424C520 452 470 484 420 508C408 509 398 506 392 500Z" />
     <path class="traco fino" pathLength="1" d="M436 476L424 500M466 459L450 486M494 446L476 472M520 434L502 458" />
     <circle class="tracejado" data-dash="5 6" stroke-dasharray="5 6" cx="368" cy="516" r="19" />
@@ -71,11 +72,12 @@ const ESTRELA = 'M0 -14Q1.8 -1.8 14 0Q1.8 1.8 0 14Q-1.8 1.8 -14 0Q-1.8 -1.8 0 -1
       <tspan x="436">{nota.contexto[0]}</tspan><tspan x="448" dy="34">{nota.contexto[1]}</tspan>
     </text>
     <g transform="translate(338 570)"><g class="estrela"><path d={ESTRELA} /></g></g>
+    </g>
   </g>
 
   {/* Detalhe 2 (etapa 02): esquema da cabeça com cotas. */}
   <g class="g-detalhe" data-detalhe="2">
-    <g transform="translate(-55 0)">
+    <g transform="translate(-14 0)">
     <path class="traco" pathLength="1" d="M1623 580C1619 538 1653 508 1697 508C1733 508 1755 528 1767 548L1805 556L1769 566C1757 594 1727 614 1685 612C1649 610 1625 600 1623 580Z" />
     <path class="traco fino" pathLength="1" d="M1655 530C1685 520 1715 524 1745 540" />
     <circle class="traco" pathLength="1" cx="1723" cy="546" r="6.5" />
@@ -83,8 +85,8 @@ const ESTRELA = 'M0 -14Q1.8 -1.8 14 0Q1.8 1.8 0 14Q-1.8 1.8 -14 0Q-1.8 -1.8 0 -1
     <text class="cota" x="1714" y="462" text-anchor="middle">{cotas.cabecaLargura}</text>
     <path class="traco fino" pathLength="1" d="M1832 508V612M1822 508H1842M1822 612H1842" />
     <text class="cota" x="1852" y="566">{cotas.cabecaAltura}</text>
-    <text class="nota" transform="rotate(-8 1660 666)" x="1660" y="666">
-      <tspan x="1660">{nota.arquitetura[0]}</tspan><tspan x="1676" dy="34">{nota.arquitetura[1]}</tspan>
+    <text class="nota" transform="rotate(-8 1660 662)" x="1660" y="662">
+      <tspan x="1660">{nota.arquitetura[0]}</tspan><tspan x="1676" dy="31">{nota.arquitetura[1]}</tspan>
     </text>
     </g>
   </g>
@@ -92,31 +94,31 @@ const ESTRELA = 'M0 -14Q1.8 -1.8 14 0Q1.8 1.8 0 14Q-1.8 1.8 -14 0Q-1.8 -1.8 0 -1
   {/* Detalhe 3 (etapa 03): círculo tracejado no bico, estrelas, ângulo. */}
   <g class="g-detalhe" data-detalhe="3">
     <circle class="tracejado" data-dash="5 6" stroke-dasharray="5 6" cx={geo[2]!.ancora[0]} cy={geo[2]!.ancora[1]} r="46" />
-    <path class="traco fino" pathLength="1" d="M1292 1004A58 58 0 0 1 1320 958M1270 1004H1350" />
-    <text class="cota" x="1366" y="998">{cotas.angulo}</text>
-    <g transform="translate(1537 728)"><g class="estrela"><path d={ESTRELA} /></g></g>
+    <path class="traco fino" pathLength="1" d="M1326 942A50 50 0 0 1 1350 902M1306 942H1376" />
+    <text class="cota" x="1390" y="937">{cotas.angulo}</text>
+    <g transform="translate(1535 916)"><g class="estrela"><path d={ESTRELA} /></g></g>
   </g>
 
   {/* Detalhe 4 (etapa 04): asa em planta com cota. */}
   <g class="g-detalhe" data-detalhe="4">
-    <g transform="translate(80 206) scale(0.8)">
+    <g transform="translate(22 282) scale(0.66)">
     <path class="traco" pathLength="1" d="M312 985C350 960 430 925 520 912C490 940 420 972 350 992Z" />
     <path class="traco fino" pathLength="1" d="M372 968L362 988M410 950L398 976M450 934L436 962M488 921L474 948" />
     <path class="traco fino" pathLength="1" d="M312 892H520M312 882V902M520 882V902" />
     <text class="cota" x="416" y="876" text-anchor="middle">{cotas.asa}</text>
-    <text class="nota" transform="rotate(-12 560 956)" x="560" y="956">
-      <tspan x="560">{nota.agilidade[0]}</tspan><tspan x="572" dy="34">{nota.agilidade[1]}</tspan>
+    <text class="nota" transform="rotate(-10 544 946)" x="544" y="946">
+      <tspan x="544">{nota.agilidade[0]}</tspan><tspan x="556" dy="30">{nota.agilidade[1]}</tspan>
     </text>
     </g>
   </g>
 
   {/* Detalhe 5 (etapa 05): andorinha pequena em planta, com duas cotas. */}
   <g class="g-detalhe" data-detalhe="5">
-    <g transform="translate(-35 -45)">
+    <g transform="translate(-16 -116)">
     <path class="traco" pathLength="1" d="M1650 928C1686 916 1714 922 1730 940C1746 922 1774 916 1810 928C1792 948 1764 958 1740 960L1738 984L1730 1000L1722 984L1720 960C1696 958 1668 948 1650 928Z" />
     <path class="traco fino" pathLength="1" d="M1730 940V984" />
-    <path class="traco fino" pathLength="1" d="M1650 1018H1810M1650 1008V1028M1810 1008V1028" />
-    <text class="cota" x="1730" y="1048" text-anchor="middle">{cotas.envergadura}</text>
+    <path class="traco fino" pathLength="1" d="M1650 1012H1810M1650 1002V1022M1810 1002V1022" />
+    <text class="cota" x="1730" y="1042" text-anchor="middle">{cotas.envergadura}</text>
     <path class="traco fino" pathLength="1" d="M1832 916V1000M1822 916H1842M1822 1000H1842" />
     <text class="cota" x="1848" y="964">{cotas.corpo}</text>
     </g>
