@@ -1,14 +1,37 @@
 ---
 import Base from '../layouts/Base.astro';
 import { carregarPolitica } from '../lib/legal';
+import rov from '../../rov.config.json';
+
+function adicionarIdsAosTitulos(html: string): string {
+  const usados = new Set<string>();
+  return html.replace(/<h([2-6])([^>]*)>([\s\S]*?)<\/h\1>/gi, (match, nivel: string, attrs: string, conteudo: string) => {
+    if (/\bid\s*=/.test(attrs)) return match;
+    const texto = conteudo.replace(/<[^>]+>/g, '').trim();
+    const base = texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || `secao-${nivel}`;
+    let id = base;
+    let n = 2;
+    while (usados.has(id)) id = `${base}-${n++}`;
+    usados.add(id);
+    return `<h${nivel}${attrs} id="${id}">${conteudo}</h${nivel}>`;
+  });
+}
 
 const politica = carregarPolitica();
+const htmlComIds = adicionarIdsAosTitulos(politica.html);
 ---
-<Base title={politica.titulo} description={politica.descricao} path="/privacidade">
-  <main class="politica">
-    <a href="/">← Voltar ao site</a>
+<Base title={`${politica.titulo} — ${rov.marca}`} description={politica.descricao} path="/privacidade" pageName={politica.titulo}>
+  <main id="conteudo" class="politica">
+    <nav aria-label="Navegação secundária">
+      <a href="/" class="politica__voltar"><span aria-hidden="true">←</span>&nbsp;Voltar ao site</a>
+    </nav>
     <h1>{politica.titulo}</h1>
-    <article class="conteudo" set:html={politica.html} />
+    <article class="conteudo" set:html={htmlComIds} />
   </main>
 </Base>
 
@@ -21,8 +44,13 @@ const politica = carregarPolitica();
     padding: 3rem max(var(--gutter), calc((100% - 44rem) / 2));
     overflow-wrap: break-word;
   }
+  .politica__voltar {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
   h1 { font-size: var(--fs-h2); line-height: var(--lh-tight); margin: 2rem 0; }
-  .conteudo :global(h2) { font-size: var(--fs-h3); line-height: 1.25; margin: 2rem 0 1rem; }
+  .conteudo :global(h2) { font-size: var(--fs-h3); line-height: 1.25; margin: 2rem 0 1rem; scroll-margin-top: 1.5rem; }
   .conteudo :global(p), .conteudo :global(ul), .conteudo :global(ol) { margin: 1rem 0; }
   .conteudo :global(a) { color: var(--ink); text-decoration: underline; }
   .conteudo :global(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; }

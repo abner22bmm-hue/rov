@@ -1,10 +1,3 @@
-/* --tint animável: a cor de apoio muda suave entre capítulos (header, grade, vidro). */
-@property --tint {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #bfe3ff;
-}
-
 /* Tokens da ROV — fonte: docs/BRAND.md. Toda cor, fonte e escala do site sai daqui. */
 :root {
   /* Cores */
@@ -55,8 +48,9 @@
   /* 94% (não 86%): o texto secundário pequeno fica sobre o céu do vídeo e precisa de 4,5:1 com o véu (revisão 28). */
   --fg-soft: rgba(253, 253, 254, 0.94);
   --fg-shadow: var(--sombra-texto);
+  /* --tint não anima no :root para evitar recálculo global de estilo no scroll;
+     os consumidores (.header::before, .msg--agente) animam background-color localmente. */
   --tint: #bfe3ff;
-  transition: --tint 900ms ease;
 
   /* Fontes */
   --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
@@ -107,8 +101,11 @@
 
   /* Movimento */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.32, 0, 0.67, 0);
   --dur-fast: 160ms;
   --dur-med: 420ms;
+  --dur-tint: 900ms;
 
   /* Camadas */
   --z-canvas: 0;

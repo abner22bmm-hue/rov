@@ -2,13 +2,13 @@
 export function init(root: HTMLElement): { destroy(): void } {
   const style = document.createElement('style');
   style.textContent = `
-    .rov-grade { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-grid); }
+    .rov-grade { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-grid); contain: layout style; }
     .rov-grade__colunas, .rov-grade__estrelas { box-sizing: border-box; width: 100%; max-width: var(--max-w); padding-inline: var(--gutter); margin-inline: auto; }
     .rov-grade__colunas { height: 100%; }
     .rov-grade__interior { position: relative; height: 100%; }
     .rov-grade__linha { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--hairline); }
-    .rov-grade__estrelas { position: absolute; inset: 0 0 auto; height: 0; pointer-events: none; z-index: var(--z-grid); }
-    .rov-grade__estrela { position: absolute; top: 0; width: 7px; height: 7px; transform: translate(-50%, -50%); fill: var(--hairline); opacity: .6; }
+    .rov-grade__estrelas { position: absolute; inset: 0 0 auto; height: 0; pointer-events: none; z-index: var(--z-grid); contain: layout style; }
+    .rov-grade__estrela { position: absolute; top: 0; width: 7px; height: 7px; transform: translate3d(-50%, -50%, 0); fill: var(--hairline); opacity: .6; }
     @media (max-width: 819px) { .rov-grade, .rov-grade__estrelas { display: none; } }
   `;
   const overlay = document.createElement('div');

@@ -1,29 +1,336 @@
 ---
-import { site } from '../../config/site';
+import { site, flags } from '../../config/site';
+import { copy, type Linha } from '../../content/copy';
 import rov from '../../../rov.config.json';
+
+interface Props {
+  path?: string;
+  title?: string;
+  description?: string;
+  canonical?: string;
+  image?: string;
+  pageName?: string;
+  dateModified?: string;
+}
+
+const {
+  path = '/',
+  title = copy.meta.titulo,
+  description = copy.meta.descricao,
+  canonical = new URL('/', site.domain).href,
+  image = new URL('/og/rov-og.jpg', site.domain).href,
+  pageName,
+  dateModified,
+} = Astro.props;
+
+const limparTexto = (texto: string) => texto.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const textoDasLinhas = (linhas: readonly Linha[]) =>
+  limparTexto(linhas.map((linha) => linha.map((t) => (typeof t === 'string' ? t : t.texto)).join('')).join(' '));
+
+const caminho = path.endsWith('/') || /\.[a-z0-9]+$/i.test(path) ? path : `${path}/`;
+const isHome = caminho === '/';
+const siteRoot = new URL('/', site.domain).href;
+
+const orgId = `${site.domain}/#organization`;
+const localId = `${site.domain}/#localbusiness`;
+const websiteId = `${site.domain}/#website`;
+const serviceId = `${site.domain}/#service`;
+const webpageId = `${canonical}#webpage`;
+const faqId = `${site.domain}/#faq`;
+const breadcrumbId = `${canonical}#breadcrumb`;
+const logoId = `${site.domain}/#logo`;
+const primaryImageId = `${site.domain}/#primaryimage`;
+
+const logoUrl = new URL('/og/rov-logo.png', site.domain).href;
+const ogPadraoUrl = new URL('/og/rov-og.jpg', site.domain).href;
+
+const logoObject = {
+  '@type': 'ImageObject',
+  '@id': logoId,
+  url: logoUrl,
+  contentUrl: logoUrl,
+  width: 512,
+  height: 512,
+  caption: site.marca,
+};
+
+const primaryImageObject = {
+  '@type': 'ImageObject',
+  '@id': primaryImageId,
+  url: image,
+  contentUrl: image,
+  width: 1200,
+  height: 630,
+  caption: title,
+};
+
+const estadoNome = rov.uf === 'MG' ? 'Minas Gerais' : rov.uf;
 
 const endereco = {
   '@type': 'PostalAddress',
   streetAddress: `${rov.logradouro}, ${rov.bairro}`,
   addressLocality: rov.cidade,
   addressRegion: rov.uf,
-  postalCode: rov.cep,
+  postalCode: rov.cep.replace(/\./g, ''),
   addressCountry: 'BR',
 };
-const empresa = {
+
+const areaServed = [
+  {
+    '@type': 'City',
+    name: rov.cidade,
+    containedInPlace: {
+      '@type': 'State',
+      name: estadoNome,
+      alternateName: rov.uf,
+    },
+  },
+  {
+    '@type': 'AdministrativeArea',
+    name: 'Triângulo Mineiro',
+    containedInPlace: {
+      '@type': 'State',
+      name: estadoNome,
+      alternateName: rov.uf,
+    },
+  },
+  { '@type': 'Country', name: 'Brasil' },
+];
+
+const digitosTelefone = site.contactNumber || rov.telefoneE164.replace(/\D/g, '');
+const telefone =
+  digitosTelefone.length === 13 && digitosTelefone.startsWith('55')
+    ? `+55-${digitosTelefone.slice(2, 4)}-${digitosTelefone.slice(4, 9)}-${digitosTelefone.slice(9)}`
+    : rov.telefoneE164 || undefined;
+const whatsapp = rov.whatsappUrl || undefined;
+
+const contactPoint = [
+  {
+    '@type': 'ContactPoint',
+    contactType: 'sales',
+    ...(telefone ? { telephone: telefone } : {}),
+    ...(site.email ? { email: site.email } : {}),
+    ...(whatsapp ? { url: whatsapp } : {}),
+    availableLanguage: 'Portuguese',
+    areaServed: 'BR',
+  },
+  {
+    '@type': 'ContactPoint',
+    contactType: 'customer service',
+    ...(telefone ? { telephone: telefone } : {}),
+    ...(site.emailPrivacidade ? { email: site.emailPrivacidade } : {}),
+    ...(whatsapp ? { url: whatsapp } : {}),
+    availableLanguage: 'Portuguese',
+    areaServed: 'BR',
+  },
+];
+
+const sameAs = [flags.mostrarInstagram ? site.instagram : ''].filter(Boolean);
+
+const founder = site.founder.name
+  ? {
+      '@type': 'Person',
+      '@id': `${site.domain}/#founder`,
+      name: site.founder.name,
+      ...(site.founder.role ? { jobTitle: site.founder.role } : {}),
+      worksFor: { '@id': orgId },
+      homeLocation: {
+        '@type': 'Place',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: rov.cidade,
+          addressRegion: rov.uf,
+          addressCountry: 'BR',
+        },
+      },
+      ...(flags.mostrarFotoFundador ? { image: new URL(site.founder.photo, site.domain).href } : {}),
+    }
+  : undefined;
+
+const organization = {
+  '@type': 'Organization',
+  '@id': orgId,
   name: site.marca,
+  alternateName: rov.marca,
   legalName: site.razaoSocial,
-  url: site.domain,
+  taxID: site.cnpj,
+  identifier: {
+    '@type': 'PropertyValue',
+    propertyID: 'CNPJ',
+    value: site.cnpj,
+  },
+  slogan: textoDasLinhas(copy.hero.titulo),
+  description: copy.meta.descricao,
+  url: siteRoot,
+  logo: logoObject,
+  image: image === ogPadraoUrl ? primaryImageObject : { '@type': 'ImageObject', url: ogPadraoUrl, width: 1200, height: 630 },
   email: site.email,
+  ...(telefone ? { telephone: telefone } : {}),
   address: endereco,
-  areaServed: { '@type': 'Country', name: 'BR' },
+  areaServed,
+  knowsLanguage: 'pt-BR',
+  contactPoint,
+  ...(founder ? { founder } : {}),
+  ...(sameAs.length > 0 ? { sameAs } : {}),
 };
+
+const localBusiness = {
+  '@type': ['LocalBusiness', 'ProfessionalService'],
+  '@id': localId,
+  name: site.marca,
+  alternateName: rov.marca,
+  legalName: site.razaoSocial,
+  taxID: site.cnpj,
+  description: copy.meta.descricao,
+  url: siteRoot,
+  logo: { '@id': logoId },
+  image: image === ogPadraoUrl ? { '@id': primaryImageId } : ogPadraoUrl,
+  email: site.email,
+  ...(telefone ? { telephone: telefone } : {}),
+  address: endereco,
+  areaServed,
+  knowsLanguage: 'pt-BR',
+  parentOrganization: { '@id': orgId },
+  contactPoint,
+  ...(sameAs.length > 0 ? { sameAs } : {}),
+};
+
+const website = {
+  '@type': 'WebSite',
+  '@id': websiteId,
+  url: siteRoot,
+  name: site.marca,
+  alternateName: rov.marca,
+  description: copy.meta.descricao,
+  inLanguage: 'pt-BR',
+  publisher: { '@id': orgId },
+  copyrightHolder: { '@id': orgId },
+};
+
+const webpage = {
+  '@type': 'WebPage',
+  '@id': webpageId,
+  url: canonical,
+  name: title,
+  description,
+  inLanguage: 'pt-BR',
+  isPartOf: { '@id': websiteId },
+  about: { '@id': orgId },
+  primaryImageOfPage: primaryImageObject,
+  breadcrumb: { '@id': breadcrumbId },
+  ...(dateModified ? { dateModified } : {}),
+  ...(isHome
+    ? {
+        mainEntity: { '@id': serviceId },
+        hasPart: { '@id': faqId },
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['#hero-titulo', '.hero__sub', '#perguntas-titulo', '#perguntas .pergunta', '#perguntas .resposta'],
+        },
+      }
+    : {}),
+};
+
+const service = {
+  '@type': 'Service',
+  '@id': serviceId,
+  name: `${copy.hero.rotulo} e Sites — ${site.marca}`,
+  serviceType: [copy.hero.rotulo, 'Sites de alta conversão', 'Automação de atendimento no WhatsApp'],
+  description: copy.meta.descricao,
+  url: `${site.domain}/#solucoes`,
+  provider: { '@id': orgId },
+  brand: { '@id': orgId },
+  areaServed,
+  availableChannel: {
+    '@type': 'ServiceChannel',
+    serviceUrl: `${site.domain}/#contato`,
+    ...(telefone ? { servicePhone: telefone } : {}),
+    availableLanguage: 'Portuguese',
+  },
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: copy.solucoes.cardsRotulo,
+    itemListElement: [
+      {
+        '@type': 'OfferCatalog',
+        name: copy.solucoes.cardsRotulo,
+        itemListElement: copy.solucoes.cards.map((card, index) => ({
+          '@type': 'Offer',
+          position: index + 1,
+          itemOffered: {
+            '@type': 'Service',
+            name: `${card.linha} · ${card.nome}`,
+            description: limparTexto(`${card.texto} ${card.para}`),
+            url: `${site.domain}/#solucoes`,
+          },
+        })),
+      },
+      {
+        '@type': 'OfferCatalog',
+        name: textoDasLinhas(copy.modulos.titulo),
+        itemListElement: copy.modulos.cards.map((card, index) => ({
+          '@type': 'Offer',
+          position: index + 1,
+          itemOffered: {
+            '@type': 'Service',
+            name: card.nome,
+            description: limparTexto(`${card.texto} ${copy.modulos.paraRotulo} ${card.para}`),
+            url: `${site.domain}/#modulos`,
+          },
+        })),
+      },
+      {
+        '@type': 'OfferCatalog',
+        name: copy.rovFaz.pilulasRotulo,
+        itemListElement: copy.rovFaz.funcoes.map((funcao, index) => ({
+          '@type': 'Offer',
+          position: index + 1,
+          itemOffered: {
+            '@type': 'Service',
+            name: funcao.pilula,
+            description: limparTexto(funcao.texto),
+            url: `${site.domain}/#a-rov-${funcao.id}`,
+          },
+        })),
+      },
+    ],
+  },
+};
+
+const faqPage = {
+  '@type': 'FAQPage',
+  '@id': faqId,
+  url: `${site.domain}/#perguntas`,
+  inLanguage: 'pt-BR',
+  isPartOf: { '@id': webpageId },
+  mainEntity: copy.perguntas.itens.map((item) => ({
+    '@type': 'Question',
+    name: limparTexto(item.pergunta),
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: limparTexto(item.resposta),
+    },
+  })),
+};
+
+const breadcrumb = {
+  '@type': 'BreadcrumbList',
+  '@id': breadcrumbId,
+  itemListElement: isHome
+    ? [{ '@type': 'ListItem', position: 1, name: rov.marca, item: siteRoot }]
+    : [
+        { '@type': 'ListItem', position: 1, name: rov.marca, item: siteRoot },
+        { '@type': 'ListItem', position: 2, name: pageName || title, item: canonical },
+      ],
+};
+
+const graph = isHome
+  ? [organization, localBusiness, website, webpage, service, faqPage, breadcrumb]
+  : [organization, localBusiness, website, webpage, breadcrumb];
+
 const dados = {
   '@context': 'https://schema.org',
-  '@graph': [
-    { '@type': 'Organization', '@id': `${site.domain}/#organization`, ...empresa },
-    { '@type': 'LocalBusiness', '@id': `${site.domain}/#localbusiness`, ...empresa },
-  ],
+  '@graph': graph,
 };
 ---
-<script type="application/ld+json" set:html={JSON.stringify(dados)} />
+<script type="application/ld+json" set:html={JSON.stringify(dados).replace(/</g, '\\u003c')} />

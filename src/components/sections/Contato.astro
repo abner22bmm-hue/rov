@@ -17,7 +17,7 @@ import { site, linkWhatsApp } from '../../config/site';
     </div>
     <div>
       <CardVidro><Formulario /></CardVidro>
-      <p class="contato__alternativa"><span>{copy.contato.alternativa.texto} <a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)}>{copy.contato.alternativa.link}</a></span></p>
+      <p class="contato__alternativa"><span>{copy.contato.alternativa.texto} <a href={linkWhatsApp(site.contactNumber, copy.contato.alternativa.mensagem)} rel="external">{copy.contato.alternativa.link}</a></span></p>
     </div>
   </div>
 </Secao>

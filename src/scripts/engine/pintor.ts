@@ -3,7 +3,7 @@
 import { motion, type LoopId } from '../../config/motion';
 import { semWebglForcado } from './debug';
 import { Desintegrador, filmeVisivel } from './desintegrar';
-import { TransicaoLiquida, estiloDaFaixa, filmeVisivelLiquida, temaDaFaixaLiquida } from './transicao-liquida';
+import { TransicaoLiquida, corCssDe, estiloDaFaixa, filmeVisivelLiquida, temaDaFaixaLiquida } from './transicao-liquida';
 import type { Theme } from './types';
 
 type Imagem = CanvasImageSource & { width: number; height: number };
@@ -19,6 +19,9 @@ export class Pintor {
   private altura = 0;
   private larguraCss = 0;
   private alturaCss = 0;
+  private dpr = 1;
+  /** Canvas na resolução do buffer WebGL durante a faixa líquida no celular (ver `ajustarFaixa`). */
+  private reduzida = false;
   private quadroAtual: {
     bmp: Imagem;
     fx: number;
@@ -39,17 +42,42 @@ export class Pintor {
 
   /** Ajusta o tamanho do canvas à janela (DPR limitado). Devolve true se mudou. */
   redimensionar(): boolean {
-    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
     // Área sem a barra de rolagem (igual ao <video> e à máscara, que ocupam 100% do palco fixo).
     this.larguraCss = document.documentElement.clientWidth;
     this.alturaCss = document.documentElement.clientHeight;
-    const w = Math.round(this.larguraCss * dpr);
-    const h = Math.round(this.alturaCss * dpr);
+    return this.aplicarTamanho();
+  }
+
+  /** Buffer do canvas: DPR limitado, ou, numa faixa líquida reduzida, a resolução exata do buffer WebGL (cópia 1:1). */
+  private aplicarTamanho(): boolean {
+    const esc = this.reduzida ? motion.transitions.liquida.resolucao.mobile : this.dpr;
+    const w = Math.max(1, Math.round(this.larguraCss * esc));
+    const h = Math.max(1, Math.round(this.alturaCss * esc));
     if (w === this.largura && h === this.altura) return false;
     this.largura = this.canvas.width = w;
     this.altura = this.canvas.height = h;
     this.quadroAtual = null;
     return true;
+  }
+
+  /**
+   * Celular (`liquida.canvasReduzido.mobile`): enquanto o shader da transição líquida desenha (fora das pontas
+   * `extremo`), o canvas principal desce para o tamanho do buffer WebGL e o compositor o amplia por CSS, como já faz com
+   * o canvas inteiro. Sem isso, cada quadro da faixa reamostrava o buffer de 0,25× para a tela inteira na CPU (~15 ms com
+   * CPU 4× mais lenta). A imagem é a mesma (o efeito já nasce em 0,25×); as pontas e o filme voltam ao DPR integral.
+   * Pura função de `t` e da tela: chamado pelo motor antes de qualquer desenho do quadro (`null` = fora de faixa).
+   */
+  ajustarFaixa(t: number | null, tela: 'desktop' | 'mobile', chave: string): void {
+    let reduzir = false;
+    if (t !== null && tela === 'mobile' && motion.transitions.liquida.canvasReduzido.mobile && this.liquidaAtiva()) {
+      const ext = motion.transitions.liquida.extremo;
+      const abrir = estiloDaFaixa(chave).forma === 'abrir';
+      reduzir = t > ext && !(abrir && t >= 1 - ext);
+    }
+    if (reduzir === this.reduzida) return;
+    this.reduzida = reduzir;
+    this.aplicarTamanho();
   }
 
   private desenharCoberto(img: Imagem, foco: [number, number], zoom = 1, alpha = 1): void {
@@ -124,6 +152,7 @@ export class Pintor {
     focoFilme: [number, number],
   ): boolean {
     this.quadroAtual = null;
+    const estilo = estiloDaFaixa(chave);
     if (this.liquidaAtiva()) {
       // A saída continua sendo congelada pelo Desintegrador (mesma captura do fallback); a líquida só a lê.
       const congelado = sentido === 'saida' && this.desintegrador.congelarSaida(imgLoop, chave)
@@ -131,14 +160,14 @@ export class Pintor {
       if (sentido === 'chegada' || congelado) {
         return this.liquida!.desenhar(
           this.ctx, this.canvas, congelado, imgLoop, idLoop, posicao, progresso, sentido, tela, chave, bmpFilme, focoFilme,
-          this.larguraCss, this.alturaCss, estiloDaFaixa(chave),
+          this.larguraCss, this.alturaCss, estilo,
         );
       }
       return false;
     }
     return this.desintegrador.desenhar(
       this.ctx, this.canvas, imgLoop, posicao, progresso, sentido, tela, chave, bmpFilme, focoFilme,
-      this.larguraCss, this.alturaCss,
+      this.larguraCss, this.alturaCss, estilo,
     );
   }
 
@@ -149,13 +178,14 @@ export class Pintor {
 
   /** O motor deve pintar o quadro extremo do filme em resolução integral neste t? Depende do efeito em uso. */
   filmeVisivel(t: number, sentido: 'saida' | 'chegada', tela: 'desktop' | 'mobile', chave: string): boolean {
-    return this.liquidaAtiva() ? filmeVisivelLiquida(t, sentido, estiloDaFaixa(chave)) : filmeVisivel(t, sentido, tela);
+    const estilo = estiloDaFaixa(chave);
+    return this.liquidaAtiva() ? filmeVisivelLiquida(t, sentido, estilo) : filmeVisivel(t, sentido, tela, estilo);
   }
 
   /** Tema do texto imposto pela cobertura neste t da faixa (escura: claro-sobre-escuro; clara: escuro-sobre-claro), ou
-   *  null quando vale o tema normal do trecho. */
+   *  null quando vale o tema normal do trecho. Tanto WebGL quanto fallback 2D seguem o mesmo estilo de faixa. */
   temaDaFaixa(t: number, chave: string): Theme | null {
-    if (this.liquidaAtiva()) return temaDaFaixaLiquida(t, estiloDaFaixa(chave));
+    if (motion.transitions.estilo === 'liquida') return temaDaFaixaLiquida(t, estiloDaFaixa(chave));
     return t >= 0.2 && t <= 0.8 ? 'light-on-dark' : null;
   }
 
@@ -169,7 +199,17 @@ export class Pintor {
     this.desintegrador.segurarPreto(this.ctx, this.largura, this.altura);
   }
 
+  /** Cor de reserva coerente com o estilo da faixa enquanto o quadro extremo ainda carrega da rede. */
+  segurarTransicao(chave: string): void {
+    this.quadroAtual = null;
+    this.desintegrador.segurarCor(this.ctx, this.largura, this.altura, corCssDe(estiloDaFaixa(chave).cobertura));
+  }
+
   prepararTransicao(tela: 'desktop' | 'mobile', posicao: [number, number]): void {
+    if (this.liquidaAtiva()) {
+      this.liquida!.preparar(tela, this.larguraCss, this.alturaCss);
+      return;
+    }
     this.desintegrador.preparar(tela, posicao, this.larguraCss, this.alturaCss);
   }
 
@@ -188,6 +228,12 @@ export class Pintor {
   limparTransicao(): void {
     this.liquida?.limpar();
     this.desintegrador.limparCongelamento();
+  }
+
+  destruir(): void {
+    this.quadroAtual = null;
+    this.liquida?.destruir();
+    this.desintegrador.destruir();
   }
 
   /** Degradê vertical de céu entre duas cores-base, com uma faixa clara embaixo (nuvens). */

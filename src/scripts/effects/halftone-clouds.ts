@@ -7,7 +7,14 @@ export interface Opcoes {
   suave: boolean;
 }
 
-interface Ponto { x: number; y: number; queda: number }
+interface Ponto {
+  x: number;
+  y: number;
+  escala: number;
+  fase1: number;
+  fase2: number;
+  fase3: number;
+}
 
 function numero(valor: unknown, padrao: number): number {
   if (valor === undefined || valor === '') return padrao;
@@ -16,13 +23,13 @@ function numero(valor: unknown, padrao: number): number {
 }
 
 /** Campo suave determinístico: desloca a densidade, mantendo a grade hexagonal estável. */
-function raio(p: Ponto, tempo: number, op: Opcoes): number {
-  const x = p.x - tempo * op.deriva;
+function raio(p: Ponto, derivaX: number, t1: number, t2: number, t3: number): number {
+  const x = p.x - derivaX;
   const ruido = 0.5
-    + 0.24 * Math.sin(x / 125 + Math.sin(p.y / 85) + tempo * 0.12)
-    + 0.16 * Math.sin(x / 57 - p.y / 91 - tempo * 0.09)
-    + 0.1 * Math.cos(x / 230 + p.y / 43 + tempo * 0.07);
-  return op.espacamento * 0.48 * op.densidade * p.queda * ruido;
+    + 0.24 * Math.sin(x / 125 + p.fase1 + t1)
+    + 0.16 * Math.sin(x / 57 - p.fase2 - t2)
+    + 0.1 * Math.cos(x / 230 + p.fase3 + t3);
+  return p.escala * ruido;
 }
 
 export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destroy(): void } {
@@ -45,22 +52,32 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
   let reduzido = consulta.matches;
   let visivel = false;
   let destruido = false;
+  let medidaPendente = true;
   let largura = 0;
   let altura = 0;
+  let dprAtual = 0;
   let pontos: Ponto[] = [];
   let cor = '';
   let raf = 0;
+  let rafMedida = 0;
   let anterior: number | null = null;
   let tempo = 0;
   let ultimaPintura = -Infinity;
 
   function desenhar(): void {
     if (!ctx || !largura || !altura) return;
+    const t = reduzido ? 0 : tempo;
+    const derivaX = t * op.deriva;
+    const t1 = t * 0.12;
+    const t2 = t * 0.09;
+    const t3 = t * 0.07;
+
     ctx.clearRect(0, 0, largura, altura);
     ctx.fillStyle = cor;
     ctx.beginPath();
-    for (const p of pontos) {
-      const r = raio(p, reduzido ? 0 : tempo, op);
+    for (let i = 0; i < pontos.length; i++) {
+      const p = pontos[i]!;
+      const r = raio(p, derivaX, t1, t2, t3);
       if (r <= 0.05) continue;
       ctx.moveTo(p.x + r, p.y);
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -70,16 +87,39 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
 
   function medir(): void {
     if (destruido || !ctx) return;
-    largura = root.clientWidth;
-    altura = root.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    canvas.width = Math.round(largura * dpr);
-    canvas.height = Math.round(altura * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cor = getComputedStyle(document.documentElement).getPropertyValue('--cloud').trim();
+    if (!visivel && !reduzido) {
+      medidaPendente = true;
+      return;
+    }
+    medidaPendente = false;
+
+    const novaLargura = root.clientWidth;
+    const novaAltura = root.clientHeight;
+    const novoDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (!cor) cor = getComputedStyle(document.documentElement).getPropertyValue('--cloud').trim();
+
+    if (novaLargura === largura && novaAltura === altura && novoDpr === dprAtual && pontos.length > 0) {
+      if (reduzido || visivel) desenhar();
+      return;
+    }
+
+    largura = novaLargura;
+    altura = novaAltura;
+    dprAtual = novoDpr;
+
+    const targetW = Math.round(largura * novoDpr);
+    const targetH = Math.round(altura * novoDpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      ctx.setTransform(novoDpr, 0, 0, novoDpr, 0, 0);
+    }
+
+    // Pré-calcula a grade estática de pontos (e termos invariantes em y) apenas quando a geometria muda.
     pontos = [];
     if (largura && altura) {
-      const passoY = op.espacamento * Math.sqrt(3) / 2;
+      const passoY = (op.espacamento * Math.sqrt(3)) / 2;
+      const baseEscala = op.espacamento * 0.48 * op.densidade;
       for (let linha = 0, y = 0; y <= altura; linha++, y += passoY) {
         const distancia = op.borda === 'base' ? 1 - y / altura : y / altura;
         let queda = (1 - distancia) ** 1.5;
@@ -88,12 +128,25 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
           const borda = Math.min(1, t / 0.28);
           queda *= borda * borda * (3 - 2 * borda);
         }
-        for (let x = (linha % 2) * op.espacamento / 2; x <= largura; x += op.espacamento) {
-          pontos.push({ x, y, queda });
+        const escala = baseEscala * queda;
+        if (escala <= 0.05) continue;
+        const fase1 = Math.sin(y / 85);
+        const fase2 = y / 91;
+        const fase3 = y / 43;
+        for (let x = ((linha % 2) * op.espacamento) / 2; x <= largura; x += op.espacamento) {
+          pontos.push({ x, y, escala, fase1, fase2, fase3 });
         }
       }
     }
     if (reduzido || visivel) desenhar();
+  }
+
+  function agendarMedida(): void {
+    if (destruido || rafMedida) return;
+    rafMedida = requestAnimationFrame(() => {
+      rafMedida = 0;
+      medir();
+    });
   }
 
   function parar(): void {
@@ -117,16 +170,20 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
 
   function sincronizar(): void {
     parar();
+    if (!destruido && visivel && medidaPendente && !document.hidden) medir();
     if (!destruido && !reduzido && visivel && !document.hidden) raf = requestAnimationFrame(quadro);
   }
 
   function aoMovimento(): void {
     reduzido = consulta.matches;
     sincronizar();
-    if (reduzido) desenhar();
+    if (reduzido) {
+      if (medidaPendente || pontos.length === 0) medir();
+      else desenhar();
+    }
   }
 
-  const resize = new ResizeObserver(medir);
+  const resize = new ResizeObserver(agendarMedida);
   const intersecao = new IntersectionObserver((entradas) => {
     visivel = entradas.some((entrada) => entrada.isIntersecting);
     sincronizar();
@@ -136,18 +193,17 @@ export function init(root: HTMLElement, options: Partial<Opcoes> = {}): { destro
   intersecao.observe(root);
   consulta.addEventListener('change', aoMovimento);
   document.addEventListener('visibilitychange', sincronizar);
-  window.addEventListener('resize', medir);
 
   return {
     destroy() {
       if (destruido) return;
       destruido = true;
       parar();
+      cancelAnimationFrame(rafMedida);
       resize.disconnect();
       intersecao.disconnect();
       consulta.removeEventListener('change', aoMovimento);
       document.removeEventListener('visibilitychange', sincronizar);
-      window.removeEventListener('resize', medir);
       canvas.remove();
       pontos = [];
     },

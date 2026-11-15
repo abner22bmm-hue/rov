@@ -32,14 +32,14 @@ const [antes, depois] = preencher(r.linhaLegal, {
           links.map((l) => (
             <li>
               <a href={l.href} target={l.externo ? '_blank' : undefined} rel={l.externo ? 'noopener noreferrer' : undefined}>
-                {l.rotulo}
+                {l.rotulo}{l.externo && <span class="sr-only"> (abre em nova aba)</span>}
               </a>
             </li>
           ))
         }
       </ul>
     </nav>
-    <p class="rodape__legal">{antes}{depois !== undefined && <a href={`mailto:${site.email}`}>{site.email}</a>}{depois}</p>
+    <address class="rodape__endereco"><p class="rodape__legal">{antes}{depois !== undefined && <a href={`mailto:${site.email}`}>{site.email}</a>}{depois}</p></address>
     </div>
     <div class="rodape__meio-tom" data-meio-tom data-borda="base" data-densidade="0.55" aria-hidden="true"></div>
   </Secao>
@@ -115,6 +115,9 @@ const [antes, depois] = preencher(r.linhaLegal, {
   .rodape__info a:hover {
     text-decoration: underline;
     text-underline-offset: 0.3em;
+  }
+  .rodape__endereco {
+    font-style: normal;
   }
   .rodape__legal {
     margin: 0.75rem 0 0;

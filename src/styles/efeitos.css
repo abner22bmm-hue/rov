@@ -41,3 +41,47 @@
     font-size: var(--rov-fs, 38vw);
   }
 }
+
+/* Véu da base do hero: controlado localmente via --veu-hero em .secao.hero (nunca em :root). */
+html.motor-ativo:not(.sem-veu-hero) .secao.hero::after {
+  opacity: var(--veu-hero, 1);
+}
+
+/* Sombra estática do card de FAQ aberto (evita interpolar box-shadow por JS/CSS transition). */
+details[data-parallax][open] {
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+/* Revelação composta de palavras manuscritas (handwrite / croqui): substitui clip-path por janela + conteúdo via translate3d. */
+.rov-escrita-janela {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: bottom;
+  padding: 0;
+  margin: -0.24em -0.14em;
+  white-space: nowrap;
+}
+.rov-escrita-janela--bloco {
+  display: block;
+  width: max-content;
+  margin: -0.3em -0.14em;
+}
+.rov-escrita-conteudo {
+  display: inline-block;
+  padding: 0.24em 0.14em;
+}
+.rov-escrita-janela--bloco > .rov-escrita-conteudo {
+  display: block;
+  padding: 0.3em 0.14em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.motor-ativo:not(.sem-veu-hero) .secao.hero::after {
+    opacity: 1 !important;
+  }
+  .rov-escrita-janela,
+  .rov-escrita-conteudo {
+    transform: none !important;
+    will-change: auto !important;
+  }
+}

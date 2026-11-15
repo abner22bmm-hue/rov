@@ -250,68 +250,68 @@ export const motion = {
      *  'rolagem' = o loop é desenhado no próprio canvas e se desintegra no filme conforme a rolagem
      *  (faixa própria de scroll, reversível); 'nuvem' = cobertura branca de meio-tom por tempo (legado). */
     modo: 'rolagem' as 'rolagem' | 'nuvem',
-    /** Percurso próprio de scroll (em vh) para cada transição loop ↔ filme, somado à zona sem roubar do filme. */
-    percursoVh: 200,
-    /** v11: transição PRETA (números do Gemini 4 Argon, qa/tarefas/v11-argon.md). Cor do preto, janela de t em que a
-     *  tela fica só preta, semente laranja da cena nova, poeira de meio-tom (pontos), arrasto máximo (px CSS a 1440 de
-     *  largura; o efeito escala pela largura e pela resolução) e a partir de que t o motor volta a pintar o quadro
-     *  extremo em resolução integral (saída) / até que t ele ainda aparece (chegada). */
+    /** Percurso próprio de scroll (em vh) para cada transição loop ↔ filme, somado à zona sem roubar do filme.
+     *  SINCRONIA OBRIGATÓRIA com `.faixa-fechar` em `src/pages/index.astro` (`height: 120vh;`). */
+    percursoVh: 120,
+    /** Fallback Canvas 2D (também usado quando `estilo: 'preta'` ou sem WebGL): parâmetros compartilhados com a estética digital. */
     corPreto: '#03060C',
     janelaPreto: [0.4, 0.64] as [number, number],
     sementeLaranja: true,
     poeira: { desktop: 150, mobile: 50 },
-    arrastoMaxPx: { saida: 68, chegada: 52 },
-    integralSaida: { desktop: 0.78, mobile: 0.7 },
-    integralChegada: 0.1,
-    /** Resolução das camadas do efeito em relação aos pixels CSS; o fundo final continua nítido. */
-    resolucaoEfeito: { desktop: 0.5, mobile: 0.34 },
-    barrasGlitch: { desktop: 28, mobile: 9 },
-    /** v12: estilo da transição loop ↔ filme. 'liquida' = WebGL "liquid ripple" (src/scripts/engine/transicao-liquida.ts);
-     *  'preta' = a transição preta da v11 em Canvas 2D (desintegrar.ts), que também é o fallback sem WebGL ou com o
-     *  contexto perdido. Para reverter tudo: 'preta'. */
+    arrastoMaxPx: { saida: 46, chegada: 34 },
+    integralSaida: { desktop: 0.88, mobile: 0.84 },
+    integralChegada: 0.001,
+    /** Resolução das camadas do efeito Canvas 2D em relação aos pixels CSS; as pontas seguem em resolução integral. */
+    resolucaoEfeito: { desktop: 0.6, mobile: 0.45 },
+    barrasGlitch: { desktop: 26, mobile: 14 },
+    /** Estilo da transição loop ↔ filme. 'liquida' = transição tecnológica/robótica WebGL 1 (src/scripts/engine/transicao-liquida.ts)
+     *  com fallback digital 2D fiel por estilo em `desintegrar.ts`; 'preta' força diretamente o motor 2D. */
     estilo: 'liquida' as 'liquida' | 'preta',
     liquida: {
       /** Estilos nomeados. Cada transição aponta para um deles em `porFaixa` (ou usa 'padrao'). Cores = tokens.css. */
       estilos: {
         padrao: { forma: 'abrir', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
-        // Pronto para a fase 3 (fluxo branco até o vídeo da mesa): fecha em branco, anel azul-claro e laranja sutil.
-        // v12 fase 3: ligado em 'S1:chegada:L3' (o fim da loja fechada fecha em branco).
-        'fechar-branco': { forma: 'fechar', cobertura: '--cloud', anel: ['#6CC4FF', '--orange'], intensidadeAnel: 0.45, laranja: 0.45 },
+        // v12 fase 3: ligado em 'S1:chegada:L3' (o fim da loja fechada desmonta digitalmente até branco puro --cloud).
+        'fechar-branco': { forma: 'fechar', cobertura: '--cloud', anel: ['#6CC4FF', '--orange'], intensidadeAnel: 0.55, laranja: 0.45 },
         'fechar-ink': { forma: 'fechar', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
-        // v12 fase 3: do L3 (a mesa) para o croqui. Cobertura = o papel do quadro 0 do S5 (medido: #F4F4F0; o token --papel,
-        // #F8F6F7, é um pouco mais claro e deixaria uma emenda), anel = o azul do croqui com laranja bem sutil.
-        papel: { forma: 'abrir', cobertura: '#F4F4F0', anel: ['--croqui-linha', '--orange'], intensidadeAnel: 0.6, laranja: 0.28 },
+        // v12 fase 3: do L3 (a mesa) para o croqui. Cobertura = #F4F4F0 (medido no quadro 0 do S5), feixe azul do croqui com laranja sutil.
+        papel: { forma: 'abrir', cobertura: '#F4F4F0', anel: ['--croqui-linha', '--orange'], intensidadeAnel: 0.65, laranja: 0.28 },
       } as Record<string, EstiloLiquido>,
-      /** Estilo por faixa; a chave é `<trecho>:<saida|chegada>:<loop>` (ex.: 'S1:saida:L0', 'S1:chegada:L2', 'S3:saida:L2').
-       *  Faixa que não está aqui usa 'padrao'. Em ?debug=1, `?liquida=<estilo>` força um estilo em todas as faixas. */
+      /** Estilo por faixa; a chave é `<trecho>:<saida|chegada>:<loop>`. Faixa que não está aqui usa 'padrao'.
+       *  Em ?debug=1, `?liquida=<estilo>` força um estilo em todas as faixas. */
       porFaixa: {
         'S1:chegada:L3': 'fechar-branco',
         'S5:saida:L3': 'papel',
       } as Record<string, string>,
-      /** Centro do anel por loop: a andorinha, em fração da imagem do loop (L0 = `guideBird`; L3 = a andorinha na mesa). */
+      /** Centro óptico da transição por loop: posição da andorinha em fração da imagem do loop. */
       centros: { L0: [0.44, 0.38], L3: [0.43, 0.5], LF: [0.5, 0.45] } as Record<LoopId, [number, number]>,
-      /** Janela de t em que a tela fica toda na cor de cobertura ('abrir'): a frente da cobertura chega ao canto em
-       *  janela[0] e a do destino parte em janela[1]. */
+      /** Janela central da virada óptica (`abrir`): troca por faixas horizontais + feixe óptico limpo. */
       janelaCobertura: [0.44, 0.56] as [number, number],
-      /** Onda do PageTransitionShader: amplitude (fração da altura), frequência (rad por unidade), velocidade
-       *  (multiplicada por u_time = t × tempoPorT, então anda com o scroll, nunca com o relógio). */
+      /** Ponto de t a partir do qual o modo 'fechar' estabiliza em 100% da cor de cobertura (`#FDFDFE`). */
+      fecharEstavelT: 0.72,
+      /** Tamanho da célula da matriz digital em pixels CSS lógicos (mantém densidade constante em qualquer DPR/escala). */
+      celulaPx: { desktop: 10, mobile: 8 },
+      /** Deslocamento máximo horizontal das fatias robóticas e da franja cromática R/B em pixels CSS. */
+      arrastoGlitchPx: { desktop: 46, mobile: 28 },
+      aberracaoPx: { desktop: 9, mobile: 6 },
+      /** Parâmetros legados mantidos por compatibilidade de assinatura/telemetria. */
       onda: { amplitude: 0.04, frequencia: 28, velocidade: 8 },
       tempoPorT: 6,
-      /** Força da separação de canais R/G/B (1 = a calculada a partir da onda). */
-      aberracao: 0.7,
-      /** Amplitude do ruído fluido (3 oitavas) na borda do anel, só perto da frente. */
+      aberracao: 1,
       bordaFluida: 0.07,
-      /** Quanto a frente passa além da tela antes/depois ('abrir'), para sair limpa nas pontas. */
       larguraMacia: 0.3,
-      /** Perto de t = 0 e t = 1 (±extremo) o motor pinta o quadro nítido sozinho; o shader já está sem onda ali. */
-      extremo: 0.012,
-      /** Janela de t em que o tema do texto fica claro-sobre-escuro ('abrir' com cobertura escura). */
+      /** Em t <= extremo e t >= 1 - extremo o motor entrega o quadro 1:1 integral com 0% de artefatos. */
+      extremo: 0.001,
+      /** Janela de t em que o tema do texto segue a cobertura ('abrir' com cobertura escura). */
       janelaTema: [0.34, 0.66] as [number, number],
-      /** Resolução do canvas WebGL em relação aos pixels CSS (o fundo nítido continua em resolução integral). É a de
-       *  partida: se o desenho passar de `orcamentoMs` (média móvel de CPU), desce ×0,85 por vez até `resolucaoMin`. */
-      resolucao: { desktop: 0.75, mobile: 0.6 },
+      /** Resolução fixa do canvas WebGL em relação aos pixels CSS (determinística para reversibilidade ao scroll;
+       *  as pontas seguem em resolução integral e 0,30/0,25 alinha exatamente 3×3 / 2×2 px por célula digital). */
+      resolucao: { desktop: 0.3, mobile: 0.25 },
+      /** Celular: durante o shader da faixa, o canvas principal desce ao tamanho do buffer WebGL (cópia 1:1, o compositor
+       *  amplia por CSS) em vez de reamostrar 0,25× → tela inteira na CPU a cada quadro. Pontas e filme seguem no DPR. */
+      canvasReduzido: { desktop: false, mobile: true },
       orcamentoMs: 6,
-      resolucaoMin: 0.3,
+      resolucaoMin: 0.25,
     },
     coverMs: 350,
     revealMs: 450,

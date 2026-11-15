@@ -90,7 +90,7 @@ const mensagens = r.conversa.map((m) => ({
             r.funcoes.map((f, i) => (
               <CardVidro as="li">
                 <div class="funcao" id={`a-rov-${f.id}`} data-entra data-entra-ordem={i + 1}>
-                  <svg class="funcao__icone" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icones[i]} />
+                  <svg class="funcao__icone" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={icones[i]} />
                   <h3 class="funcao__titulo">{f.titulo}</h3>
                   <p class="funcao__texto">{f.texto}</p>
                 </div>
@@ -296,17 +296,28 @@ const mensagens = r.conversa.map((m) => ({
     grid-template-columns: 1fr;
   }
   .rovfaz__funcoes :global(.card-vidro) {
+    position: relative;
     box-shadow: 0 14px 34px -18px rgba(11, 37, 64, 0.3);
     transition:
       transform var(--dur-med) var(--ease-out),
-      border-color var(--dur-fast) ease,
-      box-shadow var(--dur-fast) ease;
+      border-color var(--dur-fast) var(--ease-out);
+  }
+  /* Anel de destaque pré-pintado no pseudo-elemento: anima só opacity na GPU, evitando repaint de box-shadow. */
+  .rovfaz__funcoes :global(.card-vidro)::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky-deep) 35%, transparent);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .rovfaz__funcoes :global(.card-vidro[data-destaque]) {
     border-color: var(--sky-deep);
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--sky-deep) 35%, transparent),
-      0 14px 34px -18px rgba(11, 37, 64, 0.3);
+  }
+  .rovfaz__funcoes :global(.card-vidro[data-destaque])::after {
+    opacity: 1;
   }
   /* O bloco interno cobre o card inteiro (margem negativa = padding do CardVidro): a âncora das pílulas pousa no
      topo do card e o anel de foco do teclado contorna o card, não só o texto. */
@@ -425,7 +436,8 @@ const mensagens = r.conversa.map((m) => ({
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .rovfaz__funcoes :global(.card-vidro) {
+    .rovfaz__funcoes :global(.card-vidro),
+    .rovfaz__funcoes :global(.card-vidro)::after {
       transition: none;
     }
   }

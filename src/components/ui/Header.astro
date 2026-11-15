@@ -55,18 +55,30 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     // v12: some ao rolar para baixo e reaparece ao rolar para cima (pedido do Tony). Sempre visível no topo,
     // com a gaveta aberta ou com o foco dentro do header (teclado).
     let ultimoY = window.scrollY;
+    let rolouAtual = false;
+    let escondidoAtual = false;
     const atualizar = () => {
       const y = window.scrollY;
-      header.classList.toggle('header--rolou', y > 40);
+      const rolou = y > 40;
+      if (rolou !== rolouAtual) {
+        rolouAtual = rolou;
+        header.classList.toggle('header--rolou', rolou);
+      }
       const delta = y - ultimoY;
       if (Math.abs(delta) < 6) return;
       const esconder = delta > 0 && y > 120 && !header.classList.contains('header--aberto') && !header.contains(document.activeElement);
-      header.classList.toggle('header--escondido', esconder);
+      if (esconder !== escondidoAtual) {
+        escondidoAtual = esconder;
+        header.classList.toggle('header--escondido', esconder);
+      }
       ultimoY = y;
     };
     atualizar();
     window.addEventListener('scroll', atualizar, { passive: true });
-    header.addEventListener('focusin', () => header.classList.remove('header--escondido'));
+    header.addEventListener('focusin', () => {
+      escondidoAtual = false;
+      header.classList.remove('header--escondido');
+    });
 
     const focaveis = () => Array.from(gaveta.querySelectorAll<HTMLElement>('a[href]'));
     const aberta = () => botao.getAttribute('aria-expanded') === 'true';
@@ -171,7 +183,7 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
   /* v12: sem fundo próprio; some ao rolar para baixo e reaparece ao rolar para cima (pedido do Tony). */
   .header {
     position: fixed;
-    transition: transform var(--dur-med) ease;
+    transition: transform var(--dur-med) var(--ease-out);
     inset: 0 0 auto 0;
     z-index: var(--z-header);
     height: var(--header-h);
@@ -189,17 +201,18 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     background: color-mix(in srgb, var(--tint) 6%, transparent);
-    transition: opacity var(--dur-med) ease;
+    transition: opacity var(--dur-med) var(--ease-out);
   }
   :global(:root[data-theme='dark-on-light']) .header::before {
     background: color-mix(in srgb, var(--cloud) 70%, transparent);
   }
   /* Sem véu (pedido do Tony): o vidro do ::before só aparece com a gaveta do celular aberta. */
   .header--escondido {
-    transform: translateY(-100%);
+    transform: translate3d(0, -100%, 0);
   }
   @media (prefers-reduced-motion: reduce) {
-    .header {
+    .header,
+    .header::before {
       transition: none;
     }
   }

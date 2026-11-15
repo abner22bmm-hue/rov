@@ -29,7 +29,7 @@ const { href, rotulo, class: classe, ...rest } = Astro.props;
     text-decoration: none;
     box-shadow: 0 4px 14px rgba(232, 95, 0, 0.3);
     transition:
-      background-color var(--dur-fast) ease,
+      background-color var(--dur-fast) var(--ease-out),
       transform var(--dur-med) var(--ease-out);
   }
   .botao-seta:hover {
@@ -40,7 +40,7 @@ const { href, rotulo, class: classe, ...rest } = Astro.props;
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .botao-seta:hover svg {
-      transform: translateX(2px);
+      transform: translate3d(2px, 0, 0);
     }
   }
   @media (prefers-reduced-motion: reduce) {

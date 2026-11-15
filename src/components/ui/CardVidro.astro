@@ -3,14 +3,16 @@ interface Props {
   as?: 'div' | 'article' | 'li' | 'section';
   destaque?: boolean;
   class?: string;
+  /** ID do título que nomeia o bloco (usado em `as="section"`). */
+  rotuloId?: string;
   /** Marca de sincronia com o vídeo (rov:cue), usada pelas entradas. */
   cue?: string;
 }
 
-const { as: Tag = 'div', destaque = false, class: classe, cue } = Astro.props;
+const { as: Tag = 'div', destaque = false, class: classe, rotuloId, cue } = Astro.props;
 ---
 
-<Tag class:list={['card-vidro', { 'card-vidro--destaque': destaque }, classe]} data-cue={cue}><slot /></Tag>
+<Tag class:list={['card-vidro', { 'card-vidro--destaque': destaque }, classe]} aria-labelledby={rotuloId} data-cue={cue}><slot /></Tag>
 
 <style>
   .card-vidro {
@@ -35,7 +37,7 @@ const { as: Tag = 'div', destaque = false, class: classe, cue } = Astro.props;
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .card-vidro:hover {
-      transform: translateY(-2px);
+      transform: translate3d(0, -2px, 0);
     }
   }
   @media (prefers-reduced-motion: reduce) {

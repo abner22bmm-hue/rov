@@ -110,7 +110,7 @@ function estiloDaZona(z: ZonaDeViagem): string {
   </div>
   <canvas class="transicao" data-transicao hidden aria-hidden="true"></canvas>
 
-  <main id="conteudo">
+  <main id="conteudo" tabindex="-1">
     {
       grupos.map((grupo) => {
         const primeiro = grupo.itens[0]!;
@@ -248,7 +248,8 @@ function estiloDaZona(z: ZonaDeViagem): string {
   }
   :global(html.motor-ativo) .faixa-fechar {
     display: block;
-    height: 200vh;
+    /* Sincronizado com motion.transitions.percursoVh (120) em src/config/motion.ts. */
+    height: 120vh;
   }
   :global(html.motor-ativo) .respiro-branco {
     display: block;

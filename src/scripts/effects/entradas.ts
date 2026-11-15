@@ -56,17 +56,44 @@ function montar(root: HTMLElement): { destroy(): void } {
   const linhas = Array.from(root.querySelectorAll<HTMLElement>('[data-linha]')).filter((el) => !dentroDeCue(el) && !emCena(el));
   const itens = Array.from(root.querySelectorAll<HTMLElement>('[data-entra]')).filter((el) => !dentroDeCue(el) && !emCena(el));
 
+  const aplicarWillChange = (els: Element[], ativo: boolean): void => {
+    const val = ativo ? 'transform, opacity' : '';
+    for (const el of els) {
+      if (el instanceof HTMLElement) el.style.willChange = val;
+    }
+  };
+
   const entrar = (el: Element): void => {
-    gsap.to(el, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });
+    aplicarWillChange([el], true);
+    gsap.to(el, {
+      opacity: 1,
+      y: 0,
+      duration: 0.65,
+      ease: 'power3.out',
+      force3D: true,
+      overwrite: 'auto',
+      onComplete: () => aplicarWillChange([el], false),
+      onInterrupt: () => aplicarWillChange([el], false),
+    });
   };
   const sair = (el: Element): void => {
-    gsap.to(el, { opacity: 0, y: SOBE, duration: 0.45, ease: 'power2.in', overwrite: 'auto' });
+    aplicarWillChange([el], true);
+    gsap.to(el, {
+      opacity: 0,
+      y: SOBE,
+      duration: 0.42,
+      ease: 'power2.in',
+      force3D: true,
+      overwrite: 'auto',
+      onComplete: () => aplicarWillChange([el], false),
+      onInterrupt: () => aplicarWillChange([el], false),
+    });
   };
 
   // Estado inicial: só agora (sem JS, tudo visível).
   const todos = [...linhas, ...itens, ...comCue];
   todos.forEach((el) => alvos.add(el));
-  gsap.set(todos, { opacity: 0, y: SOBE });
+  gsap.set(todos, { opacity: 0, y: SOBE, force3D: true });
   html.classList.add('entradas-ativas');
 
   // Agrupa por pai: um gatilho por grupo, com stagger na ordem do DOM (linhas) ou de data-entra-ordem (itens).
@@ -91,18 +118,31 @@ function montar(root: HTMLElement): { destroy(): void } {
       const tween = gsap.to(filhos, {
         opacity: 1,
         y: 0,
-        duration: 0.7,
+        duration: 0.65,
         ease: 'power3.out',
         stagger,
+        force3D: true,
         paused: true,
+        onStart: () => aplicarWillChange(filhos, true),
+        onComplete: () => aplicarWillChange(filhos, false),
+        onReverseComplete: () => aplicarWillChange(filhos, false),
       });
       const st = ScrollTrigger.create({
         trigger: pai,
         start: 'top 80%',
         // Ao voltar para cima, a página "respira" no outro sentido (reverse).
-        onEnter: () => tween.play(),
-        onLeaveBack: () => tween.reverse(),
-        onEnterBack: () => tween.play(),
+        onEnter: () => {
+          aplicarWillChange(filhos, true);
+          tween.play();
+        },
+        onLeaveBack: () => {
+          aplicarWillChange(filhos, true);
+          tween.reverse();
+        },
+        onEnterBack: () => {
+          aplicarWillChange(filhos, true);
+          tween.play();
+        },
       });
       gatilhos.push(st);
       // O tween pausado não é do ScrollTrigger; guardamos para matar no destroy.
@@ -134,7 +174,7 @@ function montar(root: HTMLElement): { destroy(): void } {
     for (const el of comCue) {
       if (el.dataset.cue && passados.has(el.dataset.cue)) {
         entrou.add(el);
-        gsap.set(el, { opacity: 1, y: 0 });
+        gsap.set(el, { opacity: 1, y: 0, force3D: true });
       }
     }
   }
@@ -179,7 +219,7 @@ function montar(root: HTMLElement): { destroy(): void } {
     const escondido = !!el && Number(gsap.getProperty(el, 'opacity')) < 0.9;
     if (el && escondido) {
       gsap.killTweensOf(el);
-      gsap.set(el, { opacity: 1, y: 0 });
+      gsap.set(el, { opacity: 1, y: 0, force3D: true, clearProps: 'willChange' });
       entrou.add(el);
     }
     // Rolar só para foco de teclado: mouse e toque já estão onde a pessoa clicou, e o alvo de uma âncora
@@ -194,11 +234,12 @@ function montar(root: HTMLElement): { destroy(): void } {
     // Com o Lenis no comando, o salto nativo do foco é desfeito: rola até o elemento, se estiver fora da tela.
     const lenis = window.rovMotor?.lenis;
     if (!lenis) return;
-    const r = (el ?? alvoFoco).getBoundingClientRect();
+    const r = alvoFoco.getBoundingClientRect();
     if (!escondido && r.top >= 0 && r.bottom <= window.innerHeight) return;
     // Posição absoluta a partir do scroll nativo (o Lenis ainda guarda o valor anterior ao salto do foco).
-    const destino = window.scrollY + r.top - (escondido ? 120 : window.innerHeight / 3);
-    lenis.scrollTo(Math.max(0, destino), { duration: 0.8 });
+    const margemTopo = Math.min(180, window.innerHeight * 0.28);
+    const destino = window.scrollY + r.top - margemTopo;
+    lenis.scrollTo(Math.max(0, destino), { immediate: true });
   };
   document.addEventListener('focusin', aoFocar);
 
@@ -214,7 +255,7 @@ function montar(root: HTMLElement): { destroy(): void } {
     gatilhos.forEach((g) => g.kill());
     gatilhos.length = 0;
     gsap.killTweensOf(Array.from(alvos));
-    gsap.set(Array.from(alvos), { clearProps: 'opacity,visibility,transform' });
+    gsap.set(Array.from(alvos), { clearProps: 'opacity,visibility,transform,willChange' });
     atributosPostos.forEach((el) => el.removeAttribute('data-cue'));
     html.classList.remove('entradas-ativas');
   };
