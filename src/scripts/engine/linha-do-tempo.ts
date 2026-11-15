@@ -141,8 +141,10 @@ export class LinhaDoTempo {
     const alvo = document.querySelector<HTMLElement>(fluxo.aparecer.alvo);
     if (!loop || !zona || !trecho || !espaco || !alvo) return null;
     const topoEspaco = espaco.getBoundingClientRect().top + window.scrollY;
+    // A altura de `.faixa-fechar` (em src/pages/index.astro) precisa coincidir com `motion.transitions.percursoVh` (120vh).
+    const alturaEspaco = espaco.getBoundingClientRect().height || espaco.offsetHeight;
     const fecharIni = topoEspaco - vh * 0.5;
-    const fecharFim = topoEspaco + espaco.offsetHeight - vh * 0.5;
+    const fecharFim = topoEspaco + alturaEspaco - vh * 0.5;
     const topoAlvo = alvo.getBoundingClientRect().top + window.scrollY;
     const aparecerIni = Math.max(fecharFim, topoAlvo - (fluxo.aparecer.deVh / 100) * vh);
     const aparecerFim = Math.max(aparecerIni + 1, topoAlvo - (fluxo.aparecer.ateVh / 100) * vh);

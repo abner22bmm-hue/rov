@@ -83,8 +83,8 @@ function celula(valor: string) {
       <div class="cards-cmp">
         {
           colunas.map((col, i) => (
-            <CardVidro as="section" destaque={i === 0} class="cmp">
-              <h3 class="cmp__titulo">{col}</h3>
+            <CardVidro as="section" destaque={i === 0} rotuloId={`cmp-titulo-${i}`} class="cmp">
+              <h3 id={`cmp-titulo-${i}`} class="cmp__titulo">{col}</h3>
               <dl class="cmp__lista">
                 {t.linhas.map((l) => {
                   const { simbolo, texto } = celula(l.valores[i]);

@@ -32,7 +32,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
             {site.portfolio.map((p, i) => (
               <li data-entra data-entra-ordem={i + 1}>
                 <CardVidro as="div" class="proj">
-                  <img class="proj__img" src={p.image} alt={`${p.name} — ${p.segment}`} loading="lazy" />
+                  <img class="proj__img" src={p.image} alt={`${p.name} — ${p.segment}`} loading="lazy" decoding="async" />
                   <h4 class="proj__nome">{p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer">{p.name}<span class="sr-only"> {c.projetos.verProjeto}</span></a> : p.name}</h4>
                   <p class="proj__seg">{p.segment}</p>
                 </CardVidro>
@@ -70,7 +70,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     }
 
     <div class="fundador" data-entra>
-      {flags.mostrarFotoFundador && <img class="fundador__foto" src={site.founder.photo} alt={site.founder.name} loading="lazy" width="96" height="96" />}
+      {flags.mostrarFotoFundador && <img class="fundador__foto" src={site.founder.photo} alt={`${site.founder.name}, ${c.fundador.cargo}`} loading="lazy" decoding="async" width="96" height="96" />}
       <div>
         <p class="fundador__frase">{c.fundador.frase}</p>
         <p class="fundador__nome">{site.founder.name}</p>

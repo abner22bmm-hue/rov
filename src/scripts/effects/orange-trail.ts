@@ -33,7 +33,17 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   const id = `rastro-${Math.random().toString(36).slice(2, 8)}`;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('aria-hidden', 'true');
-  Object.assign(svg.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: 'calc(var(--z-canvas) + 1)', opacity: '0', transition: 'opacity 300ms' });
+  Object.assign(svg.style, {
+    position: 'fixed',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    pointerEvents: 'none',
+    zIndex: 'calc(var(--z-canvas) + 1)',
+    opacity: '0',
+    transition: 'opacity var(--dur-med) var(--ease-out)',
+    contain: 'strict',
+  });
   const defs = document.createElementNS(NS, 'defs');
   const grad = document.createElementNS(NS, 'linearGradient');
   grad.setAttribute('id', id);
@@ -66,11 +76,19 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   let progress = 0;
   let active = false;
   let visible = true;
+  let resizeRaf = 0;
+  let ultimaOpacidade = '0';
   let focus: [number, number] = [0.62, 0.45];
 
   const lerFoco = (): void => {
     const cap = window.rovMotor?.manifest.chapters.find((c) => c.id === 'S1');
     if (cap) focus = [cap.focus[0], cap.focus[1]];
+  };
+
+  const definirOpacidade = (valor: string): void => {
+    if (valor === ultimaOpacidade) return;
+    ultimaOpacidade = valor;
+    svg.style.opacity = valor;
   };
 
   // Mesma conta do Pintor.cobrir (modo cover + focus, zoom 1): fração do quadro -> pixel da tela.
@@ -85,12 +103,20 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
     update();
   };
 
+  const agendarResize = (): void => {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      resize();
+    });
+  };
+
   const update = (): void => {
-    if (reduced.matches) {
-      svg.style.opacity = '0';
+    if (reduced.matches || document.hidden) {
+      definirOpacidade('0');
       return;
     }
-    svg.style.opacity = active && visible && progress > 0.004 ? '1' : '0';
+    definirOpacidade(active && visible && progress > 0.004 ? '1' : '0');
     if (!active || tela.length < 2) return;
     const qAtual = progress * ULTIMO_QUADRO;
     // último índice de amostra com q <= qAtual (busca binária)
@@ -133,7 +159,8 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   observer.observe(root);
   lerFoco();
   resize();
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', agendarResize, { passive: true });
+  document.addEventListener('visibilitychange', update);
   window.addEventListener('rov:estado', onState);
   const onQuadro = (e: CustomEvent<{ trecho: string; quadro: number }>): void => {
     if (e.detail.trecho !== 'S1') return;
@@ -146,8 +173,10 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   if (window.rovMotor) onReady();
   return {
     destroy() {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       observer.disconnect();
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', agendarResize);
+      document.removeEventListener('visibilitychange', update);
       window.removeEventListener('rov:estado', onState);
       window.removeEventListener('rov:quadro', onQuadro);
       window.removeEventListener('rov:pronto', onReady);

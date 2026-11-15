@@ -476,6 +476,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   function pintarEstado(estado: Estado): boolean {
     const eraLoop = ultimaPinturaFoiLoop;
     ultimaPinturaFoiLoop = false;
+    // Antes de qualquer desenho: tamanho do canvas para este t (reduzido só sob o shader líquido no celular).
+    const faixa = modoRolagem && estado.tipo === 'viagem' ? estado.transicao : undefined;
+    pintor.ajustarFaixa(faixa ? faixa.progresso : null, telaDoEfeito(), chaveDaFaixa(estado));
     if (retomandoSaida && congelamentoSaida && estado.tipo !== 'viagem' && estado.loop) {
       if (pintor.mostrarSaidaCongelada(congelamentoSaida.chave, motion.loopFocus[estado.loop.id])) {
         ultimaPinturaFoiLoop = true;
@@ -487,7 +490,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       const chave = `${estado.trecho.id}:saida:${loop.id}`;
       // Nunca exponha o quadro 0 antes de existir uma origem congelada, mesmo na primeira carga.
       if (!pintor.congelarSaida(fonteDoLoop(loop), chave, eraLoop)) {
-        pintor.segurarPreto();
+        pintor.segurarTransicao(chave);
         return false;
       }
     }
@@ -540,7 +543,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
           // apenas no buffer reduzido do desintegrador, e o canvas é pintado por inteiro por ele (D3).
           if (pintor.filmeVisivel(estado.transicao.progresso, estado.transicao.sentido, telaDoEfeito(), chaveDaFaixa(estado))) pintor.cobrir(bmp, trecho.focus);
           quadros.fixar(bmp);
-        } else pintor.segurarPreto();
+        } else pintor.segurarTransicao(chaveDaFaixa(estado));
         // Zera o rastro também quando o quadro 0 ainda está na rede: o filme segue parado nesse extremo.
         if (bmp || estado.transicao.sentido === 'saida') avisarQuadro(trecho, indice, total);
         const pintouTransicao = dissolverLoops(estado, bmp);
@@ -870,6 +873,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         for (const evento of eventosVideo) v.removeEventListener(evento, aoDadosVideo);
       }
       quadros.destruir();
+      pintor.destruir();
       destruido = true;
       if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idNuvens);
       window.clearTimeout(idNuvens);

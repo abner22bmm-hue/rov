@@ -1,44 +1,43 @@
-// Transição LÍQUIDA (v12) entre o loop de vídeo e o filme do scroll, em WebGL 1, controlada só pelo scroll.
-// Baseada no componente PageTransitionShader do Great UI (MIT, Saurabh Sharma, https://21st.dev), modo "ripple":
-//   coverAmount = sin(pi * t);  wave = sin(dist * 28 - time * 8) * 0.04 * coverAmount;  anel em smoothstep em volta de
-//   t;  isCovered = smoothstep(r - 0.15, r + 0.05, dist + wave) com r = t * 1.4, com a borda fluida (fbm) do modo "liquid".
-// Só o conceito do shader foi reaproveitado; as cores da marca, as texturas reais (origem e destino), a aberração
-// cromática por canal, as duas formas (abrir / fechar) e o controle pelo scroll são da ROV.
+// Transição TECNOLÓGICA / ROBÓTICA (v12.1) entre o loop de vídeo e o filme do scroll, em WebGL 1, controlada só pelo scroll.
+// 100% código original da ROV: quantização digital em grade fixa de pixels CSS, cortes horizontais por faixas determinísticas,
+// aberração cromática horizontal controlada, varredura técnica (scanline) e feixe óptico central na troca de estado.
 //
-// Contrato (o mesmo papel do `Desintegrador`): o progresso `t` (0..1) vem só do scroll e `u_time` deriva dele. Não há
-// requestAnimationFrame nem relógio aqui: desenha quando o motor pede, não repinta parado e é exatamente reversível.
+// Contrato: `t` ∈ [0, 1] vem exclusivamente do scroll (zero rAF interno, zero relógio → ida e volta 100% reversíveis).
+// Nos extremos (`t <= extremo` e, no modo 'abrir', `t >= 1 - extremo`), o quadro nativo 1:1 aparece sem qualquer filtro.
 //
-// FORMA 'abrir' (a transição normal; as cores vêm do estilo pedido):
-//   0 → 0,44     a cobertura nasce no centro (a andorinha) e engole a ORIGEM, que ondula e separa as cores;
-//   0,44 → 0,56  tela inteira na cor de cobertura;
-//   0,56 → 1     o mesmo anel, de novo a partir do centro, revela o DESTINO; a onda morre até t = 1.
-// FORMA 'fechar': a frente vem das bordas para o centro e a cobertura fecha sobre a ORIGEM; em t = 1 a tela é 100% a
-//   cor de cobertura (não há destino: o que vem depois é assunto de quem pediu a transição).
-// Origem e destino são texturas com a mesma conta de "cover" do pintor (loop = CSS object-position; filme = foco),
-// então as pontas casam pixel a pixel com o que o motor pinta antes e depois da faixa.
+// MODO 'abrir' ('padrao': L0 → S1; 'papel': L3 → S5):
+//   0,001 → 0,46  desmonte digital: grade de células fixa, faixas horizontais em corte seco e franja RGB horizontal;
+//   0,44  → 0,56  feixe óptico horizontal centrado no foco (ficha de troca) e virada limpa de origem → destino;
+//   0,54  → 0,999 recomposição robótica: faixas e grade travam de volta em nitidez 1:1 sem resíduo no fim.
+// MODO 'fechar' ('fechar-branco': S1 → L3):
+//   0,001 → 0,72  frente digital de blocos e fatias avança das bordas (priorizando o topo do header) para o centro,
+//                 convergindo para 100% `--cloud` (#FDFDFE) e mantendo branco sólido até t = 1,0.
 import { motion, type EstiloLiquido, type LoopId } from '../../config/motion';
 import { estiloForcado } from './debug';
 import type { Theme } from './types';
 
-type Imagem = CanvasImageSource & { width: number; height: number };
-type Tela = 'desktop' | 'mobile';
-type Sentido = 'saida' | 'chegada';
+export type Imagem = CanvasImageSource & { width: number; height: number };
+export type Tela = 'desktop' | 'mobile';
+export type Sentido = 'saida' | 'chegada';
 type Retangulo = [number, number, number, number];
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
 
 const L = motion.transitions.liquida;
 
 // ---------- estilo por faixa ----------
 
-interface Resolvido {
+export interface Resolvido {
   forma: 'abrir' | 'fechar';
   cobertura: Rgb;
   anel1: Rgb;
   anel2: Rgb;
+  coberturaCss: string;
+  anel1Css: string;
+  anel2Css: string;
   intensidade: number;
-  /** Parte do anel que vira a 2ª cor (0–1). */
+  /** Parte do feixe/borda que recebe a 2ª cor (0–1). */
   laranja: number;
-  /** Cobertura escura: o texto vira claro-sobre-escuro no meio da faixa. */
+  /** Cobertura escura: determina se o tema no meio da faixa é claro-sobre-escuro. */
   escura: boolean;
 }
 const resolvidos = new WeakMap<EstiloLiquido, Resolvido>();
@@ -53,30 +52,39 @@ export function estiloDaFaixa(chave: string): EstiloLiquido {
 /** O motor deve pintar o quadro extremo do filme em resolução integral neste t? */
 export function filmeVisivelLiquida(t: number, sentido: Sentido, estilo: EstiloLiquido): boolean {
   if (sentido === 'chegada') return t <= L.extremo; // a origem da chegada é o último quadro do filme
-  return estilo.forma === 'abrir' && t >= 1 - L.extremo; // na saída 'fechar' o filme nem aparece
+  return estilo.forma === 'abrir' && t >= 1 - L.extremo; // na saída 'fechar' o filme não volta a aparecer
 }
 
 /**
- * Tema do texto que a cobertura impõe neste t, ou null (vale o do trecho). Cobertura escura ('abrir'): claro-sobre-escuro
- * na janela `janelaTema`. Cobertura clara: escuro-sobre-claro na janela ('abrir') ou a partir de t = 0,25 ('fechar': a
- * frente vem das bordas, onde ficam o header e a navegação, e a tela termina inteira na cor).
+ * Tema do texto que a transição impõe neste t, ou null (vale o do trecho). Cobertura clara no modo 'fechar':
+ * escuro-sobre-claro a partir de t = 0,25 (a borda superior fecha primeiro em branco para garantir leitura de `#a-rov`).
  */
 export function temaDaFaixaLiquida(t: number, estilo: EstiloLiquido): Theme | null {
-  const escura = resolver(estilo).escura;
+  const escura = resolverEstilo(estilo).escura;
   if (estilo.forma === 'fechar') return !escura && t >= 0.25 ? 'dark-on-light' : null;
   if (t < L.janelaTema[0] || t > L.janelaTema[1]) return null;
   return escura ? 'light-on-dark' : 'dark-on-light';
 }
 
-function resolver(e: EstiloLiquido): Resolvido {
+/** Converte `#rgb`, `#rrggbb`, `rgb(...)` ou token CSS (`--ink`, `--cloud`) em `Rgb` 0..1 e CSS hexadecimal/rgb. */
+export function corCssDe(texto: string): string {
+  return css(cor(texto));
+}
+
+export function resolverEstilo(e: EstiloLiquido): Resolvido {
   let r = resolvidos.get(e);
   if (r) return r;
   const cobertura = cor(e.cobertura);
+  const anel1 = cor(e.anel[0]);
+  const anel2 = cor(e.anel[1]);
   r = {
     forma: e.forma,
     cobertura,
-    anel1: cor(e.anel[0]),
-    anel2: cor(e.anel[1]),
+    anel1,
+    anel2,
+    coberturaCss: css(cobertura),
+    anel1Css: css(anel1),
+    anel2Css: css(anel2),
     intensidade: e.intensidadeAnel ?? 1,
     laranja: e.laranja ?? 1,
     escura: 0.2126 * cobertura[0] + 0.7152 * cobertura[1] + 0.0722 * cobertura[2] < 0.5,
@@ -85,162 +93,232 @@ function resolver(e: EstiloLiquido): Resolvido {
   return r;
 }
 
-/** '#rgb' / '#rrggbb' ou o nome de um token do tokens.css ('--ink'); roda uma vez por cor e estilo. */
+/** '#rgb' / '#rrggbb' / 'rgb()' ou o nome de um token do tokens.css ('--ink'); roda uma vez por cor e estilo. */
 function cor(texto: string): Rgb {
   let v = texto.trim();
-  if (v.startsWith('--')) v = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  if (v.startsWith('--') && typeof document !== 'undefined') {
+    v = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  }
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
-  if (!m) return [0.043, 0.145, 0.251]; // --ink, se o token não existir
-  let h = m[1]!;
-  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
-  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+  if (m) {
+    let h = m[1]!;
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+  }
+  const rgbMatch = /^rgba?\(\s*([0-9.]+)[,\s]+([0-9.]+)[,\s]+([0-9.]+)/i.exec(v);
+  if (rgbMatch) {
+    return [
+      limitar(Number(rgbMatch[1]) / 255, 0, 1),
+      limitar(Number(rgbMatch[2]) / 255, 0, 1),
+      limitar(Number(rgbMatch[3]) / 255, 0, 1),
+    ];
+  }
+  return texto.includes('cloud') ? [0.992, 0.992, 0.996] : [0.043, 0.145, 0.251];
 }
 
-// ---------- shader ----------
+// ---------- shaders GLSL ES 1.00 (sem loops de fbm, hash livre de sin para mediump mobile) ----------
 
 const VERTICE = `
 attribute vec2 a_pos;
 varying vec2 v_uv;
 void main() {
-  // v_uv em 0..1 com y para BAIXO (mesma orientação das texturas sem flip e dos retângulos de cover).
   v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
   gl_Position = vec4(a_pos, 0.0, 1.0);
 }`;
 
 const FRAGMENTO = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
 precision mediump float;
-#endif
 varying vec2 v_uv;
-uniform sampler2D u_a;      // origem
-uniform sampler2D u_b;      // destino (só na forma 'abrir')
-uniform vec4 u_ra;          // cover da origem em uv de tela: x, y, largura, altura
+
+uniform sampler2D u_a;
+uniform sampler2D u_b;
+uniform vec4 u_ra; // pré-dividido na CPU: xy = -r.xy / r.zw, zw = 1.0 / r.zw
 uniform vec4 u_rb;
-uniform float u_progress;   // t da faixa (scroll)
-uniform float u_time;       // derivado de t
-uniform float u_aspect;
-uniform float u_aberration;
-uniform vec2 u_center;      // a andorinha, em uv de tela
-uniform float u_maxR;       // distância (no espaço com aspecto) até o canto mais longe
-uniform float u_fechar;     // 0 = abrir, 1 = fechar
-uniform float u_glow;       // intensidade do anel
-uniform float u_laranja;    // parte do anel que vira a 2ª cor
-uniform vec3 u_ink;         // cor de cobertura
+uniform vec2 u_cssSize;
+uniform vec2 u_center;
+uniform float u_progress;
+uniform float u_fechar;
+uniform float u_hasDest;
+uniform vec4 u_params; // x=celulaPx, y=arrastoGlitchPx, z=aberracaoPx, w=fecharEstavelT
+uniform vec4 u_janela; // x=janelaIni, y=janelaFim, z=intensidadeAnel, w=laranja
+uniform vec3 u_ink;
 uniform vec3 u_c1;
 uniform vec3 u_c2;
-uniform vec4 u_par;         // x: amplitude da onda, y: frequência, z: velocidade, w: borda fluida
-uniform vec4 u_fase;        // x,y: janela da cobertura total; z: largura macia
 
-const float PI = 3.14159265;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 3; i++) { v += a * vnoise(p); p = p * 2.03 + 7.1; a *= 0.5; }
-  return v;
+// Hashes enxutos livres de trigonometria e sem divisões por pixel.
+float fastHash(float p) {
+  float x = fract(p * 0.1031);
+  x *= x + 33.33;
+  return fract(x * (x + x));
 }
 
-vec3 amostra(sampler2D tex, vec4 r, vec2 uv) {
-  return texture2D(tex, clamp((uv - r.xy) / r.zw, 0.0, 1.0)).rgb;
+float hash2(vec2 p) {
+  vec2 q = fract(p * vec2(0.1031, 0.1030));
+  q += dot(q, q.yx + 33.33);
+  return fract((q.x + q.y) * q.x);
 }
-// Aberração cromática real: R e B vêm de posições opostas, G da posição da onda.
-vec3 amostraCromatica(sampler2D tex, vec4 r, vec2 uv, vec2 desl) {
-  return vec3(amostra(tex, r, uv + desl).r, amostra(tex, r, uv).g, amostra(tex, r, uv - desl).b);
+
+vec2 paraTex(vec2 uv, vec4 r) {
+  return clamp(uv * r.zw + r.xy, 0.0, 1.0);
 }
 
 void main() {
-  float t = u_progress;
-  vec2 asp = vec2(u_aspect, 1.0);
-  vec2 aUv = (v_uv - 0.5) * asp + 0.5;
-  vec2 aC = (u_center - 0.5) * asp + 0.5;
-  vec2 d = aUv - aC;
-  float dist = length(d);
-  vec2 dir = d / max(dist, 1e-4);
+  vec2 px = v_uv * u_cssSize;
+  float t = clamp(u_progress, 0.0, 1.0);
+  float cellPx = max(u_params.x, 4.0);
+  float asp = u_cssSize.x / max(u_cssSize.y, 1.0);
+  float invW = 1.0 / max(u_cssSize.x, 1.0);
 
-  // Onda do original (sin(dist*28 - u_time*8) * 0.04 * cover); o "ease" a zera suavemente nas pontas (sem salto).
-  float ease = u_fechar > 0.5 ? smoothstep(0.0, 0.1, t) : smoothstep(0.0, 0.1, min(t, 1.0 - t));
-  float cover = sin(t * PI) * ease;
-  float wave = sin(dist * u_par.y - u_time * u_par.z) * u_par.x * cover;
-
-  // Deslocamento radial da imagem + separação de canais (proporcionais à cobertura).
-  vec2 off = dir / asp * wave;
-  vec2 ab = dir / asp * (0.0035 * cover + wave * 0.35) * u_aberration;
-
-  // Cor do anel: azul de um lado, laranja do outro, girando com t (o waveGlow do original). sin(ângulo + fase) sem
-  // atan (caro em GPU fraca): sin(a + p) = dir.y cos(p) + dir.x sin(p).
-  float fasePar = dist * 6.0 - u_time * 0.8;
-  vec3 col;
+  // Coordenadas ancoradas na grade fixa em pixels CSS (zero moiré ou natação durante o scroll).
+  vec2 cellNorm = px / cellPx;
+  vec2 cellId = floor(cellNorm);
+  vec2 cellLocal = fract(cellNorm) - 0.5;
+  vec2 cellCenterUv = (cellId + 0.5) * cellPx / u_cssSize;
+  float cellSeed = hash2(cellId);
 
   if (u_fechar > 0.5) {
-    // FECHAR: a frente vem de fora para o centro; fora dela é cobertura, dentro dela é a origem ondulando.
-    float f = mix(u_maxR + 0.1, -0.15, t);
-    float flu = 0.0;
-    if (abs(dist - f) < 0.45) flu = (fbm(aUv * 5.0 + vec2(0.0, u_time * 0.35)) - 0.5) * u_par.w * cover;
-    float dd = dist + wave * 1.5 + flu;
-    float m = smoothstep(f - 0.04, f + 0.12, dd);
-    col = m < 0.999 ? amostraCromatica(u_a, u_ra, v_uv + off, ab) : vec3(0.0);
-    float atras = exp(-max(dd - f, 0.0) * 5.0);
-    vec3 tinta = mix(u_ink, u_c1, 0.22 * atras * u_glow);
-    col = mix(col, tinta, m);
-    float nucleo = (smoothstep(f - 0.035, f, dd) - smoothstep(f, f + 0.07, dd)) * cover;
-    float halo = (smoothstep(f - 0.06, f, dd) - smoothstep(f, f + 0.3, dd)) * cover;
-    if (halo > 0.002) {
-      vec3 brilho = mix(u_c1, u_c2, (0.5 + 0.5 * (dir.y * cos(fasePar) + dir.x * sin(fasePar))) * u_laranja);
-      col = mix(col, brilho, clamp(halo * 0.2 * u_glow, 0.0, 1.0));
-      col = mix(col, brilho, clamp(nucleo * 0.92 * u_glow, 0.0, 1.0));
+    // -------- MODO 'fechar': desmonte digital das bordas para o centro até sólido u_ink (#FDFDFE) --------
+    float u = clamp(t / max(u_params.w, 0.2), 0.0, 1.0);
+    if (u >= 0.995) {
+      gl_FragColor = vec4(u_ink, 1.0);
+      return;
     }
+
+    vec2 dc = (cellCenterUv - u_center) * vec2(asp, 1.0);
+    float maxDx = max(u_center.x, 1.0 - u_center.x) * asp;
+    float maxDy = max(u_center.y, 1.0 - u_center.y);
+    float normR2 = clamp(dot(dc, dc) / max(maxDx * maxDx + maxDy * maxDy, 0.0001), 0.0, 1.0);
+    float normR = normR2 * (1.6 - 0.6 * normR2);
+
+    // Topo do viewport (header / #a-rov) fecha ligeiramente antes para assegurar contraste até t = 0,25.
+    float topoBias = smoothstep(0.18, 0.0, v_uv.y) * 0.24;
+    float edgeDist = clamp(max(normR, topoBias + 0.72 * normR), 0.0, 1.0);
+
+    float bandStep = fastHash(floor(px.y * 0.0625) + 11.0);
+    float ordemFechar = (1.0 - edgeDist) * 0.64 + cellSeed * 0.22 + bandStep * 0.14;
+    float frente = u * 1.14;
+
+    float fechado = smoothstep(ordemFechar - 0.03, ordemFechar + 0.02, frente);
+    float zonaFrente = smoothstep(ordemFechar - 0.16, ordemFechar - 0.01, frente) * (1.0 - fechado);
+
+    if (fechado >= 0.996 && zonaFrente <= 0.004) {
+      gl_FragColor = vec4(u_ink, 1.0);
+      return;
+    }
+
+    float envFaixa = smoothstep(0.03, 0.20, u) * (1.0 - smoothstep(0.84, 0.98, u));
+    float rBand = fastHash(floor(px.y * 0.03125) + 7.0) - 0.5;
+    float ativoF = step(0.28, abs(rBand) * 2.0) * envFaixa * (0.45 + 0.75 * zonaFrente);
+    float slideUv = rBand * 1.25 * ativoF * u_params.y * 0.85 * invW;
+
+    float quantSnap = smoothstep(0.18, 0.52, zonaFrente * 0.88 + envFaixa * 0.26 * step(0.45, cellSeed));
+    vec2 uvF = mix(v_uv, cellCenterUv, quantSnap) + vec2(slideUv, 0.0);
+    vec2 texUv = paraTex(uvF, u_ra);
+    vec3 origemDigital = texture2D(u_a, texUv).rgb;
+    if (ativoF > 0.18 || zonaFrente > 0.22) {
+      float ab = u_params.z * (0.30 * envFaixa + 0.85 * zonaFrente) * invW * u_ra.z;
+      if (ab > 0.0005) {
+        origemDigital.r = texture2D(u_a, vec2(clamp(texUv.x + ab, 0.0, 1.0), texUv.y)).r;
+      }
+    }
+
+    float gridEdge = step(0.41, max(abs(cellLocal.x), abs(cellLocal.y))) * quantSnap;
+    origemDigital = mix(origemDigital, u_c1, gridEdge * 0.14);
+    origemDigital *= 1.0 - 0.04 * step(0.5, fract(gl_FragCoord.y * 0.5)) * envFaixa;
+
+    vec3 corFrente = mix(u_c1, u_c2, step(0.68, cellSeed) * u_janela.w);
+    float faisca = clamp(zonaFrente * (0.65 + 0.35 * step(0.35, bandStep)) * u_janela.z, 0.0, 1.0);
+    vec3 col = mix(origemDigital, u_ink, fechado);
+    col = mix(col, mix(u_ink, corFrente, 0.72), faisca * 0.58 * (1.0 - smoothstep(0.90, 0.99, u)));
+
+    gl_FragColor = vec4(col, 1.0);
+    return;
+  }
+
+  // -------- MODO 'abrir' ('padrao': L0 -> S1; 'papel': L3 -> S5) --------
+  // Corte seco por faixas/células entre u_a e u_b (apenas 1 textura por pixel; zero blur/mistura dupla).
+  float env = smoothstep(0.015, 0.42, t) * (1.0 - smoothstep(0.58, 0.985, t));
+  float envForte = env * (1.28 - 0.28 * env);
+
+  float jIni = u_janela.x;
+  float jFim = u_janela.y;
+  float meioJ = 0.5 * (jIni + jFim);
+  float band14 = floor(px.y * 0.07142857);
+  float band36 = floor(px.y * 0.02777778);
+  float swapJitter = (fastHash(band14 + 31.0) - 0.5) * 0.11 + (cellSeed - 0.5) * 0.04;
+  bool usaB = u_hasDest > 0.5 && t >= (meioJ + swapJitter);
+
+  float seedFaixa = usaB ? 19.0 : 5.0;
+  float rA = fastHash(band36 + seedFaixa) - 0.5;
+  float rB = fastHash(band14 * 1.37 + 19.0 + seedFaixa) - 0.5;
+  float ativoA = step(0.30, abs(rA) * 2.0) * smoothstep(0.08, 0.48, envForte);
+  float ativoB = step(0.28, abs(rB) * 2.0) * smoothstep(0.14, 0.58, envForte);
+
+  float dyFoco = max(0.0, 1.0 - abs(v_uv.y - u_center.y) * 2.6);
+  float pertoFoco = 1.0 + 0.45 * dyFoco * dyFoco;
+  float sgnDir = usaB ? 1.0 : -1.0;
+  float slideRaw = rA * 1.25 * ativoA + rB * 0.85 * ativoB;
+  float edgeEnergy = clamp((abs(rA) * ativoA * 0.85 + abs(rB) * ativoB) * envForte, 0.0, 1.0);
+  float slideUv = slideRaw * sgnDir * u_params.y * envForte * pertoFoco * invW;
+
+  vec2 dc = (cellCenterUv - u_center) * vec2(asp, 1.0);
+  float dist2 = clamp(dot(dc, dc) * 0.85, 0.0, 1.0);
+  float limiar = dist2 * 0.46 + cellSeed * 0.52;
+  float quantCelula = smoothstep(limiar - 0.15, limiar + 0.05, env * 1.16);
+  float quant = clamp(max(quantCelula * 0.88, edgeEnergy * 0.70) * envForte, 0.0, 0.92);
+  float quantSnap = smoothstep(0.18, 0.55, quant);
+
+  vec2 uvSample = mix(v_uv, cellCenterUv, quantSnap) + vec2(slideUv, 0.0);
+  vec4 rectS = usaB ? u_rb : u_ra;
+  vec2 texUv = paraTex(uvSample, rectS);
+
+  vec3 col;
+  float ab = u_params.z * env * (0.40 + 0.95 * edgeEnergy) * invW * rectS.z;
+  bool fazerRGB = ab > 0.0007 && (edgeEnergy > 0.16 || quantSnap > 0.36);
+  if (usaB) {
+    col = texture2D(u_b, texUv).rgb;
+    if (fazerRGB) col.r = texture2D(u_b, vec2(clamp(texUv.x + ab, 0.0, 1.0), texUv.y)).r;
   } else {
-    // ABRIR: duas frentes que partem do centro: a da cobertura (0 → janela[0]) e a do destino (janela[1] → 1).
-    float p1 = clamp(t / u_fase.x, 0.0, 1.0);
-    float p2 = clamp((t - u_fase.y) / (1.0 - u_fase.y), 0.0, 1.0);
-    float S = u_fase.z;
-    float f1 = mix(-S, u_maxR + S, p1);
-    float f2 = mix(-S, u_maxR + S, p2);
-    // Borda fluida (modo "liquid"): ruído de 3 oitavas só perto de cada frente.
-    float flu = 0.0;
-    if (min(abs(dist - f1), abs(dist - f2)) < 0.45) {
-      flu = (fbm(aUv * 5.0 + vec2(0.0, u_time * 0.35)) - 0.5) * u_par.w * cover;
-    }
-    float dd = dist + wave * 1.5 + flu;
+    col = texture2D(u_a, texUv).rgb;
+    if (fazerRGB) col.r = texture2D(u_a, vec2(clamp(texUv.x + ab, 0.0, 1.0), texUv.y)).r;
+  }
 
-    // Máscaras: cobertura sobre a origem (fase 1) e destino sobre a cobertura (fase 2).
-    float entra = smoothstep(0.0, 0.12, t);   // nada de cobertura antes de t ≈ 0 (sem salto na ponta)
-    float m1 = (1.0 - smoothstep(f1 - 0.12, f1 + 0.04, dd)) * entra;
-    float m2 = 1.0 - smoothstep(f2 - 0.12, f2 + 0.04, dd);
+  float dentroPonto = 1.0 - step(0.41, max(abs(cellLocal.x), abs(cellLocal.y)));
+  col = mix(col, mix(col, u_c1, 0.15), (1.0 - dentroPonto) * smoothstep(0.18, 0.65, quant));
 
-    col = m1 < 0.999 ? amostraCromatica(u_a, u_ra, v_uv + off, ab) : vec3(0.0);
-    // Cobertura com um brilho do azul da marca logo atrás da frente.
-    float fase = smoothstep(u_fase.x, u_fase.y, t);
-    float atras1 = exp(-max(f1 - dd, 0.0) * 5.0);
-    float atras2 = exp(-max(dd - f2, 0.0) * 5.0);
-    vec3 tinta = mix(u_ink, u_c1, 0.22 * u_glow * (atras1 * (1.0 - fase) + atras2 * fase));
-    col = mix(col, tinta, m1);
-    if (m2 > 0.001) col = mix(col, amostraCromatica(u_b, u_rb, v_uv + off, ab), m2);
+  // Scanlines nativas do framebuffer (zero aliasing em 0,30x / 0,25x).
+  col *= 1.0 - 0.045 * step(0.5, fract(gl_FragCoord.y * 0.5)) * envForte;
 
-    // Anéis (um por frente): núcleo fino e halo largo.
-    float c1r = smoothstep(f1 - 0.07, f1, dd) - smoothstep(f1, f1 + 0.035, dd);
-    float c2r = smoothstep(f2 - 0.07, f2, dd) - smoothstep(f2, f2 + 0.035, dd);
-    float h1r = smoothstep(f1 - 0.3, f1, dd) - smoothstep(f1, f1 + 0.06, dd);
-    float h2r = smoothstep(f2 - 0.18, f2, dd) - smoothstep(f2, f2 + 0.06, dd);
-    float nucleo = max(c1r * entra, c2r) * cover;
-    float halo = max(h1r * entra, h2r) * cover;
-    if (halo > 0.002) {
-      vec3 brilho = mix(u_c1, u_c2, (0.5 + 0.5 * (dir.y * cos(fasePar) + dir.x * sin(fasePar))) * u_laranja);
-      col = mix(col, brilho, clamp(halo * 0.2 * u_glow, 0.0, 1.0));
-      col = mix(col, brilho, clamp(nucleo * 0.92 * u_glow, 0.0, 1.0));
+  float aresta = smoothstep(0.28, 0.82, edgeEnergy) * env;
+  if (aresta > 0.005) {
+    vec3 corAresta = mix(u_c1, u_c2, step(0.66, abs(rB) * 2.0) * u_janela.w);
+    col = mix(col, corAresta, aresta * 0.34 * u_janela.z);
+  }
+
+  // Feixe óptico horizontal limpo somente na janela central [janelaIni..janelaFim].
+  float meiaLargJ = max(0.04, 0.5 * (jFim - jIni) + 0.035);
+  float pulsoCentro = smoothstep(meiaLargJ, 0.0, abs(t - meioJ));
+  if (pulsoCentro > 0.004) {
+    float ponteCor = pulsoCentro * ((u_ink.r + u_ink.g + u_ink.b) > 1.5 ? 0.68 : 0.42);
+    col = mix(col, u_ink, ponteCor);
+
+    float yc = max(0.0, 1.0 - abs(v_uv.y - u_center.y) * 7.5);
+    float fitaCentro = yc * yc * yc;
+    float ySec = u_center.y + 0.05 * rB;
+    float ys = max(0.0, 1.0 - abs(v_uv.y - ySec) * 16.0);
+    float feixe = clamp((fitaCentro * 0.95 + ys * ys * ys * 0.55) * pulsoCentro, 0.0, 1.0);
+    if (feixe > 0.004) {
+      vec3 beamTint = mix(u_c1, u_c2, clamp(0.18 + 0.62 * abs(v_uv.x - u_center.x), 0.0, 1.0) * u_janela.w);
+      vec3 beamCore = mix(beamTint, vec3(0.99), 0.72 * fitaCentro);
+      col = mix(col, beamCore, clamp(feixe * 0.88 * u_janela.z, 0.0, 1.0));
     }
   }
 
   gl_FragColor = vec4(col, 1.0);
 }`;
+
+/** Limite de lado para upload de textura WebGL: alinha L2 em 0.30x/0.25x sem afetar extremos 1:1. */
+const MAX_UPLOAD_LADO = 720;
 
 interface Slot {
   tex: WebGLTexture;
@@ -254,21 +332,22 @@ export class TransicaoLiquida {
   private readonly cvs = document.createElement('canvas');
   private readonly gl: WebGLRenderingContext | null;
   private prog: WebGLProgram | null = null;
+  private vbo: WebGLBuffer | null = null;
   private readonly u: Record<string, WebGLUniformLocation | null> = {};
-  private readonly a: Slot | null;
-  private readonly b: Slot | null;
+  private a: Slot | null = null;
+  private b: Slot | null = null;
   private perdido = false;
   private largura = 0;
   private altura = 0;
   private chave = '';
-  /** Resolução adaptativa: parte de `resolucao[tela]` e só desce (×0,85) se o desenho passar do orçamento. Em GPU de
-   *  verdade o custo de CPU é de submissão (< 1 ms) e nunca desce; em GL por software (headless, máquina sem GPU) desce. */
-  private escala = 0;
-  private emaMs = 0;
+  private aquecido = false;
+  private uploadCvs: HTMLCanvasElement | null = null;
+  private uploadCtx: CanvasRenderingContext2D | null = null;
   // Reaproveitados entre quadros (sem alocação por desenho).
   private readonly raA: Retangulo = [0, 0, 1, 1];
   private readonly raB: Retangulo = [0, 0, 1, 1];
   private readonly raL: Retangulo = [0, 0, 1, 1];
+  private readonly aoPerder = (e: Event): void => { e.preventDefault(); this.perdido = true; };
 
   constructor() {
     const gl = this.cvs.getContext('webgl', {
@@ -276,15 +355,16 @@ export class TransicaoLiquida {
       preserveDrawingBuffer: false, powerPreference: 'high-performance',
     });
     this.gl = gl;
-    this.a = this.b = null;
     if (!gl) return;
-    this.cvs.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.perdido = true; });
+    this.cvs.addEventListener('webglcontextlost', this.aoPerder);
     try {
       this.prog = this.montar(gl);
-      for (const n of ['u_a', 'u_b', 'u_ra', 'u_rb', 'u_progress', 'u_time', 'u_aspect', 'u_aberration', 'u_center',
-        'u_maxR', 'u_fechar', 'u_glow', 'u_laranja', 'u_ink', 'u_c1', 'u_c2', 'u_par', 'u_fase']) this.u[n] = gl.getUniformLocation(this.prog, n);
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      for (const n of ['u_a', 'u_b', 'u_ra', 'u_rb', 'u_cssSize', 'u_center', 'u_progress', 'u_fechar',
+        'u_hasDest', 'u_params', 'u_janela', 'u_ink', 'u_c1', 'u_c2']) {
+        this.u[n] = gl.getUniformLocation(this.prog, n);
+      }
+      this.vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(this.prog, 'a_pos');
       gl.enableVertexAttribArray(loc);
@@ -295,7 +375,7 @@ export class TransicaoLiquida {
       this.a = this.criarSlot(gl, 0);
       this.b = this.criarSlot(gl, 1);
     } catch {
-      this.perdido = true; // shader não compilou: o pintor cai no Desintegrador
+      this.perdido = true;
     }
   }
 
@@ -304,10 +384,74 @@ export class TransicaoLiquida {
     return this.gl !== null && this.prog !== null && !this.perdido && !this.gl.isContextLost();
   }
 
+  /** Dimensiona o buffer WebGL e aquece o pipeline antes do primeiro frame da transição (evita engasgo inicial). */
+  preparar(tela: Tela, larguraCss: number, alturaCss: number): void {
+    const gl = this.gl;
+    if (!gl || !this.ativa || larguraCss <= 0 || alturaCss <= 0) return;
+    this.redimensionar(tela, larguraCss, alturaCss);
+    if (this.aquecido) return;
+    this.aquecido = true;
+    const U = this.u;
+    gl.useProgram(this.prog);
+    gl.uniform4f(U.u_ra!, 0, 0, 1, 1);
+    gl.uniform4f(U.u_rb!, 0, 0, 1, 1);
+    gl.uniform2f(U.u_cssSize!, Math.max(1, larguraCss), Math.max(1, alturaCss));
+    gl.uniform2f(U.u_center!, 0.5, 0.5);
+    gl.uniform1f(U.u_progress!, 0.5);
+    gl.uniform1f(U.u_fechar!, 0);
+    gl.uniform1f(U.u_hasDest!, 0);
+    gl.uniform4f(U.u_params!, L.celulaPx[tela], L.arrastoGlitchPx[tela], L.aberracaoPx[tela], L.fecharEstavelT);
+    gl.uniform4f(U.u_janela!, L.janelaCobertura[0], L.janelaCobertura[1], 1, 1);
+    gl.uniform3f(U.u_ink!, 0.043, 0.145, 0.251);
+    gl.uniform3f(U.u_c1!, 0.42, 0.77, 1);
+    gl.uniform3f(U.u_c2!, 1, 0.35, 0.12);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
   /** Esquece o que foi enviado (nova captura da origem): chamado ao voltar ao repouso. */
   limpar(): void {
     this.chave = '';
     for (const s of [this.a, this.b]) if (s) { s.ref = null; s.ok = false; s.video = false; }
+  }
+
+  /** Libera buffers/texturas GL e zera as superfícies auxiliares. */
+  destruir(): void {
+    this.cvs.removeEventListener('webglcontextlost', this.aoPerder);
+    const gl = this.gl;
+    if (gl && !gl.isContextLost()) {
+      if (this.a) gl.deleteTexture(this.a.tex);
+      if (this.b) gl.deleteTexture(this.b.tex);
+      if (this.vbo) gl.deleteBuffer(this.vbo);
+      if (this.prog) gl.deleteProgram(this.prog);
+    }
+    this.prog = null;
+    this.vbo = null;
+    this.a = null;
+    this.b = null;
+    this.perdido = true;
+    this.aquecido = false;
+    this.cvs.width = 0;
+    this.cvs.height = 0;
+    this.largura = 0;
+    this.altura = 0;
+    if (this.uploadCvs) {
+      this.uploadCvs.width = 0;
+      this.uploadCvs.height = 0;
+      this.uploadCvs = null;
+      this.uploadCtx = null;
+    }
+  }
+
+  private redimensionar(tela: Tela, larguraCss: number, alturaCss: number): [number, number] {
+    const esc = L.resolucao[tela];
+    const w = Math.max(1, Math.round(larguraCss * esc));
+    const h = Math.max(1, Math.round(alturaCss * esc));
+    if (w !== this.largura || h !== this.altura) {
+      this.cvs.width = this.largura = w;
+      this.cvs.height = this.altura = h;
+    }
+    this.gl!.viewport(0, 0, w, h);
+    return [w, h];
   }
 
   private montar(gl: WebGLRenderingContext): WebGLProgram {
@@ -334,21 +478,41 @@ export class TransicaoLiquida {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     return { tex, ref: null, video: false, ok: false };
   }
 
-  /** Envia `fonte` à textura se `ref` mudou (ou se o loop passou de pôster para vídeo). */
+  /** Envia `fonte` à textura se `ref` mudou (reduzindo fontes muito grandes para MAX_UPLOAD_LADO uma vez só). */
   private subir(slot: Slot, unidade: number, fonte: Imagem, ref: object | string, ehVideo = false): boolean {
     const gl = this.gl!;
     if (slot.ok && slot.ref === ref && (slot.video || !ehVideo)) return true;
     const w = fonte instanceof HTMLVideoElement ? fonte.videoWidth : fonte.width;
     const h = fonte instanceof HTMLVideoElement ? fonte.videoHeight : fonte.height;
     if (!w || !h) return slot.ok && slot.ref === ref;
+    let payload: TexImageSource = fonte as TexImageSource;
+    const maior = Math.max(w, h);
+    if (maior > MAX_UPLOAD_LADO) {
+      const esc = MAX_UPLOAD_LADO / maior;
+      const tw = Math.max(1, Math.round(w * esc));
+      const th = Math.max(1, Math.round(h * esc));
+      if (!this.uploadCvs) {
+        this.uploadCvs = document.createElement('canvas');
+        this.uploadCtx = this.uploadCvs.getContext('2d', { alpha: false });
+      }
+      if (this.uploadCvs && this.uploadCtx) {
+        if (this.uploadCvs.width !== tw || this.uploadCvs.height !== th) {
+          this.uploadCvs.width = tw;
+          this.uploadCvs.height = th;
+        }
+        this.uploadCtx.drawImage(fonte, 0, 0, tw, th);
+        payload = this.uploadCvs;
+      }
+    }
     try {
       gl.activeTexture(gl.TEXTURE0 + unidade);
       gl.bindTexture(gl.TEXTURE_2D, slot.tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fonte as TexImageSource);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, payload);
     } catch {
       return false;
     }
@@ -377,107 +541,96 @@ export class TransicaoLiquida {
     alturaCss: number,
     estilo: EstiloLiquido,
   ): boolean {
-    const gl = this.gl!;
+    const gl = this.gl;
+    if (!gl || !this.ativa) return false;
     const cw = canvasDestino.width, ch = canvasDestino.height;
     if (cw <= 0 || ch <= 0) return false;
     const saida = sentido === 'saida';
-    const E = resolver(estilo);
+    const E = resolverEstilo(estilo);
     const abrir = E.forma === 'abrir';
+
     if (this.chave !== chave) {
       this.chave = chave;
       for (const s of [this.a!, this.b!]) { s.ref = null; s.ok = false; s.video = false; }
     }
     let t = limitar(progresso, 0, 1);
 
+    // No modo 'fechar', a partir de fecharEstavelT (0,72) a tela é 100% cor de cobertura sólida (custo ~0 ms, RGB exato).
+    if (!abrir && t >= L.fecharEstavelT) {
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = E.coberturaCss;
+      ctx.fillRect(0, 0, cw, ch);
+      return true;
+    }
+
     // Origem. Saída: o loop congelado. Chegada: o último quadro do filme (sem ele, só a cor de cobertura).
     const ra = saida ? this.retanguloCss(this.raA, loopSaida, cw, ch, posicao) : this.retanguloCobrir(this.raA, bmpFilme, cw, ch, focoFilme);
     const origem = saida ? loopSaida : bmpFilme;
     if (!origem || !ra) {
       ctx.globalAlpha = 1;
-      ctx.fillStyle = css(E.cobertura);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = E.coberturaCss;
       ctx.fillRect(0, 0, cw, ch);
       return false;
     }
-    // As pontas pertencem ao motor/ao repouso: o quadro nítido, sem passar pelo buffer reduzido.
+
+    // Extremidade de entrada: quadro nativo 1:1 sem shader.
     const ext = L.extremo;
     if (t <= ext) {
       if (saida) cobrirCss(ctx, loopSaida!, cw, ch, posicao);
-      return true; // chegada: o motor já pintou o último quadro do filme
-    }
-    if (abrir && t >= 1 - ext) {
-      if (!saida && fonteLoop && ehPronta(fonteLoop)) cobrirCss(ctx, fonteLoop, cw, ch, posicao);
-      return true; // saída: o motor pinta o quadro 0 do filme
+      return true;
     }
 
-    // Destino ('abrir'): só precisa existir a partir da metade; sem ele a cobertura segura em t = 0,5.
+    // Destino ('abrir'): precisa ser validado ANTES do corte final em t >= 1 - ext para não piscar em rede lenta.
     let rb: Retangulo | null = null;
+    let temDestino = false;
     if (abrir) {
       rb = saida ? this.retanguloCobrir(this.raB, bmpFilme, cw, ch, focoFilme)
         : (fonteLoop ? this.retanguloCss(this.raB, fonteLoop, cw, ch, posicao) : null);
       const destino = saida ? bmpFilme : fonteLoop;
-      let temDestino = false;
       if (destino && rb) {
         const ehVideo = destino instanceof HTMLVideoElement;
         temDestino = this.subir(this.b!, 1, destino, saida ? destino : `${chave}:loop`, ehVideo);
       }
+      if (temDestino && t >= 1 - ext) {
+        if (!saida && fonteLoop && ehPronta(fonteLoop)) cobrirCss(ctx, fonteLoop, cw, ch, posicao);
+        return true; // saída: o motor já pintou o quadro 0 do filme por `filmeVisivel`
+      }
       if (!temDestino) t = Math.min(t, 0.5);
     }
+
     if (!this.subir(this.a!, 0, origem, saida ? `${chave}:origem` : origem)) return false;
 
-    // Superfície do GL (CSS × resolução do efeito); só redimensiona quando muda.
-    if (this.escala === 0) this.escala = L.resolucao[tela];
-    const esc = this.escala;
-    const inicio = performance.now();
-    const w = Math.max(1, Math.round(larguraCss * esc)), h = Math.max(1, Math.round(alturaCss * esc));
-    if (w !== this.largura || h !== this.altura) {
-      this.cvs.width = this.largura = w;
-      this.cvs.height = this.altura = h;
-    }
-    gl.viewport(0, 0, w, h);
+    this.aquecido = true;
+    this.redimensionar(tela, larguraCss, alturaCss);
 
-    // Centro do anel: a andorinha do loop (fração da imagem do loop) na tela, pela mesma conta de cover do loop.
+    // Centro da andorinha do loop na tela.
     const rl = saida ? ra : (rb ?? this.retanguloCss(this.raL, fonteLoop, cw, ch, posicao) ?? ra);
     const centro = estilo.centro ?? L.centros[idLoop];
     const cx = limitar(rl[0] + centro[0] * rl[2], 0.06, 0.94);
     const cy = limitar(rl[1] + centro[1] * rl[3], 0.06, 0.94);
-    const asp = cw / ch;
-    const px = (cx - 0.5) * asp + 0.5, py = cy;
-    // Cantos no espaço com aspecto: x em [0.5-asp/2, 0.5+asp/2], y em [0,1].
-    const xMin = 0.5 - asp / 2, xMax = 0.5 + asp / 2;
-    const maxR = Math.hypot(Math.max(px - xMin, xMax - px), Math.max(py, 1 - py));
 
     const U = this.u;
     gl.useProgram(this.prog);
-    gl.uniform4f(U.u_ra!, ra[0], ra[1], ra[2], ra[3]);
-    const r2 = rb ?? ra;
-    gl.uniform4f(U.u_rb!, r2[0], r2[1], r2[2], r2[3]);
-    gl.uniform1f(U.u_progress!, t);
-    gl.uniform1f(U.u_time!, t * L.tempoPorT);
-    gl.uniform1f(U.u_aspect!, asp);
-    gl.uniform1f(U.u_aberration!, L.aberracao);
+    enviarRecorte(gl, U.u_ra ?? null, ra);
+    enviarRecorte(gl, U.u_rb ?? null, rb ?? ra);
+    gl.uniform2f(U.u_cssSize!, Math.max(1, larguraCss), Math.max(1, alturaCss));
     gl.uniform2f(U.u_center!, cx, cy);
-    gl.uniform1f(U.u_maxR!, maxR);
+    gl.uniform1f(U.u_progress!, t);
     gl.uniform1f(U.u_fechar!, abrir ? 0 : 1);
-    gl.uniform1f(U.u_glow!, E.intensidade);
-    gl.uniform1f(U.u_laranja!, E.laranja);
+    gl.uniform1f(U.u_hasDest!, temDestino ? 1 : 0);
+    gl.uniform4f(U.u_params!, L.celulaPx[tela], L.arrastoGlitchPx[tela], L.aberracaoPx[tela], L.fecharEstavelT);
+    gl.uniform4f(U.u_janela!, L.janelaCobertura[0], L.janelaCobertura[1], E.intensidade, E.laranja);
     gl.uniform3f(U.u_ink!, E.cobertura[0], E.cobertura[1], E.cobertura[2]);
     gl.uniform3f(U.u_c1!, E.anel1[0], E.anel1[1], E.anel1[2]);
     gl.uniform3f(U.u_c2!, E.anel2[0], E.anel2[1], E.anel2[2]);
-    gl.uniform4f(U.u_par!, L.onda.amplitude, L.onda.frequencia, L.onda.velocidade, L.bordaFluida);
-    gl.uniform4f(U.u_fase!, L.janelaCobertura[0], L.janelaCobertura[1], L.larguraMacia, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    // O drawImage logo após o draw dispensa preserveDrawingBuffer.
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.cvs, 0, 0, cw, ch);
-    // Orçamento: média móvel do tempo de CPU deste desenho (inclui o drawImage, que espera o GL em máquina sem GPU).
-    this.emaMs = this.emaMs === 0 ? performance.now() - inicio : this.emaMs * 0.8 + (performance.now() - inicio) * 0.2;
-    if (this.emaMs > L.orcamentoMs && this.escala > L.resolucaoMin) {
-      this.escala = Math.max(L.resolucaoMin, this.escala * 0.85);
-      this.emaMs = 0;
-    }
     return true;
   }
 
@@ -518,11 +671,18 @@ function cobrirCss(ctx: CanvasRenderingContext2D, img: Imagem, cw: number, ch: n
   ctx.drawImage(img, (cw - dw) * pos[0], (ch - dh) * pos[1], dw, dh);
 }
 
-/** Cor 0..1 → string CSS (só no caminho raro em que falta a origem). */
+/** Cor 0..1 → string CSS. */
 function css(c: Rgb): string {
   return `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`;
 }
 
 function limitar(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
+}
+
+/** Envia o recorte de cover pré-invertido para o shader (`uv * r.zw + r.xy`) sem divisões por pixel na GPU. */
+function enviarRecorte(gl: WebGLRenderingContext, loc: WebGLUniformLocation | null, r: Retangulo): void {
+  const invW = 1 / Math.max(r[2], 1e-4);
+  const invH = 1 / Math.max(r[3], 1e-4);
+  gl.uniform4f(loc, -r[0] * invW, -r[1] * invH, invW, invH);
 }

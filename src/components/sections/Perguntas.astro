@@ -10,7 +10,7 @@ import { copy } from '../../content/copy';
     {copy.perguntas.itens.map((item, indice) => (
       <details name="faq" data-entra data-parallax={indice + 1}>
         <summary><span class="pergunta">{item.pergunta}</span><span class="marcador" aria-hidden="true"></span></summary>
-        <div class="resposta">{item.resposta}</div>
+        <div class="resposta"><p>{item.resposta}</p></div>
       </details>
     ))}
   </div>

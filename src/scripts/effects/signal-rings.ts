@@ -16,6 +16,7 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   // Sem motor (falha), os anéis rodam pelo IntersectionObserver; com motor, só no loop do hero.
   let active = !window.rovMotor;
   let frame = 0;
+  let rafResize = 0;
   let started = 0;
   let width = 0;
   let height = 0;
@@ -24,48 +25,75 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   let measuredScroll = 0;
   let radius = 0;
   let color = '';
+  let destroyed = false;
+
   const resize = (): void => {
+    if (destroyed) return;
     const rect = root.getBoundingClientRect();
+    const cw = document.documentElement.clientWidth;
+    const ch = document.documentElement.clientHeight;
+    const scrollY = window.scrollY;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (!color) color = getComputedStyle(document.documentElement).getPropertyValue('--cloud').trim();
+
     width = rect.width;
     height = rect.height;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const scale = Math.max(document.documentElement.clientWidth / 1920, document.documentElement.clientHeight / 1080);
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const scale = Math.max(cw / 1920, ch / 1080);
     // Mesmo recorte "cover" do vídeo do hero (com o foco do L0), para o anel nascer na andorinha guia.
     const [fx, fy] = motion.loopFocus.L0;
     const w = 1920 * scale;
     const h = 1080 * scale;
-    const dx = (document.documentElement.clientWidth - w) * fx; // mesma conta do object-position do <video>
-    const dy = (document.documentElement.clientHeight - h) * fy;
+    const dx = (cw - w) * fx; // mesma conta do object-position do <video>
+    const dy = (ch - h) * fy;
     centerX = dx + motion.guideBird.x * w - rect.left;
     centerY = dy + motion.guideBird.y * h - rect.top;
-    measuredScroll = window.scrollY;
-    radius = document.documentElement.clientWidth * 0.38;
-    color = getComputedStyle(document.documentElement).getPropertyValue('--cloud').trim();
+    measuredScroll = scrollY;
+    radius = cw * 0.38;
   };
+
+  const agendarResize = (): void => {
+    if (destroyed || rafResize) return;
+    rafResize = requestAnimationFrame(() => {
+      rafResize = 0;
+      resize();
+    });
+  };
+
   const clear = (): void => ctx.clearRect(0, 0, width, height);
   const draw = (time: number): void => {
-    if (!visible || !active || reduced.matches) { frame = 0; clear(); return; }
+    if (destroyed || !visible || !active || reduced.matches || document.hidden) {
+      frame = 0;
+      clear();
+      return;
+    }
     if (!started) started = time;
     clear();
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.25;
     ctx.setLineDash([2, 5]);
+    const scrollY = window.scrollY;
+    const cy = centerY + scrollY - measuredScroll;
     const elapsed = time - started;
     for (let age = elapsed % 2400; age <= Math.min(elapsed, 3600); age += 2400) {
       const progress = age / 3600;
       ctx.globalAlpha = 0.5 * (1 - progress);
       ctx.beginPath();
-      ctx.arc(centerX, centerY + window.scrollY - measuredScroll, radius * (1 - (1 - progress) ** 3), 0, Math.PI * 2);
+      ctx.arc(centerX, cy, radius * (1 - (1 - progress) ** 3), 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
     frame = requestAnimationFrame(draw);
   };
   const sync = (): void => {
-    if (visible && active && !reduced.matches) {
+    if (!destroyed && visible && active && !reduced.matches && !document.hidden) {
       if (!frame) { started = 0; frame = requestAnimationFrame(draw); }
     } else {
       cancelAnimationFrame(frame); frame = 0; started = 0; clear();
@@ -75,14 +103,29 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   const onState = (event: CustomEvent<Estado>): void => setState(event.detail);
   const onReady = (): void => { if (window.rovMotor) setState(window.rovMotor.estado()); };
   const observer = new IntersectionObserver((entries) => { visible = entries.some((entry) => entry.isIntersecting); sync(); });
-  const resizeObserver = new ResizeObserver(resize);
+  const resizeObserver = new ResizeObserver(agendarResize);
   resize();
   observer.observe(root);
   resizeObserver.observe(root);
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', agendarResize, { passive: true });
+  document.addEventListener('visibilitychange', sync);
   window.addEventListener('rov:estado', onState);
   window.addEventListener('rov:pronto', onReady);
   reduced.addEventListener('change', sync);
   onReady();
-  return { destroy() { cancelAnimationFrame(frame); observer.disconnect(); resizeObserver.disconnect(); window.removeEventListener('resize', resize); window.removeEventListener('rov:estado', onState); window.removeEventListener('rov:pronto', onReady); reduced.removeEventListener('change', sync); canvas.remove(); } };
+  return {
+    destroy() {
+      destroyed = true;
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(rafResize);
+      observer.disconnect();
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', agendarResize);
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('rov:estado', onState);
+      window.removeEventListener('rov:pronto', onReady);
+      reduced.removeEventListener('change', sync);
+      canvas.remove();
+    },
+  };
 }

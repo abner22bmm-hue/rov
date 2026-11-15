@@ -32,9 +32,9 @@ const { href, class: classe, ...rest } = Astro.props;
     text-decoration: none;
     text-shadow: none;
     transition:
-      background-color var(--dur-fast) ease,
-      color var(--dur-fast) ease,
-      transform var(--dur-fast) ease;
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
   }
   .pilula:hover {
     background: var(--sky-deep);
@@ -42,7 +42,7 @@ const { href, class: classe, ...rest } = Astro.props;
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .pilula:hover {
-      transform: translateY(-1px);
+      transform: translate3d(0, -1px, 0);
     }
   }
   @media (prefers-reduced-motion: reduce) {

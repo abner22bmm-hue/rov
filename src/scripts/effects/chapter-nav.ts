@@ -13,7 +13,11 @@ export function init(root: HTMLElement): { destroy(): void } {
     const caixa = secao.closest<HTMLElement>('.cena') ?? (zona && primeiraDaZona ? zona : secao);
     return [{ link, caixa }];
   });
+  let ativoAtual: HTMLAnchorElement | null = null;
+  let raf = 0;
   const marcar = (link: HTMLAnchorElement): void => {
+    if (link === ativoAtual) return;
+    ativoAtual = link;
     for (const item of links) {
       if (item === link) item.setAttribute('aria-current', 'true');
       else item.removeAttribute('aria-current');
@@ -28,7 +32,14 @@ export function init(root: HTMLElement): { destroy(): void } {
     }
     if (atual) marcar(atual.link);
   };
-  const observador = new IntersectionObserver(atualizar, { rootMargin: '-49% 0px -49% 0px', threshold: 0 });
+  const agendar = (): void => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      atualizar();
+    });
+  };
+  const observador = new IntersectionObserver(agendar, { rootMargin: '-49% 0px -49% 0px', threshold: 0 });
   pares.forEach(({ caixa }) => observador.observe(caixa));
   const aoClicar = (evento: MouseEvent): void => {
     const alvo = evento.target;
@@ -41,7 +52,14 @@ export function init(root: HTMLElement): { destroy(): void } {
     window.rovMotor.irPara(ancora);
   };
   root.addEventListener('click', aoClicar);
-  window.addEventListener('resize', atualizar);
+  window.addEventListener('resize', agendar, { passive: true });
   atualizar();
-  return { destroy() { observador.disconnect(); root.removeEventListener('click', aoClicar); window.removeEventListener('resize', atualizar); } };
+  return {
+    destroy() {
+      if (raf) cancelAnimationFrame(raf);
+      observador.disconnect();
+      root.removeEventListener('click', aoClicar);
+      window.removeEventListener('resize', agendar);
+    },
+  };
 }

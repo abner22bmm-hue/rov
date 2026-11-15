@@ -11,9 +11,10 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 const PASSOS: Record<string, number> = {
   problema: 4,
 };
-const PROPRIEDADES = ['opacity', 'transform', 'translate'] as const;
+const PROPRIEDADES = ['opacity', 'transform', 'translate', 'will-change'] as const;
 type Estilo = { el: HTMLElement; valores: (readonly [string, string, string])[] };
 type CenaAtiva = { linha: gsap.core.Timeline; gatilho: ScrollTrigger };
+type AlvosLinha = { opacos: Set<HTMLElement>; transformados: Set<HTMLElement> };
 
 export function init(root: HTMLElement = document.body): { destroy(): void } {
   const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -27,6 +28,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
   const percursos = new Map<HTMLElement, CenaAtiva>();
   const linhas: gsap.core.Timeline[] = [];
   const gatilhos: ScrollTrigger[] = [];
+  const alvosPorLinha = new WeakMap<gsap.core.Timeline, AlvosLinha>();
   let timer = 0;
   let desligado = false;
 
@@ -60,7 +62,16 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     // Duração fixa de 1: os últimos 14% ficam livres de animação para a leitura final.
     linha.to({ progresso: 0 }, { progresso: 1, duration: 1, ease: 'none' }, 0);
     linhas.push(linha);
+    alvosPorLinha.set(linha, { opacos: new Set(), transformados: new Set() });
     return linha;
+  };
+  const definirWillChange = (linha: gsap.core.Timeline, ativo: boolean): void => {
+    const grupo = alvosPorLinha.get(linha);
+    if (!grupo) return;
+    for (const el of grupo.opacos) {
+      if (!grupo.transformados.has(el)) el.style.willChange = ativo ? 'opacity' : '';
+    }
+    for (const el of grupo.transformados) el.style.willChange = ativo ? 'transform, opacity' : '';
   };
   const animar = (
     linha: gsap.core.Timeline,
@@ -71,14 +82,33 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     opacidade = 0,
   ): void => {
     if (alvos.length === 0) return;
-    alvos.forEach(guardar);
+    const grupo = alvosPorLinha.get(linha);
+    alvos.forEach((el) => {
+      guardar(el);
+      if (y !== 0) grupo?.transformados.add(el);
+      else grupo?.opacos.add(el);
+    });
     const intervalo = fim - inicio;
-    linha.fromTo(alvos, { opacity: opacidade, y }, {
+    const duracao = intervalo * (alvos.length > 1 ? 0.45 : 1);
+    const stagger = alvos.length > 1 ? { amount: intervalo * 0.55 } : 0;
+    if (y !== 0) {
+      linha.fromTo(alvos, { opacity: opacidade, y, force3D: true }, {
+        opacity: 1,
+        y: 0,
+        force3D: true,
+        duration: duracao,
+        stagger,
+        ease: 'power3.out',
+        immediateRender: true,
+      }, inicio);
+      return;
+    }
+    // Sem y !== 0 evita transform/force3D em spans inline (palavras e destaques mantêm contorno limpo).
+    linha.fromTo(alvos, { opacity: opacidade }, {
       opacity: 1,
-      y: 0,
-      duration: intervalo * (alvos.length > 1 ? 0.45 : 1),
-      stagger: alvos.length > 1 ? { amount: intervalo * 0.55 } : 0,
-      ease: 'power2.out',
+      duration: duracao,
+      stagger,
+      ease: 'power3.out',
       immediateRender: true,
     }, inicio);
   };
@@ -100,6 +130,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
       animation: linha,
       scrub: 0.5,
       invalidateOnRefresh: true,
+      onToggle: (self) => definirWillChange(linha, self.isActive),
     }));
   };
   const roteiro = (cena: HTMLElement, palco: HTMLElement, mobile: boolean): gsap.core.Timeline => {
@@ -124,7 +155,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     return linha;
   };
 
-  const montar = (): void => {
+  const montar = (refrescar = true): void => {
     const desktop = window.innerWidth >= 820;
     // Primeiro ajusta TODOS os percursos e mede o cabimento; só depois cria gatilhos para o layout final.
     const montagens: (() => void)[] = [];
@@ -148,6 +179,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
               animation: linha,
               scrub: 0.5,
               invalidateOnRefresh: true,
+              onToggle: (self) => definirWillChange(linha, self.isActive),
             });
             gatilhos.push(gatilho);
             percursos.set(cena, { linha, gatilho });
@@ -173,6 +205,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
                 animation: linha,
                 scrub: 0.5,
                 invalidateOnRefresh: true,
+                onToggle: (self) => definirWillChange(linha, self.isActive),
               }));
             });
             continue;
@@ -188,7 +221,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     for (const titulo of root.querySelectorAll<HTMLElement>('main h2.titulo')) {
       if (!titulo.closest('.cena[data-cena]')) emFluxo(titulo);
     }
-    ScrollTrigger.refresh();
+    if (refrescar) ScrollTrigger.refresh();
   };
   const limpar = (): void => {
     gatilhos.splice(0).forEach((gatilho) => gatilho.kill());
@@ -196,6 +229,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     percursos.clear();
     for (const { el, valores } of estilos.values()) {
       gsap.set(el, { clearProps: PROPRIEDADES.join(',') });
+      el.style.removeProperty('will-change');
       for (const [nome, valor, prioridade] of valores) if (valor) el.style.setProperty(nome, valor, prioridade);
     }
     estilos.clear();
@@ -218,7 +252,7 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
     // Entradas e croqui soltam seus alvos antes de trocar a posse das animações no novo tamanho de tela.
     window.dispatchEvent(new Event('rov:cenas-desmontar'));
     limpar();
-    montar();
+    montar(false);
     window.dispatchEvent(new Event('rov:cenas'));
     ScrollTrigger.refresh();
     repousar();

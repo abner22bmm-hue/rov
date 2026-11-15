@@ -122,6 +122,16 @@ html.motor-ativo .cena.cena--ativa > .cena__palco {
   }
 }
 
+/* Transição localizada apenas nos consumidores reais de --tint (evita recálculo global no :root). */
+html body [data-header].header::before {
+  transition:
+    opacity var(--dur-med) var(--ease-out),
+    background-color var(--dur-tint) var(--ease-out);
+}
+.msg--agente {
+  transition: background-color var(--dur-tint) var(--ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -11,33 +11,74 @@ export function init(root: HTMLElement = document.body): { destroy(): void } {
   if (!ok) return { destroy() {} };
 
   const limpezas: (() => void)[] = [];
+  const invalidadores: (() => void)[] = [];
+  const invalidarTodos = (): void => {
+    for (const inv of invalidadores) inv();
+  };
   const botoes = Array.from(root.querySelectorAll<HTMLElement>('[data-magnetic]'));
   for (const el of botoes) {
-    const x = gsap.quickTo(el, 'x', { duration: 0.3, ease: 'power3.out' });
-    const y = gsap.quickTo(el, 'y', { duration: 0.3, ease: 'power3.out' });
+    let rect: DOMRect | null = null;
+    let emHover = false;
+    let tx: gsap.core.Tween | null = null;
+    let ty: gsap.core.Tween | null = null;
+
+    const aoConcluir = (): void => {
+      if (emHover) return;
+      if ((!tx || !tx.isActive() || tx.progress() === 1) && (!ty || !ty.isActive() || ty.progress() === 1)) {
+        el.style.willChange = '';
+      }
+    };
+
+    const x = gsap.quickTo(el, 'x', { duration: 0.28, ease: 'power3.out', force3D: true, onComplete: aoConcluir });
+    const y = gsap.quickTo(el, 'y', { duration: 0.28, ease: 'power3.out', force3D: true, onComplete: aoConcluir });
+    invalidadores.push(() => { rect = null; });
+
+    const aoEntrar = (): void => {
+      emHover = true;
+      rect = el.getBoundingClientRect();
+      el.style.willChange = 'transform';
+    };
     const aoMover = (e: PointerEvent): void => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
-      const r = el.getBoundingClientRect(); // uma leitura por evento, sem escrita de layout
-      const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-      const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-      x(Math.max(-1, Math.min(1, dx)) * MAX);
-      y(Math.max(-1, Math.min(1, dy)) * MAX);
+      if (!emHover) {
+        emHover = true;
+        el.style.willChange = 'transform';
+      }
+      // Cacheia o retângulo no pointerenter (invalidado só em scroll/resize) para zero leituras no pointermove.
+      if (!rect) rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+      const dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+      tx = x(Math.max(-1, Math.min(1, dx)) * MAX);
+      ty = y(Math.max(-1, Math.min(1, dy)) * MAX);
     };
     const aoSair = (): void => {
-      x(0);
-      y(0);
+      emHover = false;
+      rect = null;
+      tx = x(0);
+      ty = y(0);
     };
+    el.addEventListener('pointerenter', aoEntrar);
     el.addEventListener('pointermove', aoMover);
     el.addEventListener('pointerleave', aoSair);
     limpezas.push(() => {
+      emHover = false;
+      rect = null;
+      el.removeEventListener('pointerenter', aoEntrar);
       el.removeEventListener('pointermove', aoMover);
       el.removeEventListener('pointerleave', aoSair);
       gsap.killTweensOf(el);
-      gsap.set(el, { clearProps: 'transform' });
+      gsap.set(el, { clearProps: 'transform,willChange' });
     });
+  }
+  if (botoes.length > 0) {
+    window.addEventListener('scroll', invalidarTodos, { passive: true });
+    window.addEventListener('resize', invalidarTodos, { passive: true });
   }
   const consultaReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
   const desligar = (): void => {
+    window.removeEventListener('scroll', invalidarTodos);
+    window.removeEventListener('resize', invalidarTodos);
     limpezas.forEach((f) => f());
     limpezas.length = 0;
   };

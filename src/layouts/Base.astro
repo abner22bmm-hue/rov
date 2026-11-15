@@ -1,20 +1,20 @@
 ---
-// Layout base: <head>, fontes (só os pesos usados) e estilos globais.
-import '@fontsource/cormorant-garamond/300.css';
-import '@fontsource/plus-jakarta-sans/300.css';
-import '@fontsource/plus-jakarta-sans/400.css';
-import '@fontsource/plus-jakarta-sans/500.css';
-import '@fontsource/plus-jakarta-sans/600.css';
-import '@fontsource/plus-jakarta-sans/800.css';
+// Layout base: <head>, fontes (subconjunto latin nos pesos usados) e estilos globais.
+import '@fontsource/cormorant-garamond/latin-300.css';
+import '@fontsource/plus-jakarta-sans/latin-300.css';
+import '@fontsource/plus-jakarta-sans/latin-400.css';
+import '@fontsource/plus-jakarta-sans/latin-500.css';
+import '@fontsource/plus-jakarta-sans/latin-600.css';
+import '@fontsource/plus-jakarta-sans/latin-800.css';
 import fonteTitulo from '@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-800-normal.woff2?url';
-import fonteRov from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff2?url';
-import '@fontsource/allura/400.css';
-import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/allura/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/efeitos.css';
 import { copy } from '../content/copy';
 import { site } from '../config/site';
+import rov from '../../rov.config.json';
 import JsonLd from '../components/seo/JsonLd.astro';
 
 interface Props {
@@ -22,15 +22,40 @@ interface Props {
   description?: string;
   path?: string;
   ogImage?: string;
+  ogImageAlt?: string;
+  robots?: string;
+  indexar?: boolean;
+  pageName?: string;
+  dateModified?: string;
   /** Pôster do hero para pré-carregar (só a página inicial passa; ausente sem o pipeline). */
   preloadHero?: { desktop?: string | null; mobile?: string | null };
 }
 
-const { title = copy.meta.titulo, description = copy.meta.descricao, path = '/', ogImage = '/og/rov-og.jpg', preloadHero } = Astro.props;
+const OG_ALT_PADRAO = 'ROV — Agentes de IA no WhatsApp: "Quem lidera, chega primeiro." sobre céu azul com três andorinhas em voo.';
+const {
+  title = copy.meta.titulo,
+  description = copy.meta.descricao,
+  path = '/',
+  ogImage = '/og/rov-og.jpg',
+  ogImageAlt = OG_ALT_PADRAO,
+  indexar = true,
+  robots = indexar ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' : 'noindex, nofollow',
+  pageName,
+  dateModified,
+  preloadHero,
+} = Astro.props;
 // Build em formato de diretório: páginas terminam com barra (igual ao sitemap).
 const caminho = path.endsWith('/') || /\.[a-z0-9]+$/i.test(path) ? path : `${path}/`;
 const canonical = new URL(caminho, site.domain).href;
 const imagem = new URL(ogImage, site.domain).href;
+const mimeDaImagem = (url: string): string => {
+  const ext = url.split('?')[0]?.split('.').pop()?.toLowerCase();
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  if (ext === 'avif') return 'image/avif';
+  return 'image/jpeg';
+};
+const ogImageType = mimeDaImagem(ogImage);
 ---
 
 <!doctype html>
@@ -40,8 +65,19 @@ const imagem = new URL(ogImage, site.domain).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2540'/%3E%3Ctext x='16' y='22.5' font-family='sans-serif' font-size='18' font-weight='800' text-anchor='middle' fill='%23fdfdfe'%3ER%3C/text%3E%3C/svg%3E" />
+    <meta name="author" content={site.marca} />
+    <meta name="robots" content={robots} />
+    <meta name="geo.region" content={`BR-${rov.uf}`} />
+    <meta name="geo.placename" content={rov.cidade} />
+    <meta name="theme-color" content="#0099FF" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/og/rov-icon-48.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="pt-BR" href={canonical} />
+    <link rel="alternate" hreflang="x-default" href={canonical} />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content={site.marca} />
@@ -49,16 +85,20 @@ const imagem = new URL(ogImage, site.domain).href;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={imagem} />
+    <meta property="og:image:type" content={ogImageType} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={title} />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" as="font" type="font/woff2" href={fonteTitulo} crossorigin />
-    {preloadHero && <link rel="preload" as="font" type="font/woff2" href={fonteRov} crossorigin />}
-    {preloadHero?.mobile && <link rel="preload" as="image" href={preloadHero.mobile} media="(max-width: 819px)" fetchpriority="high" type="image/webp" />}
-    {preloadHero?.desktop && <link rel="preload" as="image" href={preloadHero.desktop} media="(min-width: 820px)" fetchpriority="high" type="image/webp" />}
-    <JsonLd />
-    <meta name="theme-color" content="#0099FF" />
+    <meta name="twitter:url" content={canonical} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imagem} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+    {preloadHero?.mobile && <link rel="preload" as="image" href={preloadHero.mobile} media="(max-width: 819px)" fetchpriority="high" type={mimeDaImagem(preloadHero.mobile)} />}
+    {preloadHero?.desktop && <link rel="preload" as="image" href={preloadHero.desktop} media="(min-width: 820px)" fetchpriority="high" type={mimeDaImagem(preloadHero.desktop)} />}
+    <link rel="preload" as="font" type="font/woff2" href={fonteTitulo} crossorigin fetchpriority="high" />
+    <JsonLd path={caminho} title={title} description={description} canonical={canonical} image={imagem} pageName={pageName} dateModified={dateModified} />
     <slot name="head" />
   </head>
   <body>

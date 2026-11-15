@@ -110,48 +110,97 @@ const m = copy.modulos;
 
 <script>
   import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
 
   // Revelação dos cards por scroll (v12 fase 3: sem cues do S4)
   function sincronizarModulos(): void {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const html = document.documentElement;
+    if (reduzido.matches || !html.classList.contains('motor-ativo')) return;
 
     const cards = Array.from(document.querySelectorAll<HTMLElement>('#modulos li.modulo'));
     if (!cards.length) return;
 
-    const revelar = (card: HTMLElement): void => {
-      gsap.killTweensOf(card);
-      gsap.set(card, { opacity: 1, y: 0 });
+    const gatilhos: ScrollTrigger[] = [];
+    const revelados = new Set<HTMLElement>();
+    let desligado = false;
+
+    const setWillChange = (card: HTMLElement, ativo: boolean): void => {
+      card.style.willChange = ativo ? 'transform, opacity' : '';
     };
 
-    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
-    // Sem motor (movimento reduzido ligado no meio da visita): devolve os cards ao fluxo normal, visíveis (B3).
-    const semMotor = (): boolean => reduzido.matches || !document.documentElement.classList.contains('motor-ativo');
+    const revelar = (card: HTMLElement, indice: number): void => {
+      if (desligado || revelados.has(card)) return;
+      revelados.add(card);
+      setWillChange(card, true);
+      const desktop = window.innerWidth >= 820;
+      gsap.to(card, {
+        opacity: 1,
+        y: 0,
+        duration: 0.65,
+        delay: desktop ? indice * 0.08 : 0,
+        ease: 'power3.out',
+        force3D: true,
+        overwrite: 'auto',
+        onComplete: () => setWillChange(card, false),
+        onInterrupt: () => setWillChange(card, false),
+      });
+    };
+
+    const esconder = (card: HTMLElement): void => {
+      if (desligado) return;
+      revelados.delete(card);
+      gsap.killTweensOf(card);
+      setWillChange(card, false);
+      gsap.set(card, { opacity: 0, y: 18, force3D: true });
+    };
+
+    // Leitura em lote antes de escrever estados iniciais no DOM.
+    const vh = window.innerHeight;
+    const tops = cards.map((card) => card.getBoundingClientRect().top);
+
+    cards.forEach((card, i) => {
+      if (tops[i]! > 0.65 * vh) {
+        gsap.set(card, { opacity: 0, y: 18, force3D: true });
+      } else {
+        revelados.add(card);
+      }
+
+      const stEntrada = ScrollTrigger.create({
+        trigger: card,
+        start: 'top 65%',
+        onEnter: () => revelar(card, i),
+        onEnterBack: () => revelar(card, i),
+      });
+      const stSaida = ScrollTrigger.create({
+        trigger: card,
+        start: 'top bottom',
+        onLeaveBack: () => esconder(card),
+      });
+      gatilhos.push(stEntrada, stSaida);
+      if (stEntrada.progress > 0 && !revelados.has(card)) {
+        revelar(card, i);
+      }
+    });
+
+    const semMotor = (): boolean => reduzido.matches || !html.classList.contains('motor-ativo');
     const soltar = (): void => {
+      if (desligado || !semMotor()) return;
+      desligado = true;
+      reduzido.removeEventListener('change', soltar);
+      observadorClasse.disconnect();
+      gatilhos.splice(0).forEach((g) => g.kill());
       cards.forEach((card) => {
         gsap.killTweensOf(card);
-        gsap.set(card, { clearProps: 'opacity,transform' });
+        gsap.set(card, { clearProps: 'opacity,transform,willChange' });
       });
     };
 
-    const verificar = (): void => {
-      if (semMotor()) {
-        soltar();
-        return;
-      }
-      const vh = window.innerHeight;
-      cards.forEach((card) => {
-        const r = card.getBoundingClientRect();
-        if (r.top > vh) {
-          gsap.set(card, { opacity: 0, y: 18 });
-        } else if (r.top <= 0.65 * vh) {
-          revelar(card);
-        }
-      });
-    };
-
-    window.addEventListener('scroll', verificar, { passive: true });
-    reduzido.addEventListener('change', verificar);
-    verificar();
+    const observadorClasse = new MutationObserver(soltar);
+    observadorClasse.observe(html, { attributes: true, attributeFilter: ['class'] });
+    reduzido.addEventListener('change', soltar);
   }
 
   if (document.readyState === 'loading') {

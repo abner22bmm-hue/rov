@@ -11,7 +11,20 @@ export default defineConfig({
   output: 'static',
   build: { format: 'directory' },
   compressHTML: true,
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      changefreq: 'weekly',
+      lastmod: new Date(),
+      serialize(item) {
+        const isHome = new URL(item.url).pathname === '/';
+        return {
+          ...item,
+          changefreq: /** @type {const} */ (isHome ? 'weekly' : 'yearly'),
+          priority: isHome ? 1.0 : 0.4,
+        };
+      },
+    }),
+  ],
   vite: {
     // Nada embutido como data: (as fontes cirílicas/vietnamitas pequenas viravam data: e a CSP font-src 'self'
     // as bloqueava, com 13 erros no console; banca, rodada 1).

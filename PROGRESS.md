@@ -351,3 +351,8 @@ Lista completa na entrada da volta 07 acima e em `qa/banca/rodada-2/chefe.md`. A
 - **Conferir primeiro:** a subida do S6 (ritmo, 85 vh por segundo) e se os cards de "Soluções" ficam bem abaixo do letreiro no seu monitor e no celular. Rolar para cima desfaz tudo.
 - **Depende de você:** vídeos S7–S9 e LF; o texto "Voe mais alto" está no vídeo (exceção à regra 2, anotada em DECISIONS).
 - **Rodar:** `npm run frames && npm run build && npm run preview` e abrir `http://127.0.0.1:4329/` (com `?debug=1` aparece o painel do motor).
+
+## v12.1 (14/11): transição tecnológica fluida no celular
+- No celular, durante o shader da transição, o canvas principal passa a ter o tamanho do buffer WebGL (0,25×) e o compositor o amplia; antes cada quadro reamostrava o buffer para a tela inteira na CPU. Flag `motion.transitions.liquida.canvasReduzido`; código em `pintor.ts` (`ajustarFaixa`) e `motor.ts`. Detalhes em `DECISIONS.md`.
+- `desempenho-transicao.mjs` (faixa saida-L0): celular de ~50 % de quadros lentos (p50 33,6 ms) para **1–2 %** (p50 ~16,8 ms, p95 ~22 ms); desktop igual (0,6 %, p50 16,7 ms).
+- Testes: `npm run check` 0/0/0, build ok, `transicao-liquida.mjs` (normal, FECHAR, FALLBACK, PERDA, REVERSO, PERF), `v12-viagem`, `v12-fluxo`, `zonas-texto` 63/63, `links-seo` 89/89, `responsivo-acessibilidade` e `scripts/qa.mjs`.
