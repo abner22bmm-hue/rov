@@ -1,119 +1,113 @@
 # Pesquisa: prompts de vídeo por keyframes (primeiro + último frame) — Gemini Omni 1.2 Flash e Seedance 2.0
 
-Data: 2026-11-15. **Limitação de ambiente:** a sandbox só alcançou github.com / raw.githubusercontent.com. Os domínios oficiais (ai.google.dev, deepmind.google, runware.ai, docs da BytePlus/Volcengine, fal.ai, replicate.com) NÃO resolveram (ENOTFOUND). Logo, nenhuma doc oficial foi lida diretamente; tudo veio de resumos de busca e de repositórios GitHub que citam as fontes oficiais. Onde só há fonte secundária, está marcado. Pendente: liberar ai.google.dev, deepmind.google, docs.byteplus.com, fal.ai na rede e reverificar.
+Data: 2026-11-15. Verificado contra docs oficiais via curl: DeepMind (model card e prompt guide), BytePlus ModelArk (Seedance 2.0 / 2.5 / tutorial / prompt guide), fal.ai (llms.txt dos modelos). **Não acessíveis:** docs da Gemini API em ai.google.dev (redireciona para aistudio.google.com, bloqueado) e Vertex AI em docs.cloud.google.com (bloqueado). Itens que dependem dessas páginas estão marcados "não verificado (oficial)".
 
-## 1. Google — "Omni Flash 1.2"
+## 1. Google — Gemini Omni 1.2 Flash
 
-**Nome oficial:** o nome correto é **Gemini Omni 1.2 Flash** (a ordem "Omni Flash 1.2" é só variante de agregadores). Família **Gemini Omni** (não Veo). Model ID: `gemini-omni-1.2-flash`. Lançado em 5/11/2026, GA logo depois.
-- Fontes: resumo de busca (Android Authority, Heise, TheNextWeb, MarkTechPost) https://www.androidauthority.com/google-gemini-omni-1-2-flash-announced-3732209/ ; model card https://deepmind.google/models/model-cards/gemini-omni-1-2-flash/ (só vi o título/snippet; **conteúdo oficial não lido**).
-- Disponibilidade: Gemini API (Google AI Studio), Vertex AI, e em rollout em Flow, Google Vids, Google Ads e app Gemini (Ultra) — via resumo de busca acima. Também via terceiros (EvoLink, Runware, Runway, Higgsfield etc.): https://github.com/Evolink-AI/awesome-gemini-omni-1.2-flash-API-guide-and-prompt
-- Doc oficial Gemini API (versão 1.1, descreve interpolação first/last frame): https://ai.google.dev/gemini-api/docs/omni.md.txt (**só snippet de busca**). Guia de prompt oficial: https://deepmind.google/models/gemini-omni/prompt-guide/ (link listado em https://github.com/cnemri/awesome-gemini-omni; **não lido**).
+**Nome e família (confirmado):** "Gemini Omni 1.2 Flash", família **Gemini Omni**, baseado em Gemini Omni Flash, publicado em 5/11/2026. Parte da série Gemini 3. Não é Veo. Model card: https://deepmind.google/models/model-cards/gemini-omni-1-2-flash/
+- Model ID `gemini-omni-1.2-flash`: vem de fonte secundária (imprensa/EvoLink), não consta no model card. Não verificado (oficial).
+- **Canais oficiais:** app Gemini, Gemini Enterprise, Google AI Studio, YouTube, Flow, Google Cloud/Vertex AI, Gemini API, Google Workspace (model card acima).
+- **Entradas/saídas (model card):** texto, imagens, áudio e vídeo; saída vídeo de alta resolução com áudio. SynthID aplicado. Limitações detalhadas remetem ao model card do Omni Flash.
 
-**Parâmetros** (fonte: README EvoLink, secundária, "checado em 6/11/2026": https://github.com/Evolink-AI/awesome-gemini-omni-1.2-flash-API-guide-and-prompt):
-- Entradas: texto, imagem, vídeo. Sem áudio como entrada / sem edição de som. Saída: vídeo com fala, música e SFX sincronizados (nativo).
-- Duração: 3–15 s (passo de 1 s). Imagem->vídeo com 1 imagem (primeiro frame): 3–15 s; **com 2 imagens (primeiro + último frame): 3–10 s**.
-- Resolução nativa 360p/720p; 1080p/4K são upscale. 24 fps; razões 16:9 e 9:16.
-- Referências: até 10 imagens e 3 vídeos (Google Cloud/EvoLink); AI Studio até 6 imagens. Com >10 s, no máximo 1 vídeo de referência. Gemini app: até 5 imagens ("ingredients") (https://github.com/cnemri/awesome-gemini-omni).
-- Sintaxe de referência em prompt: tags `<image>`, `<video>`, `<audio>` (EvoLink). Sintaxe @imageN: não verificado. Seed: não verificado. Sintaxe exata de first/last frame na API do Google: não verificado (a página EvoLink diz que não documenta parâmetro explícito; Runware: com 2 imagens, a 2ª vira last frame, e last frame sempre exige first — https://runware.ai/docs/models/google-gemini-omni-flash-1-1/guides/first-and-last-frame.md, só snippet).
-- Preço: ~US$0,07/s em 720p na Gemini API (resumo de busca, TheNextWeb/MarkTechPost). SynthID em todas as saídas.
+**Parâmetros (secundário, não confirmado nas docs oficiais da API):** duração 3–15 s (com first+last frame, 3–10 s); nativo 360p/720p, upscale para 1080p/4K; 24 fps; 16:9 e 9:16; até 10 imagens + 3 vídeos de referência (AI Studio: 6 imagens); preço ~US$0,07/s em 720p. Fonte: https://github.com/Evolink-AI/awesome-gemini-omni-1.2-flash-API-guide-and-prompt e matérias de imprensa. Seed, sintaxe exata de first/last frame na API Gemini/Vertex: **não verificado (oficial)**. Sintaxe de referência no prompt, confirmada no guia oficial: tags `<video>`, `<image>`, `<audio>` (ex.: "The birds from <video> loosely form the imperfect shape of a bird based on <image>. They move to the music from <audio>…").
 
-**Estrutura de prompt recomendada** (EvoLink, resumindo guia Google): combinar enquadramento/movimento de câmera, estilo, iluminação, local, ação. O modelo tem "world understanding" forte: intenção em linguagem natural vale mais que superdetalhar. Edição multi-turno: descreva só a mudança seguinte; use "Don't change anything else / Keep everything else the same". Se errar: reduzir referências e adicionar negativos. Texto em tela: adicionar instruções específicas contra corrupção.
+**Guia de prompt oficial (https://deepmind.google/models/gemini-omni/prompt-guide/):**
+- Elementos: enquadramento e movimento de câmera, estilo, iluminação, local, ação. "Quanto mais detalhe, mais controle", mas o Omni tem world understanding: não precisa ser tão prescritivo quanto no Veo.
+- Edição iterativa por conversa: peça só a mudança (ex.: "Change the butterfly to a bee."); o Omni preserva o restante.
+- Câmera: "one continuous shot"/"oner"; "static", "locked off", "fixed"; "push in", "punch in", "dolly zoom"; "natural smartphone zoom", "film camera", "webcam style".
+- Texto: renderiza tipografia, posição, animação sincronizados ("word by word, one word on the screen at a time…").
+- Consistência: adicione uma referência (real ou gerada no Nano Banana); extensão de cena em blocos de 10 s, até 40 s (o guia cita "Omni 1.1").
+- **Seção oficial "Specify first and last frames":** serve para órbitas complexas, zoom transitions e loops. "Defina claramente o que há no frame inicial, especifique o movimento de câmera ou caminho de transição exato entre eles, e declare precisamente o que o frame final deve revelar."
+- **Exemplo oficial verbatim:** "A close-up low-angle shot of a stylish drummer in a beige suit playing a red drum kit in a grand hall transitions as the camera whip-pans to the side, revealing an older saxophonist playing alongside a ballet dancer spinning in a white outfit under soft purple stage lights. One continuous shot, no jump cuts."
+- Outros exemplos oficiais: "Edit this keeping everything the same. Add animated motion effects coming out of the skateboard."; "Change the camera angle, a close-up on his shoes, quickly tilting up to medium shot, then widening."; "Show me in this story. Follow the story exactly in order starting top left. Entire story in 10 seconds. Cinematic".
 
-**Transição entre frames:** nenhum guia oficial lido. Orientação geral (seção 3). Observação: a própria demo oficial first->last (ramen shop) tem inconsistências visíveis segundo EvoLink.
-
-**Limitações:** nativo só 720p; sem áudio de entrada; edições sutis ("luz mais quente", "câmera mais rápida") às vezes não surtem efeito no app Gemini; o modelo pode alterar fala ao editar (model card, via busca). Texto/identidade: não verificado em fonte oficial.
-
-**Exemplos reais (curtos, README EvoLink, não oficiais):** "Change the butterfly to a bee." / "Change the camera angle to be over the violinist's shoulder." / "Edit this keeping everything the same. Add animated motion effects coming out of the skateboard." / "A marble rolling fast on a chain reaction style track, continuous smooth shot".
+**Limitações:** o guia/card oficiais lidos não listam falhas de morphing/identidade/texto. Fonte secundária (EvoLink) diz que a demo oficial first->last tem inconsistências visíveis e que pedidos sutis de edição às vezes não surtem efeito. O model card avisa que a edição pode alterar a fala de pessoas (trecho final do card cortado na minha leitura; confirmar). Fixes (reduzir referências, negativos, "keep everything else the same") vêm de fonte secundária.
 
 ## 2. ByteDance Seedance 2.0
 
-Disponibilidade: Dreamina/Jimeng (app), Volcengine Ark (`doubao-seedance-2-0-260128`, `-fast-`, `-mini-260615`), BytePlus (`dreamina-seedance-2-0-mini-260615`), fal (endpoints t2v / i2v / r2v + `/fast`), Replicate (`bytedance/seedance-2.0`). Disponibilidade global/API ultramar "volátil" segundo https://github.com/Emily2040/seedance-2.0 (references/api-status.md, via raw). Docs oficiais ByteDance/BytePlus: **não lidas**. Existe também linha separada Seedance 2.5 (não aplicar estes números).
+**Disponibilidade e IDs (oficial BytePlus):** `dreamina-seedance-2-0-260128`, `-fast-260128`, `-mini-260615` na ModelArk (https://docs.byteplus.com/docs/en/modelark/seedance-2-0.md). Existe linha 2.5 separada (`dreamina-seedance-2-5-260628`, 30 s, mais referências): https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md — não aplicar os números dela ao 2.0. Também Dreamina/Jimeng (apps), fal e Replicate (Replicate: não verificado).
 
-**Parâmetros** (api-status.md do repo Emily2040, que cita arXiv model card e doc Ark; secundário): duração 4–15 s (Ark aceita -1 = modelo escolhe; default 5); nativo 480p/720p (1080p só em algumas plataformas; fal standard 480/720/1080, fast até 720p); `camera_fixed` NÃO suportado na série 2.0; áudio nativo duplo canal (fal: `generate_audio` default ligado); seed = reprodutibilidade, não trava; razões na fal: 21:9, 16:9, 4:3, 1:1, 3:4, 9:16, auto. Rostos reais em upload podem ser bloqueados. https://raw.githubusercontent.com/Emily2040/seedance-2.0/main/references/api-status.md
-- Referências: até 9 imagens (≤30 MB), 3 vídeos (mp4/mov, 2–15 s no total, ≤50 MB), 3 áudios (mp3/wav ≤15 s no total), máx. 12 arquivos; áudio exige ≥1 imagem ou vídeo. Fonte: https://raw.githubusercontent.com/dexhunter/seedance2-skill/main/SKILL.md (resume o manual da ByteDance).
-- Sintaxe: `@Image1`, `@Video1`, `@Audio1`, sempre com o papel: "@Image1 as the first frame", "@Image2 as the last frame", "reference @Video1's camera movement", "BGM references @Audio1" (dexhunter). Espaço ("@Image 1") varia por interface (WaveSpeed, via busca).
-- First/last frame via API: fal i2v `image_url` + `end_image_url`. Gateways: 1 imagem = first frame, 2 = first+last; se razões diferem, o first frame manda e o last é cortado (APIYI, via busca). Replicate: reference_images não combinam com first/last (via busca). Modos first/last e multimodal-reference são exclusivos em várias APIs.
+**Parâmetros 2.0 (oficial):**
+- Duração 4–15 s ou `-1` (modelo decide). Resolução: 480p, 720p, 1080p, 4k (4k só no 2.0 padrão; fast e mini não têm 1080p; mini/fast só 480/720). Ratios: 21:9, 16:9, 4:3, 1:1, 3:4, 9:16. Áudio: `generate_audio: true`. `seed` (ex.: 11) e `camera_fixed` aparecem na doc geral; se `camera_fixed` vale para a série 2.0: não verificado. Fonte: https://docs.byteplus.com/docs/en/modelark/seedance-2-0.md e https://docs.byteplus.com/docs/en/modelark/video-generation-tutorial.md
+- Referências no modo multimodal: 0–9 imagens, 0–3 vídeos, 0–3 áudios; "text + audio" e "só áudio" não são suportados. Rostos humanos reais não podem ser enviados diretamente (usar personagens digitais pré-prontos ou assets autorizados). Fonte: seedance-2-0.md acima.
+- **First/last frame (API ModelArk, exemplo oficial do tutorial):** array `content` com um item `text` (prompt), um `image_url` com `"role": "first_frame"` e outro com `"role": "last_frame"`; parâmetros `generate_audio`, `ratio`, `duration`, `watermark`. Exemplo oficial: "The girl in the frame says “Cheese” to the camera, with a 360-degree orbiting camera shot". Para a 2.5, `ratio` deve ser `adaptive`; para a 2.0 essa exigência não foi confirmada. Fonte: video-generation-tutorial.md.
+- **fal.ai (oficial, image-to-video):** `prompt`, `image_url` (primeiro frame), `end_image_url` (último frame, opcional), `resolution` (480p/720p default/1080p/4k), `duration` ("auto" ou 4–15), `aspect_ratio` (auto, 21:9…9:16), `generate_audio` (default true, mesmo custo), `bitrate_mode`, `codec`; a saída devolve `seed`. https://fal.ai/models/bytedance/seedance-2.0/image-to-video/llms.txt
+- **fal.ai reference-to-video:** `image_urls` (até 9, referenciar como @Image1…), vídeos (@Video1, até 3, 2–15 s no total), áudios (@Audio1, até 3, ≤15 s), máx. 12 arquivos, áudio exige ≥1 imagem ou vídeo. https://fal.ai/models/bytedance/seedance-2.0/reference-to-video/llms.txt
 
-**Estrutura de prompt:** sujeito/setup -> cena -> ação -> câmera -> timing -> transições/efeitos -> áudio -> estilo (dexhunter). Clipes >8–10 s: segmentos por tempo (0–3s, 3–6s…). Linha de "lock" no fim restaurando luz/posições, e linha final de som (Emily2040: https://github.com/Emily2040/seedance-2.0).
+**Sintaxe de referência no prompt (correção):** a doc oficial BytePlus usa "asset type + número" no texto: "Image 1", "Video 1", "Audio 1" (a contagem segue a ordem no array `content` por tipo), com exemplos que também usam `@Image 1`/`[Image 1]`. Asset ID não pode ser usado no prompt. Na fal, a sintaxe é `@Image1`. Em first/last frame via API o papel vem do `role`, não do prompt. Fonte: seedance-2-0.md e seedance-2-0-prompt-guide.md.
 
-**Guia first/last frame (Emily2040, https://github.com/Emily2040/seedance-2.0/blob/main/references/first-last-frame-guide.md):** o prompt NÃO re-descreve as imagens; cobre só transição, câmera, continuidade de luz, áudio e o que deve ficar fixo. Receita: (1) declarar first/last; (2) o que preservar; (3) transição estado A->B; (4) um caminho de movimento físico; (5) uma câmera (ou travada); (6) luz e continuidade; (7) som; (8) restrições (sem texto novo, sem watermark, sem mudar identidade). Técnica do "carrier": nomear um elemento que persiste (logo, silhueta, fonte de luz, posição de câmera) para esconder artefatos; casos difíceis: dividir em dois passes A->meio->B e unir. Marcado pelo autor como "observado em campo, teste antes".
+**Guia de prompt oficial (https://docs.byteplus.com/docs/en/modelark/seedance-2-0-prompt-guide.md):**
+- Fórmula avançada: sujeito preciso + detalhes de ação + cena/ambiente + luz e tom de cor + movimento de câmera + estilo visual + qualidade de imagem + restrições.
+- Estruture como storyboard "Shot 1 / Shot 2 / Shot 3" (câmera, ação/expressão, posição espacial, áudio). **Aviso oficial:** timing preciso (ex.: "0–3 s") é instável e forçar duração pode gerar resultado anormal. Isto corrige a recomendação de segmentos por tempo do template anterior.
+- Ações: específicas por parte do corpo, com amplitude/velocidade/força; preferir movimentos lentos, suaves e contínuos; evitar sprints, saltos grandes e rolamentos violentos; descrever a transição inercial entre ações; externalizar emoções em detalhes físicos.
+- Câmera: terminologia padrão ("medium shot, close-up, wide shot, slow push-in, smooth lateral tracking, fixed shot"). **Especifique só 1 tipo de movimento de câmera por plano**; push+pull+pan juntos aumentam a instabilidade.
+- Restrições: "keep it subtitle-free / avoid generating any text or subtitles", "do not generate a logo", "do not generate a watermark"; nos exemplos: "face remains stable without deformation; movements natural and smooth, no stutter or flicker".
+- Símbolos: música `( )`, efeito sonoro `< >`, diálogo `{ }` (marcar idioma se não for CN/EN), legendas `[ ]`. Evitar misturar idiomas no diálogo.
+- Assets: configuração recomendada 4–5 assets; não usar o limite máximo (conflito de estilo, sujeito borrado). Rosto: ID drift/troca de rosto se a referência for imagem mista ou com rosto pequeno; solução oficial: enviar close-up de rosto separado, sem outros elementos.
+- Texto na tela: suportado (slogans, legendas); preferir caracteres comuns.
+- Skill oficial de otimização de prompt da ModelArk: `sd2-pe` (catálogo de Skills da documentação, mencionada em seedance-2-0.md).
 
-**Vocabulário** (dexhunter): câmera — push in, pull back, pan, tilt, track, orbit, one-take, dolly zoom, whip pan, crane, POV, bird's eye; planos — extreme close-up a wide/establishing; estilo — "cinematic quality, film grain, shallow depth of field", "2.35:1, 24fps", "cool-warm contrast". Luz: sem seção dedicada na fonte.
+**Exemplos oficiais:** o prompt "Use the first-person POV framing from Video 1 throughout, and use Audio 1 as the background music throughout. First-person POV fruit tea promotional ad… opening frame is Image 1…" (seedance-2-0.md); os dois casos do prompt guide (dormitório e penhasco) com `Shot 1/2/3` e frase final de estilo e restrição.
 
-**Falhas e correções** (Emily2040 + dexhunter): sujeito morfa -> travar só âncoras de identidade e remover mudanças de estilo extras; logo/produto redesenhado -> câmera travada e dizer que só luz/clima muda; jump cut -> "continuous transition" + um caminho físico; caos de câmera -> travada ou um push-in lento; final não bate -> dizer que o last frame é o alvo final visual; instruções conflitantes ("static" + "orbit") evitar; muitas cenas em 4–5 s evitar; @ sem papel atribuído evitar. Texto legível/fala: não verificado.
-
-**Exemplo oficial-derivado (dexhunter):** "Extend @Video1 by 10 seconds. 0–4s: Sunlight slides across a ceramic mug through window blinds. Steam curls upward slowly. 5–10s: Camera pushes in gently on the mug until the screen fades to black. Sound: soft morning ambience, light clink of a spoon."
+**Falhas e fixes:** morph/identidade -> imagem de rosto isolada, descrições de 2–3 traços estáveis, menos assets (guia oficial). Logo/texto indesejado -> restrições explícitas (guia oficial). Instabilidade de câmera -> uma única câmera por plano (guia oficial). Fixes específicos de first/last (carrier, dois passes, "continuous transition", "último frame é o alvo") vêm do repo comunitário https://github.com/Emily2040/seedance-2.0/blob/main/references/first-last-frame-guide.md e são **não oficiais**.
 
 ## 3. Boas práticas gerais para first-last-frame
-(Fontes: Emily2040 first-last-frame-guide acima; EvoLink; o restante é síntese minha, não verificado em doc oficial.)
-1. Descreva movimento e transição, não os frames (as imagens já os definem).
-2. Frames compatíveis: mesma razão de aspecto, mesmo sujeito/cenário/lente/escala; diferenças grandes geram morph ou corte.
-3. Uma ação física e um movimento de câmera por plano; ou câmera travada.
-4. Declare o que fica inalterado ("keep everything else the same", "no identity change").
-5. Continuidade de luz explícita; nomeie um elemento "carrier".
-6. Duração adequada à distância entre frames (Omni: 3–10 s com 2 frames; Seedance 4–15 s). Mais curto = menos tempo para alucinar.
-7. Negativos: Omni aceita ("no text", reduzir referências, EvoLink); Seedance: usar restrições em linguagem natural no fim do prompt (sem campo negative_prompt documentado — não verificado).
-8. Itere: mude uma variável por tentativa; fixe seed quando disponível (Seedance: ajuda, não trava).
+- (Oficial Omni) Defina o que está no frame inicial, o caminho exato de câmera/transição e o que o frame final revela; peça "one continuous shot, no jump cuts".
+- (Oficial Seedance) Um movimento de câmera por plano; ações lentas e contínuas; especifique transições de inércia entre ações; ancore o sujeito com 2–3 traços estáveis; adicione restrições (sem legenda/logo/marca d'água; rosto estável).
+- (Comunitário/síntese, não oficial) O prompt descreve movimento e transição, não re-descreve as imagens; frames com mesma razão, lente, escala e iluminação compatíveis; duração proporcional à distância entre frames; nomear um elemento "carrier" que persiste; iterar mudando uma variável por vez.
+- Negativos: Seedance usa restrições em linguagem natural (oficial); campo `negative_prompt` não aparece nas docs lidas.
 
-## 4. Repositórios e skills (dados via GitHub search em 2026-11-15)
+## 4. Repositórios e skills (GitHub search, 2026-11-15)
 | Repo | Conteúdo | Cobre |
 |---|---|---|
-| https://github.com/dexhunter/seedance2-skill (4,5k★) | SKILL.md: limites, sintaxe @, estrutura, templates | Seedance 2.0 |
-| https://github.com/Emily2040/seedance-2.0 | Skill OS (~28 sub-skills), guia first/last, api-status, validadores | Seedance 2.0 (e nota sobre 2.5) |
-| https://github.com/songguoxs/seedance-prompt-skill (3k★) | Skill de prompts, em chinês | Seedance 2.0 |
-| https://github.com/LearnPrompt/awesome-seedance | 840+ casos, 27 templates, 79 skills | Seedance 2.0/2.5 |
-| https://github.com/ZeroLu/awesome-seedance ; https://github.com/YouMind-OpenLab/awesome-seedance-2-prompts | 2000+ prompts, guias de API e consistência | Seedance 2.0 |
-| https://github.com/Evolink-AI/awesome-gemini-omni-1.2-flash-API-guide-and-prompt | Guia de API, limites, prompts | Gemini Omni 1.2 Flash |
-| https://github.com/cnemri/awesome-gemini-omni | Lista de links oficiais (prompt guide DeepMind, Flow, Veo guide) | Gemini Omni |
+| https://github.com/dexhunter/seedance2-skill (4,5k★) | SKILL.md: limites, @, estrutura, templates (baseado no manual ByteDance) | Seedance 2.0 |
+| https://github.com/Emily2040/seedance-2.0 | Skill OS (~28 sub-skills), guia first/last, api-status | Seedance 2.0 |
+| https://github.com/songguoxs/seedance-prompt-skill | Skill de prompts (zh) | Seedance 2.0 |
+| https://github.com/LearnPrompt/awesome-seedance ; https://github.com/ZeroLu/awesome-seedance ; https://github.com/YouMind-OpenLab/awesome-seedance-2-prompts | Bibliotecas de prompts/skills | Seedance 2.0/2.5 |
+| https://github.com/Evolink-AI/awesome-gemini-omni-1.2-flash-API-guide-and-prompt | Guia de API, limites, prompts | Omni 1.2 Flash |
+| https://github.com/cnemri/awesome-gemini-omni | Links oficiais (prompt guide, model card, Flow) | Gemini Omni |
 | https://github.com/AtlasCloudAI/awesome-gemini-omni-prompts | Prompts Omni diários | Gemini Omni |
-| https://github.com/Rylaispirit/cinematic-video-prompt-skill | Skill: 700+ termos de câmera/luz/composição | Veo 3, Kling, Sora, Runway (Omni/Seedance: não verificado) |
+| https://github.com/Rylaispirit/cinematic-video-prompt-skill | Skill: 700+ termos de câmera/luz | Veo 3, Kling, Sora, Runway (Omni/Seedance não verificado) |
 | https://github.com/jnMetaCode/ai-shortfilm-prompts | Skill idéia->prompt, 21 gêneros | Sora, Kling, Veo, Seedance |
-| https://github.com/wuwangzhang1216/DirectorSKILL | Skill de shot list e prompts de keyframe/vídeo | multi-modelo (não verificado quais) |
-| https://github.com/ai-boost/awesome-image-video-prompts ; https://github.com/geekjourneyx/awesome-ai-video-prompts | Listas gerais de prompts/guias oficiais | multi-modelo |
+| https://github.com/wuwangzhang1216/DirectorSKILL | Skill de shot list e prompts de keyframe | multi-modelo (não verificado) |
+| https://github.com/ai-boost/awesome-image-video-prompts ; https://github.com/geekjourneyx/awesome-ai-video-prompts | Listas gerais | multi-modelo |
 | https://github.com/OSideMedia/higgsfield-ai-prompt-skill ; https://github.com/AKCodez/higgsfield-claude-skills | Skills Claude para Higgsfield | Seedance 2.0/2.5 |
+Oficial: skill `sd2-pe` na documentação ModelArk (Seedance 2.0).
 
 ## 5. Templates prontos
 
-### Gemini Omni 1.2 Flash (start + end frame, 3–10 s, 16:9 ou 9:16)
-(Estrutura Omni do EvoLink + receita first/last; sintaxe de passagem dos frames depende da plataforma — na API, envie imagem 1 = first, imagem 2 = last; não verificado.)
+### Gemini Omni 1.2 Flash (start + end frame, 3–10 s)
+Base: seção oficial "Specify first and last frames" + elementos do prompt guide. Na API/UI, envie imagem 1 como primeiro frame e imagem 2 como último (sintaxe exata na Gemini API: não verificado).
 ```
-[Duração: 8 s. Razão: 16:9. Áudio nativo.]
-Transição contínua do primeiro frame para o último frame, em um único plano.
-Ação: [UM movimento físico, ex.: a mulher se levanta e caminha até a janela].
-Câmera: [UMA move, ex.: dolly lento para frente / plano travado], enquadramento [plano médio].
-Luz: [fonte e continuidade, ex.: luz natural de fim de tarde, estável, sem mudança brusca].
-Estilo: [ex.: cinematográfico, 24 fps, profundidade de campo rasa].
-Áudio: [ambiente, diálogo entre aspas, ou silêncio].
-Mantenha inalterados: rosto, roupa, cenário, posição dos objetos. Não altere mais nada.
-O último frame é o estado final alvo. Sem texto novo na tela, sem marca d'água, sem cortes.
+[Duração 8 s, 16:9, áudio nativo]
+Plano inicial: [descreva o que está no primeiro frame em 1 frase: enquadramento, sujeito, luz].
+Transição: [movimento de câmera ou caminho exato, ex.: "the camera whip-pans to the side" / "slow push in" / "orbits 180 degrees"].
+Plano final revela: [o que o último frame mostra, em 1 frase].
+Ação: [UM movimento físico do sujeito].
+Luz e estilo: [fonte de luz, ex.: soft purple stage lights; cinematic, shallow depth of field].
+Áudio: [ambiente, música, diálogo entre aspas, ou silêncio].
+One continuous shot, no jump cuts. Keep everything else the same; no new text on screen.
 ```
 
-### Seedance 2.0 (start + end frame, 4–15 s)
+### Seedance 2.0 — via API ModelArk (first/last frame)
+`content`: [{type:text}, {image_url, role:"first_frame"}, {image_url, role:"last_frame"}], `generate_audio:true`, `duration` 4–15 (ou -1), `ratio` conforme necessário (para 2.5 é obrigatório `adaptive`; para 2.0 a confirmar). Na fal: `image_url` + `end_image_url`.
 ```
-@Image1 as the first frame. @Image2 as the last frame.
-Preserve: [sujeito, roupa, produto/logo, layout] exatamente como nas imagens.
-Transition: continuous, single shot, from [estado A] to [estado B]; carrier element: [logo / silhueta / fonte de luz].
-Motion: [um caminho físico, ex.: a mão levanta a xícara até o rosto].
-Camera: [slow push-in OU locked shot], [medium shot].
-0-3s: [início da ação]. 3-7s: [meio]. 7-10s: [chega ao estado do último frame].
-Lighting: [fonte, continuidade, ex.: warm window light, constant].
-Sound: [ambiente / SFX / diálogo "..." / no music].
-Constraints: no new text, no watermark, no identity change, no object redesign; the last image is the final visual target.
+[Prompt de texto]
+Shot 1: [Câmera: UM movimento, ex. slow push-in / fixed shot], [Sujeito: 2–3 traços estáveis] [ação lenta e contínua, com parte do corpo, velocidade e amplitude] from [estado do primeiro frame] to [estado do último frame], using the inertia of [movimento anterior] to transition naturally; [posição/espaço].
+Sound: (música ambiente suave) <som de efeito> {diálogo, se houver}.
+Lighting and style: [fonte de luz e tom de cor], HD, rich details, cinematic texture.
+Constraints: the character's face and body proportions stay stable without deformation; movements natural and smooth with no stutter or flicker; avoid generating any text or subtitles; do not generate a logo; do not generate a watermark.
 ```
-Na API (fal i2v): enviar `image_url` (início) e `end_image_url` (fim); não misturar com reference-to-video.
-
-## Fontes mais importantes
-- https://www.androidauthority.com/google-gemini-omni-1-2-flash-announced-3732209/ (anúncio, via busca)
-- https://deepmind.google/models/model-cards/gemini-omni-1-2-flash/ e https://deepmind.google/models/gemini-omni/prompt-guide/ (oficiais, NÃO lidos)
-- https://ai.google.dev/gemini-api/docs/omni.md.txt (oficial, NÃO lido)
-- https://github.com/Evolink-AI/awesome-gemini-omni-1.2-flash-API-guide-and-prompt
-- https://github.com/Emily2040/seedance-2.0 (+ references/first-last-frame-guide.md, api-status.md)
-- https://github.com/dexhunter/seedance2-skill
-- https://github.com/cnemri/awesome-gemini-omni
+Não usar marcações de tempo rígidas (0–3 s) como regra: o guia oficial diz que são instáveis. Se usar referências multimodais em vez de first/last, mencione "Image 1" etc. com o papel de cada asset (e lembre que first/last e omni reference são modos distintos na API).
 
 ## Verificação oficial (2026-11-15)
-**Resultado: não foi possível verificar contra as docs oficiais.** Após a liberação anunciada, ai.google.dev, deepmind.google, docs.byteplus.com e fal.ai continuaram sem resolver DNS (ENOTFOUND) nesta sandbox, inclusive em segunda tentativa. Nenhum fato acima foi alterado ou promovido a "confirmado"; todas as marcações "não verificado" e citações secundárias permanecem.
+**Correções em relação à versão anterior:**
+1. Sintaxe de referência: a doc BytePlus usa "Image 1 / Video 1 / Audio 1" (e `@Image 1` nos exemplos); `@Image1` sem espaço é a convenção da fal. First/last frame na API é por `role` (`first_frame`/`last_frame`), não por texto.
+2. Prompts com marcações de tempo (0–3 s…): o guia oficial os considera instáveis; removido do template Seedance.
+3. Seedance 2.0 agora lista 1080p e 4k (4k só no 2.0 padrão), ratios completos e `duration` 4–15 ou -1; antes só 480/720 nativo (secundário). Áudio default da fal: ligado (confirmado). Seed devolvido pela fal na saída (confirmado).
+4. A afirmação secundária "`camera_fixed` não suportado no 2.0" não foi confirmada nem refutada: marcada como não verificada.
+5. Omni 1.2 Flash: família, data (5/11/2026), canais (incl. YouTube, Workspace, Gemini Enterprise) e entradas incluindo áudio confirmados no model card oficial. A afirmação secundária "sem áudio como entrada" **conflita** com o model card (que lista áudio como entrada) e o guia oficial (exemplo com `<audio>`); corrigida.
+6. Existe seção oficial de first/last frame no guia do Omni, com exemplo verbatim, incorporada ao template.
+7. O limite "3–10 s com first+last" do Omni e as demais cifras de API seguem apenas em fonte secundária.
 
-Único dado novo (via resultado de busca, não leitura direta): a página oficial BytePlus ModelArk https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md (é do **Seedance 2.5**, não 2.0) indica que, na API, os papéis das imagens vão no array `content` com role `first_frame` / `last_frame`, e que `ratio` deve ser `adaptive` para manter a razão do primeiro frame. Isso é consistente com o exemplo do gateway APIYI para 2.0 (roles `first_frame`, `last_frame`, `reference_image`), mas a página oficial de 2.0 (ModelArk "Create video generation task") não foi lida. Os templates não foram alterados: o da Seedance continua com `@Image1/@Image2` no prompt e, em API BytePlus, deve-se também enviar as imagens em `content` com os roles acima (a confirmar).
-
-Ainda não verificado: sintaxe de first/last frame, seed, tags de referência e limites na Gemini API/Vertex; guia de prompt e model card oficiais do Gemini Omni 1.2 Flash; parâmetros oficiais BytePlus para Seedance 2.0; páginas de modelo da fal.
+**Ainda não verificado (bloqueado):** docs da Gemini API (aistudio.google.com/docs/omni) e Vertex AI: sintaxe de first/last frame, seed, limites de referência/duração/resolução e model ID oficiais; texto completo das limitações no model card do Omni Flash; parâmetros do first/last frame da Seedance 2.0 além do exemplo do tutorial (`ratio` obrigatório?), `camera_fixed` no 2.0; Replicate. Arquivos baixados: pasta scratchpad/docs da sessão.
