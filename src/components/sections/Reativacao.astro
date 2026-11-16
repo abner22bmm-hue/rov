@@ -1,7 +1,7 @@
 ---
 // "Quem sumiu, volta." (CAP. 04). Irmã do hero: título grande e pesado, subtítulo e o mesmo botão, por cima do último
-// quadro do vídeo S5 (uma andorinha voando e duas pousadas no fio), que o motor deixa parado no fundo.
-// Só o texto mora aqui; a coreografia do vídeo é do motor. O texto fica no céu livre (canto superior esquerdo).
+// quadro do vídeo S5 (andorinha frontal voando sobre nuvens e floresta), que o motor deixa parado no fundo.
+// Só o texto mora aqui; a coreografia do vídeo é do motor. O texto fica sobre as nuvens à esquerda (com véu e halos).
 import Secao from '../ui/Secao.astro';
 import Rotulo from '../ui/Rotulo.astro';
 import Titulo from '../ui/Titulo.astro';
@@ -51,16 +51,14 @@ const estilo = [fundoD ? `--fundo-d: url(${fundoD});` : '', fundoM ? `--fundo-m:
     --fg: var(--cloud);
     --fg-shadow: none;
     --leitura: rgba(4, 30, 62, 0.62);
-    /* v12: o véu deixou de ser uma caixa escura atrás do bloco inteiro (cobria a asa da andorinha). Agora é um clarão
-       navy bem esfumado: um ambiente fraco e, colado em cada texto que precisa, um halo da medida dele (em em, então
-       acompanha o tamanho da fonte). O mais leve que ainda passa AA no script de contraste (sobre o céu azul do quadro):
-       "volta." (laranja, 3:1) é o que pede mais; o parágrafo (4,5:1) um meio-termo; "Quem sumiu," quase nada. */
-    --veu-a: 0.22;
+    /* v13: sobre as nuvens claras do novo S5 final, mantemos o clarão navy esfumado ajustando o halo do título
+       ("Quem sumiu,") para passar 3:1 no script de contraste, sem caixa dura e preservando o recorte livre da ave. */
+    --veu-a: 0.28;
     --veu-recuo: -1.25rem -1rem -1rem -2rem;
     --veu-desfoque: 34px;
     --halo-volta: 0.9;
     --halo-sub: 0.56;
-    --halo-titulo: 0.06;
+    --halo-titulo: 0.45;
     position: relative;
     z-index: 0;
     display: flex;

@@ -1,5 +1,5 @@
 ---
-// Camada de anotações do croqui (seção "Como funciona"): pontos, linhas-guia, cotas, círculos tracejados,
+// Camada de anotações do croqui frontal (seção "Como funciona"): pontos, linhas-guia, cotas, círculos tracejados,
 // estrelas e anotações à mão, tudo em linha fina e por cima do fundo pintado pelo motor. É só decoração
 // (aria-hidden): o conteúdo está na lista ordenada da seção. Coordenadas em pixels do quadro (1920 × 1080);
 // o SVG usa preserveAspectRatio "slice", como o fundo em modo cover, e por isso as coordenadas caem no pássaro.
@@ -59,70 +59,60 @@ const ESTRELA = 'M0 -14Q1.8 -1.8 14 0Q1.8 1.8 0 14Q-1.8 1.8 -14 0Q-1.8 -1.8 0 -1
     ))
   }
 
-  {/* Os desenhos técnicos foram compostos em 2000 × 1116 e entram escalados (0,96) para o quadro de 1920 × 1080. */}
-  <g transform="scale(0.96)">
-  {/* Detalhe 1 (junto da etapa 01): esquema de asa, círculo e anotação. */}
+  {/* Detalhe 1 (junto da etapa 01, meio-esquerda livre): esquema de pena, mira tracejada e "análise de contexto". */}
   <g class="g-detalhe" data-detalhe="1">
-    <g transform="translate(0 -18)">
-    <path class="traco" pathLength="1" d="M392 500C420 470 480 440 540 424C520 452 470 484 420 508C408 509 398 506 392 500Z" />
-    <path class="traco fino" pathLength="1" d="M436 476L424 500M466 459L450 486M494 446L476 472M520 434L502 458" />
-    <circle class="tracejado" data-dash="5 6" stroke-dasharray="5 6" cx="368" cy="516" r="19" />
-    <path class="traco fino" pathLength="1" d="M358 516H378M368 506V526" />
-    <text class="nota" transform="rotate(-18 436 556)" x="436" y="556">
-      <tspan x="436">{nota.contexto[0]}</tspan><tspan x="448" dy="34">{nota.contexto[1]}</tspan>
+    <path class="traco" pathLength="1" d="M246 434C270 408 318 384 368 372C350 396 310 424 268 442C258 443 250 440 246 434Z" />
+    <path class="traco fino" pathLength="1" d="M282 414L272 435M306 400L294 423M330 389L316 411M352 380L338 400" />
+    <circle class="tracejado" data-dash="5 6" stroke-dasharray="5 6" cx="216" cy="450" r="17" />
+    <path class="traco fino" pathLength="1" d="M207 450H225M216 441V459" />
+    <text class="nota" transform="rotate(-12 268 474)" x="268" y="474">
+      <tspan x="268">{nota.contexto[0]}</tspan><tspan x="280" dy="31">{nota.contexto[1]}</tspan>
     </text>
-    <g transform="translate(338 570)"><g class="estrela"><path d={ESTRELA} /></g></g>
-    </g>
+    <g transform="translate(202 496)"><g class="estrela"><path d={ESTRELA} /></g></g>
   </g>
 
-  {/* Detalhe 2 (etapa 02): esquema da cabeça com cotas. */}
+  {/* Detalhe 2 (junto da etapa 02, acima da asa direita): cabeça em vista frontal/dorsal com cotas proporcionais (12.4 × 8.7). */}
   <g class="g-detalhe" data-detalhe="2">
-    <g transform="translate(-14 0)">
-    <path class="traco" pathLength="1" d="M1623 580C1619 538 1653 508 1697 508C1733 508 1755 528 1767 548L1805 556L1769 566C1757 594 1727 614 1685 612C1649 610 1625 600 1623 580Z" />
-    <path class="traco fino" pathLength="1" d="M1655 530C1685 520 1715 524 1745 540" />
-    <circle class="traco" pathLength="1" cx="1723" cy="546" r="6.5" />
-    <path class="traco fino" pathLength="1" d="M1623 478H1805M1623 468V488M1805 468V488" />
-    <text class="cota" x="1714" y="462" text-anchor="middle">{cotas.cabecaLargura}</text>
-    <path class="traco fino" pathLength="1" d="M1832 508V612M1822 508H1842M1822 612H1842" />
-    <text class="cota" x="1852" y="566">{cotas.cabecaAltura}</text>
-    <text class="nota" transform="rotate(-8 1660 662)" x="1660" y="662">
-      <tspan x="1660">{nota.arquitetura[0]}</tspan><tspan x="1676" dy="31">{nota.arquitetura[1]}</tspan>
+    <path class="traco" pathLength="1" d="M1146 199L1138 214C1108 220 1084 240 1084 262C1084 275 1106 286 1146 286C1186 286 1208 275 1208 262C1208 240 1184 220 1154 214Z" />
+    <path class="traco fino" pathLength="1" d="M1146 199V286M1110 250C1124 240 1168 240 1182 250" />
+    <circle class="traco" pathLength="1" cx="1116" cy="236" r="4.5" />
+    <circle class="traco" pathLength="1" cx="1176" cy="236" r="4.5" />
+    <path class="traco fino" pathLength="1" d="M1084 185H1208M1084 177V193M1208 177V193" />
+    <text class="cota" x="1146" y="170" text-anchor="middle">{cotas.cabecaLargura}</text>
+    <path class="traco fino" pathLength="1" d="M1226 199V286M1218 199H1234M1218 286H1234" />
+    <text class="cota" x="1244" y="249">{cotas.cabecaAltura}</text>
+    <text class="nota" transform="rotate(-7 1175 304)" x="1175" y="304">
+      <tspan x="1175">{nota.arquitetura[0]}</tspan><tspan x="1189" dy="28">{nota.arquitetura[1]}</tspan>
     </text>
-    </g>
   </g>
 
-  {/* Detalhe 3 (etapa 03): círculo tracejado no bico, estrelas, ângulo. */}
+  {/* Detalhe 3 (etapa 03): círculo tracejado na asa direita, ângulo 45° real e estrela no vão livre. */}
   <g class="g-detalhe" data-detalhe="3">
     <circle class="tracejado" data-dash="5 6" stroke-dasharray="5 6" cx={geo[2]!.ancora[0]} cy={geo[2]!.ancora[1]} r="46" />
-    <path class="traco fino" pathLength="1" d="M1326 942A50 50 0 0 1 1350 902M1306 942H1376" />
-    <text class="cota" x="1390" y="937">{cotas.angulo}</text>
-    <g transform="translate(1535 916)"><g class="estrela"><path d={ESTRELA} /></g></g>
+    <path class="traco fino" pathLength="1" d="M1155 628H1225M1155 628L1205 578M1195 628A40 40 0 0 0 1183 600" />
+    <text class="cota" x="1236" y="625">{cotas.angulo}</text>
+    <g transform="translate(1285 676)"><g class="estrela"><path d={ESTRELA} /></g></g>
   </g>
 
-  {/* Detalhe 4 (etapa 04): asa em planta com cota. */}
+  {/* Detalhe 4 (etapa 04, canto inferior esquerdo livre): pena com cota de largura e "agilidade e precisão". */}
   <g class="g-detalhe" data-detalhe="4">
-    <g transform="translate(22 282) scale(0.66)">
-    <path class="traco" pathLength="1" d="M312 985C350 960 430 925 520 912C490 940 420 972 350 992Z" />
-    <path class="traco fino" pathLength="1" d="M372 968L362 988M410 950L398 976M450 934L436 962M488 921L474 948" />
-    <path class="traco fino" pathLength="1" d="M312 892H520M312 882V902M520 882V902" />
-    <text class="cota" x="416" y="876" text-anchor="middle">{cotas.asa}</text>
-    <text class="nota" transform="rotate(-10 544 946)" x="544" y="946">
-      <tspan x="544">{nota.agilidade[0]}</tspan><tspan x="556" dy="30">{nota.agilidade[1]}</tspan>
+    <path class="traco" pathLength="1" d="M185 858C214 838 266 814 325 805C305 826 258 848 211 862Z" />
+    <path class="traco fino" pathLength="1" d="M225 846L218 860M252 833L244 851M279 822L270 841M305 813L295 831" />
+    <path class="traco fino" pathLength="1" d="M185 790H325M185 782V798M325 782V798" />
+    <text class="cota" x="255" y="776" text-anchor="middle">{cotas.asa}</text>
+    <text class="nota" transform="rotate(-9 342 840)" x="342" y="840">
+      <tspan x="342">{nota.agilidade[0]}</tspan><tspan x="352" dy="29">{nota.agilidade[1]}</tspan>
     </text>
-    </g>
   </g>
 
-  {/* Detalhe 5 (etapa 05): andorinha pequena em planta, com duas cotas. */}
+  {/* Detalhe 5 (etapa 05, canto inferior direito livre): andorinha frontal em planta com cotas de envergadura e comprimento (42.3 × 28.6). */}
   <g class="g-detalhe" data-detalhe="5">
-    <g transform="translate(-16 -116)">
-    <path class="traco" pathLength="1" d="M1650 928C1686 916 1714 922 1730 940C1746 922 1774 916 1810 928C1792 948 1764 958 1740 960L1738 984L1730 1000L1722 984L1720 960C1696 958 1668 948 1650 928Z" />
-    <path class="traco fino" pathLength="1" d="M1730 940V984" />
-    <path class="traco fino" pathLength="1" d="M1650 1012H1810M1650 1002V1022M1810 1002V1022" />
-    <text class="cota" x="1730" y="1042" text-anchor="middle">{cotas.envergadura}</text>
-    <path class="traco fino" pathLength="1" d="M1832 916V1000M1822 916H1842M1822 1000H1842" />
-    <text class="cota" x="1848" y="964">{cotas.corpo}</text>
-    </g>
-  </g>
+    <path class="traco" pathLength="1" d="M1560 746L1554 762C1524 766 1496 784 1476 802C1500 806 1530 804 1550 798L1552 820L1544 858L1560 830L1576 858L1568 820L1570 798C1590 804 1620 806 1644 802C1624 784 1596 766 1566 762Z" />
+    <path class="traco fino" pathLength="1" d="M1560 746V830" />
+    <path class="traco fino" pathLength="1" d="M1476 868H1644M1476 860V876M1644 860V876" />
+    <text class="cota" x="1560" y="892" text-anchor="middle">{cotas.envergadura}</text>
+    <path class="traco fino" pathLength="1" d="M1664 746V858M1656 746H1672M1656 858H1672" />
+    <text class="cota" x="1680" y="808">{cotas.corpo}</text>
   </g>
 </svg>
 
@@ -165,10 +155,10 @@ const ESTRELA = 'M0 -14Q1.8 -1.8 14 0Q1.8 1.8 0 14Q-1.8 1.8 -14 0Q-1.8 -1.8 0 -1
     letter-spacing: 0.04em;
   }
   .croqui-notas .nota {
-    fill: var(--croqui-linha);
+    fill: var(--croqui-texto);
     stroke: none;
     font-family: var(--font-script);
-    font-size: 38px;
+    font-size: 35px;
   }
   /* Marcadores do layout compacto: escondidos no layout largo. */
   .croqui-notas .g-marcador {

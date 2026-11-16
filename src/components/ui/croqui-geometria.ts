@@ -1,8 +1,8 @@
-// Geometria do croqui (seção "Como funciona"), em pixels do quadro de fundo: 1920 × 1080 (primeiro quadro do S5.mp4).
+// Geometria do croqui frontal (seção "Como funciona"), em pixels do quadro de fundo: 1920 × 1080 (primeiro quadro do S5.mp4).
 // O motor desenha o croqui em tela cheia, modo cover com object-position 50% 50% (o mesmo que
-// `background-size: cover; background-position: center`). Por isso um SVG com viewBox "0 0 2000 1116" e
+// `background-size: cover; background-position: center`). Por isso um SVG com viewBox "0 0 1920 1080" e
 // preserveAspectRatio "xMidYMid slice" cai exatamente sobre o pássaro. Os pontos abaixo foram medidos na imagem
-// (referencias/como-funciona-v12/S5-quadro0.png) e conferidos com um overlay.
+// (referencias/como-funciona-v12/S5-quadro0.png: eixo central x = 943, bico y = 216, asas x = 408..1481, cauda y = 983).
 
 export const IMG_L = 1920;
 export const IMG_A = 1080;
@@ -25,16 +25,16 @@ export interface GeoEtapa {
 }
 
 export const geo: readonly GeoEtapa[] = [
-  // 01 Diagnóstico: borda de ataque da asa de cima.
-  { ancora: [690, 310], compacta: [785, 400], rotulo: [311, 158], largura: 250, lado: 'direita', tituloL: 182 },
-  // 02 Construção: meio da asa de cima (cobertura).
-  { ancora: [920, 400], compacta: [915, 415], rotulo: [1040, 156], largura: 282, lado: 'esquerda', tituloL: 163 },
-  // 03 Teste guiado: ponta do bico (cabeça).
-  { ancora: [1148, 506], compacta: [1146, 505], rotulo: [1236, 484], largura: 294, lado: 'esquerda', tituloL: 182 },
-  // 04 Piloto: pluma inferior da cauda.
-  { ancora: [590, 800], compacta: [790, 655], rotulo: [206, 574], largura: 238, lado: 'direita', tituloL: 115 },
-  // 05 Aceite: ponta da asa de baixo.
-  { ancora: [1105, 840], compacta: [1085, 760], rotulo: [1244, 674], largura: 286, lado: 'esquerda', tituloL: 115 },
+  // 01 Diagnóstico: cabeça (lateral esquerda, bico em 943, 216).
+  { ancora: [912, 252], compacta: [943, 448], rotulo: [208, 156], largura: 270, lado: 'direita', tituloL: 182 },
+  // 02 Construção: asa esquerda (meio da asa estendida).
+  { ancora: [620, 445], compacta: [780, 475], rotulo: [195, 550], largura: 280, lado: 'direita', tituloL: 163 },
+  // 03 Teste guiado: asa direita (simétrica à asa esquerda).
+  { ancora: [1266, 445], compacta: [1106, 475], rotulo: [1435, 550], largura: 285, lado: 'esquerda', tituloL: 182 },
+  // 04 Piloto: pluma esquerda da cauda.
+  { ancora: [870, 845], compacta: [882, 742], rotulo: [515, 738], largura: 250, lado: 'direita', tituloL: 115 },
+  // 05 Aceite: pluma direita da cauda (simétrica à esquerda).
+  { ancora: [1016, 845], compacta: [1004, 742], rotulo: [1121, 738], largura: 250, lado: 'esquerda', tituloL: 115 },
 ];
 
 /** Altura estimada da linha do título dentro do rótulo, em pixels da imagem (SVG do servidor). */

@@ -195,8 +195,8 @@ for (let i = 0; i < linha.length; i++) {
   /* ---------- Título "Feito sob medida." ---------- */
   .como__bloco {
     position: absolute;
-    right: 3.2cqw;
-    top: max(4.75rem, calc(50cqh + (96 - 540) * var(--u)));
+    right: 2.4cqw;
+    top: max(4.75rem, calc(50cqh + (82 - 540) * var(--u)));
     width: clamp(14.5rem, calc(var(--u) * 415), 27.5rem);
   }
   .como__rotulo {
@@ -229,7 +229,7 @@ for (let i = 0; i < linha.length; i++) {
     width: fit-content;
     margin-top: -0.04em;
     padding: 0 0.1em 0.14em 0.04em;
-    color: var(--orange-cta);
+    color: var(--orange-text);
   }
   .como__medida-texto {
     display: block;
@@ -252,16 +252,9 @@ for (let i = 0; i < linha.length; i++) {
     pointer-events: none;
   }
 
-  /* O esquema da cabeça (detalhe 2: cotas 12.4 e 8.7) fica logo abaixo do bloco de título+apoio. Desce 82 px do
-     quadro (unidades do viewBox 1920×1080, como o resto do SVG), só deste grupo: as linhas e cotas continuam sendo
-     desenhadas pelo efeito (que anima os filhos, não o grupo). */
-  .como__camada :global(.croqui-notas .g-detalhe[data-detalhe='2']) {
-    transform: translateY(82px);
-  }
-
-  /* Frase de apoio (v12, aprovada pelo Tony): itálico serifado azul abaixo de "medida.". 5,9:1 sobre o papel. */
+  /* Frase de apoio (v12, aprovada pelo Tony): itálico serifado azul abaixo de "medida.". Passa AA sobre o papel. */
   .como__apoio {
-    margin: 0.35em 0 0;
+    margin: 0.25em 0 0;
     max-width: 22em;
     font-family: var(--font-display);
     font-style: italic;
