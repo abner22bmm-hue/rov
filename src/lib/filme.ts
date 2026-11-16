@@ -133,6 +133,11 @@ export function fundoEstaticoInicio(trecho: string, tela: 'desktop' | 'mobile' =
   return manifest?.chapters.find((c) => c.id === trecho)?.keyframeInicio?.[tela] ?? null;
 }
 
+/** URL do último quadro (keyframe) de um trecho pelo id (usado quando o trecho tem `section: null`, ex.: `S5b` para `#reativacao`). */
+export function fundoEstaticoTrecho(trecho: string, tela: 'desktop' | 'mobile' = 'desktop'): string | null {
+  return manifest?.chapters.find((c) => c.id === trecho)?.keyframe?.[tela] ?? null;
+}
+
 /** URL do fundo estático de uma seção: pôster do loop da seção, se houver; senão o keyframe de chegada. */
 export function fundoEstatico(secao: SectionId, tela: 'desktop' | 'mobile' = 'desktop'): string | null {
   const loop = loopDaSecao(secao);

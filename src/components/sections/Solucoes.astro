@@ -28,10 +28,10 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
 
     <ul class="sol__cards" aria-label={c.cardsRotulo}>
       {
-        c.cards.map((card, i) => {
+        c.cards.map((card) => {
           const destaque = 'destaque' in card && card.destaque === true;
           return (
-            <li class:list={['sol__item', { 'sol__item--destaque': destaque }]} data-entra data-entra-ordem={i + 1}>
+            <li class:list={['sol__item', { 'sol__item--destaque': destaque }]}>
               <article class="sol__card">
                 <div class="sol__topo">
                   <p class="sol__linha">{card.linha}</p>
@@ -48,7 +48,7 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
       }
     </ul>
 
-    <div class="sol__rodape" data-entra data-entra-ordem="4">
+    <div class="sol__rodape">
       <p class="sol__nota">{c.nota}</p>
       <Botao href="#contato" variante="principal" class="sol__cta">{c.botao}</Botao>
     </div>
@@ -236,11 +236,6 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
   @media (max-width: 819px) {
     .sol {
       padding-bottom: 2rem;
-    }
-    .sol__rotulo {
-      position: absolute;
-      top: 5.5rem;
-      left: var(--gutter);
     }
     .sol__cards {
       gap: 1.25rem;

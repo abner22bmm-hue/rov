@@ -26,6 +26,7 @@ const registros: Registro[] = [
   { seletor: '[data-meio-tom]', carregar: () => import('./halftone-clouds') },
   { seletor: '[data-handwrite]', carregar: () => import('./handwrite') },
   { seletor: '[data-croqui-anotacoes]', carregar: () => import('./croqui-anotacoes') },
+  { seletor: '[data-voo-continuo]', carregar: () => import('./voo-continuo') },
   { seletor: '#perguntas .lista', carregar: () => import('./faq-parallax') },
   { seletor: 'form[data-constelacao]', carregar: () => import('./constellation-form') },
   { seletor: 'form[data-constelacao]', carregar: () => import('./formulario') },

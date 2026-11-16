@@ -57,11 +57,12 @@ const ordem: Item[] = [
   { secao: 'problema', id: 'problema', comp: Problema, zona: false },
   { secao: 'rov-faz', id: 'a-rov', comp: RovFaz, zona: false, faixaFechar: true },
   { secao: 'modulos', id: 'modulos', comp: Modulos, zona: false, respiroDepois: true },
-  // "Como funciona" segura o quadro 0 do S5 (o croqui) enquanto está presa; o S5 toca depois dela. A zona do S5 chega em "Reativação".
-  { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona, zona: 'reativacao' },
-  { secao: 'reativacao', id: 'reativacao', comp: Reativacao, zona: false },
-  // A andorinha sobe pelo scroll (S6, quadros 160–432 do S5 estendido) em cima de uma zona vazia; "Soluções" fica sobre o último quadro.
-  { secao: 'solucoes', id: 'solucoes', comp: Solucoes, zona: false, zonaVaziaAntes: true },
+  // "Como funciona" segura o quadro 0 do S5 (o croqui) enquanto está presa; do início do rasgo do papel até "VOE MAIS ALTO"
+  // o filme (S5 → S5b → S6) corre continuamente com "Reativação" e os blocos do voo nas nuvens por cima, numa única zona.
+  { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona, zona: 'solucoes' },
+  { secao: 'reativacao', id: 'reativacao', comp: Reativacao, zona: 'solucoes' },
+  // "Soluções" fica logo depois da zona do S5/S5b/S6, alinhada ao topo sobre o último quadro parado ("VOE MAIS ALTO").
+  { secao: 'solucoes', id: 'solucoes', comp: Solucoes, zona: false },
   { secao: 'por-que', id: 'por-que', comp: PorQue },
   { secao: 'por-que', id: 'prova', comp: Prova },
   { secao: 'pra-quem', id: 'pra-quem', comp: PraQuem },
@@ -69,11 +70,13 @@ const ordem: Item[] = [
   { secao: 'contato', id: 'contato', comp: Contato },
 ];
 
-// Agrupa itens vizinhos da mesma `secao`: eles dividem o mesmo trecho de vídeo (por-que + prova, pra-quem + perguntas).
+// Agrupa itens vizinhos da mesma `secao` ou que compartilham a mesma `zona` (como-funciona + reativacao em S5,S5b,S6;
+// por-que + prova; pra-quem + perguntas).
 const grupos: { secao: SectionId; itens: Item[] }[] = [];
 for (const item of ordem) {
   const ultimo = grupos[grupos.length - 1];
-  if (ultimo && ultimo.secao === item.secao) ultimo.itens.push(item);
+  const mesmaZona = item.zona !== undefined && item.zona !== false && ultimo?.itens[0]?.zona === item.zona;
+  if (ultimo && (ultimo.secao === item.secao || mesmaZona)) ultimo.itens.push(item);
   else grupos.push({ secao: item.secao, itens: [item] });
 }
 
@@ -156,10 +159,12 @@ function estiloDaZona(z: ZonaDeViagem): string {
         ) : null;
         const respiro = grupo.itens[grupo.itens.length - 1]!.respiroDepois ? <div class="respiro-faixa" aria-hidden="true" /> : null;
         if (!zona) return <>{faixa}{subida}{itens}{respiro}</>;
+        const fimTopo = zona.chegaEm === 'solucoes';
+        const precisaEspacoFilme = zona.filmeVh > 0 && primeiro.zona !== undefined && !grupo.itens.some((x) => x.secao === 'reativacao');
         return (
-          <div class="zona zona--trecho" data-zona={zona.trechos} style={estiloDaZona(zona)}>
+          <div class="zona zona--trecho" data-zona={zona.trechos} data-zona-fim={fimTopo ? 'topo' : undefined} style={estiloDaZona(zona)}>
             {itens}
-            {zona.filmeVh > 0 && primeiro.zona !== undefined && <div class="zona__filme" style={`--filme-vh: ${zona.filmeVh}vh`} aria-hidden="true" />}
+            {precisaEspacoFilme && <div class="zona__filme" style={`--filme-vh: ${zona.filmeVh}vh`} aria-hidden="true" />}
           </div>
         );
       })
@@ -261,6 +266,7 @@ function estiloDaZona(z: ZonaDeViagem): string {
     height: var(--filme-vh);
   }
   :global(html.motor-ativo) .zona--trecho {
+    display: flow-root;
     position: relative;
     box-sizing: border-box;
     min-height: var(--altura-min);
