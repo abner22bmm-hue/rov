@@ -121,49 +121,61 @@ export const chapters: ChapterConfig[] = [
   },
   // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
   // loop L3 (a mesa); depois dele vem o S5.
-  // v13 (croqui frontal, 16/11/2026): UM arquivo, `S5.mp4` (1920×1080, 30 fps, 17,10 s, 513 quadros), montado com:
-  //  - `novos/S5-croqui-frontal.mp4` (24 fps → 30 fps, 8,03 s, quadros 0–240; a versão anterior de perfil está em
-  //    assets/videos/versao-anterior/v12b/S5.mp4): croqui frontal centralizado → o papel rasga no centro → andorinha real
-  //    sobre nuvens e floresta (quadro 240 limpo);
-  //  - crossfade `xfade=fade` de 0,4 s (quadros 240–252) para os quadros 160–432 do S5 anterior (273 quadros, 9,10 s).
-  // Dividido por configuração (`recorte`, sem cortar o arquivo) no quadro **240** (8,00 s):
-  //  - S5 = quadros 0–240 (241 quadros, 8,03 s): quadro 0 = fundo de "Como funciona" (`iniciaEm`); quadro 240 = fundo parado
-  //    de "Reativação" (andorinha frontal sobre nuvens e floresta, quadro limpo antes do crossfade).
-  //  - S6 = quadros 240–512 (273 quadros, 9,10 s): inicia no mesmo quadro 240 (emenda contínua), faz o crossfade de 0,4 s para
-  //    a andorinha subindo pelas nuvens até o bando "VOE MAIS ALTO" (embutido no vídeo, exceção à regra 2 pedida pelo Tony).
-  //    O 512 é o fundo parado de "Soluções".
-  // 30 fps nativo nas duas telas; ritmo de 85 vh por segundo. Sem emenda: o 1º quadro do S5 é o papel puro.
-  // Foco 50 % / 50 % nos dois: é o contrato do croqui (cover centralizado) e não pode mudar na emenda S5 → S6 (o recorte do celular
-  // saltaria). O papel claro domina até o rasgo atingir ~50 % da tela (quadro ~133 de 192 a 24 fps ≈ 5,54 s / 8,03 s ≈ progresso 0,70).
+  // v13 (Briefing 2 — voo nas nuvens, 16/11/2026): UM arquivo, `S5.mp4` (1920×1080, 30 fps, 25,10 s, 753 quadros), montado com:
+  //  - `novos/S5-croqui-frontal.mp4` (crop 2 px inferior, 24 fps, 193 quadros: 0–192) +
+  //  - `novos/S5b-voo-nuvens.mp4` (crop 2 px inferior, 24 fps, 192 quadros: 1–192, removendo o quadro 0 duplicado na junção),
+  //    convertidos juntos a 30 fps (481 quadros: 0–480, 16,03 s), emenda direta sem crossfade no quadro 240;
+  //  - crossfade `xfade=fade` de 0,4 s (quadros 480–492) para os quadros 160–432 do S5 anterior (273 quadros, 9,10 s).
+  // Dividido por configuração (`recorte`, sem cortar o arquivo) em uma única zona de viagem contínua (`S5,S5b,S6` → `solucoes`):
+  //  - S5  = quadros 0–240 (241 quadros, 8,03 s): quadro 0 = fundo de "Como funciona" (`iniciaEm`), rasgo do papel e
+  //          andorinha frontal sobre nuvens e floresta; segue sem parar para o S5b (`section: null`).
+  //  - S5b = quadros 240–480 (241 quadros, 8,03 s): emenda contínua no quadro 240; a andorinha vira de lado e voa para a
+  //          direita sobre o mar de nuvens até o quadro 480 (limpo, antes do crossfade). Segue para o S6 (`section: null`).
+  //  - S6  = quadros 480–752 (273 quadros, 9,10 s): inicia no quadro 480 (emenda contínua), faz o crossfade de 0,4 s para a
+  //          subida pelo céu azul até o bando "VOE MAIS ALTO" (embutido no vídeo, exceção à regra 2). O quadro 752 é o fundo
+  //          parado de "Soluções".
+  // 30 fps nativo nas duas telas; ritmo de 60 vh por segundo (~1510 vh de viagem com conteúdo contínuo por cima).
+  // Foco 50 % / 50 % nos três: é o contrato do croqui (cover centralizado) e não pode saltar nas emendas.
+  // Tema: o papel e as nuvens claras do S5 e do S5b têm luminância alta no topo sob o header (0,42–0,72 → `dark-on-light`);
+  // o S6 começa herdando `dark-on-light` durante o crossfade e a nuvem do meio (`temaAnterior`) e vira `light-on-dark` no céu azul até "Soluções".
   {
     id: 'S5',
-    section: 'reativacao',
+    section: null,
     placeholderSeconds: 8.03,
     focus: [0.5, 0.5],
     fps: 'nativo',
     recorte: { de: 0, ate: 240 },
-    vhPorSegundo: 85,
+    vhPorSegundo: 60,
     semEmenda: true,
     keyframeInicio: true,
     iniciaEm: '[data-croqui-fim]',
     loopInicio: 'L3',
-    temaAte: { tema: 'dark-on-light', ate: 0.7 },
+    theme: 'dark-on-light',
+    temaAte: { tema: 'dark-on-light', ate: 0.5 },
   },
-  // O céu azul do fim do vídeo tem nuvens claras e a luminância média passaria do limite do pipeline: o tema (links do header
-  // brancos) é fixo em light-on-dark, da "Reativação" até "Soluções".
+  {
+    id: 'S5b',
+    arquivo: 'S5',
+    recorte: { de: 240, ate: 480 },
+    section: null,
+    placeholderSeconds: 8.03,
+    focus: [0.5, 0.5],
+    fps: 'nativo',
+    vhPorSegundo: 60,
+    semEmenda: true,
+    theme: 'dark-on-light',
+  },
   {
     id: 'S6',
     arquivo: 'S5',
-    recorte: { de: 240, ate: 512 },
+    recorte: { de: 480, ate: 752 },
     section: 'solucoes',
     placeholderSeconds: 9.1,
     focus: [0.5, 0.5],
     fps: 'nativo',
-    vhPorSegundo: 85,
+    vhPorSegundo: 60,
     semEmenda: true,
     theme: 'light-on-dark',
-    // O quadro 240 segue parado até a "Reativação" sair inteira da tela (o marco fica no topo da zona vazia, index.astro).
-    iniciaEm: '[data-subida-ini]',
   },
   { id: 'S7', section: 'por-que', placeholderSeconds: 8 },
   { id: 'S8', section: 'pra-quem', placeholderSeconds: 8 },
