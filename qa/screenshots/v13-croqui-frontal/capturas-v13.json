@@ -1,0 +1,113 @@
+[
+  {
+    "perfil": "1920x1080",
+    "item": "como-funciona-inicio",
+    "y": 27019,
+    "prog": 0.09
+  },
+  {
+    "perfil": "1920x1080",
+    "item": "como-funciona-meio",
+    "y": 28496,
+    "prog": 0.45
+  },
+  {
+    "perfil": "1920x1080",
+    "item": "como-funciona-fim",
+    "y": 30015,
+    "prog": 0.82
+  },
+  {
+    "perfil": "1920x1080",
+    "item": "reativacao",
+    "y": 39296
+  },
+  {
+    "perfil": "1920x1080",
+    "item": "s6-meio-subida",
+    "y": 44470
+  },
+  {
+    "perfil": "1440x900",
+    "item": "como-funciona-inicio",
+    "y": 22620,
+    "prog": 0.09
+  },
+  {
+    "perfil": "1440x900",
+    "item": "como-funciona-meio",
+    "y": 23851,
+    "prog": 0.45
+  },
+  {
+    "perfil": "1440x900",
+    "item": "como-funciona-fim",
+    "y": 25116,
+    "prog": 0.82
+  },
+  {
+    "perfil": "1440x900",
+    "item": "reativacao",
+    "y": 32851
+  },
+  {
+    "perfil": "1440x900",
+    "item": "s6-meio-subida",
+    "y": 37159
+  },
+  {
+    "perfil": "1440x900",
+    "item": "crossfade-s6-p00",
+    "y": 33239,
+    "tipo": "viagem",
+    "trecho": "S6",
+    "prog": 0,
+    "lumaCentro": 101
+  },
+  {
+    "perfil": "1440x900",
+    "item": "crossfade-s6-p02",
+    "y": 33819,
+    "tipo": "viagem",
+    "trecho": "S6",
+    "prog": 0.020123493071440082,
+    "lumaCentro": 155
+  },
+  {
+    "perfil": "1440x900",
+    "item": "crossfade-s6-p04",
+    "y": 33959,
+    "tipo": "viagem",
+    "trecho": "S6",
+    "prog": 0.04022352398279516,
+    "lumaCentro": 219
+  },
+  {
+    "perfil": "390x844",
+    "item": "como-funciona-inicio",
+    "y": 21940,
+    "prog": 0.09
+  },
+  {
+    "perfil": "390x844",
+    "item": "como-funciona-meio",
+    "y": 23095,
+    "prog": 0.45
+  },
+  {
+    "perfil": "390x844",
+    "item": "como-funciona-fim",
+    "y": 24281,
+    "prog": 0.82
+  },
+  {
+    "perfil": "390x844",
+    "item": "reativacao",
+    "y": 31535
+  },
+  {
+    "perfil": "390x844",
+    "item": "s6-meio-subida",
+    "y": 35587
+  }
+]

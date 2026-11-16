@@ -13,6 +13,7 @@ const PERFIS = [
   { nome: 'd1892x912', width: 1892, height: 912, isMobile: false, hasTouch: false },
   { nome: 'd1440x900', width: 1440, height: 900, isMobile: false, hasTouch: false },
   { nome: 'd1366x768', width: 1366, height: 768, isMobile: false, hasTouch: false },
+  { nome: 'd1280x800', width: 1280, height: 800, isMobile: false, hasTouch: false },
   { nome: 'd1280x720', width: 1280, height: 720, isMobile: false, hasTouch: false },
   { nome: 'm390x844', width: 390, height: 844, isMobile: true, hasTouch: true },
   { nome: 'm360x780', width: 360, height: 780, isMobile: true, hasTouch: true },
@@ -225,8 +226,8 @@ try {
     await ctx.close();
   }
 
-  // Checagem extra com prefers-reduced-motion: reduce em 1440×900 e 390×844
-  for (const p of [PERFIS[2], PERFIS[5]]) {
+  // Checagem extra com prefers-reduced-motion: reduce em 1440×900, 1280×720 e 390×844
+  for (const p of PERFIS.filter((x) => ['d1440x900', 'd1280x720', 'm390x844'].includes(x.nome))) {
     const ctx = await browser.newContext({
       viewport: { width: p.width, height: p.height },
       isMobile: p.isMobile,
