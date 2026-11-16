@@ -74,6 +74,7 @@ async function capturas(browser, nome, p) {
   const apar = filtro((x) => x.tipo === 'loop' && x.ap !== null);
   const papel = filtro((x) => x.sent === 'saida' && x.trecho === 'S5');
   const S5 = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S5' && !x.sent);
+  const S5b = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S5b' && !x.sent);
   const S6 = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S6' && !x.sent);
   const saidaHero = filtro((x) => x.sent === 'saida' && x.trecho === 'S1');
   const add = (rotulo, y, extra = {}) => pontos.push({ rotulo, y: Math.round(y), ...extra });
@@ -101,9 +102,10 @@ async function capturas(browser, nome, p) {
   add('12-S5-meio-papel-rasgando', perto(S5, (x) => x.prog, 0.3).y);
   add('13-S5-fim-do-papel', perto(S5, (x) => x.prog, 0.6).y);
   const yRea = await page.evaluate(() => window.__f.pos('#reativacao'));
-  add('14-reativacao-sobre-o-quadro-final', yRea + p.viewport.height * 0.1, { ancora: '#reativacao' });
-  add('15-subida-S6-inicio', perto(S6, (x) => x.prog, 0.08).y);
-  add('16-subida-S6-meio', perto(S6, (x) => x.prog, 0.5).y);
+  add('14-reativacao-sobre-o-S5', yRea + p.viewport.height * 0.15, { ancora: '#reativacao' });
+  add('15-voo-nuvens-S5b', perto(S5b, (x) => x.prog, 0.5).y);
+  add('15b-subida-S6-inicio', perto(S6, (x) => x.prog, 0.08).y);
+  add('16-subida-S6-meio', perto(S6, (x) => x.prog, 0.55).y);
   add('17-subida-S6-letreiro', perto(S6, (x) => x.prog, 0.92).y);
   const ySol = await page.evaluate(() => window.__f.pos('#solucoes'));
   add('18a-solucoes-topo-alinhado', ySol, { ancora: '#solucoes' });
@@ -122,18 +124,20 @@ async function capturas(browser, nome, p) {
   // zonas (altura em vh) e sentinelas
   info.zonas = await page.evaluate(() => [...document.querySelectorAll('[data-zona]')].map((z) => ({ zona: z.dataset.zona, vh: +(z.offsetHeight / innerHeight * 100).toFixed(0) })));
   info.faixas = await page.evaluate(() => ({ fechar: document.querySelector('[data-faixa="fechar"]')?.offsetHeight / innerHeight * 100, como: document.querySelector('#como-funciona')?.offsetHeight / innerHeight * 100 }));
-  // Conferências do fluxo (falham o teste): Reativação parada no último quadro do S5, Soluções parada no último do S6 e a
-  // subida do S6 de fato andando; tema claro-sobre-escuro (links brancos) da Reativação até Soluções.
+  // Conferências do fluxo (falham o teste): S5 → S5b → S6 contínuos em viagem (sem parar na Reativação),
+  // Soluções parada no último quadro do S6 (752, "VOE MAIS ALTO") e tema coerente com papel/nuvens vs céu azul.
   const por = (r) => pontos.find((x) => x.rotulo === r);
   const falhas = [];
   const exige = (ok, msg) => { if (!ok) falhas.push(msg); };
-  exige(por('14-reativacao-sobre-o-quadro-final').estado.tipo === 'parado' && por('14-reativacao-sobre-o-quadro-final').estado.trecho === 'S5', 'Reativação deveria estar parada no último quadro do S5');
+  exige(por('14-reativacao-sobre-o-S5').estado.tipo === 'viagem' && por('14-reativacao-sobre-o-S5').estado.trecho === 'S5', 'Reativação deve correr sobre o S5 em viagem');
+  exige(por('15-voo-nuvens-S5b').estado.tipo === 'viagem' && por('15-voo-nuvens-S5b').estado.trecho === 'S5b', 'voo nas nuvens deveria ser viagem do S5b');
   exige(por('18-solucoes-sobre-o-quadro-final').estado.tipo === 'parado' && por('18-solucoes-sobre-o-quadro-final').estado.trecho === 'S6', 'Soluções deveria estar parada no último quadro do S6');
   // Contrato do Solucoes: com o último quadro parado, o topo da seção #solucoes está no topo da tela.
-  exige(por('18a-solucoes-topo-alinhado').estado.tipo === 'parado' && por('18a-solucoes-topo-alinhado').estado.trecho === 'S6', 'em #solucoes alinhada ao topo o quadro 432 deveria estar parado');
+  exige(por('18a-solucoes-topo-alinhado').estado.tipo === 'parado' && por('18a-solucoes-topo-alinhado').estado.trecho === 'S6', 'em #solucoes alinhada ao topo o quadro 752 deveria estar parado');
   exige(Math.abs(por('18a-solucoes-topo-alinhado').topoSolucoes) <= 1, `topo de #solucoes a ${por('18a-solucoes-topo-alinhado').topoSolucoes}px do topo da tela (esperado 0)`);
-  for (const r of ['15-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro']) exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S6', `${r} deveria ser viagem do S6`);
-  for (const r of ['14-reativacao-sobre-o-quadro-final', '15-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro', '18a-solucoes-topo-alinhado', '18-solucoes-sobre-o-quadro-final', '19-solucoes-cards-rolando']) exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark, links brancos)`);
+  for (const r of ['15b-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro']) exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S6', `${r} deveria ser viagem do S6`);
+  for (const r of ['14-reativacao-sobre-o-S5', '15-voo-nuvens-S5b', '15b-subida-S6-inicio']) exige(por(r).tema === 'dark-on-light', `${r}: tema ${por(r).tema} (esperado dark-on-light sobre nuvens claras)`);
+  for (const r of ['16-subida-S6-meio', '17-subida-S6-letreiro', '18a-solucoes-topo-alinhado', '18-solucoes-sobre-o-quadro-final', '19-solucoes-cards-rolando']) exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark, links brancos)`);
   exige(por('00b-S1-logo-apos-a-saida').estado.trecho === 'S1' && por('00b-S1-logo-apos-a-saida').estado.tipo === 'viagem', 'logo após a saída do hero deveria estar no S1');
   info.falhas = falhas;
   if (falhas.length) process.exitCode = 1;
@@ -155,6 +159,7 @@ async function volta(browser, nome, p) {
     'aparecer-0.5': perto(f((x) => x.tipo === 'loop' && x.ap > 0 && x.ap < 1), (x) => x.ap, 0.5).y,
     'papel-0.5': perto(f((x) => x.sent === 'saida' && x.trecho === 'S5'), (x) => x.tp, 0.5).y,
     'S5-0.4': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S5' && !x.sent), (x) => x.prog, 0.4).y,
+    'S5b-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S5b' && !x.sent), (x) => x.prog, 0.5).y,
     'S6-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S6' && !x.sent), (x) => x.prog, 0.5).y,
   };
   const foto = async () => {

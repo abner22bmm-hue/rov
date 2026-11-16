@@ -1,0 +1,486 @@
+{
+  "total": 148,
+  "falhas": [],
+  "piores": [
+    {
+      "tela": "desktop",
+      "y": 25732,
+      "txt": "Quero meu agente",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 27101,
+      "txt": "CAP. 04 — REATIVAÇÃO",
+      "cr": 10.22,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 27101,
+      "txt": "Quem sumiu,",
+      "cr": 5.34,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 27101,
+      "txt": "volta.",
+      "cr": 3.24,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 27101,
+      "txt": "O agente chama de volta os clientes que ",
+      "cr": 6.6,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 29840,
+      "txt": "Agentes de IA no WhatsApp",
+      "cr": 6.1,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 29840,
+      "txt": "Feito sob medida, não robô genérico.",
+      "cr": 14.33,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 29840,
+      "txt": "Cada agente é construído para o seu negó",
+      "cr": 14.35,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 33948,
+      "txt": "Gente de verdade por trás.",
+      "cr": 6.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 33948,
+      "txt": "Quem constrói o seu agente é quem atende",
+      "cr": 14.73,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 33948,
+      "txt": "Atendemos de Uberlândia-MG, com acompanh",
+      "cr": 14.1,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 38057,
+      "txt": "Três formas de começar",
+      "cr": 6.38,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 38057,
+      "txt": "Escolha por onde começar.",
+      "cr": 14.96,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Para quem quer captar e atender sem deix",
+      "cr": 5.81,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "CAP. 05 — SOLUÇÕES",
+      "cr": 7.41,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Linha 1",
+      "cr": 6.12,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Site",
+      "cr": 14.53,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Um site premium, rápido e pensado para t",
+      "cr": 5.9,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Para quem precisa de uma presença profis",
+      "cr": 5.81,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Linha 2",
+      "cr": 6.34,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Mais completo",
+      "cr": 15.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Site + Agente",
+      "cr": 14.77,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "O site leva o cliente para o WhatsApp e ",
+      "cr": 5.75,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Linha 3",
+      "cr": 6.19,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Agente",
+      "cr": 14.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Agente de atendimento no seu WhatsApp + ",
+      "cr": 5.68,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Para quem já tem site e quer parar de pe",
+      "cr": 5.69,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Os valores são definidos no diagnóstico,",
+      "cr": 14.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39426,
+      "txt": "Agendar diagnóstico",
+      "cr": 3.44,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 25732,
+      "txt": "CAP. 04 — REATIVAÇÃO",
+      "cr": 10.23,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 25732,
+      "txt": "Quem sumiu,",
+      "cr": 5.28,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 25732,
+      "txt": "volta.",
+      "cr": 3.29,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 25732,
+      "txt": "O agente chama de volta os clientes que ",
+      "cr": 7.96,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 25732,
+      "txt": "Quero meu agente",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 28471,
+      "txt": "Agentes de IA no WhatsApp",
+      "cr": 5.96,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39426,
+      "txt": "Feito sob medida, não robô genérico.",
+      "cr": 9.12,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39426,
+      "txt": "Cada agente é construído para o seu negó",
+      "cr": 7.4,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 33948,
+      "txt": "Gente de verdade por trás.",
+      "cr": 6.14,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 33948,
+      "txt": "Quem constrói o seu agente é quem atende",
+      "cr": 14.55,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 33948,
+      "txt": "Atendemos de Uberlândia-MG, com acompanh",
+      "cr": 14.56,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 35318,
+      "txt": "Três formas de começar",
+      "cr": 6.14,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 35318,
+      "txt": "Escolha por onde começar.",
+      "cr": 14.55,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Para quem quer captar e atender sem deix",
+      "cr": 5.83,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "CAP. 05 — SOLUÇÕES",
+      "cr": 6.71,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Linha 1",
+      "cr": 5.18,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Site",
+      "cr": 12.48,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Um site premium, rápido e pensado para t",
+      "cr": 5.52,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Para quem precisa de uma presença profis",
+      "cr": 5.75,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Linha 2",
+      "cr": 6.33,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Mais completo",
+      "cr": 15.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Site + Agente",
+      "cr": 14.54,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "O site leva o cliente para o WhatsApp e ",
+      "cr": 5.83,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Linha 3",
+      "cr": 6.28,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Agente",
+      "cr": 14.74,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Agente de atendimento no seu WhatsApp + ",
+      "cr": 5.95,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38057,
+      "txt": "Para quem já tem site e quer parar de pe",
+      "cr": 5.94,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39426,
+      "txt": "Risco baixo para você.",
+      "cr": 8.12,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39426,
+      "txt": "Uma parte na contratação e o restante só",
+      "cr": 7.38,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39426,
+      "txt": "Tudo no seu nome.",
+      "cr": 8.21,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39426,
+      "txt": "Conta e número do WhatsApp Business fica",
+      "cr": 7.47,
+      "meta": 4.5,
+      "regra": "fundo"
+    }
+  ]
+}

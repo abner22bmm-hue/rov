@@ -1,0 +1,2615 @@
+{
+  "total": 1107,
+  "falhas": [
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Soluções",
+      "cr": 3.58,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Como funciona",
+      "cr": 3.01,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Perguntas",
+      "cr": 2.98,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Contato",
+      "cr": 2.22,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "21:48",
+      "cr": 3.52,
+      "meta": 4.5,
+      "regra": "fundo"
+    }
+  ],
+  "piores": [
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Soluções",
+      "cr": 3.58,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Como funciona",
+      "cr": 3.01,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Perguntas",
+      "cr": 2.98,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Contato",
+      "cr": 2.22,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Falar com a ROV",
+      "cr": 5.24,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "chega",
+      "cr": 12.96,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "primeiro.",
+      "cr": 4.42,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Agentes de IA no WhatsApp que respondem ",
+      "cr": 12.61,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 2,
+      "txt": "Quero meu agente",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13221,
+      "txt": "CAP. 01 — O PROBLEMA",
+      "cr": 5.98,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13896,
+      "txt": "cliente",
+      "cr": 5.92,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13896,
+      "txt": "chamou",
+      "cr": 5.07,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13671,
+      "txt": "às",
+      "cr": 4.8,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13896,
+      "txt": "21h47.",
+      "cr": 5.82,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13896,
+      "txt": "O concorrente responde antes.",
+      "cr": 9.58,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13896,
+      "txt": "No WhatsApp, quem responde primeiro sai ",
+      "cr": 8.41,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13896,
+      "txt": "Seu",
+      "cr": 6.03,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13671,
+      "txt": "Oi, vocês têm horário amanhã?",
+      "cr": 14.75,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "21:47",
+      "cr": 5.05,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 13896,
+      "txt": "Ninguém respondeu.",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "contorno"
+    },
+    {
+      "tela": "desktop",
+      "y": 13896,
+      "txt": "visto há 14 h",
+      "cr": 5.6,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "CAP. 02 — A ROV",
+      "cr": 20.92,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "ROV",
+      "cr": 4,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "responde.",
+      "cr": 4.11,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "Oi! Temos sim 😊 Prefere de manhã ou à t",
+      "cr": 14.31,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "Perfeito. Tenho 9h ou 10h30. Qual fica m",
+      "cr": 12.84,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "A",
+      "cr": 4.08,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "Em segundos.",
+      "cr": 3.71,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "Atende",
+      "cr": 20.92,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "Qualifica",
+      "cr": 20.75,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "Agenda",
+      "cr": 20.79,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "Reativa",
+      "cr": 20.92,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "Agendado para amanhã às 9h ✓ Te mando um",
+      "cr": 14.02,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 17676,
+      "txt": "21:48",
+      "cr": 5.91,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Um agente de inteligência artificial tre",
+      "cr": 11,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Atende.",
+      "cr": 15.39,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Tira dúvidas e envia informações, como a",
+      "cr": 5.93,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Qualifica.",
+      "cr": 13.2,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Entende o que o cliente quer e separa qu",
+      "cr": 5.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Agenda.",
+      "cr": 14.64,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Marca horários e reuniões direto na sua ",
+      "cr": 6.01,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Reativa.",
+      "cr": 14.9,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18216,
+      "txt": "Chama de volta clientes antigos e contat",
+      "cr": 5.86,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18712,
+      "txt": "Quando o cliente precisa de uma pessoa, ",
+      "cr": 13.14,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18712,
+      "txt": "agente,",
+      "cr": 8.95,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18712,
+      "txt": "vários",
+      "cr": 11.71,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18756,
+      "txt": "trabalhos.",
+      "cr": 9.31,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18756,
+      "txt": "Comece pelo atendimento e adicione os mó",
+      "cr": 9.18,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 18756,
+      "txt": "Um",
+      "cr": 14.39,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "Pagamento em Dia",
+      "cr": 15.15,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "Lembra o cliente antes do vencimento e n",
+      "cr": 5.96,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "Para:",
+      "cr": 5.67,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "mensalidades e cobranças recorrentes.",
+      "cr": 13.32,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "Agenda Sem Falta + Pós-venda",
+      "cr": 12.79,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "Confirma horários, reduz faltas e, depoi",
+      "cr": 5.12,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "clínicas, estética e serviços com agenda",
+      "cr": 13.62,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "Rematrícula",
+      "cr": 14.37,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "Lembra alunos e responsáveis da renovaçã",
+      "cr": 5.75,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "escolas e cursos.",
+      "cr": 14.25,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 19252,
+      "txt": "Quero ver qual combina com meu negócio",
+      "cr": 10.3,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 51705,
+      "txt": "Agendar diagnóstico",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 22654,
+      "txt": "medida.",
+      "cr": 3.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 22654,
+      "txt": "01",
+      "cr": 5.07,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 22654,
+      "txt": "Diagnóstico",
+      "cr": 5.19,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25296,
+      "txt": "Uma reunião para entender como seu clien",
+      "cr": 5,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25296,
+      "txt": "02",
+      "cr": 5.1,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25296,
+      "txt": "Construção",
+      "cr": 5.08,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25296,
+      "txt": "Montamos o agente com as informações, o ",
+      "cr": 4.98,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 23829,
+      "txt": "03",
+      "cr": 5.17,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 23829,
+      "txt": "Teste guiado",
+      "cr": 5.06,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25296,
+      "txt": "Você conversa com o agente e pede ajuste",
+      "cr": 5.15,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 24193,
+      "txt": "04",
+      "cr": 5.1,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 24193,
+      "txt": "Piloto",
+      "cr": 5.05,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 24193,
+      "txt": "O agente começa a atender de verdade, co",
+      "cr": 5.05,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25296,
+      "txt": "CAP. 03 — COMO FUNCIONA",
+      "cr": 5.13,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25048,
+      "txt": "Do diagnóstico ao aceite, cada agente é ",
+      "cr": 5.04,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25048,
+      "txt": "05",
+      "cr": 5.22,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25296,
+      "txt": "Aceite",
+      "cr": 5.03,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25296,
+      "txt": "Você aprova o resultado. Só então o proj",
+      "cr": 5.06,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25048,
+      "txt": "O número e a conta do WhatsApp Business ",
+      "cr": 5.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25048,
+      "txt": "Você não precisa entender de tecnologia.",
+      "cr": 5.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 25048,
+      "txt": "Seu time continua no controle das conver",
+      "cr": 5.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 26376,
+      "txt": "CAP. 04 — REATIVAÇÃO",
+      "cr": 10.1,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 26376,
+      "txt": "Quem sumiu,",
+      "cr": 5.28,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 26376,
+      "txt": "volta.",
+      "cr": 3.19,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 26376,
+      "txt": "O agente chama de volta os clientes que ",
+      "cr": 6.53,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 29616,
+      "txt": "Agentes de IA no WhatsApp",
+      "cr": 6.06,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 40781,
+      "txt": "Feito sob medida, não robô genérico.",
+      "cr": 10.45,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 40781,
+      "txt": "Cada agente é construído para o seu negó",
+      "cr": 9.29,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 35016,
+      "txt": "Gente de verdade por trás.",
+      "cr": 5.96,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 44505,
+      "txt": "Quem constrói o seu agente é quem atende",
+      "cr": 10.45,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 40781,
+      "txt": "Atendemos de Uberlândia-MG, com acompanh",
+      "cr": 9.14,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 36096,
+      "txt": "Três formas de começar",
+      "cr": 5.94,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 36096,
+      "txt": "Escolha por onde começar.",
+      "cr": 14.08,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39876,
+      "txt": "Para quem quer captar e atender sem deix",
+      "cr": 5.17,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39336,
+      "txt": "CAP. 05 — SOLUÇÕES",
+      "cr": 6.93,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Linha 1",
+      "cr": 5.67,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Site",
+      "cr": 13.51,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Um site premium, rápido e pensado para t",
+      "cr": 5.46,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39876,
+      "txt": "Para quem precisa de uma presença profis",
+      "cr": 5.29,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39876,
+      "txt": "Linha 2",
+      "cr": 5.7,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Mais completo",
+      "cr": 15.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Site + Agente",
+      "cr": 13.51,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39876,
+      "txt": "O site leva o cliente para o WhatsApp e ",
+      "cr": 5.17,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Linha 3",
+      "cr": 5.65,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Agente",
+      "cr": 12.27,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39876,
+      "txt": "Agente de atendimento no seu WhatsApp + ",
+      "cr": 5.11,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Para quem já tem site e quer parar de pe",
+      "cr": 5.55,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Os valores são definidos no diagnóstico,",
+      "cr": 13.23,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "CAP. 06 — POR QUE A ROV",
+      "cr": 4.72,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "Você",
+      "cr": 4.7,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39876,
+      "txt": "testa,",
+      "cr": 4.22,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39881,
+      "txt": "aprova",
+      "cr": 4.74,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 39876,
+      "txt": "e só depois paga o restante.",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "contorno"
+    },
+    {
+      "tela": "desktop",
+      "y": 40781,
+      "txt": "Risco baixo para você.",
+      "cr": 10.44,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 40781,
+      "txt": "Uma parte na contratação e o restante só",
+      "cr": 9.28,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 40781,
+      "txt": "Tudo no seu nome.",
+      "cr": 10.13,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 40781,
+      "txt": "Conta e número do WhatsApp Business fica",
+      "cr": 9.14,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Chatbot de menu",
+      "cr": 10.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Contratar atendente",
+      "cr": 10.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Atende 24 horas, todos os dias",
+      "cr": 10.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Só no horário de trabalho",
+      "cr": 9.54,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Entende perguntas livres, não só opções ",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Construído e ajustado para o seu negócio",
+      "cr": 10.3,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Feito por nós",
+      "cr": 14.01,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Você configura",
+      "cr": 9.39,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Você treina",
+      "cr": 9.39,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Folha, férias e substituição",
+      "cr": 10.28,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Não tem",
+      "cr": 9.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Tem",
+      "cr": 8.15,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Passa a conversa para uma pessoa quando ",
+      "cr": 10.25,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "Depende",
+      "cr": 8.13,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 41681,
+      "txt": "—",
+      "cr": 8.13,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 42581,
+      "txt": "Agendar diagnóstico →",
+      "cr": 10.77,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 42581,
+      "txt": "acredite",
+      "cr": 10.24,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 42581,
+      "txt": "na",
+      "cr": 10.24,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 42581,
+      "txt": "gente.",
+      "cr": 10.24,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 43481,
+      "txt": "Demo ao vivo",
+      "cr": 10.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 43481,
+      "txt": "Converse agora com o agente da ROV. Perg",
+      "cr": 10.25,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 43481,
+      "txt": "Falar com nosso agente agora",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 44505,
+      "txt": "Abner",
+      "cr": 10.42,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 44505,
+      "txt": "Fundador da ROV · Uberlândia-MG",
+      "cr": 10.42,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 44505,
+      "txt": "CAP. 07 — PRA QUEM É",
+      "cr": 10.32,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 44505,
+      "txt": "Falamos",
+      "cr": 10.24,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 44505,
+      "txt": "não",
+      "cr": 10.24,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 44505,
+      "txt": "mais do que sim.",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "contorno"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "É pra você se:",
+      "cr": 10.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "Seu negócio vende ou atende pelo WhatsAp",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "Você perde cliente por demora para respo",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "Você tem uma base de clientes que poderi",
+      "cr": 10.42,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "Você quer um atendimento que soe como a ",
+      "cr": 10.28,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "Não é pra você se:",
+      "cr": 10.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "Você quer um robô genérico pronto em uma",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "Ainda não chegam clientes pelo seu Whats",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 45405,
+      "txt": "Você espera resultado sem participar do ",
+      "cr": 10.42,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 46305,
+      "txt": "CAP. 08 — PERGUNTAS",
+      "cr": 10.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 46305,
+      "txt": "você",
+      "cr": 10.24,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 47205,
+      "txt": "Quanto custa?",
+      "cr": 10.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 47205,
+      "txt": "Preciso trocar o número do meu WhatsApp?",
+      "cr": 10.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 47205,
+      "txt": "E se o cliente quiser falar com uma pess",
+      "cr": 10.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 47205,
+      "txt": "Em quanto tempo fica pronto?",
+      "cr": 10.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 47205,
+      "txt": "E se não funcionar como eu espero?",
+      "cr": 10.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 48105,
+      "txt": "Preciso entender de tecnologia?",
+      "cr": 10.76,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 48105,
+      "txt": "Quem paga as mensagens da Meta?",
+      "cr": 10.61,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 48105,
+      "txt": "E os dados dos meus clientes?",
+      "cr": 10.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 50805,
+      "txt": "CAP. 09 — CONTATO",
+      "cr": 10.77,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 50805,
+      "txt": "Vamos",
+      "cr": 10.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 50805,
+      "txt": "conversar?",
+      "cr": 10.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 50805,
+      "txt": "30 minutos, sem compromisso. Você sai da",
+      "cr": 10.6,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 50805,
+      "txt": "Seu nome",
+      "cr": 10.25,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 51705,
+      "txt": "O que sua empresa vende?",
+      "cr": 10.61,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 51705,
+      "txt": "Usamos seus dados só para entrar em cont",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 51705,
+      "txt": "Política de privacidade",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 51705,
+      "txt": "Prefere falar direto?",
+      "cr": 10.43,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "desktop",
+      "y": 51705,
+      "txt": "Chamar no WhatsApp →",
+      "cr": 10.43,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 2,
+      "txt": "Falar com a ROV",
+      "cr": 5.24,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 2,
+      "txt": "chega",
+      "cr": 12.62,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 2,
+      "txt": "primeiro.",
+      "cr": 4.46,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 2,
+      "txt": "Agentes de IA no WhatsApp que respondem ",
+      "cr": 12.63,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 2,
+      "txt": "Quero meu agente",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 12398,
+      "txt": "CAP. 01 — O PROBLEMA",
+      "cr": 6.94,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 12187,
+      "txt": "cliente",
+      "cr": 7.13,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 12398,
+      "txt": "chamou",
+      "cr": 6.58,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 12187,
+      "txt": "às",
+      "cr": 7.37,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 12398,
+      "txt": "21h47.",
+      "cr": 5.63,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 12820,
+      "txt": "Seu",
+      "cr": 8.29,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 13031,
+      "txt": "Oi, vocês têm horário amanhã?",
+      "cr": 15.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "21:47",
+      "cr": 5.91,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 13031,
+      "txt": "Ninguém respondeu.",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "contorno"
+    },
+    {
+      "tela": "mobile",
+      "y": 13031,
+      "txt": "visto há 14 h",
+      "cr": 6.17,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "CAP. 02 — A ROV",
+      "cr": 20.92,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "ROV",
+      "cr": 3.88,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "responde.",
+      "cr": 3.96,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "A",
+      "cr": 4.04,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "Em segundos.",
+      "cr": 3.69,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "Atende",
+      "cr": 20.92,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "Qualifica",
+      "cr": 20.75,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "Agenda",
+      "cr": 16.9,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "Reativa",
+      "cr": 20.75,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "Oi! Temos sim 😊 Prefere de manhã ou à t",
+      "cr": 11.55,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "Perfeito. Tenho 9h ou 10h30. Qual fica m",
+      "cr": 12.46,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "Agendado para amanhã às 9h ✓ Te mando um",
+      "cr": 12.04,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16279,
+      "txt": "21:48",
+      "cr": 3.52,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16786,
+      "txt": "Um agente de inteligência artificial tre",
+      "cr": 10.98,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16786,
+      "txt": "Atende.",
+      "cr": 14.1,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16786,
+      "txt": "Tira dúvidas e envia informações, como a",
+      "cr": 5.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16786,
+      "txt": "Qualifica.",
+      "cr": 13.85,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 16786,
+      "txt": "Entende o que o cliente quer e separa qu",
+      "cr": 5.56,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17292,
+      "txt": "Agenda.",
+      "cr": 12.88,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17292,
+      "txt": "Marca horários e reuniões direto na sua ",
+      "cr": 5.16,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17292,
+      "txt": "Reativa.",
+      "cr": 14.5,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17292,
+      "txt": "Chama de volta clientes antigos e contat",
+      "cr": 5.42,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17803,
+      "txt": "Quando o cliente precisa de uma pessoa, ",
+      "cr": 12.9,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17803,
+      "txt": "Um",
+      "cr": 10.54,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17799,
+      "txt": "vários",
+      "cr": 10.73,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17799,
+      "txt": "trabalhos.",
+      "cr": 8.11,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 17799,
+      "txt": "Comece pelo atendimento e adicione os mó",
+      "cr": 10.63,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18305,
+      "txt": "agente,",
+      "cr": 14.87,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18309,
+      "txt": "Pagamento em Dia",
+      "cr": 12.67,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18305,
+      "txt": "Lembra o cliente antes do vencimento e n",
+      "cr": 5.01,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18305,
+      "txt": "Para:",
+      "cr": 5.08,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18309,
+      "txt": "mensalidades e cobranças recorrentes.",
+      "cr": 13.09,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18816,
+      "txt": "Agenda Sem Falta + Pós-venda",
+      "cr": 15.15,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18816,
+      "txt": "Confirma horários, reduz faltas e, depoi",
+      "cr": 6.11,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18816,
+      "txt": "clínicas, estética e serviços com agenda",
+      "cr": 14.89,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18816,
+      "txt": "Rematrícula",
+      "cr": 12.55,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18816,
+      "txt": "Lembra alunos e responsáveis da renovaçã",
+      "cr": 5.05,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18816,
+      "txt": "escolas e cursos.",
+      "cr": 14.22,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 18816,
+      "txt": "Quero ver qual combina com meu negócio",
+      "cr": 11.66,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "Agendar diagnóstico",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 23415,
+      "txt": "05",
+      "cr": 5.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 23415,
+      "txt": "Aceite",
+      "cr": 5.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 23415,
+      "txt": "Você aprova o resultado. Só então o proj",
+      "cr": 5.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 24456,
+      "txt": "Do diagnóstico ao aceite, cada agente é ",
+      "cr": 5.54,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 24456,
+      "txt": "O número e a conta do WhatsApp Business ",
+      "cr": 5.43,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 24217,
+      "txt": "Você não precisa entender de tecnologia.",
+      "cr": 5.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 24217,
+      "txt": "Seu time continua no controle das conver",
+      "cr": 5.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 27495,
+      "txt": "CAP. 04 — REATIVAÇÃO",
+      "cr": 10.05,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 25469,
+      "txt": "Quem sumiu,",
+      "cr": 5.27,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 25469,
+      "txt": "volta.",
+      "cr": 3.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 25469,
+      "txt": "O agente chama de volta os clientes que ",
+      "cr": 7.87,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 29014,
+      "txt": "Agentes de IA no WhatsApp",
+      "cr": 5.86,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39515,
+      "txt": "Feito sob medida, não robô genérico.",
+      "cr": 9.52,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39515,
+      "txt": "Cada agente é construído para o seu negó",
+      "cr": 8.5,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 34078,
+      "txt": "Gente de verdade por trás.",
+      "cr": 6,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 44618,
+      "txt": "Quem constrói o seu agente é quem atende",
+      "cr": 10.45,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39515,
+      "txt": "Atendemos de Uberlândia-MG, com acompanh",
+      "cr": 7.71,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 34584,
+      "txt": "Três formas de começar",
+      "cr": 5.94,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 34584,
+      "txt": "Escolha por onde começar.",
+      "cr": 14.08,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "Para quem quer captar e atender sem deix",
+      "cr": 5.83,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 37623,
+      "txt": "CAP. 05 — SOLUÇÕES",
+      "cr": 4.79,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "Linha 1",
+      "cr": 5.75,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "Site",
+      "cr": 13.22,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "Um site premium, rápido e pensado para t",
+      "cr": 5.04,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "Para quem precisa de uma presença profis",
+      "cr": 5.23,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "Linha 2",
+      "cr": 6.16,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "Mais completo",
+      "cr": 15.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "Site + Agente",
+      "cr": 14.57,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38129,
+      "txt": "O site leva o cliente para o WhatsApp e ",
+      "cr": 5.84,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "Linha 3",
+      "cr": 5.63,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "Agente",
+      "cr": 13.42,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "Agente de atendimento no seu WhatsApp + ",
+      "cr": 5.23,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "Para quem já tem site e quer parar de pe",
+      "cr": 5,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "Os valores são definidos no diagnóstico,",
+      "cr": 12.29,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "CAP. 06 — POR QUE A ROV",
+      "cr": 4.72,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "Você",
+      "cr": 4.74,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "testa,",
+      "cr": 4.71,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 38671,
+      "txt": "e só depois paga o restante.",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "contorno"
+    },
+    {
+      "tela": "mobile",
+      "y": 39515,
+      "txt": "Risco baixo para você.",
+      "cr": 8.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39515,
+      "txt": "Uma parte na contratação e o restante só",
+      "cr": 7.81,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39515,
+      "txt": "Tudo no seu nome.",
+      "cr": 8.72,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 39515,
+      "txt": "Conta e número do WhatsApp Business fica",
+      "cr": 7.81,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 40359,
+      "txt": "Atende 24 horas, todos os dias",
+      "cr": 8.7,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 40359,
+      "txt": "Entende perguntas livres, não só opções ",
+      "cr": 8.7,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 41203,
+      "txt": "Construído e ajustado para o seu negócio",
+      "cr": 8.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 40359,
+      "txt": "Feito por nós",
+      "cr": 10.25,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 42047,
+      "txt": "Passa a conversa para uma pessoa quando ",
+      "cr": 8.71,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 41203,
+      "txt": "Chatbot de menu",
+      "cr": 10.59,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 41203,
+      "txt": "Você configura",
+      "cr": 9.49,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 41203,
+      "txt": "Folha, férias e substituição",
+      "cr": 8.59,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 41203,
+      "txt": "Não tem",
+      "cr": 9.49,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 41203,
+      "txt": "Depende",
+      "cr": 10.25,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 41203,
+      "txt": "Contratar atendente",
+      "cr": 10.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 42047,
+      "txt": "Só no horário de trabalho",
+      "cr": 10.76,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 42047,
+      "txt": "Você treina",
+      "cr": 9.78,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 42047,
+      "txt": "Tem",
+      "cr": 9.65,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 42047,
+      "txt": "—",
+      "cr": 9.52,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 44618,
+      "txt": "Abner",
+      "cr": 10.42,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 44618,
+      "txt": "Fundador da ROV · Uberlândia-MG",
+      "cr": 10.42,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 44618,
+      "txt": "CAP. 07 — PRA QUEM É",
+      "cr": 10.32,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 44618,
+      "txt": "Falamos",
+      "cr": 10.26,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 44618,
+      "txt": "mais do que sim.",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "contorno"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "É pra você se:",
+      "cr": 10.61,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "Seu negócio vende ou atende pelo WhatsAp",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "Você perde cliente por demora para respo",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "Você tem uma base de clientes que poderi",
+      "cr": 10.3,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "Você quer um atendimento que soe como a ",
+      "cr": 10.28,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "Não é pra você se:",
+      "cr": 9.74,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "Você quer um robô genérico pronto em uma",
+      "cr": 9.74,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "Ainda não chegam clientes pelo seu Whats",
+      "cr": 9.74,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 45462,
+      "txt": "Você espera resultado sem participar do ",
+      "cr": 10.25,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 46306,
+      "txt": "Agendar diagnóstico →",
+      "cr": 9.52,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47150,
+      "txt": "CAP. 08 — PERGUNTAS",
+      "cr": 9.94,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47150,
+      "txt": "você",
+      "cr": 9.91,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47150,
+      "txt": "perguntar",
+      "cr": 3.4,
+      "meta": 3,
+      "regra": "contorno"
+    },
+    {
+      "tela": "mobile",
+      "y": 47150,
+      "txt": ".",
+      "cr": 10.31,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47994,
+      "txt": "Preciso trocar o número do meu WhatsApp?",
+      "cr": 10.62,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47994,
+      "txt": "E se o cliente quiser falar com uma pess",
+      "cr": 10.6,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47994,
+      "txt": "Em quanto tempo fica pronto?",
+      "cr": 10.45,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47994,
+      "txt": "E se não funcionar como eu espero?",
+      "cr": 10.42,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47994,
+      "txt": "Preciso entender de tecnologia?",
+      "cr": 10.28,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47994,
+      "txt": "Quem paga as mensagens da Meta?",
+      "cr": 10.25,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 47994,
+      "txt": "E os dados dos meus clientes?",
+      "cr": 10.13,
+      "meta": 3,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 49922,
+      "txt": "CAP. 09 — CONTATO",
+      "cr": 10.27,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 50766,
+      "txt": "30 minutos, sem compromisso. Você sai da",
+      "cr": 10.08,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 50766,
+      "txt": "Seu nome",
+      "cr": 9.88,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 50766,
+      "txt": "Seu WhatsApp",
+      "cr": 9.73,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 51610,
+      "txt": "Usamos seus dados só para entrar em cont",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 51610,
+      "txt": "Política de privacidade",
+      "cr": 10.45,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 51610,
+      "txt": "Prefere falar direto?",
+      "cr": 10.46,
+      "meta": 4.5,
+      "regra": "fundo"
+    },
+    {
+      "tela": "mobile",
+      "y": 51610,
+      "txt": "Chamar no WhatsApp →",
+      "cr": 10.43,
+      "meta": 4.5,
+      "regra": "fundo"
+    }
+  ]
+}

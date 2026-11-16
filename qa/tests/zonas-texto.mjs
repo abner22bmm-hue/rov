@@ -17,7 +17,7 @@ const CSS_EXTRA = process.env.QA_CSS || '';
 // Diferença média máxima (0-255) entre o canvas do S5 em 30% e em 60%. Calibrado só no build de F0 (29-31 com o quadro do S4 ainda por cima);
 // recalibrar com o build da fase 2 se as nuvens animadas passarem de 25.
 const LIMITE_S5 = Number(process.env.QA_S5_LIMITE || 25);
-const ANCORAS = ['a-rov', 'modulos', 'como-funciona', 'solucoes', 'por-que', 'pra-quem', 'perguntas', 'contato'];
+const ANCORAS = ['a-rov', 'modulos', 'como-funciona', 'reativacao', 'solucoes', 'por-que', 'pra-quem', 'perguntas', 'contato'];
 // v12 fase 3: o S1 fecha em branco (chegada-L3) e o L3 sai no papel do S5 (saida-L3); o L2 saiu do fluxo.
 const NOMES_FAIXA = { 'saida-L0': 'hero-saída', 'chegada-L3': 'S1-fecha-em-branco', 'saida-L3': 'S5-papel' };
 
@@ -119,9 +119,10 @@ await suite('zonas-texto', async ({ browser, test }) => {
             .filter(z => !(z.altura >= z.minimo - 1)),
         };
       });
-      // v12 (06/11): a zona do S6 é um espaçador vazio (.zona--vazia): "Soluções" fica depois dela, sobre o último quadro parado.
-      check.ok(r.n >= 4, `esperadas ≥ 4 zonas com texto (S5, S7..S9), há ${r.n} .zona--trecho`);
-      check.equal(r.secoes, 6, `esperadas 6 [data-section] dentro das zonas (como-funciona, por-que..contato; solucoes fica fora, depois da zona vazia do S6), há ${r.secoes}`);
+      // v13 (Briefing 2): S5, S5b e S6 formam uma única zona contínua (.zona--trecho) com #como-funciona e #reativacao dentro;
+      // "Soluções" fica logo depois dela, alinhada ao topo sobre o último quadro parado.
+      check.ok(r.n >= 4, `esperadas ≥ 4 zonas com texto (S5+S5b+S6, S7..S9), há ${r.n} .zona--trecho`);
+      check.equal(r.secoes, 7, `esperadas 7 [data-section] dentro das zonas (como-funciona, reativacao, por-que..contato; solucoes fica fora, depois da zona do S5,S5b,S6), há ${r.secoes}`);
       check.equal(r.ariaHidden, 0, 'zona com texto não pode ficar em aria-hidden');
       check.deepEqual(r.curtas, [], 'zona mais baixa que --altura-min');
       return r;

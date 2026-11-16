@@ -3,52 +3,124 @@
     {
       "faixa": "S1-saida",
       "t": 0.3,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
       "difSaltoVsIdaVolta": 0,
-      "difSaltoVsDeDepois": 0
+      "difSaltoVsDeDepois": 0,
+      "ok": true
     },
     {
       "faixa": "S1-saida",
       "t": 0.7,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
       "difSaltoVsIdaVolta": 0,
-      "difSaltoVsDeDepois": 0
+      "difSaltoVsDeDepois": 0,
+      "ok": true
     },
     {
       "faixa": "S1-chegada",
       "t": 0.3,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
       "difSaltoVsIdaVolta": 0,
-      "difSaltoVsDeDepois": 0
+      "difSaltoVsDeDepois": 0,
+      "ok": true
     },
     {
       "faixa": "S1-chegada",
       "t": 0.7,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
       "difSaltoVsIdaVolta": 0,
-      "difSaltoVsDeDepois": 0
+      "difSaltoVsDeDepois": 0,
+      "ok": true
+    },
+    {
+      "faixa": "S5-saida",
+      "t": 0.3,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0,
+      "ok": true
+    },
+    {
+      "faixa": "S5-saida",
+      "t": 0.7,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0,
+      "ok": true
     }
   ],
   "reverso-mobile": [
     {
       "faixa": "S1-saida",
       "t": 0.3,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
       "difSaltoVsIdaVolta": 0,
-      "difSaltoVsDeDepois": 0
+      "difSaltoVsDeDepois": 0,
+      "ok": true
     },
     {
       "faixa": "S1-saida",
       "t": 0.7,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
       "difSaltoVsIdaVolta": 0,
-      "difSaltoVsDeDepois": 0
+      "difSaltoVsDeDepois": 0,
+      "ok": true
     },
     {
       "faixa": "S1-chegada",
       "t": 0.3,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
       "difSaltoVsIdaVolta": 0,
-      "difSaltoVsDeDepois": 0
+      "difSaltoVsDeDepois": 0,
+      "ok": true
     },
     {
       "faixa": "S1-chegada",
       "t": 0.7,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
       "difSaltoVsIdaVolta": 0,
-      "difSaltoVsDeDepois": 0
+      "difSaltoVsDeDepois": 0,
+      "ok": true
+    },
+    {
+      "faixa": "S5-saida",
+      "t": 0.3,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0,
+      "ok": true
+    },
+    {
+      "faixa": "S5-saida",
+      "t": 0.7,
+      "mesmoTema": true,
+      "difCanvasIdaVolta": 0,
+      "difCanvasDeDepois": 0,
+      "difSaltoVsIdaVolta": 0,
+      "difSaltoVsDeDepois": 0,
+      "ok": true
     }
   ]
 }
