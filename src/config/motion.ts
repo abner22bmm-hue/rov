@@ -121,45 +121,48 @@ export const chapters: ChapterConfig[] = [
   },
   // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
   // loop L3 (a mesa); depois dele vem o S5.
-  // S5 estendido ("Voe mais alto", 06/11/2026): UM arquivo, `S5.mp4` (1920×1080, 30 fps, 14,43 s, 433 quadros; o anterior, 24 fps e
-  // 143 quadros, está em assets/videos/versao-anterior/v12a/; a cópia original continua em assets/videos/novos/). É dividido por
-  // configuração (`recorte`, sem cortar o arquivo) no quadro 160 (5,33 s), igual ao último quadro do S5 antigo (SSIM 0,92 contra
-  // o vizinho 0,89; o melhor de 155–165):
-  //  - S5 = quadros 0–160: croqui → o papel rasga → andorinha real no poste. O quadro 0 é o fundo de "Como funciona" (o motor o segura
-  //    enquanto a seção está presa: `iniciaEm`) e o 160, o de "Reativação" (parado).
-  //  - S6 = quadros 160–432: a andorinha sai voando, atravessa as nuvens e chega ao bando com o letreiro "VOE MAIS ALTO" (embutido no
-  //    vídeo, exceção à regra 2 pedida pelo Tony). O 432 é o fundo de "Soluções" (parado). Quadro 160 = primeiro de S6 (emenda contínua).
-  // 30 fps nativo nas duas telas; ritmo de 85 vh por segundo, como o S1. Sem emenda: o 1º quadro do S5 é o papel puro.
+  // v13 (croqui frontal, 16/11/2026): UM arquivo, `S5.mp4` (1920×1080, 30 fps, 17,10 s, 513 quadros), montado com:
+  //  - `novos/S5-croqui-frontal.mp4` (24 fps → 30 fps, 8,03 s, quadros 0–240; a versão anterior de perfil está em
+  //    assets/videos/versao-anterior/v12b/S5.mp4): croqui frontal centralizado → o papel rasga no centro → andorinha real
+  //    sobre nuvens e floresta (quadro 240 limpo);
+  //  - crossfade `xfade=fade` de 0,4 s (quadros 240–252) para os quadros 160–432 do S5 anterior (273 quadros, 9,10 s).
+  // Dividido por configuração (`recorte`, sem cortar o arquivo) no quadro **240** (8,00 s):
+  //  - S5 = quadros 0–240 (241 quadros, 8,03 s): quadro 0 = fundo de "Como funciona" (`iniciaEm`); quadro 240 = fundo parado
+  //    de "Reativação" (andorinha frontal sobre nuvens e floresta, quadro limpo antes do crossfade).
+  //  - S6 = quadros 240–512 (273 quadros, 9,10 s): inicia no mesmo quadro 240 (emenda contínua), faz o crossfade de 0,4 s para
+  //    a andorinha subindo pelas nuvens até o bando "VOE MAIS ALTO" (embutido no vídeo, exceção à regra 2 pedida pelo Tony).
+  //    O 512 é o fundo parado de "Soluções".
+  // 30 fps nativo nas duas telas; ritmo de 85 vh por segundo. Sem emenda: o 1º quadro do S5 é o papel puro.
   // Foco 50 % / 50 % nos dois: é o contrato do croqui (cover centralizado) e não pode mudar na emenda S5 → S6 (o recorte do celular
-  // saltaria). O papel domina até o quadro ~80 de 160 (progresso 0,5).
+  // saltaria). O papel claro domina até o rasgo atingir ~50 % da tela (quadro ~133 de 192 a 24 fps ≈ 5,54 s / 8,03 s ≈ progresso 0,70).
   {
     id: 'S5',
     section: 'reativacao',
-    placeholderSeconds: 6,
+    placeholderSeconds: 8.03,
     focus: [0.5, 0.5],
     fps: 'nativo',
-    recorte: { de: 0, ate: 160 },
+    recorte: { de: 0, ate: 240 },
     vhPorSegundo: 85,
     semEmenda: true,
     keyframeInicio: true,
     iniciaEm: '[data-croqui-fim]',
     loopInicio: 'L3',
-    temaAte: { tema: 'dark-on-light', ate: 0.5 },
+    temaAte: { tema: 'dark-on-light', ate: 0.7 },
   },
   // O céu azul do fim do vídeo tem nuvens claras e a luminância média passaria do limite do pipeline: o tema (links do header
   // brancos) é fixo em light-on-dark, da "Reativação" até "Soluções".
   {
     id: 'S6',
     arquivo: 'S5',
-    recorte: { de: 160, ate: 432 },
+    recorte: { de: 240, ate: 512 },
     section: 'solucoes',
-    placeholderSeconds: 9,
+    placeholderSeconds: 9.1,
     focus: [0.5, 0.5],
     fps: 'nativo',
     vhPorSegundo: 85,
     semEmenda: true,
     theme: 'light-on-dark',
-    // O quadro 160 segue parado até a "Reativação" sair inteira da tela (o marco fica no topo da zona vazia, index.astro).
+    // O quadro 240 segue parado até a "Reativação" sair inteira da tela (o marco fica no topo da zona vazia, index.astro).
     iniciaEm: '[data-subida-ini]',
   },
   { id: 'S7', section: 'por-que', placeholderSeconds: 8 },
@@ -274,8 +277,8 @@ export const motion = {
         // v12 fase 3: ligado em 'S1:chegada:L3' (o fim da loja fechada desmonta digitalmente até branco puro --cloud).
         'fechar-branco': { forma: 'fechar', cobertura: '--cloud', anel: ['#6CC4FF', '--orange'], intensidadeAnel: 0.55, laranja: 0.45 },
         'fechar-ink': { forma: 'fechar', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
-        // v12 fase 3: do L3 (a mesa) para o croqui. Cobertura = #F4F4F0 (medido no quadro 0 do S5), feixe azul do croqui com laranja sutil.
-        papel: { forma: 'abrir', cobertura: '#F4F4F0', anel: ['--croqui-linha', '--orange'], intensidadeAnel: 0.65, laranja: 0.28 },
+        // v13: do L3 (a mesa) para o croqui frontal. Cobertura = #E0DDDF (medido no quadro 0 do S5 novo), feixe azul do croqui com laranja sutil.
+        papel: { forma: 'abrir', cobertura: '#E0DDDF', anel: ['--croqui-linha', '--orange'], intensidadeAnel: 0.65, laranja: 0.28 },
       } as Record<string, EstiloLiquido>,
       /** Estilo por faixa; a chave é `<trecho>:<saida|chegada>:<loop>`. Faixa que não está aqui usa 'padrao'.
        *  Em ?debug=1, `?liquida=<estilo>` força um estilo em todas as faixas. */
