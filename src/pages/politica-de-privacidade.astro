@@ -1,0 +1,9 @@
+---
+// Endereço curto de /legal/politica-de-privacidade/ (mesmo conteúdo; o canonical aponta para /legal/).
+import DocumentoLegal from '../components/DocumentoLegal.astro';
+import { paginasLegais } from '../lib/legal';
+
+const pagina = paginasLegais().find((p) => p.slug === 'politica-de-privacidade')!;
+---
+
+<DocumentoLegal pagina={pagina} />

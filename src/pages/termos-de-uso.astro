@@ -1,0 +1,9 @@
+---
+// Endereço curto de /legal/termos-de-uso/ (mesmo conteúdo; o canonical aponta para /legal/).
+import DocumentoLegal from '../components/DocumentoLegal.astro';
+import { paginasLegais } from '../lib/legal';
+
+const pagina = paginasLegais().find((p) => p.slug === 'termos-de-uso')!;
+---
+
+<DocumentoLegal pagina={pagina} />

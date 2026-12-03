@@ -18,12 +18,14 @@ interface Props {
   sobreHero?: boolean;
   /** JSON-LD adicional desta página. */
   dadosEstruturados?: Record<string, unknown>[];
+  /** Caminho canônico, quando difere do endereço atual (ex.: endereços curtos das páginas legais). */
+  canonica?: string;
 }
 
-const { title, description, og, noindex = false, sobreHero = false, dadosEstruturados = [] } = Astro.props;
+const { title, description, og, noindex = false, sobreHero = false, dadosEstruturados = [], canonica: caminhoCanonico } = Astro.props;
 
 const tituloCompleto = title ? `${title} | ROV` : 'ROV | Inteligência artificial para pequenas e médias empresas';
-const canonica = absoluta(Astro.url.pathname);
+const canonica = absoluta(caminhoCanonico ?? Astro.url.pathname);
 const ogCaminho = imagemOg(og);
 const ogUrl = ogCaminho ? absoluta(ogCaminho) : null;
 const ic = icones();

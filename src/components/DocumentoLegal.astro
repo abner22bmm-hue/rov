@@ -1,0 +1,176 @@
+---
+// Página de documento jurídico (content/legal/<slug>.md). Usada em /legal/<slug>/ e nos
+// endereços curtos /politica-de-privacidade/ e /termos-de-uso/ (que apontam o canonical para /legal/).
+import Base from '../layouts/Base.astro';
+import Abertura from './Abertura.astro';
+import { paginasLegais, type PaginaLegal } from '../lib/legal';
+
+interface Props {
+  pagina: PaginaLegal;
+}
+const { pagina } = Astro.props;
+const outras = paginasLegais().filter((p) => p.slug !== pagina.slug);
+const canonica = `/legal/${pagina.slug}/`;
+---
+
+
+<Base title={pagina.title} description={pagina.description || `${pagina.title} da ROV.`} og="legal" canonica={canonica}>
+  <Fragment set:html="<!-- RASCUNHO, revisar com advogado -->" />
+  <Abertura
+    titulo={pagina.title}
+    trilha={[
+      { href: '/legal/', rotulo: 'Documentos legais' },
+      { href: `/legal/${pagina.slug}/`, rotulo: pagina.title },
+    ]}
+  >
+    <p class="suave">
+      Última atualização: <time datetime={pagina.updated}>{pagina.updatedExtenso}</time>
+    </p>
+  </Abertura>
+
+  <div class="secao">
+    <div class="container legal">
+      {
+        pagina.secoes.length > 2 && (
+          <nav class="sumario" aria-labelledby="sumario-titulo">
+            <details open>
+              <summary id="sumario-titulo">Nesta página</summary>
+              <ol>
+                {pagina.secoes.map((s) => (
+                  <li>
+                    <a href={`#${s.id}`}>{s.titulo}</a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </nav>
+          <script is:inline>
+            if (!matchMedia('(min-width: 64rem)').matches) document.querySelector('.sumario details')?.removeAttribute('open');
+          </script>
+        )
+      }
+      <article class="prosa" set:html={pagina.html} />
+    </div>
+  </div>
+
+  <section class="secao dia-2" aria-labelledby="outros-titulo">
+    <div class="container">
+      <h2 id="outros-titulo" class="titulo-secao">Outros documentos</h2>
+      <ul class="outros">
+        {
+          outras.map((p) => (
+            <li>
+              <a href={`/legal/${p.slug}/`}>{p.title}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .legal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  @media (min-width: 64rem) {
+    .legal {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      gap: 5rem;
+      align-items: start;
+    }
+
+    .sumario {
+      position: sticky;
+      top: 2rem;
+      max-height: calc(100vh - 4rem);
+      overflow-y: auto;
+    }
+  }
+
+  /* Sumário recolhível: fechado no celular (script inline acima), aberto no desktop. */
+  .sumario {
+    border-block: 1px solid var(--linha-clara);
+  }
+
+  .sumario summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3rem;
+    font: 600 var(--t-pequeno) / 1.3 var(--fonte-texto);
+    color: var(--tinta-suave);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .sumario summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .sumario summary::after {
+    content: '';
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.25rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-25%) rotate(45deg);
+  }
+
+  .sumario details[open] summary::after {
+    transform: translateY(25%) rotate(-135deg);
+  }
+
+  .sumario ol {
+    list-style: none;
+    font-size: var(--t-pequeno);
+    padding-bottom: 0.75rem;
+  }
+
+  .sumario a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-block: 0.35rem;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+
+  .sumario a:hover,
+  .sumario a:focus-visible {
+    text-decoration: underline;
+  }
+
+  .outros {
+    list-style: none;
+    display: grid;
+    gap: 0 2rem;
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    .outros {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .outros a {
+    display: flex;
+    align-items: center;
+    min-height: 3rem;
+    font: 400 var(--t-3) / 1.3 var(--fonte-titulo);
+    text-decoration: none;
+    border-bottom: 1px solid var(--linha-clara);
+  }
+
+  .outros a:hover,
+  .outros a:focus-visible {
+    text-decoration: underline;
+  }
+</style>

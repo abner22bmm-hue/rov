@@ -21,7 +21,8 @@ export default defineConfig({
   compressHTML: true,
   integrations: [
     sitemap({
-      filter: (page) => !page.includes('/404'),
+      // Endereços curtos das páginas legais têm canonical em /legal/; só a versão canônica entra.
+      filter: (page) => !page.includes('/404') && !/^\/(politica-de-privacidade|termos-de-uso)\/$/.test(new URL(page).pathname),
     }),
   ],
 });

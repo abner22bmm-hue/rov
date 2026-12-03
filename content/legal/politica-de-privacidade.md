@@ -1,7 +1,7 @@
 ---
 title: "Política de Privacidade"
 description: "Como a {{marca}} trata dados pessoais no site, no atendimento e nos agentes de IA que opera para empresas: finalidades, prazos, fornecedores e seus direitos."
-updated: 2026-10-24
+updated: 2026-12-03
 order: 1
 ---
 <!-- RASCUNHO, revisar com advogado -->
@@ -87,7 +87,7 @@ Compromissos da {{marca}} como operadora:
 - a classificação feita pelo agente serve para organizar o atendimento. Decisões sobre você são da empresa, e você pode pedir a ela a revisão de uma decisão tomada só de forma automatizada (LGPD, art. 20);
 - ao fim do contrato, a empresa tem 30 dias para pedir uma cópia; depois apagamos os dados em até 30 dias, e as cópias de segurança são apagadas em até 90 dias.
 
-A conta do WhatsApp usada pelo agente pertence à empresa cliente, que a mantém com a Meta e segue os termos da Meta. Para entender como a empresa usa seus dados, veja a política de privacidade dela.
+Os agentes se conectam ao WhatsApp somente pela **API oficial da Meta** (WhatsApp Business Platform, Cloud API), com autorização da empresa cliente. A conta do WhatsApp usada pelo agente pertence à empresa cliente, que a mantém com a Meta e segue os termos da Meta. Para entender como a empresa usa seus dados, veja a política de privacidade dela.
 
 ## Com quem compartilhamos
 
@@ -100,7 +100,7 @@ Compartilhamos dados apenas com quem nos ajuda a prestar os serviços, sempre no
 | Provedor de hospedagem e entrega do site | entregar as páginas e proteger o site | rede global, inclusive Estados Unidos |
 | Provedor de e-mail | nossa caixa de e-mail | Brasil ou exterior, conforme o fornecedor |
 | Ferramenta de assinatura eletrônica | assinar contratos com empresas clientes | Brasil ou exterior, conforme o fornecedor |
-| Meta (WhatsApp e Instagram) | troca de mensagens pelo WhatsApp e redes sociais | Estados Unidos e outros países |
+| Meta (WhatsApp e Instagram) | troca de mensagens pelo WhatsApp, pela API oficial (WhatsApp Business Platform), e redes sociais | Estados Unidos e outros países |
 | Contabilidade, bancos e meios de cobrança | notas fiscais, pagamentos e obrigações legais | Brasil |
 | Autoridades públicas | quando a lei ou uma ordem judicial exigir | Brasil |
 
@@ -166,11 +166,12 @@ Se o pedido for sobre uma conversa com o WhatsApp de uma **empresa cliente** da 
 
 Para excluir dados, veja o passo a passo em [Instruções de Exclusão de Dados](/legal/exclusao-de-dados/).
 
-## Canal de privacidade
+## Canal de privacidade e encarregado
 
 Para qualquer assunto sobre dados pessoais, fale com o canal de privacidade da {{marca}}:
 
-- E-mail: [{{emailPrivacidade}}](mailto:{{emailPrivacidade}})
+- Encarregado pelo tratamento de dados pessoais (LGPD, art. 41): [PREENCHER: nome do encarregado]
+- E-mail do encarregado: [{{emailPrivacidade}}](mailto:{{emailPrivacidade}})
 - WhatsApp e telefone: {{telefone}}
 - Endereço: {{enderecoCompleto}}
 
@@ -207,4 +208,5 @@ Veja também: [Termos de Uso](/legal/termos-de-uso/) · [Política de Cookies](/
 
 ## Histórico de versões
 
+- 3 de dezembro de 2026: menção à API oficial da Meta (WhatsApp Business Platform) e indicação do encarregado.
 - 24 de outubro de 2026: primeira versão.
