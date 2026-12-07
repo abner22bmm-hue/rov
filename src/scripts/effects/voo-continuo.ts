@@ -1,4 +1,4 @@
-// Coreografia contínua dos quatro blocos sobre a sequência S5 (rasgo) → S5b (voo nas nuvens) → S6 (subida até "VOE MAIS ALTO").
+// Coreografia contínua dos quatro blocos sobre a sequência S5 (rasgo) → S5b (voo nas nuvens) → S6 (voo com o bando até "Soluções").
 // Mantém pelo menos um bloco legível na tela durante todo o trecho, alternando posições no desktop (esquerda/direita) e
 // nos terços livres do pássaro no mobile (superior/inferior), conduzido por GSAP + ScrollTrigger (100% reversível).
 // Os blocos 1 e 4 usam um invólucro (.voo-slot) apenas para separar a entrada/saída nas bordas da seção sem deixar o
@@ -109,8 +109,23 @@ export function init(root: HTMLElement): { destroy(): void } {
       }),
     );
 
-    // 3. Saída suave do bloco 4 pelo invólucro quando os cards de #solucoes entram por baixo.
+    // 3. Saída suave do bloco 4 pelo invólucro quando o conteúdo de #solucoes entra por baixo.
+    // v14: sem o letreiro no vídeo, "Soluções" começa logo abaixo do header (rótulo + título "Voe mais alto."), não mais
+    // depois da base do letreiro. O gatilho é o primeiro elemento visível da seção (o rótulo no celular, o título no
+    // desktop largo, onde o rótulo vira legenda vertical): o bloco 4 some inteiro antes que esse elemento chegue à base dele.
     if (solucoes) {
+      const primeiro = (): HTMLElement => {
+        const cands = [...solucoes.querySelectorAll<HTMLElement>('.sol__rotulo, .sol__titulo')].filter(
+          (el) => getComputedStyle(el).position !== 'absolute',
+        );
+        cands.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        return cands[0] ?? solucoes;
+      };
+      const baseBloco4 = (): number => {
+        const r = bloco4.getBoundingClientRect();
+        // getBoundingClientRect inclui o deslocamento do GSAP; a base de repouso é o que importa (y = 0 no início).
+        return Math.min(window.innerHeight, r.bottom - Number(gsap.getProperty(bloco4, 'y')) + 12);
+      };
       const tlSaida = gsap.timeline({ paused: true });
       tlSaida.fromTo(
         bloco4Saida,
@@ -120,9 +135,9 @@ export function init(root: HTMLElement): { destroy(): void } {
       linhas.push(tlSaida);
       gatilhos.push(
         ScrollTrigger.create({
-          trigger: solucoes,
-          start: 'top 25%',
-          end: 'top 20%',
+          trigger: primeiro(),
+          start: () => `top ${Math.round(Math.max(baseBloco4() + window.innerHeight * 0.1, window.innerHeight))}px`,
+          end: () => `top ${Math.round(baseBloco4())}px`,
           animation: tlSaida,
           scrub: 0.15,
           invalidateOnRefresh: true,

@@ -46,7 +46,7 @@ type Item = {
   zona?: SectionId | false;
   faixaFechar?: boolean;
   /** v12 (06/11): antes da seção, um espaçador vazio que é a zona de viagem que chega nela (o filme anda sem texto por cima e a
-   *  seção fica sobre o último quadro, parado): "Soluções" depois da subida do S6 ("Voe mais alto"). */
+   *  seção fica sobre o último quadro, parado): "Soluções" depois do voo com o bando no S6 ("Voe mais alto"). */
   zonaVaziaAntes?: boolean;
   /** 60vh vazios depois da seção: o texto sai da tela antes de a faixa de transição seguinte (D14). */
   respiroDepois?: boolean;
@@ -57,11 +57,11 @@ const ordem: Item[] = [
   { secao: 'problema', id: 'problema', comp: Problema, zona: false },
   { secao: 'rov-faz', id: 'a-rov', comp: RovFaz, zona: false, faixaFechar: true },
   { secao: 'modulos', id: 'modulos', comp: Modulos, zona: false, respiroDepois: true },
-  // "Como funciona" segura o quadro 0 do S5 (o croqui) enquanto está presa; do início do rasgo do papel até "VOE MAIS ALTO"
+  // "Como funciona" segura o quadro 0 do S5 (o croqui) enquanto está presa; do início do rasgo do papel até o bando de "Soluções"
   // o filme (S5 → S5b → S6) corre continuamente com "Reativação" e os blocos do voo nas nuvens por cima, numa única zona.
   { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona, zona: 'solucoes' },
   { secao: 'reativacao', id: 'reativacao', comp: Reativacao, zona: 'solucoes' },
-  // "Soluções" fica logo depois da zona do S5/S5b/S6, alinhada ao topo sobre o último quadro parado ("VOE MAIS ALTO").
+  // "Soluções" fica logo depois da zona do S5/S5b/S6, alinhada ao topo sobre o último quadro parado (o bando sobre as nuvens).
   { secao: 'solucoes', id: 'solucoes', comp: Solucoes, zona: false },
   { secao: 'por-que', id: 'por-que', comp: PorQue },
   { secao: 'por-que', id: 'prova', comp: Prova },

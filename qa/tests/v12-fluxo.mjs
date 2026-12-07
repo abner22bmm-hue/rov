@@ -125,7 +125,7 @@ async function capturas(browser, nome, p) {
   info.zonas = await page.evaluate(() => [...document.querySelectorAll('[data-zona]')].map((z) => ({ zona: z.dataset.zona, vh: +(z.offsetHeight / innerHeight * 100).toFixed(0) })));
   info.faixas = await page.evaluate(() => ({ fechar: document.querySelector('[data-faixa="fechar"]')?.offsetHeight / innerHeight * 100, como: document.querySelector('#como-funciona')?.offsetHeight / innerHeight * 100 }));
   // Conferências do fluxo (falham o teste): S5 → S5b → S6 contínuos em viagem (sem parar na Reativação),
-  // Soluções parada no último quadro do S6 (752, "VOE MAIS ALTO") e tema coerente com papel/nuvens vs céu azul.
+  // Soluções parada no último quadro do S6 (v14: 720, o bando sobre as nuvens) e tema coerente com o papel e as nuvens claras.
   const por = (r) => pontos.find((x) => x.rotulo === r);
   const falhas = [];
   const exige = (ok, msg) => { if (!ok) falhas.push(msg); };
@@ -133,11 +133,11 @@ async function capturas(browser, nome, p) {
   exige(por('15-voo-nuvens-S5b').estado.tipo === 'viagem' && por('15-voo-nuvens-S5b').estado.trecho === 'S5b', 'voo nas nuvens deveria ser viagem do S5b');
   exige(por('18-solucoes-sobre-o-quadro-final').estado.tipo === 'parado' && por('18-solucoes-sobre-o-quadro-final').estado.trecho === 'S6', 'Soluções deveria estar parada no último quadro do S6');
   // Contrato do Solucoes: com o último quadro parado, o topo da seção #solucoes está no topo da tela.
-  exige(por('18a-solucoes-topo-alinhado').estado.tipo === 'parado' && por('18a-solucoes-topo-alinhado').estado.trecho === 'S6', 'em #solucoes alinhada ao topo o quadro 752 deveria estar parado');
+  exige(por('18a-solucoes-topo-alinhado').estado.tipo === 'parado' && por('18a-solucoes-topo-alinhado').estado.trecho === 'S6', 'em #solucoes alinhada ao topo o quadro 720 deveria estar parado');
   exige(Math.abs(por('18a-solucoes-topo-alinhado').topoSolucoes) <= 1, `topo de #solucoes a ${por('18a-solucoes-topo-alinhado').topoSolucoes}px do topo da tela (esperado 0)`);
   for (const r of ['15b-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro']) exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S6', `${r} deveria ser viagem do S6`);
-  for (const r of ['14-reativacao-sobre-o-S5', '15-voo-nuvens-S5b', '15b-subida-S6-inicio']) exige(por(r).tema === 'dark-on-light', `${r}: tema ${por(r).tema} (esperado dark-on-light sobre nuvens claras)`);
-  for (const r of ['16-subida-S6-meio', '17-subida-S6-letreiro', '18a-solucoes-topo-alinhado', '18-solucoes-sobre-o-quadro-final', '19-solucoes-cards-rolando']) exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark, links brancos)`);
+  // v14: o S6 novo (voo com o bando) mantém o céu claro do S5b no topo: texto escuro (6,9:1) e não branco (2,25:1) até Soluções.
+  for (const r of ['14-reativacao-sobre-o-S5', '15-voo-nuvens-S5b', '15b-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro', '18a-solucoes-topo-alinhado', '18-solucoes-sobre-o-quadro-final', '19-solucoes-cards-rolando']) exige(por(r).tema === 'dark-on-light', `${r}: tema ${por(r).tema} (esperado dark-on-light sobre o céu e as nuvens claras)`);
   exige(por('00b-S1-logo-apos-a-saida').estado.trecho === 'S1' && por('00b-S1-logo-apos-a-saida').estado.tipo === 'viagem', 'logo após a saída do hero deveria estar no S1');
   info.falhas = falhas;
   if (falhas.length) process.exitCode = 1;

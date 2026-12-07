@@ -1,14 +1,13 @@
 ---
-// CAP. 05 — Soluções. "Voe mais alto": o motor para no último quadro do S5 estendido (céu azul sobre um mar de nuvens,
-// um bando de andorinhas subindo e o letreiro 3D "VOE MAIS ALTO", que é parte do VÍDEO, de propósito, como o "ROV" do
-// hero) e esta seção aparece por cima. Por isso:
-//   - nada de "VOE MAIS ALTO" em HTML visível (ficaria duplicado). O mesmo texto está no H2, só para leitor de tela e
-//     buscador (regra 2: o texto existe no HTML). O H2 inteiro é `sr-only`: "Voe mais alto. Escolha por onde começar.";
-//   - os três cards ficam ABAIXO do letreiro, sobre as nuvens: um respiro no topo da seção (--sol-topo) empurra o conteúdo
-//     para depois da base do letreiro. CONTRATO: com o motor parado no último quadro, o TOPO DA SEÇÃO fica alinhado ao topo
-//     da tela; o que passa da primeira tela (celular, janelas baixas) vem rolando por cima do quadro parado.
-// Fundo (pintado pelo motor, cover 50% 50%): 1920×1080. O letreiro vai de 32% a 68,5% da altura da imagem (y 345 a 740).
-// Base do letreiro na tela: max(68,5 svh, 50 svh + 10,42 vw) (recorte pela altura, ou pela largura em telas mais largas que 16:9).
+// CAP. 05 — Soluções. "Voe mais alto": o motor para no último quadro do S6 (v14: o bando de andorinhas voando de lado
+// sobre o mar de nuvens, céu claro no topo) e esta seção aparece por cima. Até a v13 o letreiro "VOE MAIS ALTO" vinha DENTRO
+// do vídeo e o H2 era `sr-only`; o vídeo novo não tem letreiro, então:
+//   - "Voe mais alto." é o H2 VISÍVEL, no céu livre do topo do quadro (acima do bando); a chamada "Escolha por onde
+//     começar." continua só para leitor de tela e buscador (o bloco 4 da Reativação acabou de mostrá-la na tela);
+//   - os três cards descem para a parte de baixo da primeira tela (`margin-top: auto`), deixando a andorinha do meio à vista
+//     entre o título e os cards. CONTRATO: com o motor parado no último quadro, o TOPO DA SEÇÃO fica alinhado ao topo da
+//     tela; o que passa da primeira tela (celular, janelas baixas) vem rolando por cima do quadro parado.
+// Fundo (pintado pelo motor, cover 50% 50%): 1920×1080. Céu livre de 0 a ~25% da altura da imagem; o bando ocupa ~26–87%.
 // Rótulo vertical "CAP. 05 — SOLUÇÕES" na lateral esquerda (como o de RovFaz.astro), horizontal abaixo de 1280 px.
 // Cada card tem o próprio tema claro (não depende do data-theme do <html>).
 import Secao from '../ui/Secao.astro';
@@ -24,7 +23,7 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
   <div class="sol">
     <p class="sol__rotulo"><span class="sol__marca" aria-hidden="true">✦</span> {c.capitulo}</p>
 
-    <h2 id="solucoes-titulo" class="sr-only">{c.tituloLetreiro} {chamada}</h2>
+    <h2 id="solucoes-titulo" class="sol__titulo">{c.tituloLetreiro} <span class="sr-only">{chamada}</span></h2>
 
     <ul class="sol__cards" aria-label={c.cardsRotulo}>
       {
@@ -76,8 +75,8 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
     --sol-laranja: #a23d00;
     --sol-vidro-borda: rgba(255, 255, 255, 0.8);
     --sol-sombra: 0 10px 34px rgba(11, 37, 64, 0.16);
-    /* Base do letreiro "VOE MAIS ALTO" no quadro (ver o topo do arquivo) + uma folga. */
-    --sol-topo: calc(max(68.5svh, 50svh + 10.42vw) + 0.5rem);
+    /* Topo do conteúdo: logo abaixo do header, no céu livre do quadro (ver o topo do arquivo). */
+    --sol-topo: calc(var(--header-h) + clamp(0.75rem, 4svh, 2.5rem));
 
     position: relative;
     box-sizing: border-box;
@@ -112,10 +111,25 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
     font-size: 0.9em;
   }
 
+  /* ---------- Título ----------
+     Tinta escura sobre o céu claro do topo do quadro; um halo branco suave garante o contraste quando o céu escurece
+     (o azul mais fundo do topo) sem precisar de caixa. */
+  .sol__titulo {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: clamp(2.25rem, 5.2vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    text-shadow: 0 0 1.2rem rgba(255, 255, 255, 0.55), 0 0 0.35rem rgba(255, 255, 255, 0.45);
+    text-wrap: balance;
+  }
+
   /* ---------- Cards ---------- */
   .sol__cards {
     list-style: none;
-    margin: 0;
+    margin: auto 0 0;
     padding: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -232,7 +246,7 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
     font-size: 1.1875rem;
   }
 
-  /* ---------- Celular em pé e tablet estreito: cards empilhados, depois do letreiro ---------- */
+  /* ---------- Celular em pé e tablet estreito: cards empilhados, depois do bando ---------- */
   @media (max-width: 819px) {
     .sol {
       padding-bottom: 2rem;
@@ -283,7 +297,7 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
     }
   }
 
-  /* Celular deitado: pouca altura; o letreiro ocupa quase tudo. Os cards vêm depois, três lado a lado. */
+  /* Celular deitado: pouca altura. O título fica no topo e os cards vêm depois, três lado a lado. */
   @media (max-height: 560px) and (min-width: 700px) {
     .sol {
       min-height: 0;

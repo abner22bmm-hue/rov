@@ -21,6 +21,11 @@ npm run check      # tipos
 npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + erros de console
 ```
 
+## v14 (07/12/2026) — voo com o bando no lugar da subida para a cidade
+- O S6 agora é o vídeo `assets/videos/novos/S6-voo-bando.mp4`: depois do voo nas nuvens, a mesma andorinha segue e o bando se junta, sem o salto para a cidade e o fio de poste. Detalhes e como reverter: `DECISIONS.md` (07/12).
+- "Soluções" ganhou o título visível "Voe mais alto." (antes era o letreiro dentro do vídeo).
+- Verificado: `npm run check` (0 erros), `npm run build`, `npm run test:pipeline` (tudo ok), `qa/tests/v13-conteudo-continuo.mjs` (desktop, 390 e 360 px, 51 passos cada, sem tela vazia nem sobreposição) e `qa/tests/v12-fluxo.mjs` (ok). Capturas em `qa/screenshots/v14-voo-bando/`.
+
 ## Registro das voltas
 
 ### Volta 01 · 05:43 UTC · Fase 0 — base do projeto

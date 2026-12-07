@@ -1,5 +1,5 @@
 // Teste contínuo do Briefing 2 (v13 — voo nas nuvens):
-// Rola em passos de 2 % ao longo de toda a zona S5/S5b/S6 (do início do rasgo do papel até "VOE MAIS ALTO")
+// Rola em passos de 2 % ao longo de toda a zona S5/S5b/S6 (do início do rasgo do papel até o bando sobre as nuvens de "Soluções")
 // em desktop 1440×900 e mobile 390×844 (e também confere 360×780 + prefers-reduced-motion).
 // Falha se em algum passo não houver conteúdo visível (opacidade > 0,5 dentro da viewport), se dois blocos
 // visíveis se sobrepuserem, se houver corte horizontal, ou se o vídeo parar antes de #solucoes.
@@ -46,9 +46,10 @@ async function inspecionarPasso(page) {
       return op;
     };
     // Blocos de conteúdo reais (nunca rótulo isolado sem corpo, mas .sol__rotulo + .sol__item + .sol__rodape entram para checar sobreposição).
+    // v14: o título visível de "Soluções" ("Voe mais alto.", antes letreiro dentro do vídeo) também é conteúdo.
     const alvos = [
       ...document.querySelectorAll('#reativacao .voo-bloco'),
-      ...document.querySelectorAll('#solucoes .sol__item, #solucoes .sol__rodape, #solucoes .sol__rotulo'),
+      ...document.querySelectorAll('#solucoes .sol__titulo, #solucoes .sol__item, #solucoes .sol__rodape, #solucoes .sol__rotulo'),
     ];
     const visiveis = [];
     const sobreposicoes = [];

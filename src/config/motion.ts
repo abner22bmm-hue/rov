@@ -121,23 +121,23 @@ export const chapters: ChapterConfig[] = [
   },
   // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
   // loop L3 (a mesa); depois dele vem o S5.
-  // v13 (Briefing 2 — voo nas nuvens, 16/11/2026): UM arquivo, `S5.mp4` (1920×1080, 30 fps, 25,10 s, 753 quadros), montado com:
-  //  - `novos/S5-croqui-frontal.mp4` (crop 2 px inferior, 24 fps, 193 quadros: 0–192) +
-  //  - `novos/S5b-voo-nuvens.mp4` (crop 2 px inferior, 24 fps, 192 quadros: 1–192, removendo o quadro 0 duplicado na junção),
-  //    convertidos juntos a 30 fps (481 quadros: 0–480, 16,03 s), emenda direta sem crossfade no quadro 240;
-  //  - crossfade `xfade=fade` de 0,4 s (quadros 480–492) para os quadros 160–432 do S5 anterior (273 quadros, 9,10 s).
+  // v13 (Briefing 2 — voo nas nuvens, 16/11/2026) + v14 (07/12/2026, voo com o bando): UM arquivo, `S5.mp4` (1920×1080, 30 fps,
+  // 24,03 s, 721 quadros), montado com:
+  //  - quadros 0–480 iguais aos da v13 (`versao-anterior/v13/S5.mp4`): `novos/S5-croqui-frontal.mp4` (0–192) + `novos/S5b-voo-nuvens.mp4`
+  //    (1–192), ambos com crop de 2 px inferior, convertidos juntos a 30 fps, emenda direta sem crossfade no quadro 240;
+  //  - crossfade `xfade=fade` de 0,4 s (quadros 480–492) para `novos/S6-voo-bando.mp4` (HEVC 24 fps, 193 quadros, mesmo crop de 2 px,
+  //    convertido a 30 fps): a MESMA andorinha segue de lado sobre as nuvens e o bando se junta a ela. Substitui a subida pelo céu
+  //    azul até "VOE MAIS ALTO" (quadros 160–432 do S5 v12b), que saltava para outra cena (cidade, fio de poste) sem ligação visual.
   // Dividido por configuração (`recorte`, sem cortar o arquivo) em uma única zona de viagem contínua (`S5,S5b,S6` → `solucoes`):
   //  - S5  = quadros 0–240 (241 quadros, 8,03 s): quadro 0 = fundo de "Como funciona" (`iniciaEm`), rasgo do papel e
   //          andorinha frontal sobre nuvens e floresta; segue sem parar para o S5b (`section: null`).
   //  - S5b = quadros 240–480 (241 quadros, 8,03 s): emenda contínua no quadro 240; a andorinha vira de lado e voa para a
   //          direita sobre o mar de nuvens até o quadro 480 (limpo, antes do crossfade). Segue para o S6 (`section: null`).
-  //  - S6  = quadros 480–752 (273 quadros, 9,10 s): inicia no quadro 480 (emenda contínua), faz o crossfade de 0,4 s para a
-  //          subida pelo céu azul até o bando "VOE MAIS ALTO" (embutido no vídeo, exceção à regra 2). O quadro 752 é o fundo
-  //          parado de "Soluções".
-  // 30 fps nativo nas duas telas; ritmo de 60 vh por segundo (~1510 vh de viagem com conteúdo contínuo por cima).
+  //  - S6  = quadros 480–720 (241 quadros, 8,03 s): inicia no quadro 480 (emenda contínua), crossfade de 0,4 s para o voo com o
+  //          bando, que entra pela esquerda. O quadro 720 (o bando sobre as nuvens, céu claro no topo) é o fundo parado de "Soluções".
+  // 30 fps nativo nas duas telas; ritmo de 60 vh por segundo (~1443 vh de viagem com conteúdo contínuo por cima).
   // Foco 50 % / 50 % nos três: é o contrato do croqui (cover centralizado) e não pode saltar nas emendas.
-  // Tema: o papel e as nuvens claras do S5 e do S5b têm luminância alta no topo sob o header (0,42–0,72 → `dark-on-light`);
-  // o S6 começa herdando `dark-on-light` durante o crossfade e a nuvem do meio (`temaAnterior`) e vira `light-on-dark` no céu azul até "Soluções".
+  // Tema: o papel e as nuvens claras têm luminância alta no topo sob o header (→ `dark-on-light`) nos três trechos.
   {
     id: 'S5',
     section: null,
@@ -168,14 +168,14 @@ export const chapters: ChapterConfig[] = [
   {
     id: 'S6',
     arquivo: 'S5',
-    recorte: { de: 480, ate: 752 },
+    recorte: { de: 480, ate: 720 },
     section: 'solucoes',
-    placeholderSeconds: 9.1,
+    placeholderSeconds: 8.03,
     focus: [0.5, 0.5],
     fps: 'nativo',
     vhPorSegundo: 60,
     semEmenda: true,
-    theme: 'light-on-dark',
+    theme: 'dark-on-light',
   },
   { id: 'S7', section: 'por-que', placeholderSeconds: 8 },
   { id: 'S8', section: 'pra-quem', placeholderSeconds: 8 },

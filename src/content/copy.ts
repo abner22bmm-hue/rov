@@ -102,8 +102,8 @@ export const copy = {
   },
   solucoes: {
     capitulo: 'CAP. 05 — SOLUÇÕES',
-    /* v12: o letreiro "VOE MAIS ALTO" é parte do vídeo (exceção consciente à regra 2, como o "ROV" do hero). O mesmo texto
-       entra no H2 só para leitor de tela e buscador (`tituloLetreiro`); a chamada visível fica pequena, acima dos cards. */
+    /* v14: o vídeo novo do S6 não tem mais o letreiro "VOE MAIS ALTO"; `tituloLetreiro` é o H2 visível de "Soluções" e a
+       chamada (`titulo`) fica só para leitor de tela e buscador (o bloco 4 da Reativação a mostra logo antes). */
     tituloLetreiro: 'Voe mais alto.',
     titulo: [['Escolha por onde começar.']],
     cardsRotulo: 'Três formas de começar',
