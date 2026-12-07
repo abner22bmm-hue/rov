@@ -5,8 +5,8 @@
 O fundo é um filme único: uma andorinha voando do hero até o rodapé. Ele é feito de **loops** (no hero, no rodapé e, quando a história pede, no meio da página) e de **trechos** controlados pelo scroll. O último quadro de um trecho é igual ao primeiro do próximo, então a emenda é invisível.
 
 ```
-[L0] → S1 ─┬ (parado: "O problema") → fechar-branco → BRANCO → [L3] ─ papel → S5 (croqui parado → toca) → (parado: "Reativação") → S6 (a andorinha sobe) → (parado: "Soluções") → S7 … S9 → [LF]
-hero  viagem  loja fechada             S1 fecha         título    mesa: "A ROV responde"      "Como funciona"                   "Voe mais alto"                        rodapé
+[L0] → S1 ─┬ (parado: "O problema") → fechar-branco → BRANCO → [L3] ─ papel → S5 (croqui → toca) → S5b → S6 (bando, "Soluções") ─ [L4] ("Por que", "Prova") ─ S7 (mergulho, "Pra quem", "Perguntas") → S8 (pouso "AGÊNCIA ROV", "Contato") → [LF]
+hero  viagem  loja fechada             S1 fecha         título    mesa: "A ROV responde"      + "Voe mais alto."               "ROV" 3 andorinhas       floresta                         fachada                       crepúsculo (véu sobre S8-fim)
                                                                   + "Módulos"
 ```
 
@@ -29,10 +29,13 @@ O **keyframe de cada seção é o último quadro do trecho que chega nela**, ext
 | 1 | L0 | `L0-hero-loop.mp4` | 1. Hero | vídeo |
 | 2 | S1 | `S1.mp4` (nuvens → cidade → rua → pouso na placa da loja; 60 fps) | 2. O problema (o último quadro fica parado sob o texto) | vídeo |
 | 3 | L3 | `L3-mesa-loop.mp4` (a andorinha na mesa ao lado do celular; fundo claro) | 3. A ROV responde + Módulos | vídeo |
-| 4 | S5 | `S5.mp4` = S5 estendido, **quadros 0–160** (croqui → o papel rasga → a andorinha real no poste; 30 fps, 161 quadros) | 4. Como funciona (quadro 0 parado) e 5. Reativação (quadro 160 parado) | vídeo |
-| 5 | S6 | o **mesmo** `S5.mp4`, **quadros 160–432** (a andorinha sai voando, atravessa as nuvens e chega ao bando com o letreiro "VOE MAIS ALTO"; 30 fps, 273 quadros) | 6. Soluções (quadro 432 parado) | vídeo (recorte) |
-| 6–8 | S7–S9 | — | Por que + Prova, Pra quem + Perguntas, CTA | placeholder |
-| 9 | LF | — | Rodapé | placeholder |
+| 4 | S5 | `S5.mp4` = quadros **0–240** (croqui → papel rasga → andorinha no poste; 30 fps) | 4. Como funciona (quadro 0) | vídeo |
+| 5 | S5b | `S5.mp4` = quadros **240–480** (decola e voa sobre as nuvens; 30 fps) | 5. Reativação (quadro 480) | vídeo (recorte) |
+| 6 | S6 | `S5.mp4` = quadros **480–720** (o bando se junta à andorinha; 30 fps) | 6. Soluções (quadro 720, H2 `"Voe mais alto."`) | vídeo (recorte) |
+| 7 | L4 | `L4-rov-bando-loop.mp4` (cópia de `novos/L0b-loop-rov-bando-1080p.mp4`; 3 andorinhas + `"ROV"` 3D, fade `0,25 s`) | 7. Por que a ROV + 8. Prova | loop |
+| 8 | S7 | `S7.mp4` (cópia de `novos/S-mergulho-nuvens-1080p.mp4`; 241 quadros, 24 fps nativos, sai de `L4` e mergulha até a floresta) | 9. Pra quem é + 10. Perguntas | vídeo |
+| 9 | S8 | `S8.mp4` (cópia de `novos/S-pouso-agencia-rov-1080p.mp4`; 193 quadros, 24 fps nativos, copas até o pouso na `"AGÊNCIA ROV"`) | 11. CTA final (`#contato`) | vídeo |
+| 10 | LF | — (`S8-fim` misturado ao véu crepuscular `#0077D9` → `#0B2540`) | Rodapé | placeholder |
 | — | L2, S3, S4 | `L2-fio-loop.mp4`, `S3.mp4`, `S4.mp4` | fora do fluxo (v12 fase 3) | arquivos guardados, sem uso |
 
 Sem emendas a fundir no filme novo: L0 → S1 e S1 → L3/S5 são cobertas pelas transições líquidas; o S5 tem `semEmenda` (o 1º quadro é o papel puro) e o S6 também (o quadro 160 é o último do S5 e o primeiro do S6: emenda contínua, SSIM 1,0 entre os WebP).
@@ -172,8 +175,8 @@ Use `ffmpeg-static` (devDependency) para não depender do ffmpeg do sistema. O s
 
 ### Modo placeholder (trechos que ainda não têm vídeo)
 
-Hoje: S7–S9 e LF. Para cada trecho com `source: "placeholder"`:
-- Se existirem o keyframe de chegada do trecho anterior e o do próximo em `public/keyframes/`, fazer crossfade entre eles no canvas conforme o scroll, com um leve zoom (1.0 → 1.06). O primeiro placeholder (S7) parte do `S6-fim`.
+Hoje apenas o `LF` permanece em placeholder. Para cada trecho com `source: "placeholder"`:
+- No `#rodape` (`LF`), o canvas segura o último quadro real (`S8-fim`, fachada `"AGÊNCIA ROV"`) misturado ao degradê crepuscular azul conforme o rodapé entra na tela (`progressoRodape`), até existir `LF-footer-loop.mp4`. Se houver trechos de viagem ainda em `source: "placeholder"`, usa crossfade entre keyframes + zoom (1.0 → 1.06).
 - Se só existir um, ou nenhum, desenhar um degradê de céu gerado no canvas usando a lista de cores de `src/config/motion.ts` (padrão vibrante: `#0099FF`, `#36ADFF`, `#E9F5FF`, `#6CC4FF`, `#0089E6`, `#FFFFFF`, `#4FB6FF`, `#BFE3FF`, `#0077D9`, `#A8D8FF`), com nuvens de meio-tom (efeito 3) animadas pelo scroll.
 - Para um loop sem vídeo (hoje só o LF): o pôster parado com leve "respiração" (escala 1.00 ↔ 1.015 em 8 s); sem pôster, o degradê.
 
@@ -205,7 +208,7 @@ O fundo é uma sequência de estados amarrados ao DOM. Tudo vem do scroll e é r
 | 12 | **Quadro 160 parado** (o último do S5) | "Reativação" | `parado` S5 |
 | 13 | **S6 toca** (quadros 160–432: a andorinha sobe e atravessa as nuvens; 85 vh/s ≈ 774 vh; começa com a Reativação já fora da tela e termina com "Soluções" alinhada ao topo) | — (zona vazia) | zona vazia `data-zona="S6"` em `index.astro` (`zonaVaziaAntes`); `iniciaEm: '[data-subida-ini]'` |
 | 14 | **Quadro 432 parado** (o bando sobre as nuvens, com o letreiro "VOE MAIS ALTO" embutido) | "Soluções" | `parado` S6 |
-| 15 | S7…S9 placeholders, LF | como antes | zonas S7–S9 |
+| 15 | S6 → ponte L4 → S7 → S8 → LF | transição líquida `chegada-L4` (`120vh`) + loop `L4` + `saida-L4` (`120vh`) + mergulho `S7` + pouso `S8` + véu crepuscular no rodapé | zonas S7 e S8 + faixa `[data-faixa="L4"]` |
 
 Peças do motor:
 - `motion.ts`: `fluxo` (`depoisDe: 'S1'`, `loop: 'L3'`, `fechar`, `aparecer`), `chapters[].arquivo`/`recorte`/`iniciaEm`/`loopInicio`/`temaAte`/`semEmenda`/`keyframeInicio`, `loopPorSecao`, `temaDoLoop`, `transitions.liquida.porFaixa` e `centros.L3`.
@@ -215,7 +218,7 @@ Peças do motor:
 
 **Tema do texto/header** (`<html data-theme>`): `dark-on-light` do `fechar-branco` (a partir de t = 0,25, porque a frente vem das bordas) até o papel rasgar no S5 (progresso 0,5; `temaAte`); `light-on-dark` (links brancos) sobre o céu azul do fim do S5, na "Reativação", durante toda a subida do S6 e em "Soluções" (o tema do S6 é fixo em `motion.ts`). Sem motor (movimento reduzido) o header acompanha a seção sob ele (`tema-estatico.ts`).
 
-**Movimento reduzido:** "O problema" mostra o último quadro do S1; "A ROV responde" e "Módulos", o pôster do L3; "Como funciona", o quadro 0 do S5 (`keyframeInicio`; as anotações já aparecem desenhadas); "Reativação", o quadro 160 (`S5-fim`); "Soluções", o quadro 432 (`S6-fim`, o bando com o letreiro).
+**Movimento reduzido:** "O problema" mostra o último quadro do S1; "A ROV responde" e "Módulos", o pôster do L3; "Como funciona", o quadro 0 do S5 (`keyframeInicio`; as anotações já aparecem desenhadas); "Reativação", o quadro 480 (`S5b-fim`); "Soluções", o quadro 720 (`S6-fim`); "Por que a ROV" e "Prova", o pôster do `L4` (`L4-inicio.png`); "Pra quem é" e "Perguntas", `S7-fim`; "Contato", `S8-fim` (`"AGÊNCIA ROV"`).
 
 **Pipeline:** `npm run frames` agora também apaga o que gerou antes e já não está no filme (`public/frames/<tela>/<id>`, `public/video/<id>*`, `public/keyframes/<id>-(fim|inicio)-*`), para não ir ao deploy.
 

@@ -21,6 +21,17 @@ npm run check      # tipos
 npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + erros de console
 ```
 
+## v15 (07/12/2026) — L4 (`L0b`), mergulho (`S7`) e pouso na Agência ROV (`S8`)
+- Os 3 vídeos novos de `assets/videos/novos/` (originais preservados intactos) entraram após o `S6` (`#solucoes`), mantendo intactos `S5`, `S5b`, `S6` e o título visível `"Voe mais alto."`:
+  1. `L4` (`assets/videos/L4-rov-bando-loop.mp4`, cópia de `novos/L0b-loop-rov-bando-1080p.mp4`): loop por trás de `#por-que` e `#prova`, com `fadeSegundos: 0.25` (6 quadros; elimina fantasma de asa dupla no fechamento). Chega pela ponte WebGL direta `S6:chegada:L4` (`120vh`) entre respiros de `60vh`.
+  2. `S7` (`assets/videos/S7.mp4`, cópia de `novos/S-mergulho-nuvens-1080p.mp4`): `241` quadros a `24 fps` nativos (`10.04s`; `13M` desktop / `4.4M` mobile), sai de `L4` (`S7:saida:L4`) e mergulha até a floresta em `#pra-quem` e `#perguntas`.
+  3. `S8` (`assets/videos/S8.mp4`, cópia de `novos/S-pouso-agencia-rov-1080p.mp4`): `193` quadros a `24 fps` nativos (`8.04s`; `24M` desktop / `7.1M` mobile), emendado com `3` quadros (`SSIM 0.738`) ao último do `S7`, pousando na `"AGÊNCIA ROV"` em `#contato`.
+  4. `#rodape` (`LF` ainda placeholder): segura `S8-fim` misturado ao véu crepuscular `#0077D9` → `#0B2540` (alfa máximo `0.84`) via `progressoRodape`.
+- Ajuste de contraste em `PraQuem.astro` e `Perguntas.astro`: `--faixa-cor: var(--leitura-forte)`, `color: var(--orange-cta-hover)` e `-webkit-text-stroke: 0` no tema claro do `S7`.
+- Detalhes, alternativas descartadas e reversão em `DECISIONS.md` (07/12, v15), `assets/videos/README.md` e `docs/MOTION.md`.
+- **Verificado após a edição final:** `npm run check` (`0` erros/avisos em 70 arquivos), `npm run build` (`1.62s`), `npm run test:pipeline` (`156.0s`, idempotente), `zonas-texto.mjs` (`69/69`), `v13-conteudo-continuo.mjs` (`desktop`/`mobile`/`mobile360` + `reduzido` sem vazios/sobreposições), `v12-fluxo.mjs` (`0` falhas nos pontos `20–28`, retorno ao `L0` e `reduzido`), `contraste.mjs` (`291` caixas normal + `140` reduzido, `0` abaixo da meta), `responsivo-acessibilidade.mjs` (`100/100`), `links-seo.mjs` (`89/89`), `formulario.mjs` (`13/13`) e `scripts/qa.mjs` (`28` screenshots, `0` erros). Capturas de antes/depois das emendas inspecionadas em `qa/screenshots/v15-videos-higgsfield/`.
+- **Pendência para fechar o filme:** `LF-footer-loop.mp4` em `assets/videos/` para substituir o placeholder do `#rodape`.
+
 ## v14 (07/12/2026) — voo com o bando no lugar da subida para a cidade
 - O S6 agora é o vídeo `assets/videos/novos/S6-voo-bando.mp4`: depois do voo nas nuvens, a mesma andorinha segue e o bando se junta, sem o salto para a cidade e o fio de poste. Detalhes e como reverter: `DECISIONS.md` (07/12).
 - "Soluções" ganhou o título visível "Voe mais alto." (antes era o letreiro dentro do vídeo).
