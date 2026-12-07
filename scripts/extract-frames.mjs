@@ -346,14 +346,15 @@ function filtroLoop(N, F) {
 
 async function processarLoop(cfg, video, hashVideo, estado) {
   const { arq: norm, quadros: N } = await garantirNormalizado(cfg.id, video, hashVideo, estado);
-  const F = FADE_LOOP_S * 24;
+  const fadeS = cfg.fadeSegundos ?? FADE_LOOP_S;
+  const F = Math.max(2, Math.round(fadeS * 24));
   const tmp = path.join(P.tmp, cfg.id);
   const out = path.join(tmp, 'out'); // nomes finais, mas ainda fora de public/
   await rm(tmp, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
 
-  // Vídeo curto (< 3 s): sem crossfade, avisando
-  const semFade = N < 3 * 24;
+  // Vídeo curto (< 3× crossfade): sem crossfade, avisando
+  const semFade = N < 3 * F;
   let mestre = norm;
   if (semFade) {
     console.warn(`[frames] AVISO ${cfg.id}: vídeo com menos de 3 s (${(N / 24).toFixed(2)} s); loop gerado SEM crossfade (pode haver salto na emenda).`);
@@ -553,7 +554,9 @@ async function main() {
             ...(cfg.recorte ? { r: cfg.recorte } : {}),
             ...(cfg.webp ? { w: cfg.webp } : {}),
           })
-        : '';
+        : tipo === 'loop' && cfg.fadeSegundos !== undefined
+          ? JSON.stringify({ fade: cfg.fadeSegundos })
+          : '';
       const hashItem = hashTexto([hashVideo, VERSAO, params, tipo === 'trecho' ? (anterior ? anterior.hashVideo : '-') : '', extra].join('|'));
       const selecionado = !ONLY || ONLY.has(id);
       const reg0 = estado.itens[id];

@@ -45,6 +45,8 @@ type Item = {
   prende?: boolean;
   zona?: SectionId | false;
   faixaFechar?: boolean;
+  /** v15: insere antes da seção uma faixa direta de transição para um loop intermediário (ex.: 'L4') + respiro de 60vh. */
+  faixaPonte?: string;
   /** v12 (06/11): antes da seção, um espaçador vazio que é a zona de viagem que chega nela (o filme anda sem texto por cima e a
    *  seção fica sobre o último quadro, parado): "Soluções" depois do voo com o bando no S6 ("Voe mais alto"). */
   zonaVaziaAntes?: boolean;
@@ -62,9 +64,11 @@ const ordem: Item[] = [
   { secao: 'como-funciona', id: 'como-funciona', comp: ComoFunciona, zona: 'solucoes' },
   { secao: 'reativacao', id: 'reativacao', comp: Reativacao, zona: 'solucoes' },
   // "Soluções" fica logo depois da zona do S5/S5b/S6, alinhada ao topo sobre o último quadro parado (o bando sobre as nuvens).
-  { secao: 'solucoes', id: 'solucoes', comp: Solucoes, zona: false },
-  { secao: 'por-que', id: 'por-que', comp: PorQue },
-  { secao: 'por-que', id: 'prova', comp: Prova },
+  { secao: 'solucoes', id: 'solucoes', comp: Solucoes, zona: false, respiroDepois: true },
+  // v15: após "Soluções", transição WebGL para L4 (3D "ROV" + bando), que toca em loop atrás de "Por que a ROV" e "Prova".
+  { secao: 'por-que', id: 'por-que', comp: PorQue, zona: false, faixaPonte: 'L4' },
+  { secao: 'por-que', id: 'prova', comp: Prova, zona: false, respiroDepois: true },
+  // S7 (mergulho pelas nuvens) → S8 (pouso na Agência ROV): emenda direta, com Pra quem + Perguntas e Contato por cima.
   { secao: 'pra-quem', id: 'pra-quem', comp: PraQuem },
   { secao: 'pra-quem', id: 'perguntas', comp: Perguntas },
   { secao: 'contato', id: 'contato', comp: Contato },
@@ -109,6 +113,7 @@ function estiloDaZona(z: ZonaDeViagem): string {
     <canvas class="palco__canvas" data-motor-canvas></canvas>
     <video class="palco__video" data-loop="L0" muted playsinline loop preload="none"></video>
     <video class="palco__video" data-loop="L3" muted playsinline loop preload="none"></video>
+    <video class="palco__video" data-loop="L4" muted playsinline loop preload="none"></video>
     <video class="palco__video" data-loop="LF" muted playsinline loop preload="none"></video>
   </div>
   <canvas class="transicao" data-transicao hidden aria-hidden="true"></canvas>
@@ -146,6 +151,11 @@ function estiloDaZona(z: ZonaDeViagem): string {
           <>
             <div class="faixa-fechar" data-faixa="fechar" aria-hidden="true" />
             <div class="respiro-branco" aria-hidden="true" />
+          </>
+        ) : primeiro.faixaPonte ? (
+          <>
+            <div class="faixa-ponte" data-faixa={primeiro.faixaPonte} aria-hidden="true" />
+            <div class="respiro-faixa" aria-hidden="true" />
           </>
         ) : null;
         const zonaVazia = primeiro.zonaVaziaAntes ? zonaAntes(grupo.secao) : undefined;
@@ -242,6 +252,7 @@ function estiloDaZona(z: ZonaDeViagem): string {
   /* v12 fase 3: faixa 'fechar' (o S1 fecha em branco): só ocupa rolagem. O respiro branco depois dela mantém o título de
      "A ROV responde" fora da tela até o branco assentar. Sem motor, nada disso existe. */
   .faixa-fechar,
+  .faixa-ponte,
   .respiro-branco,
   .respiro-faixa,
   .zona__filme {
@@ -251,7 +262,8 @@ function estiloDaZona(z: ZonaDeViagem): string {
     display: block;
     height: 60vh;
   }
-  :global(html.motor-ativo) .faixa-fechar {
+  :global(html.motor-ativo) .faixa-fechar,
+  :global(html.motor-ativo) .faixa-ponte {
     display: block;
     /* Sincronizado com motion.transitions.percursoVh (120) em src/config/motion.ts. */
     height: 120vh;

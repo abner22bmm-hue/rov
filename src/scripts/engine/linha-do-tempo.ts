@@ -1,6 +1,6 @@
 // Liga a posição do scroll ao filme. Lê do DOM as seções ([data-section]) e as zonas de viagem
 // ([data-zona="S1b,S2"]), e responde: em que trecho e quadro estamos, ou em que seção paramos.
-import { chapters as configTrechos, fluxo, motion, type SectionId } from '../../config/motion';
+import { chapters as configTrechos, fluxo, motion, pontes, type SectionId } from '../../config/motion';
 import type { Pedido } from './frames';
 import type { ChapterEntry, LoopEntry, Manifest } from './types';
 
@@ -30,6 +30,14 @@ interface FluxoMedido {
   aparecerFim: number;
 }
 
+interface PonteMedida {
+  depoisDe: string;
+  zona: Zona;
+  trecho: ChapterEntry;
+  loop: LoopEntry;
+  ini: number;
+  fim: number;
+}
 export interface TransicaoViagem {
   /** 'saida' = loop congelado → quadro 0 do 1º trecho; 'chegada' = último quadro do trecho → 1º quadro do loop. */
   sentido: 'saida' | 'chegada';
@@ -58,8 +66,10 @@ export class LinhaDoTempo {
   private secaoApos: (string | null)[] = [];
   /** A partir daqui vale o loop do rodapé (LF). */
   private inicioRodape = Number.POSITIVE_INFINITY;
+  private vhMedido = 900;
   private sondaVh?: HTMLElement;
   private fluxo: FluxoMedido | null = null;
+  private pontes: PonteMedida[] = [];
 
   constructor(private readonly manifest: Manifest) {}
 
@@ -127,9 +137,53 @@ export class LinhaDoTempo {
       this.limites.push({ inicio: topo - vh * 0.5, fim: fimNoTopo ? Math.floor(fimEl) : fimEl - vh * 0.5 });
       this.secaoApos.push(secaoDepois);
     }
+    this.vhMedido = vh;
     this.fluxo = this.medirFluxo(vh);
+    this.pontes = this.medirPontes(vh);
     const rodape = document.querySelector<HTMLElement>('[data-section="rodape"]');
     this.inicioRodape = rodape ? rodape.getBoundingClientRect().top + window.scrollY - vh * 0.5 : Number.POSITIVE_INFINITY;
+  }
+
+  /** Progresso 0..1 ao entrar no rodapé (entre o meio e o topo da tela). */
+  progressoRodape(scrollY: number): number {
+    if (!Number.isFinite(this.inicioRodape)) return 1;
+    return Math.min(1, Math.max(0, (scrollY - this.inicioRodape) / Math.max(1, 0.5 * this.vhMedido)));
+  }
+
+  /** Mede as pontes diretas de chegada a loops intermediários (`S6 → L4`). */
+  private medirPontes(vh: number): PonteMedida[] {
+    const out: PonteMedida[] = [];
+    for (const p of pontes) {
+      const loop = this.manifest.loops.find((l) => l.id === p.loop && l.source === 'video');
+      const zona = this.zonas.find((z) => z.trechos[z.trechos.length - 1]?.id === p.depoisDe);
+      const trecho = zona?.trechos[zona.trechos.length - 1];
+      const espaco = document.querySelector<HTMLElement>(p.faixa);
+      if (!loop || !zona || !trecho || !espaco) continue;
+      const topo = espaco.getBoundingClientRect().top + window.scrollY;
+      const altura = espaco.getBoundingClientRect().height || espaco.offsetHeight;
+      out.push({ depoisDe: p.depoisDe, zona, trecho, loop, ini: topo - vh * 0.5, fim: topo + altura - vh * 0.5 });
+    }
+    return out;
+  }
+
+  /** Estado numa ponte direta: parado antes da faixa → transição 'chegada' → loop em repouso. */
+  private naPonte(idTrecho: string, scrollY: number): Estado | null {
+    const p = this.pontes.find((x) => x.depoisDe === idTrecho);
+    if (!p || scrollY < p.ini) return null;
+    if (scrollY < p.fim) {
+      return {
+        tipo: 'viagem',
+        trecho: p.trecho,
+        progresso: 1,
+        zona: p.zona,
+        transicao: {
+          sentido: 'chegada',
+          loop: p.loop,
+          progresso: Math.min(1, Math.max(0, (scrollY - p.ini) / Math.max(1, p.fim - p.ini))),
+        },
+      };
+    }
+    return { tipo: 'loop', loop: p.loop, secao: p.loop.section };
   }
 
   /** Mede as faixas do `fluxo` no DOM. Sem o L3 em vídeo, sem o espaçador ou sem o título: null (tudo parado no S1). */
@@ -173,8 +227,11 @@ export class LinhaDoTempo {
   /** Avança até depois da faixa, inclusive se a borda já pertencer à transição da próxima zona. */
   foraDaFaixa(scrollY: number): number {
     let destino = scrollY;
-    // A faixa 'fechar' do fluxo (S1 → branco) não é uma faixa de zona: o destino é o fim do espaçador.
+    // A faixa 'fechar' do fluxo (S1 → branco) e as pontes diretas (S6 → L4) não pertencem a uma zona: o destino é o fim do espaçador.
     if (this.fluxo && destino >= this.fluxo.fecharIni && destino < this.fluxo.fecharFim) destino = this.fluxo.fecharFim + 1;
+    for (const p of this.pontes) {
+      if (destino >= p.ini && destino < p.fim) destino = p.fim + 1;
+    }
     for (let i = 0; i < this.zonas.length * 2; i++) {
       const estado = this.estado(destino);
       if (estado.tipo !== 'viagem' || !estado.transicao) return destino;
@@ -211,7 +268,7 @@ export class LinhaDoTempo {
       if (!proximo || scrollY < proximo.inicio || (scrollY === proximo.inicio && this.zonas[i + 1]!.faixaInicio > 0)) {
         const ultimo = zona.trechos[zona.trechos.length - 1];
         if (!ultimo) continue;
-        const noFluxo = ultimo.id === fluxo.depoisDe ? this.noFluxo(scrollY) : null;
+        const noFluxo = ultimo.id === fluxo.depoisDe ? this.noFluxo(scrollY) : this.naPonte(ultimo.id, scrollY);
         if (noFluxo) return noFluxo;
         const secao = ultimo.section ?? '';
         return { tipo: 'parado', trecho: ultimo, secao, loop: this.loop(secao) };
@@ -220,7 +277,7 @@ export class LinhaDoTempo {
     const ultimaZona = this.zonas[this.zonas.length - 1];
     const ultimo = ultimaZona?.trechos[ultimaZona.trechos.length - 1];
     if (!ultimo) throw new Error('Manifest sem trechos');
-    const noFluxo = ultimo.id === fluxo.depoisDe ? this.noFluxo(scrollY) : null;
+    const noFluxo = ultimo.id === fluxo.depoisDe ? this.noFluxo(scrollY) : this.naPonte(ultimo.id, scrollY);
     if (noFluxo) return noFluxo;
     const secao = ultimo.section ?? '';
     return { tipo: 'parado', trecho: ultimo, secao, loop: this.loop(secao) };
@@ -239,9 +296,12 @@ export class LinhaDoTempo {
     if (estado.tipo === 'loop') {
       if (estado.secao === 'hero') return pedido(lista[0], false);
       if (estado.secao === 'rodape') return pedido(lista[lista.length - 1], false);
-      // L3 (v12 fase 3): o S5 (a transição 'papel' parte do loop e termina no quadro 0 dele) e o S1 (para voltar) esparsos.
-      const i3 = lista.findIndex((c) => c.id === fluxo.depoisDe);
-      return [...pedido(lista[i3 + 1], false), ...pedido(lista[i3], false)];
+      // Loops de meio (L3, L4): o trecho seguinte (quadro 0 da saída) e o anterior (para voltar) esparsos.
+      const depoisId = estado.loop.id === fluxo.loop
+        ? fluxo.depoisDe
+        : pontes.find((p) => p.loop === estado.loop.id)?.depoisDe;
+      const iLoop = depoisId ? lista.findIndex((c) => c.id === depoisId) : -1;
+      return iLoop >= 0 ? [...pedido(lista[iLoop + 1], false), ...pedido(lista[iLoop], false)] : [];
     }
     const i = lista.findIndex((c) => c.id === estado.trecho.id);
     const atual = lista[i];

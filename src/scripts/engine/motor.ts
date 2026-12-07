@@ -9,7 +9,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { chapters as configTrechos, fluxo, motion } from '../../config/motion';
+import { chapters as configTrechos, fluxo, motion, pontes } from '../../config/motion';
 import { PainelDebug } from './debug';
 import { FrameStore } from './frames';
 import { LinhaDoTempo, type Estado } from './linha-do-tempo';
@@ -272,11 +272,16 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const posicaoCue = new Map<string, number>();
   function atualizarCues(estado: Estado): void {
     const atualId = estado.tipo === 'loop' ? null : estado.trecho.id;
-    // Loop em repouso: hero = nada passou; rodapé = tudo passou; L3 (v12 fase 3) = o S1 já ficou para trás.
+    // Loop em repouso: hero = nada passou; rodapé = tudo passou; loops intermediários (L3, L4) = trecho anterior já passou.
     const iLoop = estado.tipo !== 'loop' ? -1
       : estado.secao === 'rodape' ? manifest.chapters.length
         : estado.secao === 'hero' ? -1
-          : manifest.chapters.findIndex((c) => c.id === fluxo.depoisDe);
+          : (() => {
+              const depoisId = estado.loop.id === fluxo.loop
+                ? fluxo.depoisDe
+                : pontes.find((p) => p.loop === estado.loop.id)?.depoisDe;
+              return depoisId ? manifest.chapters.findIndex((c) => c.id === depoisId) : -1;
+            })();
     const iAtual = atualId ? manifest.chapters.findIndex((c) => c.id === atualId) : iLoop;
     manifest.chapters.forEach((c, i) => {
       if (c.cues.length === 0) return;
@@ -321,9 +326,12 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     }
   };
 
-  /** Loops ligados a uma viagem: o da seção de onde o trecho sai e o da seção onde ele chega. */
+  /** Loops ligados a uma viagem: o da seção de onde o trecho sai (ou `loopInicio`) e o da seção onde ele chega. */
   function loopsDaViagem(trecho: ChapterEntry, anterior: ChapterEntry | undefined): { inicio?: LoopEntry; fim?: LoopEntry } {
-    const inicio = trecho.id === manifest.chapters[0]?.id ? loopHeroVideo : loopDaSecao(anterior?.section);
+    const cfg = configTrechos.find((c) => c.id === trecho.id);
+    const inicio = cfg?.loopInicio
+      ? manifest.loops.find((l) => l.id === cfg.loopInicio && l.source === 'video')
+      : trecho.id === manifest.chapters[0]?.id ? loopHeroVideo : loopDaSecao(anterior?.section);
     return { inicio, fim: loopDaSecao(trecho.section) };
   }
 
@@ -360,8 +368,12 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
     const preparar = new Set<string>();
     if (estado.tipo === 'loop' || estado.tipo === 'parado') {
       if (estado.loop?.source === 'video') tocandoSet.add(estado.loop.id);
-      // Sob "O problema" (fim do S1 parado) o L3 já vai sendo carregado: ele aparece do branco logo depois.
-      if (estado.tipo === 'parado' && estado.trecho.id === fluxo.depoisDe) preparar.add(fluxo.loop);
+      // Sob "O problema" (fim do S1) o L3 já carrega; sob "Soluções" (fim do S6) o L4 já carrega.
+      if (estado.tipo === 'parado') {
+        if (estado.trecho.id === fluxo.depoisDe) preparar.add(fluxo.loop);
+        const ponte = pontes.find((p) => p.depoisDe === estado.trecho.id);
+        if (ponte) preparar.add(ponte.loop);
+      }
     } else {
       const { inicio, fim } = loopsDaViagem(estado.trecho, estado.anterior);
       if (estado.transicao) {
@@ -523,8 +535,16 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         return true;
       }
       if (estado.loop.source === 'placeholder' && estado.secao === 'rodape') {
-        // Rodapé sem vídeo: o mesmo céu em que o último trecho termina (a passagem S9 → LF não tem corte).
-        return degradeDoCapitulo(manifest.chapters[manifest.chapters.length - 1], true);
+        // Rodapé sem vídeo: quando o último trecho tem vídeo (S8, Agência ROV), segura o último quadro e aplica
+        // gradualmente o véu de crepúsculo para evitar corte seco e preservar o contraste do "ROV" gigante.
+        const ultimo = manifest.chapters[manifest.chapters.length - 1];
+        if (ultimo?.source === 'video') {
+          const ok = desenharFim(ultimo);
+          const t = linha.progressoRodape(yExibido);
+          if (t > 0.01) pintor.degrade('#0077D9', '#0B2540', 0.84 * t, '#0B2540');
+          return ok || true;
+        }
+        return degradeDoCapitulo(ultimo, true);
       }
       return continuidade() || degradeDoCapitulo(manifest.chapters[0], estado.loop.source === 'placeholder');
     }
@@ -671,14 +691,14 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   function aplicarTema(estado: Estado): void {
     const loopDoEstado = estado.tipo === 'loop' ? estado.loop : estado.tipo === 'parado' && estado.loop?.source === 'video' ? estado.loop : undefined;
     const fonte: ChapterEntry | LoopEntry = loopDoEstado ?? (estado as Exclude<Estado, { tipo: 'loop' }>).trecho;
-    // Na viagem, o tema troca na metade do trecho (o texto que entra é o da próxima seção).
-    const anteriorTema = estado.tipo === 'viagem' && estado.progresso < 0.5 ? temaAnterior(estado) : undefined;
+    const cfg = estado.tipo === 'loop' ? undefined : configTrechos.find((c) => c.id === estado.trecho.id);
+    // Na viagem, o tema troca na metade do trecho — salvo quando `temaAte` define explicitamente o corte inicial.
+    const anteriorTema = estado.tipo === 'viagem' && !cfg?.temaAte && estado.progresso < 0.5 ? temaAnterior(estado) : undefined;
     // A cobertura da faixa de transição manda no tema: escura (preta/azul-marinho) = texto claro; clara (branco, papel) = texto escuro.
     const daFaixa = estado.tipo === 'viagem' && estado.transicao !== undefined
       ? pintor.temaDaFaixa(estado.transicao.progresso, chaveDaFaixa(estado))
       : null;
-    // v12 fase 3: o começo de um trecho pode ser claro (o papel do croqui, no S5) e o fim escuro (o céu).
-    const cfg = estado.tipo === 'loop' ? undefined : configTrechos.find((c) => c.id === estado.trecho.id);
+    // v12 fase 3 / v15: o começo de um trecho pode ter tema distinto (ex.: papel do croqui no S5, céu no S7/S8).
     const doComeco = estado.tipo === 'viagem' && cfg?.temaAte && estado.progresso < cfg.temaAte.ate ? cfg.temaAte.tema : null;
     const doLoop = loopDoEstado ? motion.temaDoLoop[loopDoEstado.id] : undefined;
     const tema: Theme = daFaixa ?? doComeco ?? doLoop ?? anteriorTema ?? fonte.theme;

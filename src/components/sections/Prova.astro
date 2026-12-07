@@ -85,8 +85,8 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     display: grid;
     gap: var(--space-4);
   }
-  /* A demonstração ganha uma batida própria no filme. */
-  :global(html.motor-ativo) .prova { gap: var(--ritmo); }
+  /* A abertura e a demonstração respiram entre si (com --ritmo em zonas, ou folga confortável sobre o loop). */
+  :global(html.motor-ativo) .prova { gap: var(--ritmo, clamp(2.5rem, 6vh, 4rem)); }
   .prova__texto {
     max-width: var(--medida-texto);
   }
