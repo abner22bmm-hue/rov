@@ -38,22 +38,22 @@ try {
   confere(gera.status === 0, 'vídeo de teste S5.mp4 gerado (721 quadros, 1080p, 30 fps, com áudio, como o S5+S5b+S6)');
   if (gera.status !== 0) throw new Error(gera.stderr);
 
-  // v15: L4 (loop 193 quadros a 24 fps, crossfade 0,25 s -> 7,79 s), S7 (241 quadros, semEmenda) e S8 (193 quadros, emenda com S7).
-  const geraL4 = spawnSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y',
+  // v16: L0 (loop 193 quadros a 24 fps, crossfade 0,25 s -> 7,79 s), S1 (241 quadros, semEmenda) e S1b (193 quadros, emenda com S1).
+  const geraL0 = spawnSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y',
     '-f', 'lavfi', '-i', 'testsrc2=size=1922x1080:rate=24:duration=8.1',
     '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-frames:v', '193',
-    path.join(tmp, 'assets/videos/L4-rov-bando-loop.mp4')], { encoding: 'utf8' });
-  confere(geraL4.status === 0, 'vídeo de teste L4-rov-bando-loop.mp4 gerado (193 quadros, 1922×1080, 24 fps)');
-  const geraS7 = spawnSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y',
+    path.join(tmp, 'assets/videos/L0-hero-loop.mp4')], { encoding: 'utf8' });
+  confere(geraL0.status === 0, 'vídeo de teste L0-hero-loop.mp4 gerado (193 quadros, 1922×1080, 24 fps)');
+  const geraS1 = spawnSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y',
     '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=24:duration=10.1',
     '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-frames:v', '241',
-    path.join(tmp, 'assets/videos/S7.mp4')], { encoding: 'utf8' });
-  confere(geraS7.status === 0, 'vídeo de teste S7.mp4 gerado (241 quadros, 1080p, 24 fps)');
-  const geraS8 = spawnSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y',
+    path.join(tmp, 'assets/videos/S1.mp4')], { encoding: 'utf8' });
+  confere(geraS1.status === 0, 'vídeo de teste S1.mp4 gerado (241 quadros, 1080p, 24 fps)');
+  const geraS1b = spawnSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y',
     '-f', 'lavfi', '-i', 'smptebars=size=1922x1080:rate=24:duration=8.1',
     '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-frames:v', '193',
-    path.join(tmp, 'assets/videos/S8.mp4')], { encoding: 'utf8' });
-  confere(geraS8.status === 0, 'vídeo de teste S8.mp4 gerado (193 quadros, 1922×1080, 24 fps)');
+    path.join(tmp, 'assets/videos/S1b.mp4')], { encoding: 'utf8' });
+  confere(geraS1b.status === 0, 'vídeo de teste S1b.mp4 gerado (193 quadros, 1922×1080, 24 fps)');
 
   // v12 fase 3: diretórios gerados que já não estão no manifest (trecho/loop que saiu do filme) são removidos.
   await mkdir(path.join(tmp, 'public/frames/desktop/S3'), { recursive: true });
@@ -76,32 +76,32 @@ try {
   confere(existsSync(manPath), 'manifest.json gerado');
   if (existsSync(manPath)) {
     const man = JSON.parse(await readFile(manPath, 'utf8'));
+    const s1 = man.chapters.find((c) => c.id === 'S1');
+    const s1b = man.chapters.find((c) => c.id === 'S1b');
     const s5 = man.chapters.find((c) => c.id === 'S5');
     const s5b = man.chapters.find((c) => c.id === 'S5b');
     const s6 = man.chapters.find((c) => c.id === 'S6');
-    const s7 = man.chapters.find((c) => c.id === 'S7');
-    const s8 = man.chapters.find((c) => c.id === 'S8');
-    const l4 = man.loops.find((l) => l.id === 'L4');
-    const outros = man.chapters.filter((c) => !['S5', 'S5b', 'S6', 'S7', 'S8'].includes(c.id));
+    const l0 = man.loops.find((l) => l.id === 'L0');
+    const outros = man.chapters.filter((c) => !['S1', 'S1b', 'S5', 'S5b', 'S6'].includes(c.id));
     confere(s5?.source === 'video' && s5b?.source === 'video' && s6?.source === 'video', 'S5, S5b e S6 (recorte do mesmo arquivo) passaram de placeholder para vídeo no manifest');
-    confere(s7?.source === 'video' && s8?.source === 'video' && l4?.source === 'video', 'L4, S7 e S8 passaram de placeholder para vídeo no manifest');
-    confere(outros.every((c) => c.source === 'placeholder'), 'os demais trechos continuam placeholder');
-    // v14/v15: S5/S5b/S6 = 241 quadros cada; L4 = 7,79 s (crossfade 0,25 s); S7 = 241 quadros; S8 = 193 quadros.
+    confere(s1?.source === 'video' && s1b?.source === 'video' && l0?.source === 'video', 'L0, S1 e S1b passaram de placeholder para vídeo no manifest');
+    confere(outros.every((c) => c.source === 'placeholder'), 'os demais trechos (S7–S9) continuam placeholder');
+    // v16: L0 = 7,79 s (crossfade 0,25 s); S1 = 241 quadros; S1b = 193 quadros; S5/S5b/S6 = 241 quadros cada.
+    confere(s1?.frames?.desktop === 241 && s1?.frames?.mobile === 241, `S1 = mergulho = 241 quadros (manifest: ${s1?.frames?.desktop}/${s1?.frames?.mobile})`);
+    confere(s1b?.frames?.desktop === 193 && s1b?.frames?.mobile === 193, `S1b = pouso = 193 quadros (manifest: ${s1b?.frames?.desktop}/${s1b?.frames?.mobile})`);
+    confere(l0?.seconds === 7.79, `L0 = loop com crossfade de 0,25 s = 7,79 s (manifest: ${l0?.seconds}s)`);
     confere(s5?.frames?.desktop === 241 && s5?.frames?.mobile === 241, `S5 = recorte 0–240 = 241 quadros (manifest: ${s5?.frames?.desktop}/${s5?.frames?.mobile})`);
     confere(s5b?.frames?.desktop === 241 && s5b?.frames?.mobile === 241, `S5b = recorte 240–480 = 241 quadros (manifest: ${s5b?.frames?.desktop}/${s5b?.frames?.mobile})`);
     confere(s6?.frames?.desktop === 241 && s6?.frames?.mobile === 241, `S6 = recorte 480–720 = 241 quadros (manifest: ${s6?.frames?.desktop}/${s6?.frames?.mobile})`);
-    confere(s7?.frames?.desktop === 241 && s7?.frames?.mobile === 241, `S7 = mergulho = 241 quadros (manifest: ${s7?.frames?.desktop}/${s7?.frames?.mobile})`);
-    confere(s8?.frames?.desktop === 193 && s8?.frames?.mobile === 193, `S8 = pouso = 193 quadros (manifest: ${s8?.frames?.desktop}/${s8?.frames?.mobile})`);
-    confere(l4?.seconds === 7.79, `L4 = loop com crossfade de 0,25 s = 7,79 s (manifest: ${l4?.seconds}s)`);
-    const emenda78 = man.seams?.find((s) => s.from === 'S7' && s.to === 'S8');
-    confere(Boolean(emenda78 && emenda78.blended === 3), `emenda S7 → S8 com fusão de 3 quadros (manifest: ${JSON.stringify(emenda78)})`);
+    const emenda1b = man.seams?.find((s) => s.from === 'S1' && s.to === 'S1b');
+    confere(Boolean(emenda1b && emenda1b.blended === 3), `emenda S1 → S1b com fusão de 3 quadros (manifest: ${JSON.stringify(emenda1b)})`);
     const conta = async (d) => (existsSync(d) ? (await readdir(d)).filter((f) => f.endsWith('.webp')).length : 0);
+    confere((await conta(path.join(tmp, 'public/frames/desktop/S1'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S1'))) === 241, 'arquivos .webp do S1 em disco = 241 (desktop e celular)');
+    confere((await conta(path.join(tmp, 'public/frames/desktop/S1b'))) === 193 && (await conta(path.join(tmp, 'public/frames/mobile/S1b'))) === 193, 'arquivos .webp do S1b em disco = 193 (desktop e celular)');
     confere((await conta(path.join(tmp, 'public/frames/desktop/S5'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S5'))) === 241, 'arquivos .webp do S5 em disco = 241 (desktop e celular)');
     confere((await conta(path.join(tmp, 'public/frames/desktop/S5b'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S5b'))) === 241, 'arquivos .webp do S5b em disco = 241 (desktop e celular)');
     confere((await conta(path.join(tmp, 'public/frames/desktop/S6'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S6'))) === 241, 'arquivos .webp do S6 em disco = 241 (desktop e celular)');
-    confere((await conta(path.join(tmp, 'public/frames/desktop/S7'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S7'))) === 241, 'arquivos .webp do S7 em disco = 241 (desktop e celular)');
-    confere((await conta(path.join(tmp, 'public/frames/desktop/S8'))) === 193 && (await conta(path.join(tmp, 'public/frames/mobile/S8'))) === 193, 'arquivos .webp do S8 em disco = 193 (desktop e celular)');
-    confere(existsSync(path.join(tmp, 'public/video/L4.mp4')) && existsSync(path.join(tmp, 'public/video/L4-m.webm')), 'arquivos do loop L4 (mp4/webm) gerados');
+    confere(existsSync(path.join(tmp, 'public/video/L0.mp4')) && existsSync(path.join(tmp, 'public/video/L0-m.webm')), 'arquivos do loop L0 (mp4/webm) gerados');
     // As emendas S5 → S5b e S5b → S6 são contínuas (mesmo quadro 240 e mesmo quadro 480).
     const ult5 = await readFile(path.join(tmp, 'public/frames/desktop/S5/0241.webp'));
     const pri5b = await readFile(path.join(tmp, 'public/frames/desktop/S5b/0001.webp'));

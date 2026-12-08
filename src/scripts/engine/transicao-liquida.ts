@@ -391,20 +391,38 @@ export class TransicaoLiquida {
     this.redimensionar(tela, larguraCss, alturaCss);
     if (this.aquecido) return;
     this.aquecido = true;
+    // Pré-aloca o canvas de upload e aquece os dois slots de textura no tempo ocioso para evitar pico na 1ª faixa.
+    if (!this.uploadCvs) {
+      this.uploadCvs = document.createElement('canvas');
+      this.uploadCvs.width = MAX_UPLOAD_LADO;
+      this.uploadCvs.height = Math.round(MAX_UPLOAD_LADO * 9 / 16);
+      this.uploadCtx = this.uploadCvs.getContext('2d', { alpha: false });
+    }
+    if (this.uploadCvs) {
+      for (const [idx, slot] of [[0, this.a], [1, this.b]] as const) {
+        if (slot && !slot.ok) {
+          gl.activeTexture(gl.TEXTURE0 + idx);
+          gl.bindTexture(gl.TEXTURE_2D, slot.tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.uploadCvs);
+        }
+      }
+    }
     const U = this.u;
     gl.useProgram(this.prog);
     gl.uniform4f(U.u_ra!, 0, 0, 1, 1);
     gl.uniform4f(U.u_rb!, 0, 0, 1, 1);
     gl.uniform2f(U.u_cssSize!, Math.max(1, larguraCss), Math.max(1, alturaCss));
     gl.uniform2f(U.u_center!, 0.5, 0.5);
-    gl.uniform1f(U.u_progress!, 0.5);
+    gl.uniform1f(U.u_progress!, 0.05);
     gl.uniform1f(U.u_fechar!, 0);
-    gl.uniform1f(U.u_hasDest!, 0);
+    gl.uniform1f(U.u_hasDest!, 1);
     gl.uniform4f(U.u_params!, L.celulaPx[tela], L.arrastoGlitchPx[tela], L.aberracaoPx[tela], L.fecharEstavelT);
     gl.uniform4f(U.u_janela!, L.janelaCobertura[0], L.janelaCobertura[1], 1, 1);
     gl.uniform3f(U.u_ink!, 0.043, 0.145, 0.251);
     gl.uniform3f(U.u_c1!, 0.42, 0.77, 1);
     gl.uniform3f(U.u_c2!, 1, 0.35, 0.12);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.uniform1f(U.u_progress!, 0.65);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -575,10 +593,13 @@ export class TransicaoLiquida {
       return false;
     }
 
-    // Extremidade de entrada: quadro nativo 1:1 sem shader.
+    // Extremidade de entrada: quadro nativo 1:1 sem shader (pré-sobe a origem para diluir o custo da 1ª faixa).
     const ext = L.extremo;
     if (t <= ext) {
-      if (saida) cobrirCss(ctx, loopSaida!, cw, ch, posicao);
+      if (saida) {
+        cobrirCss(ctx, loopSaida!, cw, ch, posicao);
+        if (!this.a!.ok) this.subir(this.a!, 0, loopSaida!, `${chave}:origem`);
+      }
       return true;
     }
 

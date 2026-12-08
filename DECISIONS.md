@@ -634,3 +634,29 @@ Formato: data · decisão · motivo · como reverter.
 - **Motivo e alternativas descartadas:** manter exatamente a ordem pedida pelo Tony (`S6 → L0b → mergulho → pouso`) e a continuidade real dos vídeos (`mergulho` frame 0 = mesma cena 3D de `L0b` frame 0; `pouso` frame 0 = último quadro de `mergulho`). Alternativa A (jogar `L0b` para `LF` no rodapé) inverteria a ordem, quebraria a ligação com o `S7`, teleportaria o visitante do chão da `"AGÊNCIA ROV"` de volta para as nuvens e chocaria visualmente com o `"ROV"` tipográfico do rodapé. Alternativa B (usar `L0b` como pausa vazia sem seções, deixando `#por-que`/`#prova` em `S7` e `#pra-quem`/`#perguntas` em `S8`) criaria telas vazias no scroll e deixaria `#contato` em placeholder azul (`S9`) depois de já ter pousado na agência.
 - **Consequências:** os arquivos originais em `assets/videos/novos/` foram mantidos intactos. `PorQue.astro` e `Prova.astro` passaram a correr fora de `.zona--trecho` (sobre `<video data-loop="L4">`, com fallback em `--ritmo`). `src/scripts/engine/motor.ts` (`!cfg?.temaAte`), `src/scripts/engine/linha-do-tempo.ts`, `scripts/extract-frames.mjs` (`fadeSegundos` por loop), `scripts/test-pipeline.mjs`, `qa/tests/zonas-texto.mjs` e `qa/tests/v12-fluxo.mjs` foram atualizados para o novo fluxo.
 - **Reverter:** `git revert` dos commits da `v15` (originais em `assets/videos/novos/` permanecem intactos) e rodar `npm run frames && npm run build`.
+
+---
+
+## 2026-12-07 · v16: L0b no Hero, Mergulho (`S1`) → Pouso na Agência ROV (`S1b`), remoção das 4 linhas verticais e 3 rodadas de suavidade/QA
+- **Decisão:** por pedido direto do Tony, os 3 vídeos novos de `assets/videos/novos/` passaram para a abertura do site:
+  1. `assets/videos/L0-hero-loop.mp4` (`novos/L0b-loop-rov-bando-1080p.mp4`, fade `0.25 s`, `loopFocus: [0.42, 0.5]`, `centros.L0: [0.39, 0.46]`): loop do hero com as letras `"ROV"` 3D e 3 andorinhas.
+  2. `assets/videos/S1.mp4` (`novos/S-mergulho-nuvens-1080p.mp4`, 241 quadros, 24 fps nativos, `section: null`, `semEmenda: true`): entra imediatamente após a transição líquida `S1:saida:L0`, mergulhando das nuvens até a floresta.
+  3. `assets/videos/S1b.mp4` (`novos/S-pouso-agencia-rov-1080p.mp4`, 193 quadros, 24 fps nativos, `section: 'problema'`, `seamBlend` de 3 quadros em `SSIM 0.738`, cue `pouso-no-fio` no quadro 156): entra imediatamente após o fim do mergulho (`S1`), raspa as copas e pousa na fachada `"AGÊNCIA ROV"`. `fluxo.depoisDe` e `porFaixa['S1b:chegada:L3']` passaram a apontar para `S1b`.
+  4. **Remoção das 4 linhas verticais brancas:** `{ seletor: 'body', carregar: () => import('./hairline-grid') }` removido de `src/scripts/effects/index.ts` (arquivo `hairline-grid.ts` mantido intacto para fácil reversão).
+  5. Os vídeos antigos da v15 (`L0-hero-loop.mp4` e `S1.mp4`) foram arquivados em `assets/videos/versao-anterior/v15/`. Os trechos finais (`S7–S9`) e o rodapé (`LF`) retornaram a placeholders azuis (`#0077D9`) em `light-on-dark` para não duplicar no fim da página os mesmos 3 vídeos agora exibidos na abertura. Originais em `assets/videos/novos/` permanecem intactos.
+- **3 rodadas de revisão e melhoria de suavidade/contraste:**
+  - **Rodada 1 (suavidade do motor, WebGL e contraste inicial):**
+    - `src/scripts/engine/motor.ts`: cache de `ultimoTint`, extensão de `heroIds` para manter `S1`+`S1b` carregados na zona do hero, e salto de readback vídeo→canvas em `repouso` quando `<video class="ativo">` já cobre o canvas.
+    - `src/scripts/engine/frames.ts`: `drenar()` só notifica `aoCarregar()` no quadro `0`, último quadro ou dentro de `±2` do foco.
+    - `src/scripts/engine/transicao-liquida.ts`: pré-alocação de `uploadCvs` e slots em `preparar()`.
+    - `Header.astro` (scroll throttle via `rAF`), `Problema.astro` (cache de `[data-header]`), `signal-rings.ts` (fade suave em `S1:saida:L0` `p = 0..0.28`), `Hero.astro` (degradê discreto no topo para legibilidade do header sobre `L0b`), `Solucoes.astro` (halo claro no H2 `"Voe mais alto."`), `PraQuem.astro`/`Perguntas.astro` (reversão de overrides claros para placeholder escuro).
+  - **Rodada 2 (spike WebGL, `S7` tema/contraste AA e reflow zero):**
+    - `src/config/motion.ts`: `S7.temaAte` alterado para `{ tema: 'light-on-dark', ate: 0.5 }` (eliminando tarja clara/`1.12` no mobile/desktop de `#por-que`); `Solucoes.astro` elevado para `rgba(253,253,254,0.88)`.
+    - `BalaoVidro.astro`: `.balao__hora` em `#253d59` e fundo `.zona--trecho` `0.92..0.86` (`"21:48"` acima de 4,5:1 no mobile).
+    - `ComoFunciona.astro` + `croqui-anotacoes.ts`: `#9e3a00` em `.como__medida` e janela `opacity: 0 → 1` ao iniciar `TITULO_EM + 0.04` (zerando medição falsa de `"medida."` antes da escrita).
+    - `voo-continuo.ts`: substituição de `getComputedStyle` no `onUpdate` por `gsap.getProperty` + cache de `pointer-events`.
+    - `transicao-liquida.ts`: `preparar()` aquece ambos os ramos do shader (`u_hasDest = 1`, `u_progress = 0.05` e `0.65`) e `desenhar()` pré-envia origem durante `t <= ext`.
+    - `motor.ts`: sincronização de `direcao` em `suavizar()` (`regressoes: 0` no desktop e no celular).
+  - **Rodada 3 (limpeza final, revisão independente e documentação):**
+    - `voo-continuo.ts` limpa `ativoCache` no `limpar()`, `signal-rings.ts` declara `ringFade` antes de `draw`, limpeza de comentários/variáveis residuais (`motion.ts`, `v12-fluxo.mjs`) e keyframe órfão da v15 em `public/keyframes/`. Docs atualizados (`README.md`, `MOTION.md`, `DECISIONS.md`, `PROGRESS.md`).
+- **Reverter:** `git revert` dos commits da `v16` (arquivos originais em `assets/videos/novos/` e backup `assets/videos/versao-anterior/v15/` preservados) + `npm run frames && npm run build`.

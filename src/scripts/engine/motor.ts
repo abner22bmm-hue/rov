@@ -133,7 +133,9 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       yExibido = alvo;
     } else {
       const dt = Math.min(deltaMs, 100) / 1000; // aba em segundo plano: não dá salto
-      yExibido += dif * (1 - Math.exp(-dt / tauS));
+      const passo = dif * (1 - Math.exp(-dt / tauS));
+      yExibido += passo;
+      if (Math.abs(passo) > 0.2) direcao = passo > 0 ? 1 : -1;
     }
     sujo = true;
   };
@@ -142,6 +144,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   let direcao: 1 | -1 = 1;
   let ultimoEstado: Estado | null = null;
   let ultimoTema: Theme | null = null;
+  let ultimoTint = '';
   let loopAtivo: string | null = null;
   let liberado = false;
   let destruido = false;
@@ -219,20 +222,29 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
   const observador = new ResizeObserver(() => medir());
   observador.observe(document.body);
 
+  const heroIds = new Set<string>();
+  {
+    let acum = true;
+    for (const c of manifest.chapters) {
+      if (!acum) break;
+      heroIds.add(c.id);
+      if (c.section !== null) acum = false;
+    }
+  }
+  const s1 = manifest.chapters[0]?.id;
   const desenhar = (): void => {
     if (!sujo || document.hidden) return;
     sujo = false;
     const inicio = performance.now();
     const estado = linha.estado(yExibido);
-    const s1 = manifest.chapters[0]?.id;
     const noHero = estado.tipo === 'loop' && estado.secao === 'hero';
     const pedidos = linha
       .prioridade(estado, direcao)
-      .filter((p) => liberado || !noHero || p.trecho.id !== s1)
+      .filter((p) => liberado || !noHero || !heroIds.has(p.trecho.id))
       .map((p) => (noHero && p.trecho.id === s1 ? { trecho: p.trecho, completo: s1Completo } : p));
     // Rolagem rápida: um trecho só baixa inteiro depois de PERMANENCIA_MS nele; quem passa voando fica com o
     // conjunto esparso, que basta para a imagem em alta velocidade (revisão do motor, volta 06). Trocar entre
-    // viagem ↔ parado no mesmo trecho, ou entrar no S1 já liberado pelo hero, não pausa o download.
+    // viagem ↔ parado no mesmo trecho, ou seguir na zona do hero já liberada, não pausa o download.
     const chave = estado.tipo === 'loop' ? '' : estado.trecho.id;
     if (chave !== chaveEstado) {
       chaveEstado = chave;
@@ -242,7 +254,7 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
         sujo = true;
       }, PERMANENCIA_MS + 20);
     }
-    const passando = chave !== '' && !(chave === s1 && s1Completo) && performance.now() - desdeEstado < PERMANENCIA_MS;
+    const passando = chave !== '' && !(heroIds.has(chave) && s1Completo) && performance.now() - desdeEstado < PERMANENCIA_MS;
     quadros.manter(passando ? pedidos.map((p) => ({ trecho: p.trecho, completo: false })) : pedidos);
     // Antes do desenho: o loop que entra em cena volta ao começo (pose igual à do filme) antes de ser desenhado.
     if (modoRolagem) gerirLoopsRolagem(estado);
@@ -518,8 +530,13 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       ultimaPinturaFoiLoop = false;
       return true;
     }
-    // Em repouso, o canvas sustenta o pôster; o <video> visível toca por cima sem repintura contínua.
+    // Em repouso, o <video class="ativo"> toca por cima sem repintura contínua (evita readback de vídeo no canvas).
     if (modoRolagem && (estado.tipo === 'loop' || estado.tipo === 'parado') && estado.loop?.source === 'video') {
+      const v = videos.get(estado.loop.id);
+      if (eraLoop && v?.classList.contains('ativo')) {
+        ultimaPinturaFoiLoop = true;
+        return true;
+      }
       const fonte = fonteDoLoop(estado.loop);
       if (fonte) {
         pintor.cobrirComoCss(fonte, motion.loopFocus[estado.loop.id]);
@@ -706,7 +723,10 @@ async function montar(canvas: HTMLCanvasElement): Promise<Motor> {
       raiz.dataset.theme = tema;
       ultimoTema = tema;
     }
-    raiz.style.setProperty('--tint', fonte.tint);
+    if (fonte.tint !== ultimoTint) {
+      ultimoTint = fonte.tint;
+      raiz.style.setProperty('--tint', fonte.tint);
+    }
   }
 
   // Troca entre loop de vídeo e canvas, escondida por uma nuvem de meio-tom (MOTION.md, item 24).

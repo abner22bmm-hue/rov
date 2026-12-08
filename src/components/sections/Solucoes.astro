@@ -116,13 +116,16 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
      (o azul mais fundo do topo) sem precisar de caixa. */
   .sol__titulo {
     margin: 0;
+    width: fit-content;
+    padding: 0.06em 0.28em;
+    border-radius: 0.2em;
+    background: rgba(253, 253, 254, 0.88);
     font-family: var(--font-sans);
     font-weight: 800;
     font-size: clamp(2.25rem, 5.2vw, 4.5rem);
     line-height: 1.02;
     letter-spacing: -0.03em;
     color: var(--ink);
-    text-shadow: 0 0 1.2rem rgba(255, 255, 255, 0.55), 0 0 0.35rem rgba(255, 255, 255, 0.45);
     text-wrap: balance;
   }
 

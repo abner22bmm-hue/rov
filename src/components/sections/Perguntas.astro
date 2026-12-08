@@ -36,11 +36,7 @@ import { copy } from '../../content/copy';
   /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
   .cabecalho :global(.titulo__faixa:has(.manuscrita)) { background: none; }
   .cabecalho :global(.manuscrita) {
-    /* S7 usa tema claro: a tarja leitosa dispensa contorno branco e evita baixo contraste contorno × fundo. */
-    --faixa-cor: var(--leitura-forte);
     background: var(--faixa-cor);
-    color: var(--orange-cta-hover);
-    -webkit-text-stroke: 0;
     border-radius: 0.12em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;

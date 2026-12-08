@@ -21,6 +21,18 @@ npm run check      # tipos
 npm run qa -- --out qa/screenshots/teste   # screenshots 1440×900 e 390×844 + erros de console
 ```
 
+## v16 (07/12/2026) — L0b no Hero, Mergulho (`S1`) → Pouso na Agência ROV (`S1b`), sem as 4 linhas verticais e 3 rodadas de suavidade/QA
+- **Arquitetura v16 (originais em `assets/videos/novos/` preservados; v15 anteriores guardados em `assets/videos/versao-anterior/v15/`):**
+  1. `L0` (`assets/videos/L0-hero-loop.mp4`, cópia de `novos/L0b-loop-rov-bando-1080p.mp4`): loop com letras 3D `"ROV"` e 3 andorinhas (`fadeSegundos: 0.25`, `loopFocus: [0.42, 0.5]`, `centros.L0: [0.39, 0.46]`).
+  2. `S1` (`assets/videos/S1.mp4`, cópia de `novos/S-mergulho-nuvens-1080p.mp4`, `241` quadros, `24 fps`): entra logo após `S1:saida:L0`, mergulha pelas nuvens até a floresta (`section: null`).
+  3. `S1b` (`assets/videos/S1b.mp4`, cópia de `novos/S-pouso-agencia-rov-1080p.mp4`, `193` quadros, `24 fps`): entra exatamente em seguida ao fim do `S1` (`seamBlend` 3 quadros, `SSIM 0.738`), pousa na fachada `"AGÊNCIA ROV"` em `#problema` (`cue pouso-no-fio` no quadro `156`, `fechar-branco` em `S1b:chegada:L3`).
+  4. **4 linhas verticais removidas:** `hairline-grid` removido dos efeitos ativos em `src/scripts/effects/index.ts`.
+  5. `S7–S9` e `LF` retornaram para placeholders (`#0077D9` + nuvens, `light-on-dark`) até vídeos definitivos do final da página.
+- **3 rodadas de melhoria de suavidade e revisão de erros:** ver `DECISIONS.md` (07/12, v16) — redução de quadros lentos (`desempenho-transicao` e `v12-viagem` desktop `0` lentos33, mobile `3/2` lentos33 com `0` regressões), contraste AA (`1082/1082` caixas na meta, `0` falhas), remoção de `getComputedStyle` em `onUpdate` do `voo-continuo.ts`, aquecimento WebGL em duas etapas e revisão independente.
+- **Para o Tony amanhã:**
+  - Rodar localmente com `npm run dev` ou `npm run preview`.
+  - Pendência de mídia restante apenas para a parte final da página (`S7`, `S8`, `S9`, `LF`, atualmente em placeholder azul).
+
 ## v15 (07/12/2026) — L4 (`L0b`), mergulho (`S7`) e pouso na Agência ROV (`S8`)
 - Os 3 vídeos novos de `assets/videos/novos/` (originais preservados intactos) entraram após o `S6` (`#solucoes`), mantendo intactos `S5`, `S5b`, `S6` e o título visível `"Voe mais alto."`:
   1. `L4` (`assets/videos/L4-rov-bando-loop.mp4`, cópia de `novos/L0b-loop-rov-bando-1080p.mp4`): loop por trás de `#por-que` e `#prova`, com `fadeSegundos: 0.25` (6 quadros; elimina fantasma de asa dupla no fechamento). Chega pela ponte WebGL direta `S6:chegada:L4` (`120vh`) entre respiros de `60vh`.

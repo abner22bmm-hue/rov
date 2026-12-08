@@ -124,12 +124,13 @@ const p = copy.problema;
   // inclusive na volta do scroll; com movimento reduzido o keyframe mantém o tratamento estático.
   const bloco = document.querySelector<HTMLElement>('.problema__texto');
   const titulo = bloco?.querySelector<HTMLElement>('h2');
+  const headerEl = document.querySelector<HTMLElement>('[data-header]');
   if (bloco && titulo && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     let pendente = false;
     const atualizarApoio = (): void => {
       pendente = false;
       const topo = titulo.getBoundingClientRect().top;
-      const header = document.querySelector<HTMLElement>('[data-header]')?.offsetHeight ?? 72;
+      const header = headerEl?.offsetHeight ?? 72;
       bloco.classList.toggle('problema__texto--apoio', topo < header + 16 || topo > innerHeight * 0.42);
     };
     const agendarApoio = (): void => {

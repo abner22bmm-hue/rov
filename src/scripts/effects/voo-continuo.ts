@@ -33,15 +33,19 @@ export function init(root: HTMLElement): { destroy(): void } {
   let desligado = false;
 
   const opacidadeBloco = (b: HTMLElement): number => {
-    const own = Number(getComputedStyle(b).opacity);
-    if (b === bloco1) return own * Number(getComputedStyle(bloco1Entrada).opacity);
-    if (b === bloco4) return own * Number(getComputedStyle(bloco4Saida).opacity);
+    const own = Number(gsap.getProperty(b, 'opacity'));
+    if (b === bloco1) return own * Number(gsap.getProperty(bloco1Entrada, 'opacity'));
+    if (b === bloco4) return own * Number(gsap.getProperty(bloco4Saida, 'opacity'));
     return own;
   };
 
+  const ativoCache = new WeakMap<HTMLElement, boolean>();
   const sincronizarInteracao = (): void => {
     for (const b of blocos) {
-      b.style.pointerEvents = opacidadeBloco(b) > 0.2 ? 'auto' : 'none';
+      const ativo = opacidadeBloco(b) > 0.2;
+      if (ativoCache.get(b) === ativo) continue;
+      ativoCache.set(b, ativo);
+      b.style.pointerEvents = ativo ? 'auto' : 'none';
     }
   };
 
@@ -50,7 +54,10 @@ export function init(root: HTMLElement): { destroy(): void } {
     linhas.splice(0).forEach((l) => l.kill());
     gsap.killTweensOf(todosAlvos);
     gsap.set(todosAlvos, { clearProps: 'opacity,transform,willChange' });
-    for (const b of blocos) b.style.removeProperty('pointer-events');
+    for (const b of blocos) {
+      ativoCache.delete(b);
+      b.style.removeProperty('pointer-events');
+    }
   };
 
   const montar = (): void => {

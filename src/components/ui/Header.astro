@@ -57,7 +57,9 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
     let ultimoY = window.scrollY;
     let rolouAtual = false;
     let escondidoAtual = false;
+    let rafHeader = 0;
     const atualizar = () => {
+      rafHeader = 0;
       const y = window.scrollY;
       const rolou = y > 40;
       if (rolou !== rolouAtual) {
@@ -73,8 +75,12 @@ const whatsapp = linkWhatsApp(site.contactNumber, h.mensagemWhatsApp);
       }
       ultimoY = y;
     };
+    const agendarAtualizar = () => {
+      if (rafHeader) return;
+      rafHeader = requestAnimationFrame(atualizar);
+    };
     atualizar();
-    window.addEventListener('scroll', atualizar, { passive: true });
+    window.addEventListener('scroll', agendarAtualizar, { passive: true });
     header.addEventListener('focusin', () => {
       escondidoAtual = false;
       header.classList.remove('header--escondido');

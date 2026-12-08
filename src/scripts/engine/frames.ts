@@ -312,10 +312,15 @@ export class FrameStore {
       this.decodificando++;
       void createImageBitmap(item.blob)
         .then((bmp) => {
-          if (this.destruido || !this.trechos.has(item.chave.split(':')[0] ?? '')) return bmp.close();
+          const [idTrecho, idxStr] = item.chave.split(':');
+          const trecho = idTrecho ? this.trechos.get(idTrecho) : undefined;
+          if (this.destruido || !trecho) return bmp.close();
           this.decodificados.set(item.chave, bmp);
           this.limitar();
-          this.aoCarregar();
+          const idx = Number(idxStr);
+          if (idx === 0 || idx === trecho.arquivos.length - 1 || Math.abs(idx - trecho.foco) <= 2) {
+            this.aoCarregar();
+          }
         })
         .catch(() => {})
         .finally(() => {

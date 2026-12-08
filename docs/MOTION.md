@@ -26,16 +26,15 @@ O **keyframe de cada seção é o último quadro do trecho que chega nela**, ext
 
 | Ordem | Id | Arquivo | Chega em | Situação |
 | --- | --- | --- | --- | --- |
-| 1 | L0 | `L0-hero-loop.mp4` | 1. Hero | vídeo |
-| 2 | S1 | `S1.mp4` (nuvens → cidade → rua → pouso na placa da loja; 60 fps) | 2. O problema (o último quadro fica parado sob o texto) | vídeo |
-| 3 | L3 | `L3-mesa-loop.mp4` (a andorinha na mesa ao lado do celular; fundo claro) | 3. A ROV responde + Módulos | vídeo |
-| 4 | S5 | `S5.mp4` = quadros **0–240** (croqui → papel rasga → andorinha no poste; 30 fps) | 4. Como funciona (quadro 0) | vídeo |
-| 5 | S5b | `S5.mp4` = quadros **240–480** (decola e voa sobre as nuvens; 30 fps) | 5. Reativação (quadro 480) | vídeo (recorte) |
-| 6 | S6 | `S5.mp4` = quadros **480–720** (o bando se junta à andorinha; 30 fps) | 6. Soluções (quadro 720, H2 `"Voe mais alto."`) | vídeo (recorte) |
-| 7 | L4 | `L4-rov-bando-loop.mp4` (cópia de `novos/L0b-loop-rov-bando-1080p.mp4`; 3 andorinhas + `"ROV"` 3D, fade `0,25 s`) | 7. Por que a ROV + 8. Prova | loop |
-| 8 | S7 | `S7.mp4` (cópia de `novos/S-mergulho-nuvens-1080p.mp4`; 241 quadros, 24 fps nativos, sai de `L4` e mergulha até a floresta) | 9. Pra quem é + 10. Perguntas | vídeo |
-| 9 | S8 | `S8.mp4` (cópia de `novos/S-pouso-agencia-rov-1080p.mp4`; 193 quadros, 24 fps nativos, copas até o pouso na `"AGÊNCIA ROV"`) | 11. CTA final (`#contato`) | vídeo |
-| 10 | LF | — (`S8-fim` misturado ao véu crepuscular `#0077D9` → `#0B2540`) | Rodapé | placeholder |
+| 1 | L0 | `L0-hero-loop.mp4` (cópia de `novos/L0b-loop-rov-bando-1080p.mp4`; 3 andorinhas + `"ROV"` 3D, fade `0,25 s`) | 1. Hero | vídeo |
+| 2 | S1 | `S1.mp4` (cópia de `novos/S-mergulho-nuvens-1080p.mp4`; 241 quadros, 24 fps nativos, sai de `L0` e mergulha até a floresta) | `S1b` (zona `S1,S1b`) | vídeo |
+| 3 | S1b | `S1b.mp4` (cópia de `novos/S-pouso-agencia-rov-1080p.mp4`; 193 quadros, 24 fps nativos, copas até o pouso na `"AGÊNCIA ROV"`, cue `pouso-no-fio` no 156) | 2. O problema (quadro final parado sob o texto) | vídeo |
+| 4 | L3 | `L3-mesa-loop.mp4` (a andorinha na mesa ao lado do celular; fundo claro) | 3. A ROV responde + Módulos | vídeo |
+| 5 | S5 | `S5.mp4` = quadros **0–240** (croqui → papel rasga → andorinha no poste; 30 fps) | 4. Como funciona (quadro 0) | vídeo |
+| 6 | S5b | `S5.mp4` = quadros **240–480** (decola e voa sobre as nuvens; 30 fps) | 5. Reativação (quadro 480) | vídeo (recorte) |
+| 7 | S6 | `S5.mp4` = quadros **480–720** (o bando se junta à andorinha; 30 fps) | 6. Soluções (quadro 720, H2 `"Voe mais alto."`) | vídeo (recorte) |
+| 8–10 | S7–S9 | — (sem vídeo definitivo após v16) | 7–11. Por que a ROV → Contato | placeholder (`#0077D9` + nuvens) |
+| 11 | LF | — (sem vídeo definitivo) | Rodapé | placeholder |
 | — | L2, S3, S4 | `L2-fio-loop.mp4`, `S3.mp4`, `S4.mp4` | fora do fluxo (v12 fase 3) | arquivos guardados, sem uso |
 
 Sem emendas a fundir no filme novo: L0 → S1 e S1 → L3/S5 são cobertas pelas transições líquidas; o S5 tem `semEmenda` (o 1º quadro é o papel puro) e o S6 também (o quadro 160 é o último do S5 e o primeiro do S6: emenda contínua, SSIM 1,0 entre os WebP).
@@ -195,10 +194,10 @@ O fundo é uma sequência de estados amarrados ao DOM. Tudo vem do scroll e é r
 | # | Estado do fundo | O que está por cima | Como é decidido |
 | --- | --- | --- | --- |
 | 1 | `L0` em repouso | Hero | topo da página |
-| 2 | Líquida `padrao` (abrir, `--ink`) L0 → S1 (faixa de 200 vh) | — | zona do S1 (`faixaIni`) |
-| 3 | S1 toca (1188 vh a 85 vh/s) | — (hero preso) | zona do S1 |
-| 4 | **Último quadro do S1 parado** | "O problema" (cena presa) | `parado` depois da zona |
-| 5 | Líquida `fechar-branco` (o S1 fecha 100 % em branco) | — | espaçador `[data-faixa="fechar"]` (200 vh, `index.astro`): `viagem` S1 com `transicao` chegada → L3 |
+| 2 | Líquida `padrao` (abrir, `--ink`) L0 (`L0b`) → S1 (faixa de 200 vh) | — | zona `S1,S1b` (`faixaIni`) |
+| 3 | S1 mergulha pelas nuvens até a floresta (241 quadros) → **S1b** pousa na `"AGÊNCIA ROV"` (193 quadros, seamBlend) | — (hero preso sai durante S1) | zona `S1,S1b` |
+| 4 | **Último quadro do S1b parado** (`"AGÊNCIA ROV"`) | "O problema" (cena presa) | `parado` depois da zona `S1,S1b` |
+| 5 | Líquida `fechar-branco` (`S1b:chegada:L3`, fecha 100 % em branco) | — | espaçador `[data-faixa="fechar"]` (`120vh`) |
 | 6 | **Branco parado** (nenhum vídeo visível; o L3 já carrega e toca por baixo) | título de "A ROV responde" entra | `loop` L3 com `aparecer: 0` (respiro de 50 vh depois do espaçador) |
 | 7 | O L3 aparece do branco (a opacidade do `<video>` = `aparecer`, pelo scroll) | título sobe; balões chegam | `loop` L3 com `aparecer` 0..1, ligado à posição de `[data-rovfaz-titulo]` (`fluxo.aparecer`: t = 0 com o topo a 42 vh, t = 1 a 12 vh (um pouco abaixo do header: a âncora #a-rov já pousa com o loop inteiro)) |
 | 8 | **L3 toca em loop** | resto de "A ROV responde" e "Módulos" | `loop` L3 em repouso |
@@ -207,8 +206,8 @@ O fundo é uma sequência de estados amarrados ao DOM. Tudo vem do scroll e é r
 | 11 | **S5 toca** (quadros 0–160 do S5 estendido, 30 fps, 85 vh/s ≈ 456 vh) | — | zona do S5 depois do marco |
 | 12 | **Quadro 160 parado** (o último do S5) | "Reativação" | `parado` S5 |
 | 13 | **S6 toca** (quadros 160–432: a andorinha sobe e atravessa as nuvens; 85 vh/s ≈ 774 vh; começa com a Reativação já fora da tela e termina com "Soluções" alinhada ao topo) | — (zona vazia) | zona vazia `data-zona="S6"` em `index.astro` (`zonaVaziaAntes`); `iniciaEm: '[data-subida-ini]'` |
-| 14 | **Quadro 432 parado** (o bando sobre as nuvens, com o letreiro "VOE MAIS ALTO" embutido) | "Soluções" | `parado` S6 |
-| 15 | S6 → ponte L4 → S7 → S8 → LF | transição líquida `chegada-L4` (`120vh`) + loop `L4` + `saida-L4` (`120vh`) + mergulho `S7` + pouso `S8` + véu crepuscular no rodapé | zonas S7 e S8 + faixa `[data-faixa="L4"]` |
+| 14 | **Quadro 720 parado** (o bando sobre as nuvens) | "Soluções" (`"Voe mais alto."`) | `parado` S6 |
+| 15 | **S7–S9 e LF (placeholders)**: `#0077D9` com nuvens de meio-tom (`light-on-dark`) | "Por que a ROV" → "Contato" + Rodapé | zonas `S7`, `S8`, `S9` + loop `LF` |
 
 Peças do motor:
 - `motion.ts`: `fluxo` (`depoisDe: 'S1'`, `loop: 'L3'`, `fechar`, `aparecer`), `chapters[].arquivo`/`recorte`/`iniciaEm`/`loopInicio`/`temaAte`/`semEmenda`/`keyframeInicio`, `loopPorSecao`, `temaDoLoop`, `transitions.liquida.porFaixa` e `centros.L3`.
@@ -218,7 +217,7 @@ Peças do motor:
 
 **Tema do texto/header** (`<html data-theme>`): `dark-on-light` do `fechar-branco` (a partir de t = 0,25, porque a frente vem das bordas) até o papel rasgar no S5 (progresso 0,5; `temaAte`); `light-on-dark` (links brancos) sobre o céu azul do fim do S5, na "Reativação", durante toda a subida do S6 e em "Soluções" (o tema do S6 é fixo em `motion.ts`). Sem motor (movimento reduzido) o header acompanha a seção sob ele (`tema-estatico.ts`).
 
-**Movimento reduzido:** "O problema" mostra o último quadro do S1; "A ROV responde" e "Módulos", o pôster do L3; "Como funciona", o quadro 0 do S5 (`keyframeInicio`; as anotações já aparecem desenhadas); "Reativação", o quadro 480 (`S5b-fim`); "Soluções", o quadro 720 (`S6-fim`); "Por que a ROV" e "Prova", o pôster do `L4` (`L4-inicio.png`); "Pra quem é" e "Perguntas", `S7-fim`; "Contato", `S8-fim` (`"AGÊNCIA ROV"`).
+**Movimento reduzido:** "O problema" mostra o último quadro do `S1b` (`"AGÊNCIA ROV"`); "A ROV responde" e "Módulos", o pôster do L3; "Como funciona", o quadro 0 do S5 (`keyframeInicio`; as anotações já aparecem desenhadas); "Reativação", o quadro 480 (`S5b-fim`); "Soluções", o quadro 720 (`S6-fim`); "Por que a ROV" → "Contato" e Rodapé exibem fundo placeholder azul (`#0077D9`) em `light-on-dark`.
 
 **Pipeline:** `npm run frames` agora também apaga o que gerou antes e já não está no filme (`public/frames/<tela>/<id>`, `public/video/<id>*`, `public/keyframes/<id>-(fim|inicio)-*`), para não ir ao deploy.
 
@@ -288,7 +287,7 @@ Todos respeitam `prefers-reduced-motion`, param quando fora da tela e não bloqu
 
 **3. Nuvens de meio-tom.** Nuvens feitas de pontinhos (ruído → grade de pontos com raio proporcional à densidade), em `--cloud`. Usadas na transição do hero, como divisores suaves nas bordas das seções e no rodapé. É a assinatura visual recorrente do site.
 
-**4. Grade fina com estrelas.** Overlay fixo com 4 colunas de linhas de 1 px (`--hairline`) e estrelas de 4 pontas (✦, 7 px) nas interseções com uma linha horizontal a cada seção. Cor ajusta ao `theme` do capítulo. Opacidade baixa — é textura, não informação.
+**4. Grade fina com estrelas (DESLIGADA na v16).** `hairline-grid.ts` saiu dos efeitos ativos em `src/scripts/effects/index.ts` (arquivo preservado para reversão): as 4 linhas verticais brancas sobre os vídeos/site foram removidas a pedido do Tony.
 
 **5. Navegação de capítulos (lateral esquerda, desktop).** Risquinhos verticais, um por seção; o atual fica laranja e mostra o rótulo em JetBrains Mono (`CAP. 03 — COMO FUNCIONA`). Clicável (rola até a seção). Escondida no mobile.
 

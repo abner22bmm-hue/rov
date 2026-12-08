@@ -68,6 +68,7 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
   };
 
   const clear = (): void => ctx.clearRect(0, 0, width, height);
+  let ringFade = 1;
   const draw = (time: number): void => {
     if (destroyed || !visible || !active || reduced.matches || document.hidden) {
       frame = 0;
@@ -84,7 +85,7 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
     const elapsed = time - started;
     for (let age = elapsed % 2400; age <= Math.min(elapsed, 3600); age += 2400) {
       const progress = age / 3600;
-      ctx.globalAlpha = 0.5 * (1 - progress);
+      ctx.globalAlpha = 0.5 * (1 - progress) * ringFade;
       ctx.beginPath();
       ctx.arc(centerX, cy, radius * (1 - (1 - progress) ** 3), 0, Math.PI * 2);
       ctx.stroke();
@@ -99,7 +100,22 @@ export function init(root: HTMLElement, _options?: Partial<Record<string, never>
       cancelAnimationFrame(frame); frame = 0; started = 0; clear();
     }
   };
-  const setState = (state: Estado): void => { active = state.tipo === 'loop' && state.secao === 'hero'; sync(); };
+  const setState = (state: Estado): void => {
+    const noHero = state.tipo === 'loop' && state.secao === 'hero';
+    const naSaida = state.tipo === 'viagem' && state.transicao?.sentido === 'saida' && state.transicao.loop.id === 'L0';
+    if (noHero) {
+      ringFade = 1;
+      active = true;
+    } else if (naSaida && state.tipo === 'viagem') {
+      const p = state.transicao!.progresso;
+      ringFade = p >= 0.28 ? 0 : Math.max(0, 1 - p / 0.28);
+      active = ringFade > 0.01;
+    } else {
+      ringFade = 0;
+      active = false;
+    }
+    sync();
+  };
   const onState = (event: CustomEvent<Estado>): void => setState(event.detail);
   const onReady = (): void => { if (window.rovMotor) setState(window.rovMotor.estado()); };
   const observer = new IntersectionObserver((entries) => { visible = entries.some((entry) => entry.isIntersecting); sync(); });

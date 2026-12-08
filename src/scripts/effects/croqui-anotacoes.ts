@@ -282,8 +282,15 @@ export function init(root: HTMLElement): Efeito {
         palavra.appendChild(janela);
         janelaEscrita = janela;
         conteudoEscrita = conteudo;
+        opacos.add(janela);
         transformados.add(janela);
         transformados.add(conteudo);
+        tl.fromTo(
+          janela,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.004, ease: 'none', immediateRender: true },
+          TITULO_EM + 0.04,
+        );
         tl.fromTo(
           janela,
           { xPercent: -100, force3D: true },

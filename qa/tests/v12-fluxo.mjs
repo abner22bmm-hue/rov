@@ -70,6 +70,7 @@ async function capturas(browser, nome, p) {
   const filtro = (fn) => out.filter(fn);
   const pontos = [];
   const S1 = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S1' && !x.sent);
+  const S1b = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S1b' && !x.sent);
   const fech = filtro((x) => x.sent === 'chegada' && x.loop === 'L3');
   const apar = filtro((x) => x.tipo === 'loop' && x.ap !== null);
   const papel = filtro((x) => x.sent === 'saida' && x.trecho === 'S5');
@@ -81,6 +82,7 @@ async function capturas(browser, nome, p) {
   add('00a-saida-do-hero-t050', perto(saidaHero, (x) => x.tp, 0.5).y);
   add('00b-S1-logo-apos-a-saida', perto(S1, (x) => x.prog, 0.04).y);
   add('01-meio-da-viagem-S1', perto(S1, (x) => x.prog, 0.5).y);
+  add('01b-meio-da-viagem-S1b', perto(S1b, (x) => x.prog, 0.5).y);
   const yProb = await page.evaluate(() => window.__f.pos('#problema'));
   add('02-problema-sobre-a-loja', yProb + (p.viewport.height * 0.6), { ancora: '#problema' });
   add('03-fechar-branco-t050', perto(fech, (x) => x.tp, 0.5).y);
@@ -111,21 +113,17 @@ async function capturas(browser, nome, p) {
   add('18a-solucoes-topo-alinhado', ySol, { ancora: '#solucoes' });
   add('18-solucoes-sobre-o-quadro-final', ySol + p.viewport.height * 0.1, { ancora: '#solucoes' });
   add('19-solucoes-cards-rolando', ySol + p.viewport.height * 0.6, { ancora: '#solucoes' });
-  const ponteL4 = filtro((x) => x.sent === 'chegada' && x.loop === 'L4');
-  const saidaL4 = filtro((x) => x.sent === 'saida' && x.loop === 'L4');
-  const S7 = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S7' && !x.sent);
-  const S8 = filtro((x) => x.tipo === 'viagem' && x.trecho === 'S8' && !x.sent);
-  add('20-ponte-L4-t050', perto(ponteL4, (x) => x.tp, 0.5).y);
   const yPq = await page.evaluate(() => window.__f.pos('#por-que'));
-  add('21-por-que-sobre-L4', yPq + p.viewport.height * 0.1, { ancora: '#por-que' });
+  add('20-por-que-placeholder', yPq + p.viewport.height * 0.1, { ancora: '#por-que' });
   const yProva = await page.evaluate(() => window.__f.pos('#prova'));
-  add('22-prova-sobre-L4', yProva + p.viewport.height * 0.1, { ancora: '#prova' });
-  add('23-saida-L4-t050', perto(saidaL4, (x) => x.tp, 0.5).y);
-  add('24-S7-mergulho-nuvens', perto(S7, (x) => x.prog, 0.3).y);
-  add('25-S7-mergulho-floresta', perto(S7, (x) => x.prog, 0.85).y);
-  add('26-S8-pouso-inicio', perto(S8, (x) => x.prog, 0.25).y);
-  add('27-S8-pouso-agencia-contato', perto(S8, (x) => x.prog, 0.92).y);
-  add('28-rodape', max);
+  add('21-prova-placeholder', yProva + p.viewport.height * 0.1, { ancora: '#prova' });
+  const yPqPra = await page.evaluate(() => window.__f.pos('#pra-quem'));
+  add('22-pra-quem-placeholder', yPqPra + p.viewport.height * 0.1, { ancora: '#pra-quem' });
+  const yPerg = await page.evaluate(() => window.__f.pos('#perguntas'));
+  add('23-perguntas-placeholder', yPerg + p.viewport.height * 0.1, { ancora: '#perguntas' });
+  const yCont = await page.evaluate(() => window.__f.pos('#contato'));
+  add('24-contato-placeholder', yCont + p.viewport.height * 0.1, { ancora: '#contato' });
+  add('25-rodape', max);
   const info = { max, vh: p.viewport.height, pontos, temas: [], estados: {} };
   for (const pt of pontos) {
     await page.evaluate((y) => window.__f.ir(y), pt.y);
@@ -153,21 +151,14 @@ async function capturas(browser, nome, p) {
   for (const r of ['15b-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro']) exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S6', `${r} deveria ser viagem do S6`);
   // v14: o S6 novo (voo com o bando) mantém o céu claro do S5b no topo: texto escuro (6,9:1) e não branco (2,25:1) até Soluções.
   for (const r of ['14-reativacao-sobre-o-S5', '15-voo-nuvens-S5b', '15b-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro', '18a-solucoes-topo-alinhado', '18-solucoes-sobre-o-quadro-final', '19-solucoes-cards-rolando']) exige(por(r).tema === 'dark-on-light', `${r}: tema ${por(r).tema} (esperado dark-on-light sobre o céu e as nuvens claras)`);
-  // v15: L4 (#por-que + #prova), S7 (mergulho: #pra-quem + #perguntas), S8 (pouso: #contato) e rodapé.
-  for (const r of ['21-por-que-sobre-L4', '22-prova-sobre-L4']) {
-    exige(por(r).estado.tipo === 'loop' && por(r).estado.loop === 'L4', `${r} deveria tocar o loop L4`);
-    exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark sobre L4)`);
-  }
-  for (const r of ['24-S7-mergulho-nuvens', '25-S7-mergulho-floresta']) {
-    exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S7', `${r} deveria ser viagem do S7`);
-    exige(por(r).tema === 'dark-on-light', `${r}: tema ${por(r).tema} (esperado dark-on-light sob as nuvens do mergulho)`);
-  }
-  for (const r of ['26-S8-pouso-inicio', '27-S8-pouso-agencia-contato']) {
-    exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S8', `${r} deveria ser viagem do S8`);
-    exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark sobre a floresta/clareira do pouso)`);
-  }
-  exige(por('28-rodape').estado.tipo === 'loop' && por('28-rodape').estado.loop === 'LF' && por('28-rodape').tema === 'light-on-dark', 'rodapé deveria estar em LF light-on-dark');
+  // v16: Hero L0b → S1 (mergulho) → S1b (pouso Agência ROV em #problema); S7–S9 placeholders após #solucoes.
   exige(por('00b-S1-logo-apos-a-saida').estado.trecho === 'S1' && por('00b-S1-logo-apos-a-saida').estado.tipo === 'viagem', 'logo após a saída do hero deveria estar no S1');
+  exige(por('01b-meio-da-viagem-S1b').estado.trecho === 'S1b' && por('01b-meio-da-viagem-S1b').estado.tipo === 'viagem', 'S1b deveria tocar em seguida ao S1');
+  exige(por('02-problema-sobre-a-loja').estado.tipo === 'parado' && por('02-problema-sobre-a-loja').estado.trecho === 'S1b', 'O problema deveria estar parado no último quadro do S1b');
+  for (const r of ['20-por-que-placeholder', '21-prova-placeholder', '22-pra-quem-placeholder', '23-perguntas-placeholder', '24-contato-placeholder']) {
+    exige(por(r).estado.tipo === 'viagem' && por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark no placeholder)`);
+  }
+  exige(por('25-rodape').estado.tipo === 'loop' && por('25-rodape').estado.loop === 'LF' && por('25-rodape').tema === 'light-on-dark', 'rodapé deveria estar em LF light-on-dark');
   info.falhas = falhas;
   if (falhas.length) process.exitCode = 1;
   info.erros = erros;
@@ -183,17 +174,15 @@ async function volta(browser, nome, p) {
   const f = (fn) => out.filter(fn);
   // Em ordem crescente de rolagem: a volta repassa os pontos do último para o primeiro, sempre subindo.
   const alvos = {
-    'problema': out.find((x) => x.tipo === 'parado' && x.trecho === 'S1').y + 400,
+    'S1-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S1' && !x.sent), (x) => x.prog, 0.5).y,
+    'S1b-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S1b' && !x.sent), (x) => x.prog, 0.5).y,
+    'problema': out.find((x) => x.tipo === 'parado' && x.trecho === 'S1b').y + 400,
     'fechar-0.5': perto(f((x) => x.sent === 'chegada' && x.loop === 'L3'), (x) => x.tp, 0.5).y,
     'aparecer-0.5': perto(f((x) => x.tipo === 'loop' && x.ap > 0 && x.ap < 1), (x) => x.ap, 0.5).y,
     'papel-0.5': perto(f((x) => x.sent === 'saida' && x.trecho === 'S5'), (x) => x.tp, 0.5).y,
     'S5-0.4': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S5' && !x.sent), (x) => x.prog, 0.4).y,
     'S5b-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S5b' && !x.sent), (x) => x.prog, 0.5).y,
     'S6-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S6' && !x.sent), (x) => x.prog, 0.5).y,
-    'ponte-L4-0.5': perto(f((x) => x.sent === 'chegada' && x.loop === 'L4'), (x) => x.tp, 0.5).y,
-    'saida-L4-0.5': perto(f((x) => x.sent === 'saida' && x.loop === 'L4'), (x) => x.tp, 0.5).y,
-    'S7-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S7' && !x.sent), (x) => x.prog, 0.5).y,
-    'S8-0.5': perto(f((x) => x.tipo === 'viagem' && x.trecho === 'S8' && !x.sent), (x) => x.prog, 0.5).y,
   };
   const foto = async () => {
     const { data } = await sharp(await page.screenshot()).resize(160, 100, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });

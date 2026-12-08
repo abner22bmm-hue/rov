@@ -88,7 +88,7 @@ export interface EstiloLiquido {
   centro?: [number, number];
 }
 
-export type LoopId = 'L0' | 'L3' | 'L4' | 'LF';
+export type LoopId = 'L0' | 'L3' | 'LF';
 
 export interface LoopConfig {
   id: LoopId;
@@ -100,26 +100,33 @@ export interface LoopConfig {
 
 /** Ordem do filme. A ordem desta lista é a verdade (não a ordem alfabética dos arquivos). */
 export const chapters: ChapterConfig[] = [
-  // v12 (05/11/2026): UM vídeo substitui a viagem inteira do hero (antigos S1 + S1b + S2, em assets/videos/versao-anterior/v11/):
-  // nuvens → cidade ao pôr do sol → rua → a andorinha pousa na placa de uma loja de portas fechadas.
-  // v12 (13/11/2026, novos/S1-novo-1105.mp4): versão nova em 1920×1080, 50 fps, 15,18 s, 759 quadros (H.264; áudio AAC descartado
-  // na extração; a versão anterior de 60 fps / 838 quadros está preservada em assets/videos/versao-anterior/v12b/S1.mp4).
-  // Sem quadros pretos no começo (luminância média ~168 já no quadro 0), então não há `pularInicio`.
-  // Os 759 quadros entram a 50 fps nas duas telas (100% das poses únicas, incluindo a rampa de 31–38 fps em 6–8 s, sem
-  // deriva de fase 25 fps sobre a cadência 2-2-2-3). No celular, 640×360 em q:74 mantém o conjunto em ~11,9 MB (< 12 MB)
-  // com menor custo de decodificação por quadro e sem alterar os demais trechos.
-  // Ritmo ajustado para `vhPorSegundo: 80` (15,18 s × 80 = 1214 vh ≈ 12,1 telas de filme, mantendo o conforto de ~12 telas).
-  // Cue `pouso-no-fio` (acende o "visto" da conversa em "O problema"): quadro 685 (base 0, ~13,70 s), em que as garras tocam
-  // e firmam na borda da placa azul (conferido quadro a quadro; a andorinha ainda bate as asas nos quadros seguintes).
+  // v16 (07/12/2026): Hero = L0b (3D "ROV" + bando); logo após a transição líquida do Hero entram:
+  //  - S1 (`novos/S-mergulho-nuvens-1080p.mp4`, 10,04 s, 24 fps, 241 quadros): nasce do 1º quadro de L0 (`semEmenda`),
+  //    a andorinha mergulha pelas nuvens e desce sobre a floresta (`section: null` = emenda direta para S1b).
+  //  - S1b (`novos/S-pouso-agencia-rov-1080p.mp4`, 8,04 s, 24 fps, 193 quadros): entra imediatamente ao fim de S1
+  //    (fusão automática na emenda), rasa as copas e pousa na fachada "AGÊNCIA ROV", chegando em `#problema`.
+  //    Cue `pouso-no-fio`: quadro 156 (~6,50 s), instante em que as garras tocam a quina do telhado da Agência ROV.
   {
     id: 'S1',
+    section: null,
+    placeholderSeconds: 10.04,
+    focus: [0.5, 0.5],
+    fps: 'nativo',
+    vhPorSegundo: 60,
+    semEmenda: true,
+    theme: 'dark-on-light',
+    temaAte: { tema: 'light-on-dark', ate: 0.07 },
+  },
+  {
+    id: 'S1b',
     section: 'problema',
-    placeholderSeconds: 15.18,
-    focus: [0.58, 0.38],
-    fps: { desktop: 50, mobile: 50 },
-    webp: { mobile: { w: 640, h: 360, q: 74 } },
-    vhPorSegundo: 80,
-    cues: [{ frame: 685, name: 'pouso-no-fio' }],
+    placeholderSeconds: 8.04,
+    focus: [0.58, 0.4],
+    fps: 'nativo',
+    vhPorSegundo: 60,
+    theme: 'light-on-dark',
+    temaAte: { tema: 'dark-on-light', ate: 0.09 },
+    cues: [{ frame: 156, name: 'pouso-no-fio' }],
   },
   // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
   // loop L3 (a mesa); depois dele vem o S5.
@@ -179,42 +186,18 @@ export const chapters: ChapterConfig[] = [
     semEmenda: true,
     theme: 'dark-on-light',
   },
-  // v15 (07/12/2026): após S6 ("Soluções") entram L4 (loop 3D ROV + bando), S7 (mergulho pelas nuvens) e S8 (pouso na Agência ROV):
-  //  - L4 (`novos/L0b-loop-rov-bando-1080p.mp4`, crossfade 0,25 s) toca atrás de "Por que a ROV" e "Prova".
-  //  - S7 (`novos/S-mergulho-nuvens-1080p.mp4`, 10,04 s, 24 fps, 241 quadros) nasce do 1º quadro de L4 (`semEmenda`, saída WebGL)
-  //    e leva "Pra quem é" e "Perguntas" através das nuvens até a floresta. Topo claro sob o header (`dark-on-light`) após 7%.
-  //  - S8 (`novos/S-pouso-agencia-rov-1080p.mp4`, 8,04 s, 24 fps, 193 quadros) continua o mergulho (`S7 → S8`, fusão de 3 quadros na emenda),
-  //    rasa a copa e pousa no telhado da "AGÊNCIA ROV" para "Contato" (`light-on-dark` após 9%, sobre a floresta/clareira).
-  {
-    id: 'S7',
-    section: 'pra-quem',
-    placeholderSeconds: 10.04,
-    focus: [0.5, 0.5],
-    fps: 'nativo',
-    vhPorSegundo: 50,
-    semEmenda: true,
-    loopInicio: 'L4',
-    theme: 'dark-on-light',
-    temaAte: { tema: 'light-on-dark', ate: 0.07 },
-  },
-  {
-    id: 'S8',
-    section: 'contato',
-    placeholderSeconds: 8.04,
-    focus: [0.5, 0.5],
-    fps: 'nativo',
-    vhPorSegundo: 50,
-    theme: 'light-on-dark',
-    temaAte: { tema: 'dark-on-light', ate: 0.09 },
-  },
+  // Trechos finais após "Soluções" (S6) em placeholder até a entrega de novos vídeos específicos.
+  // S7 entra logo com light-on-dark (#0077D9 do placeholder); Soluções segura o próprio contraste ao sair do topo.
+  { id: 'S7', section: 'por-que', placeholderSeconds: 8, temaAte: { tema: 'light-on-dark', ate: 0.5 } },
+  { id: 'S8', section: 'pra-quem', placeholderSeconds: 8 },
+  { id: 'S9', section: 'contato', placeholderSeconds: 8 },
 ];
 
 export const loops: LoopConfig[] = [
-  { id: 'L0', file: 'L0-hero-loop', section: 'hero' },
+  // v16: L0 = `novos/L0b-loop-rov-bando-1080p.mp4` (fecha em 0,25 s para evitar dupla exposição das asas).
+  { id: 'L0', file: 'L0-hero-loop', section: 'hero', fadeSegundos: 0.25 },
   // v12 fase 3: o L2 (fio) saiu do fluxo (o arquivo continua em assets/videos). O L3 (a mesa) toca atrás de "A ROV responde" e de "Módulos".
   { id: 'L3', file: 'L3-mesa-loop', section: 'rov-faz' },
-  // v15 (07/12/2026): L4 (novos/L0b-loop-rov-bando-1080p.mp4) fecha em 0,25 s para evitar dupla exposição das asas.
-  { id: 'L4', file: 'L4-rov-bando-loop', section: 'por-que', fadeSegundos: 0.25 },
   { id: 'LF', file: 'LF-footer-loop', section: 'rodape' },
 ];
 
@@ -234,7 +217,7 @@ export const divisoresMeioTom: Record<string, { borda: 'topo' | 'base'; alturaVh
  */
 export const fluxo = {
   /** Trecho cujo último quadro fica parado sob "O problema" e depois fecha em branco. */
-  depoisDe: 'S1',
+  depoisDe: 'S1b',
   /** Loop que aparece do branco. */
   loop: 'L3' as LoopId,
   /** Espaçador (index.astro) que é a faixa de `fechar`: t vai de 0 a 1 enquanto ele passa pela tela. */
@@ -244,21 +227,17 @@ export const fluxo = {
   aparecer: { alvo: '[data-rovfaz-titulo]', deVh: 42, ateVh: 12 },
 } as const;
 
-/** v15: pontes de chegada direta (sem tela branca) entre um trecho parado (`S6`) e um loop de meio de página (`L4`). */
-export const pontes = [
-  { depoisDe: 'S6', loop: 'L4' as LoopId, faixa: '[data-faixa="L4"]' },
-] as const;
+export const pontes: readonly { depoisDe: string; loop: LoopId; faixa: string }[] = [];
 
 export const motion = {
   /** Loop exibido enquanto a seção está parada, quando o manifest não define um vídeo próprio. v12 fase 3: o L3 (a mesa)
-   *  serve "A ROV responde" e "Módulos"; v15: L4 serve "Por que a ROV" e "Prova". */
+   *  serve "A ROV responde" e "Módulos"; "O problema" corre sobre o último quadro do S1b (nenhum loop). */
   loopPorSecao: {
     'rov-faz': 'L3',
     modulos: 'L3',
-    'por-que': 'L4',
   } as Partial<Record<SectionId, LoopId>>,
   /** Tema do texto sobre cada loop quando difere do calculado pelo manifest (a mesa é clara). */
-  temaDoLoop: { L3: 'dark-on-light', L4: 'light-on-dark' } as Partial<Record<LoopId, Theme>>,
+  temaDoLoop: { L3: 'dark-on-light' } as Partial<Record<LoopId, Theme>>,
   /** Altura mínima da zona de viagem por segundo de vídeo, quando há texto correndo por cima (v11: 8 s → 400vh = 4 telas,
    *  o mínimo pedido pelo Tony). A zona cresce além disso se o texto que passa por cima for mais longo (src/lib/filme.ts).
    *  Histórico: 18 (8 s → 144vh) → 33 (264vh) → 50. */
@@ -290,11 +269,11 @@ export const motion = {
   frameCache: { chapters: 3, decoded: { desktop: 40, mobile: 56 } },
   /** Cores do degradê placeholder (padrão vibrante do MOTION.md). */
   placeholderColors: ['#0099FF', '#36ADFF', '#E9F5FF', '#6CC4FF', '#0089E6', '#FFFFFF', '#4FB6FF', '#BFE3FF', '#0077D9', '#A8D8FF'],
-  /** Andorinha guia no primeiro quadro do L0 (v12: vídeo novo; fração do quadro, perto do corpo da andorinha da frente). */
-  guideBird: { x: 0.44, y: 0.38 },
+  /** Andorinha guia no primeiro quadro do L0 (L0b: fração do quadro, perto do corpo da andorinha da frente). */
+  guideBird: { x: 0.39, y: 0.46 },
   /** Posição de cada loop no recorte "cover", na semântica do CSS `object-position` (no celular corta as laterais):
    *  vídeo, pôster no canvas, máscara do ROV e anéis usam a mesma conta. */
-  loopFocus: { L0: [0.6, 0.5], L3: [0.5, 0.5], L4: [0.5, 0.5], LF: [0.5, 0.5] } as Record<LoopId, [number, number]>,
+  loopFocus: { L0: [0.42, 0.5], L3: [0.5, 0.5], LF: [0.5, 0.5] } as Record<LoopId, [number, number]>,
   transitions: {
     /** Troca loop de vídeo ↔ filme do scroll:
      *  'rolagem' = o loop é desenhado no próprio canvas e se desintegra no filme conforme a rolagem
@@ -321,7 +300,7 @@ export const motion = {
       /** Estilos nomeados. Cada transição aponta para um deles em `porFaixa` (ou usa 'padrao'). Cores = tokens.css. */
       estilos: {
         padrao: { forma: 'abrir', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
-        // v12 fase 3: ligado em 'S1:chegada:L3' (o fim da loja fechada desmonta digitalmente até branco puro --cloud).
+        // v16: ligado em 'S1b:chegada:L3' (o fim da Agência ROV desmonta digitalmente até branco puro --cloud).
         'fechar-branco': { forma: 'fechar', cobertura: '--cloud', anel: ['#6CC4FF', '--orange'], intensidadeAnel: 0.55, laranja: 0.45 },
         'fechar-ink': { forma: 'fechar', cobertura: '--ink', anel: ['--sky', '--orange'], intensidadeAnel: 1 },
         // v13: do L3 (a mesa) para o croqui frontal. Cobertura = #E0DDDF (medido no quadro 0 do S5 novo), feixe azul do croqui com laranja sutil.
@@ -330,11 +309,11 @@ export const motion = {
       /** Estilo por faixa; a chave é `<trecho>:<saida|chegada>:<loop>`. Faixa que não está aqui usa 'padrao'.
        *  Em ?debug=1, `?liquida=<estilo>` força um estilo em todas as faixas. */
       porFaixa: {
-        'S1:chegada:L3': 'fechar-branco',
+        'S1b:chegada:L3': 'fechar-branco',
         'S5:saida:L3': 'papel',
       } as Record<string, string>,
       /** Centro óptico da transição por loop: posição da andorinha em fração da imagem do loop. */
-      centros: { L0: [0.44, 0.38], L3: [0.43, 0.5], L4: [0.39, 0.46], LF: [0.5, 0.45] } as Record<LoopId, [number, number]>,
+      centros: { L0: [0.39, 0.46], L3: [0.43, 0.5], LF: [0.5, 0.45] } as Record<LoopId, [number, number]>,
       /** Janela central da virada óptica (`abrir`): troca por faixas horizontais + feixe óptico limpo. */
       janelaCobertura: [0.44, 0.56] as [number, number],
       /** Ponto de t a partir do qual o modo 'fechar' estabiliza em 100% da cor de cobertura (`#FDFDFE`). */

@@ -18,8 +18,8 @@ const CSS_EXTRA = process.env.QA_CSS || '';
 // recalibrar com o build da fase 2 se as nuvens animadas passarem de 25.
 const LIMITE_S5 = Number(process.env.QA_S5_LIMITE || 25);
 const ANCORAS = ['a-rov', 'modulos', 'como-funciona', 'reativacao', 'solucoes', 'por-que', 'pra-quem', 'perguntas', 'contato'];
-// v15: além das faixas anteriores, inclui a ponte S6→L4 (chegada-L4) e a saída de L4 para S7 (saida-L4).
-const NOMES_FAIXA = { 'saida-L0': 'hero-saída', 'chegada-L3': 'S1-fecha-em-branco', 'saida-L3': 'S5-papel', 'chegada-L4': 'S6-ponte-L4', 'saida-L4': 'S7-saida-L4' };
+// v16: faixas atuais = saída do hero (saida-L0), fechamento em branco após S1b (chegada-L3) e saída para o croqui (saida-L3).
+const NOMES_FAIXA = { 'saida-L0': 'hero-saída', 'chegada-L3': 'S1b-fecha-em-branco', 'saida-L3': 'S5-papel' };
 
 // Percorre a página sem esperar (scroll síncrono) e devolve os trechos de scroll em que o motor muda de estado:
 // cada faixa de transição (chave "sentido-loop") e cada trecho de viagem sem transição (chave "filme-Sx").
@@ -119,10 +119,10 @@ await suite('zonas-texto', async ({ browser, test }) => {
             .filter(z => !(z.altura >= z.minimo - 1)),
         };
       });
-      // v15: 3 zonas com texto (.zona--trecho): S5+S5b+S6 (#como-funciona, #reativacao), S7 (#pra-quem, #perguntas) e S8 (#contato).
-      // "Soluções" fica fora (parada em S6-fim); "Por que a ROV" e "Prova" ficam fora sobre o loop L4.
-      check.equal(r.n, 3, `esperadas 3 .zona--trecho (S5+S5b+S6, S7, S8), há ${r.n}`);
-      check.equal(r.secoes, 5, `esperadas 5 [data-section] dentro das zonas (como-funciona, reativacao, pra-quem, perguntas, contato), há ${r.secoes}`);
+      // v16: 4 zonas com texto (.zona--trecho): S5+S5b+S6 (#como-funciona, #reativacao), S7 (#por-que, #prova), S8 (#pra-quem, #perguntas) e S9 (#contato).
+      // "Soluções" fica fora (parada em S6-fim).
+      check.equal(r.n, 4, `esperadas 4 .zona--trecho (S5+S5b+S6, S7, S8, S9), há ${r.n}`);
+      check.equal(r.secoes, 7, `esperadas 7 [data-section] dentro das zonas (como-funciona, reativacao, por-que, prova, pra-quem, perguntas, contato), há ${r.secoes}`);
       check.equal(r.ariaHidden, 0, 'zona com texto não pode ficar em aria-hidden');
       check.deepEqual(r.curtas, [], 'zona mais baixa que --altura-min');
       return r;

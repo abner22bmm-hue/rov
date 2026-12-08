@@ -21,7 +21,6 @@ const registros: Registro[] = [
   { seletor: '[data-section="hero"]', carregar: () => import('./signal-rings') },
   { seletor: '.prende', carregar: () => import('./hero-preso') },
   { seletor: 'body', carregar: () => import('./orange-trail') },
-  { seletor: 'body', carregar: () => import('./hairline-grid') },
   { seletor: '[data-chapter-nav]', carregar: () => import('./chapter-nav') },
   { seletor: '[data-meio-tom]', carregar: () => import('./halftone-clouds') },
   { seletor: '[data-handwrite]', carregar: () => import('./handwrite') },
