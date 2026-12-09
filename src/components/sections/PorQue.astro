@@ -263,6 +263,8 @@ function celula(valor: string) {
   /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
   .pq__texto :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
   .pq__texto :global(.destaque-laranja) {
+    /* v17: o S7 começa no céu claro (tema dark-on-light): o contorno acompanha o tema (navy no claro, branco no escuro). */
+    -webkit-text-stroke-color: var(--fg);
     background: var(--faixa-cor);
     border-radius: 0.12em;
     -webkit-box-decoration-break: clone;

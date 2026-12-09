@@ -85,10 +85,11 @@ try {
     const outros = man.chapters.filter((c) => !['S1', 'S1b', 'S5', 'S5b', 'S6'].includes(c.id));
     confere(s5?.source === 'video' && s5b?.source === 'video' && s6?.source === 'video', 'S5, S5b e S6 (recorte do mesmo arquivo) passaram de placeholder para vídeo no manifest');
     confere(s1?.source === 'video' && s1b?.source === 'video' && l0?.source === 'video', 'L0, S1 e S1b passaram de placeholder para vídeo no manifest');
-    confere(outros.every((c) => c.source === 'placeholder'), 'os demais trechos (S7–S9) continuam placeholder');
-    // v16: L0 = 7,79 s (crossfade 0,25 s); S1 = 241 quadros; S1b = 193 quadros; S5/S5b/S6 = 241 quadros cada.
-    confere(s1?.frames?.desktop === 241 && s1?.frames?.mobile === 241, `S1 = mergulho = 241 quadros (manifest: ${s1?.frames?.desktop}/${s1?.frames?.mobile})`);
-    confere(s1b?.frames?.desktop === 193 && s1b?.frames?.mobile === 193, `S1b = pouso = 193 quadros (manifest: ${s1b?.frames?.desktop}/${s1b?.frames?.mobile})`);
+    confere(outros.every((c) => c.source === 'placeholder'), 'os demais trechos (sem vídeo no teste: S7–S9) continuam placeholder');
+    // v17: S1 e S1b interpolados a 48 fps no desktop (`interpolar: 48`); o celular segue a 24 fps nativos.
+    // S1 = 479 desktop / 240 celular; S1b = 383 / 192; S5/S5b/S6 = 241 quadros cada.
+    confere(s1?.frames?.desktop === 479 && s1?.frames?.mobile === 240, `S1 = mergulho = 479/240 quadros (manifest: ${s1?.frames?.desktop}/${s1?.frames?.mobile})`);
+    confere(s1b?.frames?.desktop === 383 && s1b?.frames?.mobile === 192, `S1b = pouso = 383/192 quadros (manifest: ${s1b?.frames?.desktop}/${s1b?.frames?.mobile})`);
     confere(l0?.seconds === 7.79, `L0 = loop com crossfade de 0,25 s = 7,79 s (manifest: ${l0?.seconds}s)`);
     confere(s5?.frames?.desktop === 241 && s5?.frames?.mobile === 241, `S5 = recorte 0–240 = 241 quadros (manifest: ${s5?.frames?.desktop}/${s5?.frames?.mobile})`);
     confere(s5b?.frames?.desktop === 241 && s5b?.frames?.mobile === 241, `S5b = recorte 240–480 = 241 quadros (manifest: ${s5b?.frames?.desktop}/${s5b?.frames?.mobile})`);
@@ -96,8 +97,8 @@ try {
     const emenda1b = man.seams?.find((s) => s.from === 'S1' && s.to === 'S1b');
     confere(Boolean(emenda1b && emenda1b.blended === 3), `emenda S1 → S1b com fusão de 3 quadros (manifest: ${JSON.stringify(emenda1b)})`);
     const conta = async (d) => (existsSync(d) ? (await readdir(d)).filter((f) => f.endsWith('.webp')).length : 0);
-    confere((await conta(path.join(tmp, 'public/frames/desktop/S1'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S1'))) === 241, 'arquivos .webp do S1 em disco = 241 (desktop e celular)');
-    confere((await conta(path.join(tmp, 'public/frames/desktop/S1b'))) === 193 && (await conta(path.join(tmp, 'public/frames/mobile/S1b'))) === 193, 'arquivos .webp do S1b em disco = 193 (desktop e celular)');
+    confere((await conta(path.join(tmp, 'public/frames/desktop/S1'))) === 479 && (await conta(path.join(tmp, 'public/frames/mobile/S1'))) === 240, 'arquivos .webp do S1 em disco = 479 desktop / 240 celular');
+    confere((await conta(path.join(tmp, 'public/frames/desktop/S1b'))) === 383 && (await conta(path.join(tmp, 'public/frames/mobile/S1b'))) === 192, 'arquivos .webp do S1b em disco = 383 desktop / 192 celular');
     confere((await conta(path.join(tmp, 'public/frames/desktop/S5'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S5'))) === 241, 'arquivos .webp do S5 em disco = 241 (desktop e celular)');
     confere((await conta(path.join(tmp, 'public/frames/desktop/S5b'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S5b'))) === 241, 'arquivos .webp do S5b em disco = 241 (desktop e celular)');
     confere((await conta(path.join(tmp, 'public/frames/desktop/S6'))) === 241 && (await conta(path.join(tmp, 'public/frames/mobile/S6'))) === 241, 'arquivos .webp do S6 em disco = 241 (desktop e celular)');

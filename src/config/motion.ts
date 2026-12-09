@@ -38,6 +38,10 @@ export interface ChapterConfig {
     desktop?: { w?: number; h?: number; q?: number };
     mobile?: { w?: number; h?: number; q?: number };
   };
+  /** v17: fps alvo (desktop) com quadros NOVOS gerados por interpolação com compensação de movimento (ffmpeg minterpolate),
+   *  para o scroll lento não "pular" de um quadro de 24 fps ao seguinte. O celular continua no `fps` pedido. Os cues passam a
+   *  contar quadros deste fps (ex.: 48 fps = o dobro). */
+  interpolar?: number;
   /** v12: quadros iniciais a descartar na normalização (sobra preta da edição; só os de luminância média < 25).
    *  Conta quadros do fps normalizado (o maior entre desktop e mobile). */
   pularInicio?: number;
@@ -112,6 +116,7 @@ export const chapters: ChapterConfig[] = [
     placeholderSeconds: 10.04,
     focus: [0.5, 0.5],
     fps: 'nativo',
+    interpolar: 48,
     vhPorSegundo: 60,
     semEmenda: true,
     theme: 'dark-on-light',
@@ -123,10 +128,12 @@ export const chapters: ChapterConfig[] = [
     placeholderSeconds: 8.04,
     focus: [0.58, 0.4],
     fps: 'nativo',
+    interpolar: 48,
     vhPorSegundo: 60,
     theme: 'light-on-dark',
     temaAte: { tema: 'dark-on-light', ate: 0.09 },
-    cues: [{ frame: 156, name: 'pouso-no-fio' }],
+    // 48 fps (v17): o quadro 156 a 24 fps (~6,50 s) é o 312 a 48 fps.
+    cues: [{ frame: 312, name: 'pouso-no-fio' }],
   },
   // v12 fase 3: S3 e S4 saíram do fluxo (os arquivos continuam em assets/videos). "A ROV responde" e "Módulos" correm sobre o
   // loop L3 (a mesa); depois dele vem o S5.
@@ -186,10 +193,34 @@ export const chapters: ChapterConfig[] = [
     semEmenda: true,
     theme: 'dark-on-light',
   },
-  // Trechos finais após "Soluções" (S6) em placeholder até a entrega de novos vídeos específicos.
-  // S7 entra logo com light-on-dark (#0077D9 do placeholder); Soluções segura o próprio contraste ao sair do topo.
-  { id: 'S7', section: 'por-que', placeholderSeconds: 8, temaAte: { tema: 'light-on-dark', ate: 0.5 } },
-  { id: 'S8', section: 'pra-quem', placeholderSeconds: 8 },
+  // v17 (09/12/2026): S7 = `novos/S7-subida-ceu-profundo.mp4` (Higgsfield `hf_20261209_004045_09417a01`, 1918×1078, 24 fps, HEVC,
+  // 10,04 s, 241 quadros; interpolado a 48 fps). O 1º quadro é o último do S6 (o mesmo bando sobre o mar de nuvens, emenda
+  // contínua); o bando sobe e o céu escurece até o azul profundo, com a curvatura da Terra e nuvens ao fundo.
+  // Começa claro (texto escuro) e passa para texto claro quando o céu escurece.
+  {
+    id: 'S7',
+    section: 'por-que',
+    placeholderSeconds: 10.04,
+    focus: [0.5, 0.5],
+    fps: 'nativo',
+    interpolar: 48,
+    vhPorSegundo: 60,
+    theme: 'light-on-dark',
+    temaAte: { tema: 'dark-on-light', ate: 0.2 },
+  },
+  // v17 (09/12/2026): S8 = `novos/S8-ceu-estrelado-constelacoes.mp4` (Higgsfield `hf_20261209_010306_68ed88ae`, 1920×1080, 24 fps,
+  // HEVC, 8,00 s, 192 quadros; interpolado a 48 fps). O 1º quadro é o último do S7 (o mesmo bando no azul profundo, emenda
+  // contínua); o céu vira noite, surgem estrelas e constelações e o bando continua em voo. Tema escuro (texto claro) o tempo todo.
+  {
+    id: 'S8',
+    section: 'pra-quem',
+    placeholderSeconds: 8,
+    focus: [0.5, 0.5],
+    fps: 'nativo',
+    interpolar: 48,
+    vhPorSegundo: 60,
+    theme: 'light-on-dark',
+  },
   { id: 'S9', section: 'contato', placeholderSeconds: 8 },
 ];
 

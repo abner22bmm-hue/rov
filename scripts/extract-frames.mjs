@@ -98,9 +98,12 @@ async function fpsDaOrigem(entrada) {
 async function planoDoTrecho(cfg, entrada) {
   const pedido = { desktop: fpsDoTrecho(cfg, 'desktop'), mobile: fpsDoTrecho(cfg, 'mobile') };
   const nativo = Object.values(pedido).includes('nativo') ? await fpsDaOrigem(entrada) : 0;
-  const desk = pedido.desktop === 'nativo' ? nativo : pedido.desktop;
+  // v17: `interpolar` (fps alvo, só desktop) gera quadros novos entre os do vídeo (minterpolate, compensação de movimento);
+  // o celular segue no fps pedido (nativo = o da origem), tirado do normalizado interpolado.
+  const interp = cfg.interpolar ?? 0;
+  const desk = interp || (pedido.desktop === 'nativo' ? nativo : pedido.desktop);
   const mob = pedido.mobile === 'nativo' ? nativo : pedido.mobile;
-  return { desk, mob, norm: Math.max(desk, mob), pular: cfg.pularInicio ?? 0 };
+  return { desk, mob, norm: Math.max(desk, mob), pular: cfg.pularInicio ?? 0, interp: interp > 0 };
 }
 
 /** Qualquer entrada → 1920×1080, fps do normalizado (24 por padrão), sem áudio, H.264 (.cache/normalized/<id>.mp4). */
@@ -108,9 +111,12 @@ async function normalizar(id, entrada, opc = {}) {
   const saida = path.join(P.norm, `${id}.mp4`);
   await mkdir(P.norm, { recursive: true });
   const pula = opc.pular ? `,trim=start_frame=${opc.pular},setpts=PTS-STARTPTS` : '';
+  const taxa = opc.interp
+    ? `minterpolate=fps=${opc.fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1`
+    : `fps=${opc.fps ?? 24}`;
   await ffmpeg([
     '-i', entrada, '-map', '0:v:0', '-an',
-    '-vf', `scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,fps=${opc.fps ?? 24}${pula}`,
+    '-vf', `scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,${taxa}${pula}`,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', saida,
   ]);
   return saida;
@@ -137,7 +143,7 @@ const jaNormalizados = new Set(); // com --force, normaliza cada vídeo uma só 
 async function garantirNormalizado(id, entrada, hashVideo, estado, opc = {}) {
   const arq = path.join(P.norm, `${id}.mp4`);
   const reg = estado.norm[id];
-  const chave = hashVideo + VERSAO + (opc.fps && (opc.fps !== 24 || opc.pular) ? `|${opc.fps}|${opc.pular ?? 0}` : '');
+  const chave = hashVideo + VERSAO + (opc.fps && (opc.fps !== 24 || opc.pular || opc.interp) ? `|${opc.fps}|${opc.pular ?? 0}${opc.interp ? '|i' : ''}` : '');
   if ((!FORCE || jaNormalizados.has(id)) && reg?.hash === chave && existsSync(arq)) return { arq, quadros: reg.quadros };
   jaNormalizados.add(id);
   await normalizar(id, entrada, opc);
@@ -255,7 +261,7 @@ async function processarTrecho(cfg, video, hashVideo, estado, anterior) {
   const plano = await planoDoTrecho(cfg, video);
   const desk = { ...DESK, ...cfg.webp?.desktop, fps: plano.desk, recorte: cfg.recorte };
   const mob = { ...MOB, ...cfg.webp?.mobile, fps: plano.mob, recorte: cfg.recorte };
-  const { arq: norm } = await garantirNormalizado(cfg.id, video, hashVideo, estado, { fps: plano.norm, pular: plano.pular });
+  const { arq: norm } = await garantirNormalizado(cfg.id, video, hashVideo, estado, { fps: plano.norm, pular: plano.pular, interp: plano.interp });
   const tmp = path.join(P.tmp, cfg.id);
   await rm(tmp, { recursive: true, force: true });
   await mkdir(tmp, { recursive: true });
@@ -548,11 +554,12 @@ async function main() {
         continue;
       }
       const hashVideo = await hashArquivo(arqVideo);
-      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio || cfg.semEmenda || cfg.keyframeInicio || cfg.recorte || cfg.webp)
+      const extra = tipo === 'trecho' && (cfg.fps || cfg.pularInicio || cfg.semEmenda || cfg.keyframeInicio || cfg.recorte || cfg.webp || cfg.interpolar)
         ? JSON.stringify({
             f: cfg.fps ?? null, p: cfg.pularInicio ?? 0, s: cfg.semEmenda ?? false, k: cfg.keyframeInicio ?? false,
             ...(cfg.recorte ? { r: cfg.recorte } : {}),
             ...(cfg.webp ? { w: cfg.webp } : {}),
+            ...(cfg.interpolar ? { i: cfg.interpolar } : {}),
           })
         : tipo === 'loop' && cfg.fadeSegundos !== undefined
           ? JSON.stringify({ fade: cfg.fadeSegundos })
@@ -583,7 +590,7 @@ async function main() {
         const norm = path.join(P.norm, `${id}.mp4`);
         const ultimoPng = path.join(P.tmp, `${id}-ultimo.png`);
         const plano = await planoDoTrecho(cfg, arqVideo);
-        const { arq } = await garantirNormalizado(id, arqVideo, hashVideo, estado, { fps: plano.norm, pular: plano.pular });
+        const { arq } = await garantirNormalizado(id, arqVideo, hashVideo, estado, { fps: plano.norm, pular: plano.pular, interp: plano.interp });
         await mkdir(P.tmp, { recursive: true });
         await ultimoQuadro(arq ?? norm, ultimoPng, cfg);
         anterior = { id, ultimoPng, hashVideo };

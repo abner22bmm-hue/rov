@@ -151,12 +151,16 @@ async function capturas(browser, nome, p) {
   for (const r of ['15b-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro']) exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === 'S6', `${r} deveria ser viagem do S6`);
   // v14: o S6 novo (voo com o bando) mantém o céu claro do S5b no topo: texto escuro (6,9:1) e não branco (2,25:1) até Soluções.
   for (const r of ['14-reativacao-sobre-o-S5', '15-voo-nuvens-S5b', '15b-subida-S6-inicio', '16-subida-S6-meio', '17-subida-S6-letreiro', '18a-solucoes-topo-alinhado', '18-solucoes-sobre-o-quadro-final', '19-solucoes-cards-rolando']) exige(por(r).tema === 'dark-on-light', `${r}: tema ${por(r).tema} (esperado dark-on-light sobre o céu e as nuvens claras)`);
-  // v16: Hero L0b → S1 (mergulho) → S1b (pouso Agência ROV em #problema); S7–S9 placeholders após #solucoes.
+  // v16: Hero L0b → S1 (mergulho) → S1b (pouso Agência ROV em #problema). v17: S7 e S8 em vídeo após #solucoes; S9 placeholder.
   exige(por('00b-S1-logo-apos-a-saida').estado.trecho === 'S1' && por('00b-S1-logo-apos-a-saida').estado.tipo === 'viagem', 'logo após a saída do hero deveria estar no S1');
   exige(por('01b-meio-da-viagem-S1b').estado.trecho === 'S1b' && por('01b-meio-da-viagem-S1b').estado.tipo === 'viagem', 'S1b deveria tocar em seguida ao S1');
   exige(por('02-problema-sobre-a-loja').estado.tipo === 'parado' && por('02-problema-sobre-a-loja').estado.trecho === 'S1b', 'O problema deveria estar parado no último quadro do S1b');
-  for (const r of ['20-por-que-placeholder', '21-prova-placeholder', '22-pra-quem-placeholder', '23-perguntas-placeholder', '24-contato-placeholder']) {
-    exige(por(r).estado.tipo === 'viagem' && por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark no placeholder)`);
+  // v17: S7 (subida ao azul profundo) atrás de #por-que e #prova; S8 (céu estrelado) atrás de #pra-quem e #perguntas; S9 segue placeholder.
+  for (const [r, t] of [['20-por-que-placeholder', 'S7'], ['21-prova-placeholder', 'S7'], ['22-pra-quem-placeholder', 'S8'], ['23-perguntas-placeholder', 'S8'], ['24-contato-placeholder', 'S9']]) {
+    exige(por(r).estado.tipo === 'viagem' && por(r).estado.trecho === t, `${r}: deveria ser viagem do ${t} (é ${por(r).estado.tipo}/${por(r).estado.trecho})`);
+  }
+  for (const r of ['21-prova-placeholder', '22-pra-quem-placeholder', '23-perguntas-placeholder', '24-contato-placeholder']) {
+    exige(por(r).tema === 'light-on-dark', `${r}: tema ${por(r).tema} (esperado light-on-dark sobre o céu escuro)`);
   }
   exige(por('25-rodape').estado.tipo === 'loop' && por('25-rodape').estado.loop === 'LF' && por('25-rodape').tema === 'light-on-dark', 'rodapé deveria estar em LF light-on-dark');
   info.falhas = falhas;
