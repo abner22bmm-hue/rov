@@ -160,27 +160,27 @@
   --caixa-transicao: 400ms;
 }
 :root[data-theme='dark-on-light'] {
-  --caixa-fundo: rgba(253, 253, 254, 0.72);
+  --caixa-fundo: rgba(253, 253, 254, 0.82);
   --caixa-fundo-sem-blur: rgba(253, 253, 254, 0.9);
   --caixa-blur: blur(14px) saturate(1.2);
   --caixa-borda: rgba(255, 255, 255, 0.65);
   --caixa-sombra: 0 8px 32px rgba(11, 37, 64, 0.12);
   --caixa-texto: var(--ink);
   --caixa-texto-suave: var(--ink-soft);
-  --caixa-laranja: var(--orange-text);
+  --caixa-laranja: #9c3d00; /* --orange-text escurecido: o rótulo laranja sobre o vidro claro mede 4,2:1 com o verde do filme atrás */
   --caixa-divisor: rgba(11, 37, 64, 0.14);
   --caixa-inverso: var(--cloud);
 }
 /* Página estática (sem motor): as seções claras (`.tema-claro`) ganham o vidro claro mesmo com o tema do <html> escuro. */
 :root:not(.motor-pintou) .tema-claro {
-  --caixa-fundo: rgba(253, 253, 254, 0.72);
+  --caixa-fundo: rgba(253, 253, 254, 0.82);
   --caixa-fundo-sem-blur: rgba(253, 253, 254, 0.9);
   --caixa-blur: blur(14px) saturate(1.2);
   --caixa-borda: rgba(255, 255, 255, 0.65);
   --caixa-sombra: 0 8px 32px rgba(11, 37, 64, 0.12);
   --caixa-texto: var(--ink);
   --caixa-texto-suave: var(--ink-soft);
-  --caixa-laranja: var(--orange-text);
+  --caixa-laranja: #9c3d00; /* --orange-text escurecido: o rótulo laranja sobre o vidro claro mede 4,2:1 com o verde do filme atrás */
   --caixa-divisor: rgba(11, 37, 64, 0.14);
   --caixa-inverso: var(--cloud);
 }

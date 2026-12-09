@@ -90,8 +90,16 @@ async function inspecionarPasso(page) {
       }
     }
 
+    // v18, modo B (celular/retrato): o conteúdo de "Soluções" só existe na janela de baixo (abaixo do corte dos pássaros) e entra por baixo da tela.
+    // Entre a saída do último bloco do voo e a entrada do título há um trecho curto (< 12 % da altura da viewport de rolagem) sem texto,
+    // por projeto (v18-layout-passaros.md, seção B). Esse trecho não conta como vazio: o título está a menos de 12 % da viewport de entrar.
+    const modoJanela = document.documentElement.dataset.livre === 'janela';
+    const tituloSol = document.querySelector('#solucoes .sol__titulo');
+    const topoTitulo = tituloSol ? tituloSol.getBoundingClientRect().top : Infinity;
+    const entrando = modoJanela && topoTitulo >= innerHeight && topoTitulo < innerHeight * 1.12;
     const e = window.rovMotor.estadoExibido();
     return {
+      entrando,
       y: Math.round(window.scrollY),
       estado: { tipo: e.tipo, trecho: e.trecho?.id ?? null, prog: e.progresso != null ? +e.progresso.toFixed(3) : null },
       tema: document.documentElement.dataset.theme ?? null,
@@ -142,7 +150,7 @@ try {
       await irEConvergir(page, y);
       const r = await inspecionarPasso(page);
       passos.push({ pct, ...r });
-      if (r.substantivos < 1) vazios.push({ pct, y, estado: r.estado, visiveis: r.visiveis });
+      if (r.substantivos < 1 && !r.entrando) vazios.push({ pct, y, estado: r.estado, visiveis: r.visiveis });
       if (r.sobreposicoes.length) sobrepostos.push({ pct, y, sobreposicoes: r.sobreposicoes });
       if (r.cortes.length) horizontais.push({ pct, y, cortes: r.cortes });
       if (pct > 0 && pct < 100 && r.estado.tipo !== 'viagem') parados.push({ pct, y, estado: r.estado });

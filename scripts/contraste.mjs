@@ -175,6 +175,7 @@ for (const [nome, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
       // Faixa do header fixo (barra + véu que desce ~28 px): texto que passa por ali está em trânsito sob o header.
       const header = document.querySelector('[data-header]');
       const limiteTopo = header ? header.getBoundingClientRect().bottom + 28 : 0;
+      const emJanela = document.documentElement.dataset.livre === 'janela' && document.documentElement.classList.contains('motor-pintou');
       const andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = andar.nextNode(); n; n = andar.nextNode()) {
         if (!n.textContent.trim()) continue;
@@ -195,6 +196,12 @@ for (const [nome, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
         for (const r of faixa.getClientRects()) {
           if (r.width < 4 || r.height < 6 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
           if (r.top < limiteTopo && !header?.contains(el)) continue;
+          // v18, modo B (celular/retrato): o contêiner [data-coluna-livre] some sob uma máscara CSS acima de --corte-vp (opaca 48 px abaixo
+          // dele). Linha ainda dentro do degradê (opacidade < 0,9) ou acima do corte não é vista pelo leitor, como o texto com opacidade < 0,9.
+          if (emJanela) {
+            const corte = parseFloat(getComputedStyle(el.closest('[data-coluna-livre]') ?? document.body).getPropertyValue('--corte-vp'));
+            if (Number.isFinite(corte) && r.top + r.height * 0.2 < corte + 48 * 0.9) continue;
+          }
           const tam = parseFloat(cs.fontSize);
           const negrito = Number(cs.fontWeight) >= 700;
           // A caixa do Range é a área de conteúdo da fonte (mais alta que a linha): corta 15% em cima e embaixo, onde
