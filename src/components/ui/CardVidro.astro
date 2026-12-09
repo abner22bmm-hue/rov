@@ -35,6 +35,41 @@ const { as: Tag = 'div', destaque = false, class: classe, rotuloId, cue } = Astr
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  /* v18 (qa/tarefas/v18-layout-passaros.md, seção C): dentro das seções da coluna livre (`[data-coluna-livre]`: Soluções, Por que,
+     Prova, Pra quem, Perguntas) o vidro segue o tema do filme (tokens --caixa-* em tokens.css; mesma família da classe .caixa-vidro
+     de coluna-livre.css): claro no céu claro, escuro no céu fundo/noite, troca animada em --caixa-transicao. As outras seções
+     (Problema, A ROV, Módulos, Contato) mantêm o vidro anterior, que tem contraste medido sobre os fundos delas. */
+  :global([data-coluna-livre]) .card-vidro {
+    background: var(--caixa-fundo);
+    color: var(--caixa-texto);
+    -webkit-backdrop-filter: var(--caixa-blur);
+    backdrop-filter: var(--caixa-blur);
+    border: 1px solid var(--caixa-borda);
+    box-shadow: var(--caixa-sombra);
+    transition:
+      transform var(--dur-med) var(--ease-out),
+      background-color var(--caixa-transicao) var(--ease-out),
+      border-color var(--caixa-transicao) var(--ease-out),
+      color var(--caixa-transicao) var(--ease-out);
+  }
+  :global([data-coluna-livre]) .card-vidro--destaque {
+    border: 1.5px solid var(--caixa-destaque);
+  }
+  /* No celular e na "janela de baixo" (o contêiner mascarado é uma raiz de backdrop: o vidro não enxerga o filme) o desfoque sai
+     e o fundo fica mais firme; o desfoque sobre vídeo também é o maior custo de pintura (DECISIONS.md). Nas telas largas, onde a
+     caixa é uma coluna estreita, o desfoque volta (a regra .zona--trecho acima o tirava de todas as zonas). */
+  @media (max-width: 819px), (max-aspect-ratio: 6/5) {
+    :global([data-coluna-livre]) .card-vidro {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: color-mix(in srgb, var(--caixa-fundo-sem-blur) 78%, transparent);
+    }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :global([data-coluna-livre]) .card-vidro {
+      background: var(--caixa-fundo-sem-blur);
+    }
+  }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .card-vidro:hover {
       transform: translate3d(0, -2px, 0);

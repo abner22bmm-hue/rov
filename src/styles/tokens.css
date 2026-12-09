@@ -138,6 +138,49 @@
   --fg-shadow: var(--sombra-texto);
 }
 
+/* v18 — caixas adaptadas ao fundo (qa/tarefas/v18-layout-passaros.md, seção C). Duas famílias de vidro, ligadas ao tema que o
+   motor publica em :root[data-theme]. Padrão = céu fundo/noite (vidro escuro); `dark-on-light` = céu claro (vidro claro).
+   Quem consome (CardVidro.astro, a classe .caixa-vidro de coluna-livre.css e os cards de Soluções): background, backdrop-filter,
+   border, box-shadow e color vêm só daqui; a troca anima em --caixa-transicao. Sem backdrop-filter o fundo sobe para
+   --caixa-fundo-sem-blur (alfa 0,9; nunca branco chapado). */
+:root {
+  --caixa-fundo: rgba(11, 37, 64, 0.55);
+  --caixa-fundo-sem-blur: rgba(11, 37, 64, 0.9);
+  --caixa-blur: blur(12px);
+  --caixa-borda: rgba(191, 227, 255, 0.18);
+  --caixa-sombra: 0 8px 32px rgba(2, 12, 28, 0.28);
+  --caixa-texto: var(--cloud);
+  --caixa-texto-suave: rgba(253, 253, 254, 0.94);
+  /* Laranja sobre o vidro escuro (>= 4,5:1) e laranja da borda de destaque. */
+  --caixa-laranja: #ff8a3d;
+  --caixa-destaque: var(--orange);
+  --caixa-divisor: rgba(191, 227, 255, 0.22);
+  --caixa-transicao: 400ms;
+}
+:root[data-theme='dark-on-light'] {
+  --caixa-fundo: rgba(253, 253, 254, 0.72);
+  --caixa-fundo-sem-blur: rgba(253, 253, 254, 0.9);
+  --caixa-blur: blur(14px) saturate(1.2);
+  --caixa-borda: rgba(255, 255, 255, 0.65);
+  --caixa-sombra: 0 8px 32px rgba(11, 37, 64, 0.12);
+  --caixa-texto: var(--ink);
+  --caixa-texto-suave: var(--ink-soft);
+  --caixa-laranja: var(--orange-text);
+  --caixa-divisor: rgba(11, 37, 64, 0.14);
+}
+/* Página estática (sem motor): as seções claras (`.tema-claro`) ganham o vidro claro mesmo com o tema do <html> escuro. */
+:root:not(.motor-pintou) .tema-claro {
+  --caixa-fundo: rgba(253, 253, 254, 0.72);
+  --caixa-fundo-sem-blur: rgba(253, 253, 254, 0.9);
+  --caixa-blur: blur(14px) saturate(1.2);
+  --caixa-borda: rgba(255, 255, 255, 0.65);
+  --caixa-sombra: 0 8px 32px rgba(11, 37, 64, 0.12);
+  --caixa-texto: var(--ink);
+  --caixa-texto-suave: var(--ink-soft);
+  --caixa-laranja: var(--orange-text);
+  --caixa-divisor: rgba(11, 37, 64, 0.14);
+}
+
 /* v13 — "Como funciona" sobre o croqui frontal: papel pergaminho (medido no quadro 0 do S5: ~#e0dddf) e azul do traço.
    --croqui-texto (#0854a0) garante >= 4,5:1 sobre a textura do papel; --croqui-linha fica para linhas e texto decorativo. */
 :root {

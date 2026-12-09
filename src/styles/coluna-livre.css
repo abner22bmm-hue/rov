@@ -1,0 +1,109 @@
+/* v18 — texto que nunca encosta no pássaro (qa/tarefas/v18-layout-passaros.md, seções A, B e C).
+   Estilos do sistema "coluna livre" / "janela de baixo" e das caixas de vidro. A geometria vem de
+   src/scripts/effects/coluna-livre.ts (variáveis em :root e em cada contêiner); os dados, de src/data/corte-passaros.json.
+
+   CONTRATO PARA AS SEÇÕES
+   - O contêiner de conteúdo da seção (o 1º filho dentro de <Secao>, p.ex. `<div class="pq" data-coluna-livre>`) leva o atributo
+     `data-coluna-livre`. Entre ele e `.secao__conteudo` não pode haver margem, padding nem largura máxima na horizontal
+     (o `.secao__conteudo` é liberado aqui por :has()).
+   - Modo A ("coluna livre": proporção da janela >= 1,2 e coluna com >= 14rem): o contêiner vira UMA coluna à direita,
+     `margin-left: var(--livre-x); width: var(--livre-w)` (px na tela; fallback sem JS 67vw / min(30vw, 34rem)). Tudo
+     dentro vem em 1 coluna, alinhado à esquerda, e nada pode passar da largura da coluna.
+   - Modo B ("janela de baixo": o resto, celular e retrato): largura total no fluxo, e o contêiner leva uma máscara: transparente
+     acima de `--corte-vp` (linha fixa na tela, px a partir do topo da janela, acompanha o quadro do filme) e opaco 48 px abaixo
+     dela. `--corte-vp` e `--topo-vp` ficam no contêiner (o 2º não é herdado). `:root[data-livre]` diz qual modo está valendo
+     ('coluna' | 'janela'). A máscara só existe com o filme pintando (`html.motor-pintou`): na página estática o fundo rola com a
+     seção e uma linha fixa na tela não faria sentido (DECISIONS.md, "v18 — coluna livre e caixas por tema").
+   - Classes de caixa: `.card-vidro` (CardVidro.astro) e `.caixa-vidro` (aqui) seguem o tema do filme; tokens em tokens.css.
+   Para reverter tudo: tirar o `data-coluna-livre` das seções e este import em src/layouts/Base.astro. */
+
+@property --topo-vp {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root {
+  /* Fallback sem JS (e antes do efeito rodar). O efeito escreve os valores reais, em px, no style do :root. */
+  --livre-x: 67vw;
+  --livre-w: min(30vw, 34rem);
+  /* Linha de corte do último quadro do S6 (o fundo parado sob "Soluções"), em px da tela; o efeito sobrescreve. */
+  --corte-solucoes: 68svh;
+  --livre-faixa: 48px;
+}
+
+/* ---------------------------------------------------------------------------------------------- modo A: coluna livre */
+@media (min-aspect-ratio: 6/5) {
+  :root:not([data-livre='janela']) .secao__conteudo:has([data-coluna-livre]) {
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  :root:not([data-livre='janela']) [data-coluna-livre] {
+    box-sizing: border-box;
+    margin-left: var(--livre-x);
+    margin-right: 0;
+    width: var(--livre-w);
+    max-width: var(--livre-w);
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: break-word;
+  }
+  :root:not([data-livre='janela']) [data-coluna-livre] :where(img, svg, video, canvas, table, pre, iframe) {
+    max-width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------------------------- modo B: janela de baixo */
+:root[data-livre='janela'].motor-pintou [data-coluna-livre] {
+  /* Posição da linha de corte dentro do contêiner; < 0 = o contêiner inteiro está abaixo dela (tudo opaco). */
+  --corte-local: calc(var(--corte-vp, -10000px) - var(--topo-vp));
+  /* A máscara não pode cortar a sombra do card nem o anel de foco nas laterais: o contêiner ganha 12 px de cada lado
+     (margem negativa + padding iguais, sem mudar a largura do conteúdo). */
+  margin-inline: -12px;
+  padding-inline: 12px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--corte-local), #000 calc(var(--corte-local) + var(--livre-faixa)));
+  mask-image: linear-gradient(to bottom, transparent var(--corte-local), #000 calc(var(--corte-local) + var(--livre-faixa)));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* ------------------------------------------------------------------------------------------- caixas adaptadas ao fundo
+   Classe para as seções que desenham a própria caixa (cards, colunas, perguntas): `class="caixa-vidro"`.
+   O CardVidro.astro usa os mesmos tokens. Troca de tema (vidro claro <-> escuro) em --caixa-transicao. */
+.caixa-vidro {
+  background: var(--caixa-fundo);
+  color: var(--caixa-texto);
+  -webkit-backdrop-filter: var(--caixa-blur);
+  backdrop-filter: var(--caixa-blur);
+  border: 1px solid var(--caixa-borda);
+  border-radius: var(--radius);
+  box-shadow: var(--caixa-sombra);
+  text-shadow: none;
+  transition:
+    background-color var(--caixa-transicao) var(--ease-out),
+    border-color var(--caixa-transicao) var(--ease-out),
+    color var(--caixa-transicao) var(--ease-out);
+}
+.caixa-vidro--destaque {
+  border: 1.5px solid var(--caixa-destaque);
+}
+/* Dentro do contêiner mascarado (modo B) o vidro não enxerga o filme (a máscara cria uma raiz de backdrop): sem desfoque,
+   o fundo fica um pouco mais firme para o texto passar de 4,5:1. No celular o desfoque também é o maior custo de pintura. */
+@media (max-width: 819px), (max-aspect-ratio: 6/5) {
+  .caixa-vidro {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--caixa-fundo-sem-blur) 78%, transparent);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .caixa-vidro {
+    background: var(--caixa-fundo-sem-blur);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caixa-vidro {
+    transition: none;
+  }
+}

@@ -1,0 +1,125 @@
+{
+ "versao": 1,
+ "gerado": "2026-12-09",
+ "fonte": "qa/analise-v18/mascaras (máscara com margem, conjunto mobile 720×405) — scripts/corte-passaros.py",
+ "quadro": {
+  "largura": 1440,
+  "altura": 810
+ },
+ "livre": {
+  "x": 0.67,
+  "xMaxPassaros": 0.6639,
+  "xMaxPorTrecho": {
+   "S6": 0.6639,
+   "S7": 0.6639,
+   "S8": 0.6542
+  },
+  "respiroPx": 24,
+  "larguraMaximaRem": 34
+ },
+ "bins": 144,
+ "trechos": {
+  "S6": {
+   "quadros": 1,
+   "perfil": "y8vKysnJyMfHxsbFxcTE4ePk4+Lh4N/d3NrY19XT0dDNy8nHxsbFxMTCwL+8urm3tbS0spGQkI+Pjo2MjIuKiYiIh4aFhYWFhYWGh4iUm6OmqaqpqKSgm5SLfHt5dnZ1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "S7": {
+   "quadros": 240
+  },
+  "S8": {
+   "quadros": 191
+  }
+ },
+ "secoes": {
+  "solucoes": "S6",
+  "por-que": "S7",
+  "prova": "S7",
+  "pra-quem": "S8",
+  "perguntas": "S8"
+ },
+ "resumo": {
+  "nota": "fração da altura da tela abaixo da qual NÃO há pássaro (por quadro); 0 = nenhum pássaro nas faixas visíveis",
+  "telas": {
+   "390x844": {
+    "S6": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.667,
+     "mediana": 0.667,
+     "max": 0.667
+    },
+    "S7": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.49,
+     "mediana": 0.592,
+     "max": 0.82
+    },
+    "S8": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.608,
+     "mediana": 0.639,
+     "max": 0.663
+    }
+   },
+   "360x780": {
+    "S6": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.667,
+     "mediana": 0.667,
+     "max": 0.667
+    },
+    "S7": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.49,
+     "mediana": 0.592,
+     "max": 0.82
+    },
+    "S8": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.608,
+     "mediana": 0.639,
+     "max": 0.663
+    }
+   },
+   "412x915": {
+    "S6": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.667,
+     "mediana": 0.667,
+     "max": 0.667
+    },
+    "S7": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.49,
+     "mediana": 0.592,
+     "max": 0.82
+    },
+    "S8": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.608,
+     "mediana": 0.639,
+     "max": 0.663
+    }
+   },
+   "768x1024": {
+    "S6": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.761,
+     "mediana": 0.761,
+     "max": 0.761
+    },
+    "S7": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.678,
+     "mediana": 0.722,
+     "max": 0.906
+    },
+    "S8": {
+     "semPassaroEmQuadros": 0,
+     "min": 0.718,
+     "mediana": 0.855,
+     "max": 1.0
+    }
+   }
+  }
+ }
+}

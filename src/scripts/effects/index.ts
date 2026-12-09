@@ -15,6 +15,8 @@ interface Registro {
 
 const registros: Registro[] = [
   { seletor: 'body', carregar: () => import('./cenas') },
+  // v18: coluna livre (desktop) e janela de baixo (celular); escreve --livre-x/--livre-w, --corte-vp e [data-livre].
+  { seletor: 'body', carregar: () => import('./coluna-livre') },
   { seletor: 'body', carregar: () => import('./entradas') },
   { seletor: 'body', carregar: () => import('./botao-magnetico') },
   // v12: o ROV agora vem embutido no vídeo do hero; './rov-layers' ficou sem uso (arquivo e public/masks mantidos).
