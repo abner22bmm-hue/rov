@@ -155,6 +155,8 @@
   --caixa-laranja: #ff8a3d;
   --caixa-destaque: var(--orange);
   --caixa-divisor: rgba(191, 227, 255, 0.22);
+  /* Cor inversa ao texto da caixa (selos e etiquetas: pílula do tom do texto, letras do tom do vidro). */
+  --caixa-inverso: var(--ink);
   --caixa-transicao: 400ms;
 }
 :root[data-theme='dark-on-light'] {
@@ -167,6 +169,7 @@
   --caixa-texto-suave: var(--ink-soft);
   --caixa-laranja: var(--orange-text);
   --caixa-divisor: rgba(11, 37, 64, 0.14);
+  --caixa-inverso: var(--cloud);
 }
 /* Página estática (sem motor): as seções claras (`.tema-claro`) ganham o vidro claro mesmo com o tema do <html> escuro. */
 :root:not(.motor-pintou) .tema-claro {
@@ -179,6 +182,7 @@
   --caixa-texto-suave: var(--ink-soft);
   --caixa-laranja: var(--orange-text);
   --caixa-divisor: rgba(11, 37, 64, 0.14);
+  --caixa-inverso: var(--cloud);
 }
 
 /* v13 — "Como funciona" sobre o croqui frontal: papel pergaminho (medido no quadro 0 do S5: ~#e0dddf) e azul do traço.

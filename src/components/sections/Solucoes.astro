@@ -1,15 +1,20 @@
 ---
 // CAP. 05 — Soluções. "Voe mais alto": o motor para no último quadro do S6 (v14: o bando de andorinhas voando de lado
-// sobre o mar de nuvens, céu claro no topo) e esta seção aparece por cima. Até a v13 o letreiro "VOE MAIS ALTO" vinha DENTRO
-// do vídeo e o H2 era `sr-only`; o vídeo novo não tem letreiro, então:
-//   - "Voe mais alto." é o H2 VISÍVEL, no céu livre do topo do quadro (acima do bando); a chamada "Escolha por onde
-//     começar." continua só para leitor de tela e buscador (o bloco 4 da Reativação acabou de mostrá-la na tela);
-//   - os três cards descem para a parte de baixo da primeira tela (`margin-top: auto`), deixando a andorinha do meio à vista
-//     entre o título e os cards. CONTRATO: com o motor parado no último quadro, o TOPO DA SEÇÃO fica alinhado ao topo da
-//     tela; o que passa da primeira tela (celular, janelas baixas) vem rolando por cima do quadro parado.
-// Fundo (pintado pelo motor, cover 50% 50%): 1920×1080. Céu livre de 0 a ~25% da altura da imagem; o bando ocupa ~26–87%.
-// Rótulo vertical "CAP. 05 — SOLUÇÕES" na lateral esquerda (como o de RovFaz.astro), horizontal abaixo de 1280 px.
-// Cada card tem o próprio tema claro (não depende do data-theme do <html>).
+// sobre o mar de nuvens, céu claro no topo) e esta seção aparece por cima. O vídeo não tem letreiro, então "Voe mais alto." é o
+// H2 VISÍVEL; a chamada "Escolha por onde começar." continua só para leitor de tela e buscador (o bloco 4 da Reativação acabou de
+// mostrá-la na tela).
+//
+// v18 (qa/tarefas/v18-layout-passaros.md): o texto nunca encosta no pássaro. Tudo vive em `.sol`, o contêiner `data-coluna-livre`:
+//  - Modo A (janela com proporção >= 1,2, desktop): UMA coluna à direita, sobre a área livre do quadro (x >= 67 % do quadro),
+//    com `--livre-x`/`--livre-w` do sistema (src/scripts/effects/coluna-livre.ts). Rótulo, título, os 3 cards (empilhados), a
+//    nota e o botão, nessa ordem, alinhados à esquerda. O rótulo vertical da lateral esquerda e o título solto no céu do topo
+//    saíram: o bando ocupa o meio/esquerda da tela e o título, ao subir pela tela durante a viagem do S6, o cruzaria.
+//  - Modo B (celular e retrato): largura total no fluxo; o contêiner some acima da linha de corte (`--corte-vp`, a borda de baixo
+//    do bando no último quadro do S6, ~67 % da altura da tela) e só aparece na "janela de baixo". Por isso o 1º bloco começa em
+//    `--corte-solucoes` (o mesmo corte, em px, escrito pelo efeito) e cada bloco grande fica a ~30 vh do seguinte: ele entra pela
+//    base, é lido na janela e sai por cima, sozinho.
+// CONTRATO: com o motor parado no último quadro, o TOPO DA SEÇÃO fica alinhado ao topo da tela; o que passa da primeira tela vem
+// rolando por cima do quadro parado. Cada card usa o vidro do tema do filme (`.caixa-vidro`, tokens --caixa-*): claro no céu claro.
 import Secao from '../ui/Secao.astro';
 import BotaoSeta from '../ui/BotaoSeta.astro';
 import Botao from '../ui/Botao.astro';
@@ -20,36 +25,38 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
 ---
 
 <Secao id="solucoes" secao="solucoes" rotuloId="solucoes-titulo" class="solucoes">
-  <div class="sol">
-    <p class="sol__rotulo"><span class="sol__marca" aria-hidden="true">✦</span> {c.capitulo}</p>
+  <div class="sol" data-coluna-livre>
+    <div class="sol__miolo">
+      <p class="sol__rotulo"><span class="sol__marca" aria-hidden="true">✦</span> {c.capitulo}</p>
 
-    <h2 id="solucoes-titulo" class="sol__titulo">{c.tituloLetreiro} <span class="sr-only">{chamada}</span></h2>
+      <h2 id="solucoes-titulo" class="sol__titulo">{c.tituloLetreiro} <span class="sr-only">{chamada}</span></h2>
 
-    <ul class="sol__cards" aria-label={c.cardsRotulo}>
-      {
-        c.cards.map((card) => {
-          const destaque = 'destaque' in card && card.destaque === true;
-          return (
-            <li class:list={['sol__item', { 'sol__item--destaque': destaque }]}>
-              <article class="sol__card">
-                <div class="sol__topo">
-                  <p class="sol__linha">{card.linha}</p>
-                  {'selo' in card && destaque && <span class="sol__selo">{card.selo}</span>}
-                </div>
-                <h3 class="sol__nome">{card.nome}</h3>
-                <p class="sol__descricao">{card.texto}</p>
-                <p class="sol__para">{card.para}</p>
-                <BotaoSeta href="#contato" rotulo={`${c.botaoCard}: ${card.nome}`} class="sol__seta" />
-              </article>
-            </li>
-          );
-        })
-      }
-    </ul>
+      <ul class="sol__cards" aria-label={c.cardsRotulo}>
+        {
+          c.cards.map((card) => {
+            const destaque = 'destaque' in card && card.destaque === true;
+            return (
+              <li class="sol__item">
+                <article class:list={['sol__card', 'caixa-vidro', { 'caixa-vidro--destaque': destaque }]}>
+                  <div class="sol__topo">
+                    <p class="sol__linha">{card.linha}</p>
+                    {'selo' in card && destaque && <span class="sol__selo">{card.selo}</span>}
+                  </div>
+                  <h3 class="sol__nome">{card.nome}</h3>
+                  <p class="sol__descricao">{card.texto}</p>
+                  <p class="sol__para">{card.para}</p>
+                  <BotaoSeta href="#contato" rotulo={`${c.botaoCard}: ${card.nome}`} class="sol__seta" />
+                </article>
+              </li>
+            );
+          })
+        }
+      </ul>
 
-    <div class="sol__rodape">
-      <p class="sol__nota">{c.nota}</p>
-      <Botao href="#contato" variante="principal" class="sol__cta">{c.botao}</Botao>
+      <div class="sol__rodape">
+        <p class="sol__nota caixa-vidro">{c.nota}</p>
+        <Botao href="#contato" variante="principal" class="sol__cta">{c.botao}</Botao>
+      </div>
     </div>
   </div>
 </Secao>
@@ -65,37 +72,32 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
     padding-inline: 0;
   }
 
+  /* `.sol` é o contêiner [data-coluna-livre]: sem padding nem margem na horizontal (quem cuida disso é o sistema); o respiro
+     lateral do modo B fica no `.sol__miolo`. */
   .sol {
-    /* Tema claro próprio: o fundo é o céu/nuvens do último quadro. */
-    --fg: var(--ink);
-    --fg-soft: var(--ink-soft);
-    --fg-shadow: none;
-    --sol-vidro: rgba(255, 255, 255, 0.86);
-    /* Laranja do rótulo "LINHA": 5:1 mesmo sobre o céu azul que aparece atrás do card quando ele rola para cima. */
-    --sol-laranja: #a23d00;
-    --sol-vidro-borda: rgba(255, 255, 255, 0.8);
-    --sol-sombra: 0 10px 34px rgba(11, 37, 64, 0.16);
-    /* Topo do conteúdo: logo abaixo do header, no céu livre do quadro (ver o topo do arquivo). */
+    /* Topo do conteúdo: logo abaixo do header, no céu livre do quadro. */
     --sol-topo: calc(var(--header-h) + clamp(0.75rem, 4svh, 2.5rem));
-
     position: relative;
     box-sizing: border-box;
-    width: min(100%, var(--max-w));
-    margin-inline: auto;
-    padding: var(--sol-topo) var(--gutter) clamp(1rem, 2.4svh, 1.5rem);
     min-height: 100svh;
+    padding-block: var(--sol-topo) clamp(1rem, 2.4svh, 1.5rem);
+    color: var(--caixa-texto);
+    text-shadow: none;
+  }
+  .sol__miolo {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    gap: 0.75rem;
-    color: var(--ink);
-    text-shadow: none;
+    align-items: flex-start;
+    gap: 0.875rem;
+    min-width: 0;
   }
 
   /* ---------- Rótulo do capítulo ----------
      Sobre o céu azul do topo o branco dá só ~2,7:1; a faixa navy translúcida leva o rótulo a mais de 4,5:1. */
   .sol__rotulo {
     width: fit-content;
+    max-width: 100%;
     margin: 0;
     padding: 0.18em 0.6em;
     border-radius: 0.25em;
@@ -112,35 +114,39 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
   }
 
   /* ---------- Título ----------
-     Tinta escura sobre o céu claro do topo do quadro; um halo branco suave garante o contraste quando o céu escurece
-     (o azul mais fundo do topo) sem precisar de caixa. */
+     Tinta escura sobre uma faixa leitosa: continua legível mesmo quando o céu atrás escurece. No modo A o tamanho acompanha
+     a largura da coluna (`--livre-w`) e o texto quebra em linhas equilibradas. */
   .sol__titulo {
     margin: 0;
+    max-width: 100%;
     width: fit-content;
     padding: 0.06em 0.28em;
     border-radius: 0.2em;
     background: rgba(253, 253, 254, 0.88);
     font-family: var(--font-sans);
     font-weight: 800;
-    font-size: clamp(2.25rem, 5.2vw, 4.5rem);
-    line-height: 1.02;
+    font-size: clamp(2.25rem, calc(var(--livre-w, 30vw) / 6.4), 4.5rem);
+    line-height: 1.04;
     letter-spacing: -0.03em;
     color: var(--ink);
     text-wrap: balance;
   }
 
-  /* ---------- Cards ---------- */
+  /* ---------- Cards (sempre empilhados) ---------- */
   .sol__cards {
     list-style: none;
-    margin: auto 0 0;
+    margin: 0;
     padding: 0;
+    width: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.875rem;
   }
   .sol__item {
     display: flex;
+    min-width: 0;
   }
+  /* Fundo, borda, sombra, desfoque e cor vêm de .caixa-vidro (coluna-livre.css + tokens --caixa-*). */
   .sol__card {
     position: relative;
     width: 100%;
@@ -154,17 +160,7 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
       'para   para';
     align-items: center;
     column-gap: 0.9rem;
-    padding: 0.85rem 1.1rem 0.85rem 1.3rem;
-    border-radius: var(--radius);
-    background: var(--sol-vidro);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
-    backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
-    border: 1px solid var(--sol-vidro-borda);
-    box-shadow: var(--sol-sombra);
-    color: var(--ink);
-  }
-  .sol__item--destaque .sol__card {
-    border: 1.5px solid var(--orange);
+    padding: 0.9rem 1.1rem 0.9rem 1.2rem;
   }
   .sol__topo {
     grid-area: topo;
@@ -175,14 +171,17 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
     align-self: end;
   }
   .sol__selo {
-    background: var(--ink);
-    color: var(--cloud);
+    background: var(--caixa-texto);
+    color: var(--caixa-inverso);
     font-size: var(--fs-meta);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1.2;
     padding: 0.25rem 0.7rem;
     border-radius: var(--radius-pill);
+    transition:
+      background-color var(--caixa-transicao) var(--ease-out),
+      color var(--caixa-transicao) var(--ease-out);
   }
   .sol__linha {
     margin: 0;
@@ -190,34 +189,35 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
     font-size: var(--fs-meta);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--sol-laranja);
+    color: var(--caixa-laranja);
   }
   .sol__nome {
     grid-area: nome;
     margin: 0;
     font-family: var(--font-sans);
     font-weight: 800;
-    font-size: clamp(1.5rem, 2vw, 1.75rem);
+    font-size: clamp(1.4rem, 2vw, 1.75rem);
     line-height: 1.15;
     letter-spacing: -0.02em;
-    color: var(--ink);
+    color: var(--caixa-texto);
+    overflow-wrap: anywhere;
   }
   .sol__descricao {
     grid-area: texto;
     margin: 0.35rem 0 0;
     font-size: 0.9rem;
     line-height: 1.4;
-    color: var(--ink-soft);
+    color: var(--caixa-texto-suave);
   }
   .sol__para {
     grid-area: para;
     margin: 0.45rem 0 0;
     padding-top: 0.4rem;
-    border-top: 1px solid rgba(11, 37, 64, 0.14);
+    border-top: 1px solid var(--caixa-divisor);
     font-style: italic;
     font-size: var(--fs-meta);
     line-height: 1.4;
-    color: var(--ink-soft);
+    color: var(--caixa-texto-suave);
   }
   .sol__card :global(.sol__seta) {
     grid-area: seta;
@@ -225,105 +225,68 @@ const chamada = c.titulo.map((linha) => linha.join('')).join(' ');
     margin-top: 0.1rem;
   }
 
-  /* ---------- Nota + ação ---------- */
+  /* ---------- Nota + ação (no fim do bloco, botão em largura natural) ---------- */
   .sol__rodape {
+    width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
+    align-items: flex-start;
+    gap: 0.875rem;
   }
   .sol__nota {
     margin: 0;
-    padding: 0.5rem 1rem;
+    padding: 0.6rem 1rem;
     border-radius: 0.9rem;
-    background: var(--sol-vidro);
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid var(--sol-vidro-borda);
     font-size: var(--fs-small);
     line-height: 1.4;
-    color: var(--ink);
   }
   .sol__rodape :global(.sol__cta) {
     padding: 0.6rem 1.75rem;
     font-size: 1.1875rem;
   }
 
-  /* ---------- Celular em pé e tablet estreito: cards empilhados, depois do bando ---------- */
-  @media (max-width: 819px) {
+  /* ---------- Modo B: janela de baixo (celular e retrato) ----------
+     O mesmo conjunto vale para `@media not all and (min-aspect-ratio: 6/5)` (sem JS) e para `:root[data-livre='janela']` (o efeito decidiu pela
+     janela mesmo numa tela larga, quando a coluna ficaria estreita demais). O 1º bloco nasce na janela de baixo e cada bloco
+     grande fica a ~30 vh do seguinte. */
+  @media not all and (min-aspect-ratio: 6/5) {
     .sol {
+      padding-top: calc(var(--corte-solucoes) + 0.75rem);
       padding-bottom: 2rem;
     }
+    .sol__miolo {
+      padding-inline: var(--gutter);
+      gap: 0.75rem;
+    }
     .sol__cards {
-      gap: 1.25rem;
+      margin-top: 24svh;
+      gap: 30svh;
     }
     .sol__rodape {
-      margin-top: 0.5rem;
+      margin-top: 30svh;
+      align-items: stretch;
     }
     .sol__rodape :global(.sol__cta) {
       width: 100%;
     }
   }
-
-  /* ---------- Desktop: três cards lado a lado e a nota com o botão numa linha só ---------- */
-  @media (min-width: 820px) {
-    .sol__cards {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.25rem;
-      align-items: stretch;
-    }
-    .sol__rodape {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1.5rem;
-    }
-    .sol__nota {
-      max-width: 44rem;
-    }
+  :global(:root[data-livre='janela']) .sol {
+    padding-top: calc(var(--corte-solucoes) + 0.75rem);
+    padding-bottom: 2rem;
   }
-
-  /* Legenda vertical na lateral esquerda (o ChapterNav fica colado à borda, a 44 px). Posição pelo topo da seção. */
-  @media (min-width: 1280px) {
-    .sol__rotulo {
-      position: absolute;
-      top: calc(var(--header-h) + 4svh);
-      left: 0.6rem;
-      padding: 0.6em 0.2em;
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      white-space: nowrap;
-    }
-    .sol__marca {
-      margin-right: 0;
-      margin-top: 0.6em;
-    }
+  :global(:root[data-livre='janela']) .sol__miolo {
+    padding-inline: var(--gutter);
+    gap: 0.75rem;
   }
-
-  /* Celular deitado: pouca altura. O título fica no topo e os cards vêm depois, três lado a lado. */
-  @media (max-height: 560px) and (min-width: 700px) {
-    .sol {
-      min-height: 0;
-    }
-    .sol__rotulo {
-      position: absolute;
-      top: 4.25rem;
-      left: var(--gutter);
-      writing-mode: horizontal-tb;
-      transform: none;
-      padding: 0.18em 0.6em;
-    }
-    .sol__marca {
-      margin: 0 0.35em 0 0;
-    }
-    .sol__cards {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .sol__rodape {
-      flex-direction: row;
-    }
-    .sol__rodape :global(.sol__cta) {
-      width: auto;
-    }
+  :global(:root[data-livre='janela']) .sol__cards {
+    margin-top: 24svh;
+    gap: 30svh;
+  }
+  :global(:root[data-livre='janela']) .sol__rodape {
+    margin-top: 30svh;
+    align-items: stretch;
+  }
+  :global(:root[data-livre='janela']) .sol__rodape :global(.sol__cta) {
+    width: 100%;
   }
 </style>
