@@ -1,37 +1,85 @@
 ---
+// CAP. 08 — Perguntas (S8, céu estrelado). v18: o conteúdo vive na coluna livre (`data-coluna-livre`, ver
+// src/styles/coluna-livre.css e src/scripts/effects/coluna-livre.ts) e nunca passa por cima das andorinhas:
+//  - Modo A (janela larga, proporção ≥ 1,2): coluna à direita do quadro, onde o filme está livre. O título e o accordion ficam
+//    empilhados nela; as respostas quebram dentro da coluna (a pergunta aberta cresce só para baixo, nunca para o lado).
+//  - Modo B (celular, retrato): largura total no fluxo; o contêiner some acima da linha de corte (`--corte-vp`) e cada pergunta
+//    passa sozinha pela janela livre de baixo, com um respiro de altura de tela entre as perguntas.
+// A "constelação" (estrela por pergunta + fio) é a camada decorativa de ui/ConstelacaoPerguntas.astro.
 import Secao from '../ui/Secao.astro';
 import Rotulo from '../ui/Rotulo.astro';
 import Titulo from '../ui/Titulo.astro';
+import ConstelacaoPerguntas from '../ui/ConstelacaoPerguntas.astro';
 import { copy } from '../../content/copy';
 ---
 <Secao id="perguntas" secao="pra-quem" rotuloId="perguntas-titulo">
-  <div class="cabecalho"><Rotulo texto={copy.perguntas.capitulo} /><Titulo linhas={copy.perguntas.titulo} nivel={2} id="perguntas-titulo" /></div>
-  <div class="lista">
-    {copy.perguntas.itens.map((item, indice) => (
-      <details name="faq" data-entra data-parallax={indice + 1}>
-        <summary><span class="pergunta">{item.pergunta}</span><span class="marcador" aria-hidden="true"></span></summary>
-        <div class="resposta"><p>{item.resposta}</p></div>
-      </details>
-    ))}
+  <div class="pg" data-coluna-livre>
+    <div class="cabecalho"><Rotulo texto={copy.perguntas.capitulo} /><Titulo linhas={copy.perguntas.titulo} nivel={2} id="perguntas-titulo" /></div>
+    <div class="lista">
+      <ConstelacaoPerguntas quantidade={copy.perguntas.itens.length} />
+      {copy.perguntas.itens.map((item, indice) => (
+        <details class="caixa-vidro" name="faq" data-entra data-parallax={indice + 1}>
+          <summary><span class="pergunta">{item.pergunta}</span><span class="marcador" aria-hidden="true"></span></summary>
+          <div class="resposta"><p>{item.resposta}</p></div>
+        </details>
+      ))}
+    </div>
   </div>
 </Secao>
 <style>
+  /* Modo B (padrão, celular): largura total; blocos espaçados para passar um de cada vez pela janela livre de baixo.
+     Entre perguntas (blocos pequenos) um respiro menor; entre o título e a lista, o respiro de bloco grande. */
+  .pg {
+    --gap-bloco: 30svh;
+    --gap-pergunta: 16svh;
+    --faixa-estrelas: 2rem;
+    min-width: 0;
+  }
   .cabecalho { max-width: var(--medida-texto); }
-  /* O título abre a seção antes da lista de perguntas. */
-  :global(html.motor-ativo) .lista { margin-top: var(--ritmo); }
   .cabecalho :global(.titulo) { margin-top: 1rem; }
-  .lista { display: grid; gap: .75rem; max-width: 48rem; margin-top: 2.5rem; }
-  details { background: var(--glass-card); color: var(--fg); border: 1px solid var(--glass-card-borda); border-radius: var(--radius); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lista {
+    position: relative;
+    display: grid;
+    gap: var(--gap-pergunta);
+    max-width: 40rem;
+    margin-top: var(--gap-bloco);
+    /* Faixa das estrelas da constelação, à esquerda das caixas. */
+    padding-left: var(--faixa-estrelas);
+  }
+  /* Perguntas depois de Pra quem: no celular o respiro entre as seções é o de bloco grande (o de Secao.astro é 65svh). */
+  :global(html.motor-ativo .zona--trecho #perguntas.secao) { margin-top: 30svh; }
+
+  /* A caixa (fundo, borda, desfoque, cor) vem da classe global .caixa-vidro (src/styles/coluna-livre.css, tokens de tokens.css). */
+  details { min-width: 0; }
   summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.25rem; padding: 1rem 1.25rem; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary:focus-visible { border-radius: var(--radius); }
-  .pergunta { font-size: var(--fs-h3); font-weight: 800; line-height: 1.25; }
+  .pergunta { min-width: 0; overflow-wrap: break-word; font-size: var(--fs-h3); font-weight: 800; line-height: 1.25; }
   .marcador { position: relative; flex: none; width: 1.25rem; height: 1.25rem; }
   .marcador::before, .marcador::after { content: ''; position: absolute; background: currentColor; top: 50%; left: 0; width: 100%; height: 2px; }
   .marcador::after { transform: rotate(90deg); }
   details[open] .marcador::after { display: none; }
   details:not([open]) .resposta { display: none; }
-  .resposta { color: var(--fg); padding: 0 1.25rem 1.25rem; }
+  .resposta { padding: 0 1.25rem 1.25rem; overflow-wrap: break-word; }
+
+  /* Modo A (janela larga e coluna com >= 14rem; ver coluna-livre.css): a coluna livre. Título e perguntas empilhados dentro dela. */
+  @media (min-aspect-ratio: 6/5) {
+    :global(:root:not([data-livre='janela'])) .pg {
+      --gap-bloco: 2.5rem;
+      --gap-pergunta: 0.75rem;
+      --faixa-estrelas: clamp(2rem, 2.8vw, 2.75rem);
+    }
+    :global(:root:not([data-livre='janela']).motor-ativo) .pg { --gap-bloco: var(--ritmo, 2.5rem); }
+    :global(:root:not([data-livre='janela']).motor-ativo .zona--trecho #perguntas.secao) { margin-top: 65svh; }
+    :global(:root:not([data-livre='janela'])) .cabecalho { max-width: none; }
+    /* O título cabe na largura da coluna (a coluna é ~30 % da tela). */
+    :global(:root:not([data-livre='janela'])) .cabecalho :global(.titulo--h2) { font-size: min(var(--fs-h2), calc(var(--livre-w, min(30vw, 34rem)) / 9.5)); max-width: none; }
+    :global(:root:not([data-livre='janela'])) .lista { max-width: none; }
+    /* A pergunta aberta cresce só para baixo: sem o aumento de escala do parallax (que passaria da coluna). */
+    :global(:root:not([data-livre='janela'])) details[data-parallax] { scale: none !important; }
+    :global(:root:not([data-livre='janela'])) summary { padding: 0.875rem 1rem; }
+    :global(:root:not([data-livre='janela'])) .resposta { padding: 0 1rem 1rem; }
+  }
 
   /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
   .cabecalho :global(.titulo__faixa:has(.manuscrita)) { background: none; }

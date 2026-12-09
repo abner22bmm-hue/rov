@@ -1,0 +1,110 @@
+---
+// v18 (D) — "Constelação" das Perguntas (S8, céu estrelado). Camada decorativa, sem texto e `aria-hidden`: uma estrela
+// pequena (5 px, brilho suave) à esquerda de cada pergunta e um fio de 1 px ligando as estrelas, como as constelações do
+// vídeo. A pergunta aberta tem a estrela laranja.
+//
+// A camada vive dentro do `.lista` do accordion, numa faixa estreita à esquerda das caixas (o `.lista` reserva a faixa com
+// `padding-left: var(--faixa-estrelas)`); ela faz parte da coluna livre, então nunca passa da coluna sobre os pássaros.
+// As posições (cada estrela no centro da pergunta, já com o deslocamento do parallax) vêm de
+// src/scripts/effects/constelacao-perguntas.ts; sem o script (ou com movimento reduzido) a camada fica estática e sem
+// animação. Sem JS a camada não aparece (é só enfeite).
+interface Props {
+  /** Quantas perguntas (uma estrela por pergunta). */
+  quantidade: number;
+}
+
+const { quantidade } = Astro.props;
+const estrelas = Array.from({ length: quantidade }, (_, i) => i);
+---
+
+<svg class="constelacao" aria-hidden="true" focusable="false" data-constelacao>
+  <defs>
+    <radialGradient id="constelacao-brilho">
+      <stop offset="0" stop-color="#bfe3ff" stop-opacity="0.6"></stop>
+      <stop offset="0.45" stop-color="#bfe3ff" stop-opacity="0.2"></stop>
+      <stop offset="1" stop-color="#bfe3ff" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id="constelacao-brilho-aberta">
+      <stop offset="0" stop-color="#ff6a00" stop-opacity="0.7"></stop>
+      <stop offset="0.45" stop-color="#ff6a00" stop-opacity="0.25"></stop>
+      <stop offset="1" stop-color="#ff6a00" stop-opacity="0"></stop>
+    </radialGradient>
+  </defs>
+  <polyline class="constelacao__fio" data-fio points=""></polyline>
+  {
+    estrelas.map(() => (
+      <g class="constelacao__estrela" data-estrela>
+        <circle class="constelacao__halo" r="9"></circle>
+        <circle class="constelacao__nucleo" r="2.5"></circle>
+      </g>
+    ))
+  }
+</svg>
+
+<style>
+  .constelacao {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--faixa-estrelas, 2rem);
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--dur-med) var(--ease-out);
+  }
+  .constelacao[data-pronto] {
+    opacity: 1;
+  }
+  .constelacao__fio {
+    fill: none;
+    stroke: rgb(191 227 255 / 0.35);
+    stroke-width: 1;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .constelacao__halo {
+    fill: url(#constelacao-brilho);
+  }
+  .constelacao__nucleo {
+    fill: var(--cloud);
+    transition: fill var(--dur-med) var(--ease-out);
+  }
+  /* A pergunta aberta acende a estrela em laranja. */
+  .constelacao__estrela--aberta .constelacao__halo {
+    fill: url(#constelacao-brilho-aberta);
+  }
+  .constelacao__estrela--aberta .constelacao__nucleo {
+    fill: var(--orange);
+  }
+
+  /* Brilho suave: o halo respira devagar, defasado por estrela. Só enquanto a lista está na tela (o script marca
+     `data-visivel`) e nunca com movimento reduzido. */
+  @media (prefers-reduced-motion: no-preference) {
+    .constelacao[data-visivel] .constelacao__halo {
+      animation: constelacao-brilho 5.2s ease-in-out infinite;
+    }
+    .constelacao[data-visivel] .constelacao__estrela:nth-of-type(2n) .constelacao__halo {
+      animation-duration: 6.4s;
+      animation-delay: -1.7s;
+    }
+    .constelacao[data-visivel] .constelacao__estrela:nth-of-type(3n) .constelacao__halo {
+      animation-delay: -3.1s;
+    }
+  }
+  @keyframes constelacao-brilho {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .constelacao,
+    .constelacao__nucleo {
+      transition: none;
+    }
+  }
+</style>

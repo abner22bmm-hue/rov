@@ -29,6 +29,8 @@ const registros: Registro[] = [
   { seletor: '[data-croqui-anotacoes]', carregar: () => import('./croqui-anotacoes') },
   { seletor: '[data-voo-continuo]', carregar: () => import('./voo-continuo') },
   { seletor: '#perguntas .lista', carregar: () => import('./faq-parallax') },
+  // v18: "constelação" das Perguntas (estrela por pergunta + fio, decorativa; lê as posições das caixas em parallax).
+  { seletor: '#perguntas .lista', carregar: () => import('./constelacao-perguntas') },
   { seletor: 'form[data-constelacao]', carregar: () => import('./constellation-form') },
   { seletor: 'form[data-constelacao]', carregar: () => import('./formulario') },
 ];
