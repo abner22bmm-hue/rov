@@ -1,4 +1,6 @@
 ---
+// v18 — "Prova" na coluna livre (mesma coluna do "Por que", sobre a área livre do filme no S7). Demo, projetos/cases (se as
+// flags ligarem) e fundador empilhados; no celular, cada bloco separado por ~30 % da altura da tela (janela de baixo).
 import Secao from '../ui/Secao.astro';
 import Titulo from '../ui/Titulo.astro';
 import CardVidro from '../ui/CardVidro.astro';
@@ -11,7 +13,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
 ---
 
 <Secao id="prova" secao="por-que" rotuloId="prova-titulo">
-  <div class="prova">
+  <div class="prova" data-coluna-livre>
     <div class="prova__texto">
       <Titulo linhas={c.titulo} nivel={2} id="prova-titulo" />
     </div>
@@ -69,34 +71,47 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
       )
     }
 
-    <div class="fundador" data-entra>
-      {flags.mostrarFotoFundador && <img class="fundador__foto" src={site.founder.photo} alt={`${site.founder.name}, ${c.fundador.cargo}`} loading="lazy" decoding="async" width="96" height="96" />}
-      <div>
-        <p class="fundador__frase">{c.fundador.frase}</p>
-        <p class="fundador__nome">{site.founder.name}</p>
-        <p class="fundador__meta">{c.fundador.cargo} · {c.fundador.cidade}</p>
-      </div>
+    <div class="fundador-wrap" data-entra>
+      <CardVidro as="div" class="fundador">
+        {flags.mostrarFotoFundador && <img class="fundador__foto" src={site.founder.photo} alt={`${site.founder.name}, ${c.fundador.cargo}`} loading="lazy" decoding="async" width="96" height="96" />}
+        <div class="fundador__texto">
+          <p class="fundador__frase">{c.fundador.frase}</p>
+          <p class="fundador__nome">{site.founder.name}</p>
+          <p class="fundador__meta">{c.fundador.cargo} · {c.fundador.cidade}</p>
+        </div>
+      </CardVidro>
     </div>
   </div>
 </Secao>
 
+
 <style>
+  /* ------------------------------------------------------------------------------------------------ base = modo B
+     (celular/retrato): largura total; cada bloco (título, demo, projetos, cases, fundador) fica ~30 % da altura da tela
+     longe do seguinte, para entrar pela janela de baixo e sair por cima sozinho. */
   .prova {
+    --gap-bloco: max(30svh, 12rem);
     display: grid;
-    gap: var(--space-4);
+    gap: var(--gap-bloco);
+    justify-items: start;
   }
-  /* A abertura e a demonstração respiram entre si (com --ritmo em zonas, ou folga confortável sobre o loop). */
-  :global(html.motor-ativo) .prova { gap: var(--ritmo, clamp(2.5rem, 6vh, 4rem)); }
+  /* Página estática (movimento reduzido ou sem JS): não há filme nem máscara, então os blocos não precisam de 30 % de altura entre si. */
+  :global(html:not(.motor-ativo)) .prova {
+    --gap-bloco: var(--space-4);
+  }
   .prova__texto {
     max-width: var(--medida-texto);
+  }
+  .demo,
+  .fundador-wrap {
+    width: 100%;
   }
   .demo :global(.demo__card) {
     display: grid;
     gap: 1.25rem;
     justify-items: start;
     max-width: 56rem;
-    padding: clamp(1.75rem, 4vw, 3.5rem);
-    box-shadow: 0 24px 60px rgba(0, 30, 70, 0.25);
+    padding: clamp(1.5rem, 5vw, 2.5rem);
   }
   .demo__titulo {
     margin: 0;
@@ -115,6 +130,7 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
   .bloco {
     display: grid;
     gap: 1rem;
+    width: 100%;
   }
   .bloco__titulo {
     margin: 0;
@@ -128,8 +144,8 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--gap-bloco);
+    grid-template-columns: minmax(0, 1fr);
   }
   .proj__img {
     display: block;
@@ -170,11 +186,14 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     margin: 0.1rem 0 0;
     line-height: var(--lh-body);
   }
-  .fundador {
+  .fundador-wrap {
+    max-width: var(--medida-texto);
+  }
+  .fundador-wrap :global(.fundador) {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 1.25rem;
-    max-width: var(--medida-texto);
   }
   .fundador__foto {
     flex: none;
@@ -183,37 +202,80 @@ const linkDemo = linkWhatsApp(site.demoAgentNumber, c.demo.mensagemWhatsApp);
     border-radius: 50%;
     object-fit: cover;
   }
+  .fundador__texto {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
   .fundador__frase {
     margin: 0 0 0.5rem;
     font-size: clamp(1.25rem, 2vw, 1.6rem);
     font-weight: 800;
     line-height: 1.2;
     color: var(--fg);
-    text-shadow: var(--fg-shadow);
   }
   .fundador__nome {
     margin: 0;
     font-weight: 700;
     color: var(--fg);
-    text-shadow: var(--fg-shadow);
   }
   .fundador__meta {
     margin: 0;
     font-size: 1rem;
     /* Metadados com cor plena sobre a superfície do fundador. */
     color: var(--fg);
-    text-shadow: var(--fg-shadow);
+  }
+  .bloco__titulo {
+    width: fit-content;
+    padding: 0.2em 0.4em;
+    background: var(--leitura);
+    border-radius: 0.15em;
   }
 
-  .fundador { padding: var(--space-4); background: var(--glass-card-filme); border: 1px solid var(--glass-card-borda); border-radius: var(--radius); }
-  .bloco__titulo { width: fit-content; padding: 0.2em 0.4em; background: var(--leitura); border-radius: 0.15em; }
-
   /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
-  .prova__texto :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
+  .prova__texto :global(.titulo__faixa:has(.destaque-laranja)) {
+    background: none;
+  }
   .prova__texto :global(.destaque-laranja) {
     background: var(--faixa-cor);
     border-radius: 0.12em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+  }
+
+  /* --------------------------------------------------------------------------------------------- modo A (desktop)
+     A posição e a largura da coluna são do sistema (`[data-coluna-livre]` em coluna-livre.css); aqui só o tamanho do que
+     cabe nela. Os blocos se separam por --ritmo (com zonas) ou por uma folga confortável sobre o loop. */
+  @media (min-aspect-ratio: 6/5) {
+    :global(:root:not([data-livre='janela'])) .prova {
+      --gap-bloco: var(--ritmo, clamp(2.5rem, 6vh, 4rem));
+    }
+    :global(:root:not([data-livre='janela'])) .prova__texto :global(.titulo--h2) {
+      font-size: min(var(--fs-h2), calc(var(--livre-w, 30vw) / 10.5));
+      max-width: none;
+    }
+    :global(:root:not([data-livre='janela'])) .demo :global(.demo__card) {
+      gap: 1rem;
+      padding: 1.5rem 1.5rem 1.6rem;
+    }
+    :global(:root:not([data-livre='janela'])) .demo__titulo {
+      font-size: clamp(1.5rem, calc(var(--livre-w, 30vw) / 13), 2.25rem);
+    }
+    :global(:root:not([data-livre='janela'])) .demo__texto {
+      font-size: 1.0625rem;
+    }
+    :global(:root:not([data-livre='janela'])) .demo :global(.botao) {
+      padding: 0.85rem 1.5rem;
+    }
+    :global(:root:not([data-livre='janela'])) .fundador-wrap :global(.fundador) {
+      gap: 1rem;
+      padding: 1.25rem 1.4rem;
+    }
+    :global(:root:not([data-livre='janela'])) .fundador__foto {
+      width: 4.5rem;
+      height: 4.5rem;
+    }
+    :global(:root:not([data-livre='janela'])) .fundador__frase {
+      font-size: 1.1875rem;
+    }
   }
 </style>

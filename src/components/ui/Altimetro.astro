@@ -1,0 +1,111 @@
+---
+// v18 — "altímetro" do S7: elemento de propósito na borda direita (decorativo, sem texto, aria-hidden). Uma linha vertical
+// fina com marcas curtas a cada ~8 % da altura; enche de baixo para cima conforme o bando sobe (efeito `altimetro.ts`).
+// Só aparece enquanto o S7 está na tela. A posição respeita a área livre do filme: borda direita no desktop (modo coluna
+// livre) e, no celular (janela de baixo), a borda direita só abaixo da linha de corte dos pássaros.
+interface Props {
+  /** Número de intervalos da escala (marcas = intervalos + 1). 12 intervalos = uma marca a cada ~8,3 %. */
+  intervalos?: number;
+}
+const { intervalos = 12 } = Astro.props;
+const marcas = Array.from({ length: intervalos + 1 }, (_, i) => i);
+---
+
+<div class="altimetro" data-altimetro data-visivel="0" aria-hidden="true">
+  <span class="altimetro__linha"></span>
+  <span class="altimetro__preenche"></span>
+  <span class="altimetro__marcas">
+    {marcas.map((i) => <span class="altimetro__marca" data-altimetro-marca style={`--i: ${i / intervalos}`} />)}
+  </span>
+</div>
+
+<style>
+  .altimetro {
+    /* Cor do tema (o motor publica `data-theme`): --ink no céu claro do começo do S7, --cloud no azul profundo.
+       Marcas e linha usam currentColor + alfa, então a troca anima junto (400 ms). */
+    --alt: 0;
+    --alt-largura: 14px;
+    position: fixed;
+    z-index: var(--z-content);
+    right: clamp(0.4rem, 1.2vw, 1.25rem);
+    top: var(--alt-topo, 15vh);
+    bottom: var(--alt-base, 15vh);
+    width: var(--alt-largura);
+    color: var(--fg);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 400ms var(--ease-out),
+      color 400ms var(--ease-out);
+  }
+  .altimetro[data-visivel='1'] {
+    opacity: 1;
+  }
+  .altimetro__linha,
+  .altimetro__preenche {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background: currentColor;
+  }
+  .altimetro__linha {
+    width: 1px;
+    opacity: 0.22;
+  }
+  /* O que já foi subido: alfa 0,5 e um fio um pouco mais grosso; cresce de baixo para cima só com transform. */
+  .altimetro__preenche {
+    width: 2px;
+    opacity: 0.5;
+    transform-origin: 50% 100%;
+    transform: scaleY(var(--alt));
+    transition: transform 160ms linear;
+  }
+  .altimetro__marcas {
+    position: absolute;
+    inset: 0;
+  }
+  .altimetro__marca {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--i) * 100%);
+    width: 8px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.22;
+    transform: translateY(0.5px);
+    transition:
+      opacity 240ms var(--ease-out),
+      width 240ms var(--ease-out);
+  }
+  .altimetro__marca:global(.is-acesa) {
+    opacity: 0.5;
+  }
+  /* A marca ativa (a altitude de agora) é laranja e um pouco mais longa. */
+  .altimetro__marca:global(.is-ativa) {
+    width: var(--alt-largura);
+    height: 2px;
+    background: var(--orange);
+    opacity: 1;
+    transform: translateY(1px);
+  }
+
+  /* Modo "janela de baixo" (`:root[data-livre='janela']`, escrito pelo coluna-livre.ts): a faixa livre é a de baixo, abaixo da
+     linha de corte do quadro exibido; o efeito escreve `--alt-topo` (px) logo abaixo dela. Sem o filme pintando (página
+     estática) não há linha de corte: a régua não aparece. */
+  :global(:root[data-livre='janela']) .altimetro {
+    top: clamp(8vh, var(--alt-topo, 64vh), 92vh);
+    bottom: 4vh;
+  }
+  :global(:root[data-livre='janela']:not(.motor-pintou)) .altimetro {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .altimetro,
+    .altimetro__preenche,
+    .altimetro__marca {
+      transition: none;
+    }
+  }
+</style>

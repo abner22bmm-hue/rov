@@ -1,9 +1,14 @@
 ---
+// v18 — "Por que a ROV" na coluna livre. Tudo empilhado numa coluna só (modo A: desktop, à direita, sobre a área livre do
+// filme; modo B: celular, em largura total com a máscara da "janela de baixo"). A tabela comparativa vira uma versão
+// compacta empilhada (critério → ROV × chatbot × atendente), com a mesma estrutura semântica de tabela. Nenhum texto novo:
+// tudo vem de `copy.porQue`. O altímetro do S7 (decorativo) mora aqui porque o S7 começa nesta seção.
 import Secao from '../ui/Secao.astro';
 import CtaLeve from '../ui/CtaLeve.astro';
 import Rotulo from '../ui/Rotulo.astro';
 import Titulo from '../ui/Titulo.astro';
 import CardVidro from '../ui/CardVidro.astro';
+import Altimetro from '../ui/Altimetro.astro';
 import { copy } from '../../content/copy';
 
 const c = copy.porQue;
@@ -19,8 +24,7 @@ function celula(valor: string) {
 ---
 
 <Secao id="por-que" secao="por-que" rotuloId="por-que-titulo">
-  <div class="pq">
-    <div class="pq__abertura">
+  <div class="pq" data-coluna-livre>
     <div class="pq__texto">
       <Rotulo texto={c.capitulo} />
       <Titulo linhas={c.titulo} nivel={2} id="por-que-titulo" />
@@ -38,97 +42,70 @@ function celula(valor: string) {
         ))
       }
     </ul>
-    </div>
 
     <div class="pq__tabela" data-entra>
-      <table class="tab">
-        <caption class="sr-only">{t.legenda}</caption>
-        <thead>
-          <tr>
-            <td class="tab__vazio"></td>
+      <CardVidro as="div" class="pq__tab-card">
+        <table class="tab" role="table">
+          <caption class="sr-only">{t.legenda}</caption>
+          <thead class="sr-only" role="rowgroup">
+            <tr role="row">
+              <td role="cell" class="tab__vazio"></td>
+              {
+                colunas.map((col) => (
+                  <th scope="col" role="columnheader" class="tab__col-cab">{col}</th>
+                ))
+              }
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
             {
-              colunas.map((col, i) => (
-                <th scope="col" class:list={['tab__col', { 'tab__rov': i === 0 }]}>
-                  {col}
-                </th>
+              t.linhas.map((l) => (
+                <tr role="row" class="tab__linha">
+                  <th scope="row" role="rowheader" class="tab__criterio">{l.criterio}</th>
+                  {l.valores.map((v, i) => {
+                    const { simbolo, texto } = celula(v);
+                    return (
+                      <td role="cell" class:list={['tab__cel', { tab__rov: i === 0 }]}>
+                        <span class="tab__col" aria-hidden="true">{colunas[i]}</span>
+                        <span class="tab__val">
+                          {simbolo && (
+                            <>
+                              <span class={`marca marca--${simbolo}`} aria-hidden="true">{simbolo === 'sim' ? '✓' : '✗'}</span>
+                              {!texto && <span class="sr-only">{simbolo === 'sim' ? t.sim : t.nao}</span>}
+                            </>
+                          )}
+                          {texto && <span>{simbolo === 'sim' && <span class="sr-only">{t.sim}: </span>}{texto}</span>}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
               ))
             }
-          </tr>
-        </thead>
-        <tbody>
-          {
-            t.linhas.map((l) => (
-              <tr>
-                <th scope="row" class="tab__criterio">{l.criterio}</th>
-                {l.valores.map((v, i) => {
-                  const { simbolo, texto } = celula(v);
-                  return (
-                    <td class:list={['tab__cel', { 'tab__rov': i === 0 }]}>
-                      {simbolo && (
-                        <>
-                          <span class={`marca marca--${simbolo}`} aria-hidden="true">{simbolo === 'sim' ? '✓' : '✗'}</span>
-                          {!texto && <span class="sr-only">{simbolo === 'sim' ? t.sim : t.nao}</span>}
-                        </>
-                      )}
-                      {texto && <span class="tab__texto">{simbolo === 'sim' && <span class="sr-only">{t.sim}: </span>}{texto}</span>}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-
-      <div class="cards-cmp">
-        {
-          colunas.map((col, i) => (
-            <CardVidro as="section" destaque={i === 0} rotuloId={`cmp-titulo-${i}`} class="cmp">
-              <h3 id={`cmp-titulo-${i}`} class="cmp__titulo">{col}</h3>
-              <dl class="cmp__lista">
-                {t.linhas.map((l) => {
-                  const { simbolo, texto } = celula(l.valores[i]);
-                  return (
-                    <div class="cmp__linha">
-                      <dt>{l.criterio}</dt>
-                      <dd>
-                        {simbolo && (
-                          <>
-                            <span class={`marca marca--${simbolo}`} aria-hidden="true">{simbolo === 'sim' ? '✓' : '✗'}</span>
-                            {!texto && <span class="sr-only">{simbolo === 'sim' ? t.sim : t.nao}</span>}
-                          </>
-                        )}
-                        {texto && <span>{simbolo === 'sim' && <span class="sr-only">{t.sim}: </span>}{texto}</span>}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </CardVidro>
-          ))
-        }
-      </div>
+          </tbody>
+        </table>
+      </CardVidro>
     </div>
+
+    <div class="cta-leve-wrap"><CtaLeve botao={copy.ctaLeve.texto} href="#contato" /></div>
   </div>
-  <div class="cta-leve-wrap"><CtaLeve botao={copy.ctaLeve.texto} href="#contato" /></div>
+  <Altimetro />
 </Secao>
 
 <style>
-  .cta-leve-wrap {
-    width: fit-content;
-    margin-top: clamp(2rem, 4vh, 3rem);
-  }
+  /* ------------------------------------------------------------------------------------------------ base = modo B
+     (celular/retrato): largura total, cada bloco separado dos outros por ~30 % da altura da tela, para entrar pela janela
+     de baixo (abaixo da linha de corte dos pássaros) e sair por cima sozinho. */
   .pq {
+    --gap-bloco: max(30svh, 12rem);
     display: grid;
-    gap: 2rem;
+    gap: var(--gap-bloco);
+    justify-items: start;
   }
-  .pq__abertura {
-    display: grid;
-    gap: 2rem;
+  /* Página estática (movimento reduzido ou sem JS): não há filme nem máscara, então os blocos não precisam de 30 % de altura entre si. */
+  :global(html:not(.motor-ativo)) .pq {
+    --gap-bloco: var(--space-4);
   }
-  /* A comparação e o CTA entram depois da abertura (com --ritmo em zonas, ou folga confortável sobre o loop). */
-  :global(html.motor-ativo) .pq { gap: var(--ritmo, clamp(2.5rem, 6vh, 4rem)); }
-  :global(html.motor-ativo) .cta-leve-wrap { margin-top: var(--ritmo, clamp(2.5rem, 6vh, 4rem)); }
   .pq__texto {
     display: grid;
     gap: 1rem;
@@ -139,8 +116,9 @@ function celula(valor: string) {
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 1rem;
+    gap: var(--gap-bloco);
     grid-template-columns: minmax(0, 1fr);
+    width: 100%;
   }
   .pq__difs > li {
     display: flex;
@@ -158,7 +136,17 @@ function celula(valor: string) {
     margin: 0;
     font-size: var(--fs-body);
     line-height: var(--lh-body);
-    color: var(--fg-soft);
+    /* --fg (e não --fg-soft): no início claro do S7 o vidro (alfa ~0,7) fica sobre a floresta escura e o cinza-azulado do
+       --fg-soft cai para ~3,8:1 (medido); o azul-marinho do tema fica acima de 7:1. */
+    color: var(--fg);
+  }
+  .pq__tabela {
+    width: 100%;
+    max-width: 44rem;
+  }
+  .cta-leve-wrap {
+    width: fit-content;
+    max-width: 100%;
   }
 
   .marca {
@@ -166,102 +154,74 @@ function celula(valor: string) {
     margin-right: 0.35em;
   }
 
-  /* Mobile: cards. A tabela só existe no desktop. */
+  /* ---------------------------------------------------------------------------------------------- tabela compacta
+     Uma só tabela semântica, em linhas empilhadas: o critério em cima, depois as três respostas (ROV destacada). Os papéis
+     ARIA ficam explícitos porque `display: block` nas partes da tabela faz alguns leitores de tela perder a semântica. */
+  .pq__tabela :global(.pq__tab-card) {
+    padding: 0;
+    overflow: hidden;
+  }
   .tab {
-    display: none;
+    display: block;
+    width: 100%;
+    border: 0;
+    color: inherit;
   }
-  .cards-cmp {
+  .tab tbody {
+    display: block;
+  }
+  .tab__linha {
     display: grid;
-    gap: 1rem;
-  }
-  .cmp__titulo {
-    margin: 0 0 0.75rem;
-    font-size: var(--fs-h3);
-    font-weight: 800;
-  }
-  .cmp__lista {
-    margin: 0;
-    display: grid;
-    gap: 0.75rem;
-  }
-  .cmp__linha {
-    display: grid;
-    gap: 0.15rem;
-    padding-top: 0.75rem;
+    gap: 0.35rem;
+    padding: 1rem 1.25rem 1.05rem;
     border-top: 1px solid var(--hairline);
   }
-  .cmp__linha dt {
-    font-size: 1rem;
+  .tab__linha:first-child {
+    border-top: 0;
+  }
+  .tab__criterio {
+    display: block;
+    padding: 0 0 0.25rem;
+    text-align: left;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .tab__cel {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: baseline;
+    padding: 0.15rem 0.6rem;
+    margin-inline: -0.6rem;
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--fg-soft);
+    border-left: 2px solid transparent;
+  }
+  .tab__col {
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
     color: var(--fg-soft);
   }
-  .cmp__linha dd {
-    margin: 0;
-    font-size: var(--fs-body);
-    font-weight: 600;
+  .tab__val {
+    min-width: 0;
+  }
+  /* A ROV: barra laranja à esquerda e texto pleno. */
+  .tab__rov {
+    border-left-color: var(--orange);
+    color: var(--fg);
+    font-weight: 700;
+  }
+  .tab__rov .tab__col {
+    color: var(--fg);
+    font-weight: 700;
   }
 
-  @media (min-width: 820px) {
-    .pq__difs {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.5rem;
-    }
-    .cards-cmp {
-      display: none;
-    }
-    .tab {
-      display: table;
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      background: var(--glass-card);
-      border: 1px solid var(--glass-card-borda);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      border-radius: var(--radius);
-      overflow: hidden;
-      color: var(--fg);
-    }
-    .tab th,
-    .tab td {
-      padding: 1rem 1.25rem;
-      text-align: left;
-      vertical-align: middle;
-      font-size: var(--fs-body);
-      line-height: 1.4;
-      border-top: 1px solid var(--hairline);
-    }
-    .tab thead th,
-    .tab thead td {
-      border-top: 0;
-      font-weight: 800;
-    }
-    .tab__criterio {
-      font-weight: 600;
-      width: 32%;
-    }
-    .tab__cel {
-      color: var(--fg-soft);
-    }
-    .tab__rov {
-      background: var(--leitura);
-      border-inline: 1.5px solid var(--orange);
-      color: var(--fg);
-      font-weight: 700;
-    }
-    thead .tab__rov {
-      border-top: 1.5px solid var(--orange);
-      border-top-left-radius: var(--radius);
-      border-top-right-radius: var(--radius);
-    }
-    tbody tr:last-child .tab__rov {
-      border-bottom: 1.5px solid var(--orange);
-    }
+  /* Título e destaque: o apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
+  .pq__texto :global(.titulo__faixa:has(.destaque-laranja)) {
+    background: none;
   }
-
-  :global(html.motor-ativo) .pq__abertura { gap: var(--ritmo, clamp(2.5rem, 6vh, 4rem)); }
-
-  /* O apoio da linha de destaque aparece junto com a palavra, sem uma barra vazia antes da animação. */
-  .pq__texto :global(.titulo__faixa:has(.destaque-laranja)) { background: none; }
   .pq__texto :global(.destaque-laranja) {
     /* v17: o S7 começa no céu claro (tema dark-on-light): o contorno acompanha o tema (navy no claro, branco no escuro). */
     -webkit-text-stroke-color: var(--fg);
@@ -269,5 +229,45 @@ function celula(valor: string) {
     border-radius: 0.12em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+  }
+
+  /* --------------------------------------------------------------------------------------------- modo A (desktop)
+     A posição e a largura da coluna são do sistema (`[data-coluna-livre]` em coluna-livre.css, sobre a área livre do filme);
+     o mesmo critério dele (proporção >= 1,2 e `data-livre` diferente de 'janela'). Aqui só o ritmo e o tamanho do que cabe
+     nela: cartões quase encostados, grupos separados por --ritmo. */
+  @media (min-aspect-ratio: 6/5) {
+    :global(:root:not([data-livre='janela'])) .pq {
+      gap: 1.25rem;
+    }
+    /* A comparação e o CTA entram depois dos diferenciais (com --ritmo em zonas, ou folga confortável sobre o loop). */
+    :global(:root:not([data-livre='janela'])) .pq__tabela,
+    :global(:root:not([data-livre='janela'])) .cta-leve-wrap {
+      margin-top: calc(var(--ritmo, clamp(2.5rem, 6vh, 4rem)) - 1.25rem);
+    }
+    /* A coluna tem 350–544 px: o H2 acompanha a largura dela (um degrau abaixo do tamanho de página inteira). */
+    :global(:root:not([data-livre='janela'])) .pq__texto :global(.titulo--h2) {
+      font-size: min(var(--fs-h2), calc(var(--livre-w, 30vw) / 10.5));
+      max-width: none;
+    }
+    :global(:root:not([data-livre='janela'])) .pq__difs {
+      gap: 1rem;
+    }
+    :global(:root:not([data-livre='janela'])) .pq__difs > li > :global(.pq__dif) {
+      padding: 1.1rem 1.25rem;
+    }
+    :global(:root:not([data-livre='janela'])) .pq__dif-titulo {
+      font-size: 1.1875rem;
+      margin-bottom: 0.3rem;
+    }
+    :global(:root:not([data-livre='janela'])) .pq__dif-texto {
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    :global(:root:not([data-livre='janela'])) .pq__tabela {
+      max-width: none;
+    }
+    :global(:root:not([data-livre='janela'])) .tab__linha {
+      padding: 0.9rem 1.1rem 0.95rem;
+    }
   }
 </style>
